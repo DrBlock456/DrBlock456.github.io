@@ -385,6 +385,13 @@
         .dice-info { font-size: 12px; font-weight: 700; color: #92400e; margin-top: 10px; }
         .dice-note { font-size: 11px; color: #6b7280; margin-top: 4px; }
         .die.used { opacity: 0.3; filter: grayscale(1); box-shadow: none; }
+        .die.d4 { width: 70px; height: 64px; background: none; border: none; box-shadow: none; position: relative; }
+        .die.d4::before { content: ''; position: absolute; inset: 0; background: linear-gradient(160deg, #fde68a, #f59e0b 70%, #b45309);
+            clip-path: polygon(50% 0, 100% 100%, 0 100%); filter: drop-shadow(0 3px 0 #92400e); }
+        .die.d4 span { position: relative; margin-top: 18px; font-size: 26px; font-weight: 900; color: #78350f; text-shadow: 0 1px 0 #fff7d6; }
+        .d4-steps { display: flex; justify-content: center; gap: 6px; margin-top: 8px; }
+        .d4-steps i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid #f59e0b; background: #fffbeb; }
+        .d4-steps i.on { background: #f59e0b; }
         .dice-end {
             width: 100%; margin-top: 8px; border: none; border-radius: 10px; padding: 8px;
             font-size: 12px; font-weight: 800; background: #f59e0b; color: #fff; cursor: pointer;
@@ -655,6 +662,13 @@
                         <option value="b">執黑後手 (Black)</option>
                     </select>
                 </div>
+                <div class="field-group full-span" id="dice-variant-group" style="display: none;">
+                    <label for="dice-variant">骰子規則</label>
+                    <select id="dice-variant" onchange="startNewGame()">
+                        <option value="three" selected>🎲 三顆棋子骰：骰到哪種棋子就走哪種</option>
+                        <option value="d4">🔺 四面步數骰：骰到幾就連走幾步（1～4）</option>
+                    </select>
+                </div>
                 <div class="field-group full-span" id="c960-group">
                     <label class="checkbox-row">
                         <input type="checkbox" id="c960-check" onchange="startNewGame()">
@@ -681,7 +695,7 @@
                         <span>🎴 技能模式：雙方開局各抽一個技能</span>
                     </label>
                     <label class="checkbox-row" style="margin-top: 6px;">
-                        <input type="checkbox" id="pvp-dice-check" onchange="startNewGame()">
+                        <input type="checkbox" id="pvp-dice-check" onchange="onModeChange()">
                         <span>🎲 骰子模式：每回合擲三顆骰子決定可移動的棋子</span>
                     </label>
                 </div>
@@ -857,6 +871,7 @@
                 this.pawnFront = { w: false, b: false };     // 兵海覺醒：兵可以吃正前方
                 this.queenKnight = { w: false, b: false };   // 君臨天下：皇后多騎士走法
                 this.suppress = null;                        // 王者威壓：該方的特殊能力暫時失效
+                this.kingCapture = false;                    // 骰子西洋棋：可以不顧將軍，吃掉國王就獲勝
             }
 
             inBounds(r, c) { return r >= 0 && r < 8 && c >= 0 && c < 8; }
@@ -1264,6 +1279,7 @@
 
             generateLegalMoves(color = this.turn) {
                 const pseudo = this.generatePseudoMoves(color);
+                if (this.kingCapture) return pseudo;
                 const legal = [];
                 for (const move of pseudo) {
                     this.makeMove(move, true);
@@ -1482,6 +1498,10 @@
             }
 
             getGameStatus() {
+                if (this.kingCapture) {
+                    const wk = this.findKing('w'), bk = this.findKing('b');
+                    if (!wk || !bk) return { isOver: true, reason: 'checkmate', kingCaptured: true, winner: !wk ? '黑方' : '白方', inCheck: false };
+                }
                 const legalMoves = this.generateLegalMoves(this.turn);
                 const inCheck = this.isInCheck(this.turn);
 
@@ -1789,6 +1809,7 @@
             }
 
             clear() {
+                for (const f of (this.fx || [])) if (f.ov) f.ov.remove();
                 this.fireZones = [];
                 this.fireParticles = [];
                 this.lightningBolts = [];
@@ -2658,6 +2679,9 @@
                     else if (f.kind === 'cap-mech') this.drawCapMech(ctx, f, t, ts, dt);
                     else if (f.kind === 'cap-nature') this.drawCapNature(ctx, f, t, ts, dt);
                     else if (f.kind === 'mate-mech' || f.kind === 'mate-nature') this.drawMateUnder(ctx, f, t, ts, dt);
+                    else if (f.kind === 'mate-dragon') this.drawDragonUnder(ctx, f, t, ts, dt);
+                    else if (f.kind === 'mate-giant') this.drawGiantUnder(ctx, f, t, ts, dt);
+                    else if (f.kind === 'cap-freeze') this.drawFreezeUnder(ctx, f, t, ts, dt);
                     else this.drawIce(ctx, f, t, ts, dt);
                 }
                 this.updateFxParticles(ctx, dt, ts);
@@ -3867,11 +3891,11 @@
             }
 
             // 第二版吃子特效：白方「雷射刀斬殺」、黑方「烈焰焚燒」
-            triggerCaptureV2(sq, orientation, color, victim) {
+            triggerCaptureV2(sq, orientation, color, victim, noShake) {
                 this.resize();
                 if (!this.width) return;
                 const p = this.squareToPixel(sq.r, sq.c, orientation);
-                const wrapper = document.getElementById('board-wrapper');
+                const wrapper = noShake ? null : document.getElementById('board-wrapper');
                 if (wrapper) {
                     wrapper.classList.remove('animate-board-shake');
                     void wrapper.offsetWidth;
@@ -3880,12 +3904,20 @@
                 const s = p.sqSize;
                 const f = { kind: color === 'w' ? 'cap-mech' : 'cap-nature', x: p.x, y: p.y, s, createdAt: performance.now(),
                     duration: color === 'w' ? 1300 : 2700, fired: false, seed: Math.random() * 6.28, acc: { a: 0, b: 0 },
-                    img: victim ? fxPieceImage(victim) : null, lastTs: null };
+                    img: victim ? fxPieceImage(victim) : null, lastTs: null, lite: !!noShake };
                 if (color === 'w') {
                     f.cut = (Math.random() < 0.5 ? -1 : 1) * fxRnd(0.4, 0.8);   // 斬擊線與水平的夾角
                     f.dir = Math.random() < 0.5 ? 1 : -1;                      // 揮刀方向
                 } else {
-                    f.flames = [];
+                    f.flames = []; f.flakes = []; f.sparks = [];
+                    // 燒焦後浮現的熔岩裂紋（以棋子方框 0~1 的座標預先產生）
+                    f.cracks = [];
+                    for (let i = 0; i < 7; i++) {
+                        let cx = fxRnd(0.3, 0.7), cy = fxRnd(0.25, 0.85), a = fxRnd(0, Math.PI * 2);
+                        const pts = [[cx, cy]];
+                        for (let j = 0; j < 5; j++) { a += fxRnd(-0.9, 0.9); cx += Math.cos(a) * 0.08; cy += Math.sin(a) * 0.08; pts.push([cx, cy]); }
+                        f.cracks.push({ pts, w: fxRnd(0.6, 1.3), ph: Math.random() * 6.28 });
+                    }
                 }
                 this.fx.push(f);
                 this.ensureLoop();
@@ -3927,6 +3959,39 @@
             // 棋子底下：元素方的焦土與餘燼
             drawCapNature(ctx, f, t, ts, dt) {
                 const { x, y, s } = f, te = t * f.duration / 1000;
+                // 地面亮起的火焰法陣
+                const rk = fxClamp(te / 0.25) * fxClamp(1 - (te - 1.7) / 0.6);
+                if (rk > 0) {
+                    const cy = y + s * 0.33, rx = s * 0.5 * (0.6 + 0.4 * fxClamp(te / 0.3)), ry = rx * 0.34;
+                    const rot = ts * 0.0012 + f.seed;
+                    ctx.save();
+                    ctx.globalCompositeOperation = 'lighter';
+                    ctx.strokeStyle = `rgba(255, 170, 60, ${0.75 * rk})`;
+                    ctx.lineWidth = Math.max(1, s * 0.022);
+                    ctx.beginPath(); ctx.ellipse(x, cy, rx, ry, 0, 0, Math.PI * 2); ctx.stroke();
+                    ctx.strokeStyle = `rgba(255, 220, 140, ${0.55 * rk})`;
+                    ctx.lineWidth = Math.max(1, s * 0.012);
+                    ctx.beginPath(); ctx.ellipse(x, cy, rx * 0.72, ry * 0.72, 0, 0, Math.PI * 2); ctx.stroke();
+                    // 旋轉的符文刻痕與三角火印
+                    for (let i = 0; i < 12; i++) {
+                        const a = rot + i * Math.PI / 6;
+                        const ca = Math.cos(a), sa = Math.sin(a);
+                        ctx.strokeStyle = `rgba(255, 190, 90, ${0.7 * rk})`;
+                        ctx.beginPath();
+                        ctx.moveTo(x + ca * rx * 0.76, cy + sa * ry * 0.76);
+                        ctx.lineTo(x + ca * rx * (i % 3 === 0 ? 0.98 : 0.9), cy + sa * ry * (i % 3 === 0 ? 0.98 : 0.9));
+                        ctx.stroke();
+                    }
+                    ctx.strokeStyle = `rgba(255, 140, 40, ${0.6 * rk})`;
+                    ctx.beginPath();
+                    for (let i = 0; i <= 3; i++) {
+                        const a = -rot * 1.4 + i * Math.PI * 2 / 3;
+                        const px = x + Math.cos(a) * rx * 0.7, py = cy + Math.sin(a) * ry * 0.7;
+                        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+                    }
+                    ctx.stroke();
+                    ctx.restore();
+                }
                 const k = fxClamp(te / 0.2) * fxClamp(1 - (te - 1.9) / 0.7);
                 if (k > 0) {
                     ctx.globalCompositeOperation = 'source-over';
@@ -3960,13 +4025,16 @@
             // 蓋在棋子上方：被斬斷／被燒掉的敵方棋子
             drawV2Over(ctx, ts) {
                 for (const f of this.fx) {
-                    if (f.kind !== 'cap-mech' && f.kind !== 'cap-nature' && f.kind !== 'mate-mech' && f.kind !== 'mate-nature') continue;
+                    if (f.kind !== 'cap-mech' && f.kind !== 'cap-nature' && f.kind !== 'mate-mech' && f.kind !== 'mate-nature' && f.kind !== 'mate-dragon' && f.kind !== 'mate-giant' && f.kind !== 'cap-freeze') continue;
                     const t = (ts - f.createdAt) / f.duration;
                     if (t < 0 || t >= 1) continue;
                     const dt = f.lastTs === null ? 0 : Math.min(0.05, (ts - f.lastTs) / 1000);
                     f.lastTs = ts;
                     ctx.save();
-                    if (f.kind === 'mate-mech' || f.kind === 'mate-nature') this.drawMateOver(ctx, f, t * f.duration / 1000, ts, dt);
+                    if (f.kind === 'mate-dragon') this.drawDragon(ctx, f, t * f.duration / 1000, ts, dt);
+                    else if (f.kind === 'mate-giant') this.drawGiantDragon(ctx, f, t * f.duration / 1000, ts, dt);
+                    else if (f.kind === 'cap-freeze') this.drawFreeze(ctx, f, t * f.duration / 1000, ts, dt);
+                    else if (f.kind === 'mate-mech' || f.kind === 'mate-nature') this.drawMateOver(ctx, f, t * f.duration / 1000, ts, dt);
                     else if (f.kind === 'cap-mech') this.drawLaserSlash(ctx, f, t * f.duration / 1000, ts);
                     else this.drawBurn(ctx, f, t * f.duration / 1000, ts, dt);
                     ctx.restore();
@@ -4098,52 +4166,65 @@
                 const { x, y, s, img } = f;
                 const S = s * 0.82;
                 const ready = img && img.complete && img.naturalWidth > 0;
-                const B0 = 0.3, B1 = 1.85;                      // 燒毀的起訖
+                const B0 = 0.35, B1 = 1.8;                      // 燒毀的起訖
                 const bu = fxClamp((te - B0) / (B1 - B0));
                 const top = y - S / 2, bot = y + S / 2;
                 const front = bot - (S + s * 0.08) * bu;         // 火線（由下往上燒）
                 const jag = (px) => front + Math.sin(px * 0.21 + ts * 0.012 + f.seed) * s * 0.035 + Math.sin(px * 0.53 - ts * 0.02) * s * 0.02;
+                const burning = te > 0.04 && te < B1 + 0.15;
 
-                // 竄高的火舌與大片火光
-                const I = fxClamp(te / 0.2) * fxClamp(1 - (te - B1) / 0.5);
+                // 1. 大片火光（底部暖光＋頂部暗紅）
+                const I = fxClamp(te / 0.2) * fxClamp(1 - (te - B1) / 0.55);
                 if (I > 0) {
                     const by = bot + s * 0.08;
                     ctx.globalCompositeOperation = 'lighter';
-                    const hg = ctx.createRadialGradient(x, by - s * 0.3, 0, x, by - s * 0.3, s * 1.7);
-                    hg.addColorStop(0, `rgba(255, 200, 80, ${0.55 * I})`);
-                    hg.addColorStop(0.4, `rgba(255, 100, 20, ${0.3 * I})`);
-                    hg.addColorStop(1, 'rgba(200, 30, 0, 0)');
+                    const GR = f.lite ? s * 1.0 : s * 1.8;
+                    const hg = ctx.createRadialGradient(x, by - s * 0.35, 0, x, by - s * 0.35, GR);
+                    const pulse = 0.85 + 0.15 * Math.sin(ts * 0.02 + f.seed);
+                    hg.addColorStop(0, `rgba(255, 205, 90, ${0.5 * I * pulse})`);
+                    hg.addColorStop(0.35, `rgba(255, 110, 25, ${0.3 * I * pulse})`);
+                    hg.addColorStop(1, 'rgba(180, 20, 0, 0)');
                     ctx.fillStyle = hg;
-                    ctx.beginPath(); ctx.arc(x, by - s * 0.3, s * 1.7, 0, Math.PI * 2); ctx.fill();
-                    ctx.globalCompositeOperation = 'source-over';
-                    const tongues = 7;
-                    for (let i = 0; i < tongues; i++) {
-                        const u = i / (tongues - 1) - 0.5;
-                        const bx0 = x + u * s * 0.75;
-                        const center = 1 - Math.abs(u) * 1.2;
-                        const fl = 0.75 + 0.25 * Math.sin(ts * 0.018 + i * 2.3 + f.seed) + 0.12 * Math.sin(ts * 0.041 + i * 5.1);
-                        const h = s * (0.55 + 0.95 * center) * fl * I;
-                        const w = s * (0.1 + 0.08 * center);
-                        const sway = Math.sin(ts * 0.009 + i * 1.7) * s * 0.12;
-                        if (h < 2) continue;
-                        ctx.beginPath();
-                        ctx.moveTo(bx0 - w, by);
-                        ctx.bezierCurveTo(bx0 - w * 1.2, by - h * 0.45, bx0 + sway * 0.5 - w * 0.4, by - h * 0.7, bx0 + sway, by - h);
-                        ctx.bezierCurveTo(bx0 + sway * 0.5 + w * 0.4, by - h * 0.7, bx0 + w * 1.2, by - h * 0.45, bx0 + w, by);
-                        ctx.closePath();
-                        const tg = ctx.createLinearGradient(0, by, 0, by - h);
-                        tg.addColorStop(0, `rgba(255, 214, 90, ${0.95 * I})`);
-                        tg.addColorStop(0.3, `rgba(251, 146, 30, ${0.9 * I})`);
-                        tg.addColorStop(0.65, `rgba(220, 50, 20, ${0.75 * I})`);
-                        tg.addColorStop(1, 'rgba(185, 28, 28, 0)');
-                        ctx.fillStyle = tg;
-                        ctx.fill();
+                    ctx.beginPath(); ctx.arc(x, by - s * 0.35, GR, 0, Math.PI * 2); ctx.fill();
+
+                    // 2. 火舌：外焰（橘紅）＋內焰（白黃核心）
+                    const tongues = f.lite ? 6 : 9;
+                    for (let pass = 0; pass < 2; pass++) {
+                        for (let i = 0; i < tongues; i++) {
+                            const u = i / (tongues - 1) - 0.5;
+                            const bx0 = x + u * s * 0.8;
+                            const center = 1 - Math.abs(u) * 1.25;
+                            const fl = 0.75 + 0.25 * Math.sin(ts * 0.019 + i * 2.3 + f.seed) + 0.14 * Math.sin(ts * 0.043 + i * 5.1);
+                            const h = s * (0.5 + 1.05 * center) * fl * I * (pass ? 0.55 : 1);
+                            const w = s * (0.09 + 0.08 * center) * (pass ? 0.5 : 1);
+                            const sway = Math.sin(ts * 0.009 + i * 1.7) * s * 0.13;
+                            if (h < 2) continue;
+                            ctx.beginPath();
+                            ctx.moveTo(bx0 - w, by);
+                            ctx.bezierCurveTo(bx0 - w * 1.25, by - h * 0.45, bx0 + sway * 0.5 - w * 0.4, by - h * 0.72, bx0 + sway, by - h);
+                            ctx.bezierCurveTo(bx0 + sway * 0.5 + w * 0.4, by - h * 0.72, bx0 + w * 1.25, by - h * 0.45, bx0 + w, by);
+                            ctx.closePath();
+                            const tg = ctx.createLinearGradient(0, by, 0, by - h);
+                            if (pass === 0) {
+                                tg.addColorStop(0, `rgba(255, 190, 70, ${0.55 * I})`);
+                                tg.addColorStop(0.35, `rgba(245, 110, 25, ${0.5 * I})`);
+                                tg.addColorStop(0.7, `rgba(200, 40, 15, ${0.35 * I})`);
+                                tg.addColorStop(1, 'rgba(150, 20, 10, 0)');
+                            } else {
+                                tg.addColorStop(0, `rgba(255, 255, 230, ${0.7 * I})`);
+                                tg.addColorStop(0.4, `rgba(255, 225, 120, ${0.5 * I})`);
+                                tg.addColorStop(1, 'rgba(255, 160, 40, 0)');
+                            }
+                            ctx.fillStyle = tg;
+                            ctx.fill();
+                        }
                     }
+                    ctx.globalCompositeOperation = 'source-over';
                 }
 
-                // 被燒的棋子：先燒焦變黑，火線以下化為灰燼
+                // 3. 被燒的棋子：受熱扭曲 → 燒焦、浮現熔岩裂紋 → 火線以下化為灰燼
                 if (ready && front > top - s * 0.05) {
-                    if (!f.oc) { f.oc = document.createElement('canvas'); }
+                    if (!f.oc) f.oc = document.createElement('canvas');
                     const oc = f.oc, W = Math.max(8, Math.round(S));
                     if (oc.width !== W) { oc.width = W; oc.height = W; }
                     const o = oc.getContext('2d');
@@ -4152,46 +4233,99 @@
                     o.drawImage(img, 0, 0, W, W);
                     o.globalCompositeOperation = 'source-atop';
                     const fy = (front - top) * W / S;
-                    const char = fxClamp(te / 0.3);
+                    const char = fxClamp(te / 0.35);
                     const lg = o.createLinearGradient(0, 0, 0, W);
                     const st = (v) => fxClamp(v / W);
-                    lg.addColorStop(0, `rgba(40, 15, 5, ${0.6 * char})`);
-                    lg.addColorStop(st(fy - W * 0.35), `rgba(35, 12, 4, ${0.85 * char})`);
-                    lg.addColorStop(st(fy - W * 0.12), `rgba(200, 70, 10, ${0.85 * char})`);
-                    lg.addColorStop(st(fy - W * 0.02), `rgba(255, 210, 90, ${char})`);
-                    lg.addColorStop(st(fy), `rgba(255, 245, 200, ${char})`);
-                    lg.addColorStop(1, `rgba(255, 245, 200, ${char})`);
+                    lg.addColorStop(0, `rgba(38, 14, 6, ${0.55 * char})`);
+                    lg.addColorStop(st(fy - W * 0.38), `rgba(30, 10, 4, ${0.88 * char})`);
+                    lg.addColorStop(st(fy - W * 0.14), `rgba(190, 60, 10, ${0.88 * char})`);
+                    lg.addColorStop(st(fy - W * 0.03), `rgba(255, 200, 80, ${char})`);
+                    lg.addColorStop(st(fy), `rgba(255, 248, 215, ${char})`);
+                    lg.addColorStop(1, `rgba(255, 248, 215, ${char})`);
                     o.fillStyle = lg;
                     o.fillRect(0, 0, W, W);
+                    // 熔岩裂紋：燒焦後從內部透出脈動的紅光
+                    const ck = fxClamp((te - 0.2) / 0.35);
+                    if (ck > 0) {
+                        o.lineCap = 'round'; o.lineJoin = 'round';
+                        for (const cr of (f.lite ? f.cracks.slice(0, 3) : f.cracks)) {
+                            const pu = 0.65 + 0.35 * Math.sin(ts * 0.012 + cr.ph);
+                            o.beginPath();
+                            cr.pts.forEach(([px, py], j) => (j ? o.lineTo(px * W, py * W) : o.moveTo(px * W, py * W)));
+                            o.strokeStyle = `rgba(255, 90, 20, ${0.55 * ck * pu})`;
+                            o.lineWidth = Math.max(1.5, W * 0.05 * cr.w);
+                            o.stroke();
+                            o.strokeStyle = `rgba(255, 230, 150, ${0.9 * ck * pu})`;
+                            o.lineWidth = Math.max(0.8, W * 0.018 * cr.w);
+                            o.stroke();
+                        }
+                    }
                     // 把火線以下挖掉
                     o.globalCompositeOperation = 'destination-out';
                     o.beginPath();
                     o.moveTo(0, W + 2);
-                    for (let i = 0; i <= 16; i++) {
-                        const px = W * i / 16;
-                        o.lineTo(px, (jag(x - S / 2 + S * i / 16) - top) * W / S);
-                    }
+                    for (let i = 0; i <= 20; i++) o.lineTo(W * i / 20, (jag(x - S / 2 + S * i / 20) - top) * W / S);
                     o.lineTo(W, W + 2);
                     o.closePath();
                     o.fill();
+                    // 受熱扭曲：切成橫條，左右輕微晃動
                     ctx.globalCompositeOperation = 'source-over';
-                    ctx.drawImage(oc, x - S / 2, top, S, S);
-                }
-
-                // 火焰：沿火線竄起，燒完後漸熄
-                const burning = te < B1 + 0.15;
-                if (burning && te > 0.04) {
-                    const rate = 120;
-                    f.acc.c = (f.acc.c || 0) + dt * rate;
-                    const fy = Math.min(bot, front);
-                    const widthAt = S * 0.32 * (0.55 + 0.45 * Math.sin(Math.PI * fxClamp((bot - fy) / S)));
-                    while (f.acc.c >= 1) {
-                        f.acc.c -= 1;
-                        f.flames.push({ x: x + fxRnd(-1, 1) * widthAt * 1.3, y: fxRnd(fy - (fy - top) * 0.7, fy + 0.06 * s), vx: fxRnd(-0.2, 0.2) * s, vy: -s * fxRnd(1.1, 2.2),
-                            life: 0, max: fxRnd(0.4, 0.8), size: s * fxRnd(0.22, 0.4), w: Math.random() * 6.28 });
+                    const amp = s * 0.025 * fxClamp(te / 0.4) * (1 - bu * 0.5);
+                    const strips = f.lite ? 3 : 8, sh = W / strips;
+                    for (let i = 0; i < strips; i++) {
+                        const off = Math.sin(i * 0.9 + ts * 0.022 + f.seed) * amp;
+                        ctx.drawImage(oc, 0, i * sh, W, sh, x - S / 2 + off, top + i * sh * S / W, S, sh * S / W + 0.6);
+                    }
+                    // 火線上的白熱亮邊
+                    if (bu > 0 && bu < 1) {
+                        ctx.globalCompositeOperation = 'lighter';
+                        ctx.strokeStyle = 'rgba(255, 210, 120, 0.55)';
+                        ctx.lineWidth = Math.max(1, s * 0.03);
+                        ctx.beginPath();
+                        for (let i = 0; i <= 20; i++) {
+                            const px = x - S * 0.42 + S * 0.84 * i / 20;
+                            const py = jag(px);
+                            if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+                        }
+                        ctx.stroke();
+                        ctx.strokeStyle = 'rgba(255, 110, 20, 0.25)';
+                        ctx.lineWidth = Math.max(2, s * 0.09);
+                        ctx.stroke();
+                        ctx.globalCompositeOperation = 'source-over';
                     }
                 }
-                ctx.globalCompositeOperation = 'source-over';
+
+                // 4. 產生粒子：火焰團、從火線剝落的焦片
+                if (burning) {
+                    const fy = Math.min(bot, front);
+                    const widthAt = S * 0.32 * (0.55 + 0.45 * Math.sin(Math.PI * fxClamp((bot - fy) / S)));
+                    f.acc.c = (f.acc.c || 0) + dt * (f.lite ? 45 : 110);
+                    while (f.acc.c >= 1) {
+                        f.acc.c -= 1;
+                        f.flames.push({ x: x + fxRnd(-1, 1) * widthAt * 1.3, y: fxRnd(fy - (fy - top) * 0.7, fy + 0.06 * s), vx: fxRnd(-0.2, 0.2) * s, vy: -s * fxRnd(1.1, 2.3),
+                            life: 0, max: fxRnd(0.4, 0.85), size: s * fxRnd(0.2, 0.4), w: Math.random() * 6.28 });
+                    }
+                    if (bu > 0 && bu < 1) {
+                        f.acc.d = (f.acc.d || 0) + dt * (f.lite ? 14 : 34);
+                        while (f.acc.d >= 1) {
+                            f.acc.d -= 1;
+                            f.flakes.push({ x: x + fxRnd(-0.36, 0.36) * S, y: front + fxRnd(-0.02, 0.04) * s, vx: fxRnd(-0.5, 0.5) * s, vy: -s * fxRnd(0.5, 1.3),
+                                rot: Math.random() * 6.28, vr: fxRnd(-6, 6), size: s * fxRnd(0.035, 0.075), life: 0, max: fxRnd(0.9, 1.6), k: Math.random() });
+                        }
+                    }
+                }
+                // 燒盡時：火星螺旋升空
+                if (te > 1.45 && te < 2.25) {
+                    f.acc.e = (f.acc.e || 0) + dt * (f.lite ? 25 : 70);
+                    while (f.acc.e >= 1) {
+                        f.acc.e -= 1;
+                        f.sparks.push({ a: Math.random() * 6.28, r: s * fxRnd(0.22, 0.42), y: bot - s * fxRnd(0, 0.15), va: fxRnd(4, 7) * (Math.random() < 0.5 ? 1 : -1),
+                            vy: -s * fxRnd(1.3, 2.4), life: 0, max: fxRnd(0.7, 1.2), px: null, py: null });
+                    }
+                }
+
+                // 火焰團（疊加發光）
+                ctx.globalCompositeOperation = 'lighter';
                 for (let i = f.flames.length - 1; i >= 0; i--) {
                     const p = f.flames[i];
                     p.life += dt;
@@ -4200,45 +4334,1581 @@
                     p.x += (p.vx + Math.sin(ts * 0.012 + p.w) * s * 0.35) * dt;
                     p.y += p.vy * dt;
                     const rad = Math.max(1, p.size * (1 - r * 0.7));
-                    const al = (1 - r) * 0.5;
+                    const al = (1 - r) * 0.42;
                     const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, rad);
                     if (r < 0.3) {
-                        g.addColorStop(0, `rgba(253, 186, 60, ${al})`);
-                        g.addColorStop(0.5, `rgba(255, 170, 30, ${al * 0.9})`);
+                        g.addColorStop(0, `rgba(255, 235, 160, ${al})`);
+                        g.addColorStop(0.45, `rgba(255, 160, 40, ${al * 0.85})`);
                         g.addColorStop(1, 'rgba(239, 68, 68, 0)');
                     } else {
-                        g.addColorStop(0, `rgba(255, 135, 20, ${al})`);
-                        g.addColorStop(0.55, `rgba(220, 38, 38, ${al * 0.75})`);
+                        g.addColorStop(0, `rgba(255, 130, 25, ${al})`);
+                        g.addColorStop(0.55, `rgba(210, 40, 30, ${al * 0.7})`);
                         g.addColorStop(1, 'rgba(127, 29, 29, 0)');
                     }
                     ctx.fillStyle = g;
                     ctx.beginPath(); ctx.arc(p.x, p.y, rad, 0, Math.PI * 2); ctx.fill();
                 }
 
-                // 起火瞬間的爆燃
-                if (te < 0.3) {
-                    const k = 1 - te / 0.3;
-                    const g = ctx.createRadialGradient(x, bot, 0, x, bot, s * 0.9);
-                    g.addColorStop(0, `rgba(255, 240, 180, ${0.8 * k})`);
-                    g.addColorStop(0.5, `rgba(255, 120, 20, ${0.45 * k})`);
-                    g.addColorStop(1, 'rgba(220, 38, 38, 0)');
-                    ctx.fillStyle = g;
-                    ctx.beginPath(); ctx.arc(x, bot, s * 0.9, 0, Math.PI * 2); ctx.fill();
+                // 焦片：暗色碎片，邊緣先發紅光、慢慢冷卻成灰
+                ctx.globalCompositeOperation = 'source-over';
+                for (let i = f.flakes.length - 1; i >= 0; i--) {
+                    const p = f.flakes[i];
+                    p.life += dt;
+                    if (p.life >= p.max) { f.flakes.splice(i, 1); continue; }
+                    const r = p.life / p.max;
+                    p.vx += Math.sin(ts * 0.006 + p.rot) * s * 0.6 * dt;
+                    p.vy *= 0.985;
+                    p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt;
+                    const al = Math.min(1, (1 - r) * 1.6);
+                    const z = p.size * (1 - r * 0.4);
+                    ctx.save();
+                    ctx.translate(p.x, p.y);
+                    ctx.rotate(p.rot);
+                    ctx.scale(1, 0.45 + 0.55 * Math.abs(Math.sin(p.rot * 1.3)));   // 翻轉時的厚薄變化
+                    ctx.beginPath();
+                    ctx.moveTo(-z, -z * 0.6); ctx.lineTo(z * 0.7, -z); ctx.lineTo(z, z * 0.5); ctx.lineTo(-z * 0.4, z);
+                    ctx.closePath();
+                    const hot = fxClamp(1 - r * 1.8);
+                    ctx.fillStyle = `rgba(${Math.round(35 + 40 * (1 - hot))}, ${Math.round(25 + 30 * (1 - hot))}, ${Math.round(20 + 25 * (1 - hot))}, ${0.9 * al})`;
+                    ctx.fill();
+                    if (hot > 0) {
+                        ctx.strokeStyle = `rgba(255, ${Math.round(120 + 80 * hot)}, 40, ${al * hot})`;
+                        ctx.lineWidth = Math.max(0.8, z * 0.35);
+                        ctx.stroke();
+                    }
+                    ctx.restore();
                 }
 
-                // 燒剩的一小堆灰燼
+                // 火星：螺旋升空，帶短尾跡
+                ctx.globalCompositeOperation = 'lighter';
+                ctx.lineCap = 'round';
+                for (let i = f.sparks.length - 1; i >= 0; i--) {
+                    const p = f.sparks[i];
+                    p.life += dt;
+                    if (p.life >= p.max) { f.sparks.splice(i, 1); continue; }
+                    const r = p.life / p.max;
+                    p.a += p.va * dt;
+                    p.y += p.vy * dt;
+                    p.r *= 0.985;
+                    const px = x + Math.cos(p.a) * p.r, py = p.y + Math.sin(p.a) * p.r * 0.3;
+                    if (p.px !== null) {
+                        ctx.strokeStyle = `rgba(255, ${Math.round(200 - 90 * r)}, ${Math.round(110 - 80 * r)}, ${0.9 * (1 - r)})`;
+                        ctx.lineWidth = Math.max(1, s * 0.022 * (1 - r * 0.6));
+                        ctx.beginPath(); ctx.moveTo(p.px, p.py); ctx.lineTo(px, py); ctx.stroke();
+                    }
+                    p.px = px; p.py = py;
+                }
+                ctx.lineCap = 'butt';
+
+                // 起火瞬間的爆燃（含一圈衝擊環）
+                if (te < 0.35) {
+                    const k = 1 - te / 0.35;
+                    const g = ctx.createRadialGradient(x, bot, 0, x, bot, s * 0.95);
+                    g.addColorStop(0, `rgba(255, 245, 200, ${0.75 * k})`);
+                    g.addColorStop(0.5, `rgba(255, 120, 20, ${0.42 * k})`);
+                    g.addColorStop(1, 'rgba(220, 38, 38, 0)');
+                    ctx.fillStyle = g;
+                    ctx.beginPath(); ctx.arc(x, bot, s * 0.95, 0, Math.PI * 2); ctx.fill();
+                    const rr = s * (0.2 + 0.9 * (1 - k));
+                    ctx.strokeStyle = `rgba(255, 190, 90, ${0.8 * k})`;
+                    ctx.lineWidth = Math.max(1, s * 0.04 * k);
+                    ctx.beginPath(); ctx.ellipse(x, bot, rr, rr * 0.35, 0, 0, Math.PI * 2); ctx.stroke();
+                }
+
+                // 燒盡瞬間的最後一道火焰竄升
+                if (te > B1 - 0.1 && te < B1 + 0.35) {
+                    const k = Math.sin(Math.PI * fxClamp((te - (B1 - 0.1)) / 0.45));
+                    const g = ctx.createLinearGradient(0, bot, 0, bot - s * 1.6);
+                    g.addColorStop(0, `rgba(255, 240, 190, ${0.6 * k})`);
+                    g.addColorStop(0.4, `rgba(255, 130, 30, ${0.35 * k})`);
+                    g.addColorStop(1, 'rgba(200, 30, 10, 0)');
+                    ctx.fillStyle = g;
+                    ctx.beginPath(); ctx.ellipse(x, bot - s * 0.6, s * 0.22 * (0.6 + k * 0.4), s * 0.85, 0, 0, Math.PI * 2); ctx.fill();
+                }
+
+                // 5. 燒剩的一小堆灰燼，裡面的餘燼明滅
                 const ash = fxClamp((te - 1.0) / 0.4) * fxClamp(1 - (te - 2.2) / 0.45);
                 if (ash > 0) {
                     ctx.globalCompositeOperation = 'source-over';
-                    ctx.fillStyle = `rgba(55, 48, 44, ${0.75 * ash})`;
-                    ctx.beginPath(); ctx.ellipse(x, bot - s * 0.02, s * 0.26, s * 0.07, 0, Math.PI, 0); ctx.fill();
+                    const ag = ctx.createRadialGradient(x, bot - s * 0.02, 0, x, bot - s * 0.02, s * 0.3);
+                    ag.addColorStop(0, `rgba(70, 62, 58, ${0.85 * ash})`);
+                    ag.addColorStop(1, `rgba(40, 34, 30, ${0.5 * ash})`);
+                    ctx.fillStyle = ag;
+                    ctx.beginPath(); ctx.ellipse(x, bot - s * 0.02, s * 0.28, s * 0.08, 0, Math.PI, 0); ctx.fill();
                     ctx.globalCompositeOperation = 'lighter';
-                    for (let i = 0; i < 5; i++) {
-                        const ex = x + (i - 2) * s * 0.09, fl = 0.5 + 0.5 * Math.sin(ts * 0.015 + i * 1.7);
-                        ctx.fillStyle = `rgba(255, 120, 30, ${0.8 * ash * fl})`;
-                        ctx.beginPath(); ctx.arc(ex, bot - s * 0.04, Math.max(0.8, s * 0.018), 0, Math.PI * 2); ctx.fill();
+                    for (let i = 0; i < 7; i++) {
+                        const ex = x + (i - 3) * s * 0.07, ey = bot - s * (0.03 + 0.02 * Math.sin(i * 2.1)), fl = 0.5 + 0.5 * Math.sin(ts * 0.015 + i * 1.7);
+                        const eg = ctx.createRadialGradient(ex, ey, 0, ex, ey, s * 0.05);
+                        eg.addColorStop(0, `rgba(255, 170, 60, ${0.85 * ash * fl})`);
+                        eg.addColorStop(1, 'rgba(255, 60, 0, 0)');
+                        ctx.fillStyle = eg;
+                        ctx.beginPath(); ctx.arc(ex, ey, s * 0.05, 0, Math.PI * 2); ctx.fill();
                     }
                 }
+                ctx.globalCompositeOperation = 'source-over';
+            }
+
+
+            /* ===== 第一版將死前奏：火龍／冰龍（巨影掠過 → 俯衝 → 咆哮 → 蓄力 → 吐息） ===== */
+            triggerMateDragon(sq, orientation, elem) {
+                this.resize();
+                if (!this.width) return 0;
+                const p = this.squareToPixel(sq.r, sq.c, orientation);
+                const s = p.sqSize;
+                const side = p.x > this.width / 2 ? -1 : 1;
+                const f = { kind: 'mate-dragon', elem, x: p.x, y: p.y, s, side, createdAt: performance.now(),
+                    duration: 3500, pre: 2850, seed: Math.random() * 6.28, lastTs: null, parts: [], shed: [], acc: 0, acc2: 0, acc3: 0, roared: false, phase: 0, chain: null, hang: null };
+                f.minY = -this.canvas.getBoundingClientRect().top + s * 1.3;
+                const ov = document.createElement('canvas');
+                ov.style.cssText = 'position:fixed;left:0;top:0;width:100vw;height:100vh;pointer-events:none;z-index:9000';
+                document.body.appendChild(ov);
+                f.ov = ov;
+                setTimeout(() => ov.remove(), f.duration + 200);
+                // 地面裂紋（火：熔岩裂縫；冰：霜花分枝），預先產生
+                f.cracks = [];
+                for (let i = 0; i < 9; i++) {
+                    let a = i * Math.PI * 2 / 9 + fxRnd(-0.25, 0.25), cx = 0, cy = 0;
+                    const pts = [[0, 0]];
+                    for (let j = 0; j < 6; j++) { a += fxRnd(-0.5, 0.5); cx += Math.cos(a) * 0.28; cy += Math.sin(a) * 0.28; pts.push([cx, cy]); }
+                    f.cracks.push(pts);
+                }
+                this.fx.push(f);
+                this.ensureLoop();
+                return f.pre;
+            }
+
+            // 預先畫好的光點貼圖（火球／冰霧），粒子直接貼圖，不用每顆都建漸層
+            dragonSprites(elem) {
+                this._dragonSp = this._dragonSp || {};
+                if (this._dragonSp[elem]) return this._dragonSp[elem];
+                const mk = (stops) => {
+                    const c = document.createElement('canvas'); c.width = c.height = 64;
+                    const o = c.getContext('2d');
+                    const g = o.createRadialGradient(32, 32, 0, 32, 32, 32);
+                    stops.forEach(([p, col]) => g.addColorStop(p, col));
+                    o.fillStyle = g; o.fillRect(0, 0, 64, 64);
+                    return c;
+                };
+                const sp = elem === 'ice'
+                    ? { blob: mk([[0, 'rgba(255,255,255,0.9)'], [0.4, 'rgba(186,230,253,0.55)'], [1, 'rgba(59,130,246,0)']]) }
+                    : { blob: mk([[0, 'rgba(255,245,200,0.95)'], [0.45, 'rgba(251,140,40,0.7)'], [1, 'rgba(160,20,10,0)']]) };
+                this._dragonSp[elem] = sp;
+                return sp;
+            }
+
+            dragonPath(f, tau) {
+                const { x, y, s, side } = f;
+                const T1 = 1.45, Tout = 2.95;
+                // 從外側高空俯衝到棋盤上方、拉起繞回外側，最後朝敵王方向減速停在盤旋點
+                const P0 = { x: x + side * s * 10, y: y - s * 7 };
+                const P1 = { x: x + side * s * 0.5, y: y + s * 1.2 };
+                const P2 = { x: x + side * s * 6, y: y - s * 0.6 };
+                const H = { x: x + side * s * 2.9, y: Math.max(y - s * 2.6, f.minY === undefined ? -1e9 : f.minY) };
+                if (tau < 0) return { x: P0.x - (P1.x - P0.x) * 0.5 * -tau, y: P0.y - (P1.y - P0.y) * 0.5 * -tau };
+                if (tau < T1) {
+                    const tt = tau / T1;
+                    const u = 1 - Math.pow(1 - tt, 1.8), v = 1 - u;            // 一路減速滑翔進場，不會突然停住
+                    return { x: v * v * v * P0.x + 3 * v * v * u * P1.x + 3 * v * u * u * P2.x + u * u * u * H.x,
+                             y: v * v * v * P0.y + 3 * v * v * u * P1.y + 3 * v * u * u * P2.y + u * u * u * H.y };
+                }
+                const h = tau - T1;
+                const rec = h < 0.6 ? -Math.sin(Math.PI * fxClamp((h - 0.05) / 0.5)) * s * 0.35 : 0;   // 咆哮時頭往後一縮
+                const ramp = fxEaseInOut(h / 0.6);                              // 盤旋的晃動慢慢加進來，跟進場銜接
+                const hx = H.x + Math.sin(h * 2.6) * s * 0.16 * ramp - side * rec, hy = H.y + Math.sin(h * 5.2) * s * 0.09 * ramp;
+                if (tau < Tout) return { x: hx, y: hy };
+                const o = fxClamp((tau - Tout) / 0.55);
+                return { x: hx + side * s * 3 * o * o, y: hy - s * 9 * o * o };
+            }
+
+            drawDragonUnder(ctx, f, t, ts, dt) {
+                const { x, y, s } = f, te = t * f.duration / 1000;
+                const ice = f.elem === 'ice';
+                const k = fxClamp((te - 2.2) / 0.5) * fxClamp(1 - (te - 3.15) / 0.35);
+                if (k <= 0) return;
+                ctx.globalCompositeOperation = 'source-over';
+                const g = ctx.createRadialGradient(x, y + s * 0.1, 0, x, y + s * 0.1, s * 1.6 * k);
+                g.addColorStop(0, ice ? `rgba(240, 249, 255, ${0.75 * k})` : `rgba(25, 10, 5, ${0.75 * k})`);
+                g.addColorStop(0.5, ice ? `rgba(147, 197, 253, ${0.4 * k})` : `rgba(90, 20, 5, ${0.4 * k})`);
+                g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+                ctx.fillStyle = g;
+                ctx.beginPath(); ctx.ellipse(x, y + s * 0.1, s * 1.6 * k, s * 1.1 * k, 0, 0, Math.PI * 2); ctx.fill();
+                // 裂紋往外蔓延
+                const grow = fxClamp((te - 2.2) / 0.55);
+                ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+                for (const pass of [0, 1]) {
+                    ctx.globalCompositeOperation = pass ? 'lighter' : 'source-over';
+                    for (const pts of f.cracks) {
+                        const n = Math.max(1, Math.floor(pts.length * grow));
+                        ctx.beginPath();
+                        for (let j = 0; j < n; j++) { const px = x + pts[j][0] * s, py = y + s * 0.15 + pts[j][1] * s * 0.6; if (j) ctx.lineTo(px, py); else ctx.moveTo(px, py); }
+                        if (pass === 0) { ctx.strokeStyle = ice ? `rgba(30, 64, 175, ${0.45 * k})` : `rgba(15, 5, 2, ${0.8 * k})`; ctx.lineWidth = Math.max(2, s * 0.07); }
+                        else { const fl = 0.7 + 0.3 * Math.sin(ts * 0.02 + pts[1][0] * 9); ctx.strokeStyle = ice ? `rgba(224, 242, 254, ${0.9 * k})` : `rgba(255, ${120 + Math.round(80 * fl)}, 30, ${0.95 * k * fl})`; ctx.lineWidth = Math.max(1, s * 0.03); }
+                        ctx.stroke();
+                    }
+                }
+                ctx.lineCap = 'butt';
+                ctx.globalCompositeOperation = 'source-over';
+            }
+
+            drawDragon(bctx, f, te, ts, dt) {
+                if (!f.ov || !f.ov.isConnected) return;
+                const ov = f.ov, dpr = Math.min(1.5, window.devicePixelRatio || 1);   // 全螢幕畫布限制解析度，避免卡頓
+                const W = Math.round(window.innerWidth * dpr), H = Math.round(window.innerHeight * dpr);
+                if (ov.width !== W || ov.height !== H) { ov.width = W; ov.height = H; }
+                const ctx = ov.getContext('2d');
+                ctx.setTransform(1, 0, 0, 1, 0, 0);
+                ctx.clearRect(0, 0, W, H);
+                const br = this.canvas.getBoundingClientRect();
+                ctx.setTransform(dpr, 0, 0, dpr, br.left * dpr, br.top * dpr);
+                const { x, y, s, side } = f;
+                dt = Math.min(0.033, dt || 0.016);   // 外層已經算好每格時間差
+                const SP = this.dragonSprites(f.elem);
+                const ice = f.elem === 'ice';
+                const Tarr = 1.45, Troar = 1.5, Tc0 = 1.8, Tb0 = 2.2, Tb1 = f.pre / 1000 + 0.08;
+                const B = s * 8;
+                const C = ice ? {
+                    sky: '4, 18, 45', glow: '125, 211, 252', glow2: '224, 242, 254', deep: '#071a3a', mid: '#1e5aa8', lite: '#9fd8ff', rim: '#e0f7ff',
+                    plate0: '#0b2a55', plate1: '#5fb4f0', belly: '#d8f1ff', wingIn: '14, 50, 105', wingOut: '120, 200, 250', vein: '200, 240, 255', eye: '240, 253, 255',
+                    br: ['255, 255, 255', '186, 230, 253', '59, 130, 246'], horn: '#eaf8ff' } : {
+                    sky: '45, 5, 0', glow: '255, 120, 30', glow2: '255, 220, 140', deep: '#1c0303', mid: '#8a130b', lite: '#ff6a2a', rim: '#ffd27a',
+                    plate0: '#2a0604', plate1: '#c2410c', belly: '#fdba74', wingIn: '70, 8, 4', wingOut: '230, 80, 20', vein: '255, 170, 50', eye: '255, 236, 120',
+                    br: ['255, 252, 230', '255, 190, 60', '235, 70, 10'], horn: '#f5e6c8' };
+
+                // 1. 天色轉暗＋四周暗角
+                const dk = fxClamp(te / 0.4) * fxClamp(1 - (te - Tb1) / 0.4);
+                if (dk > 0) {
+                    ctx.globalCompositeOperation = 'source-over';
+                    ctx.fillStyle = `rgba(${C.sky}, ${0.5 * dk})`;
+                    ctx.fillRect(0, 0, B, B);
+                    const vg = ctx.createRadialGradient(x, y, s * 1.5, x, y, s * 7);
+                    vg.addColorStop(0, 'rgba(0, 0, 0, 0)');
+                    vg.addColorStop(1, `rgba(0, 0, 0, ${0.55 * dk})`);
+                    ctx.fillStyle = vg;
+                    ctx.fillRect(0, 0, B, B);
+                }
+
+                // 2. 巨大的龍影先從棋盤上掠過（低解析度畫好再放大，邊緣自然柔和）
+                const sw = (te - 0.05) / 0.8;
+                if (sw > 0 && sw < 1) {
+                    const a = Math.sin(Math.PI * sw);
+                    if (!f.shC) { f.shC = document.createElement('canvas'); f.shC.width = 96; f.shC.height = 96; }
+                    const o = f.shC.getContext('2d');
+                    o.setTransform(1, 0, 0, 1, 0, 0);
+                    o.clearRect(0, 0, 96, 96);
+                    o.translate(48, 48);
+                    const fl = Math.sin(te * 9);
+                    o.fillStyle = '#000';
+                    o.strokeStyle = '#000';
+                    o.lineCap = 'round';
+                    // 身體：一條彎曲漸細的長條
+                    for (let i = 0; i < 12; i++) {
+                        const u = i / 11;
+                        const px = 26 - u * 60, py = Math.sin(u * 3.5 + te * 6) * 5;
+                        o.lineWidth = 9 * (1 - u * 0.8);
+                        o.beginPath(); o.moveTo(px, py); o.lineTo(px - 5, Math.sin((u + 0.09) * 3.5 + te * 6) * 5); o.stroke();
+                    }
+                    o.beginPath(); o.ellipse(31, 0, 7, 4, 0, 0, Math.PI * 2); o.fill();   // 頭
+                    // 雙翼：拍動時翼展忽大忽小
+                    for (const sg of [-1, 1]) {
+                        const sp = 30 + 10 * fl;
+                        o.beginPath();
+                        o.moveTo(12, 0);
+                        o.quadraticCurveTo(4, sg * sp * 0.6, -6, sg * sp);
+                        o.quadraticCurveTo(-8, sg * sp * 0.55, -14, sg * sp * 0.62);
+                        o.quadraticCurveTo(-14, sg * sp * 0.3, -22, sg * sp * 0.38);
+                        o.quadraticCurveTo(-18, sg * 6, -10, 0);
+                        o.closePath(); o.fill();
+                    }
+                    const sx = -s * 4 + (B + s * 8) * fxEaseInOut(sw), sy = B * (0.15 + 0.5 * sw);
+                    const size = s * 7;
+                    ctx.save();
+                    ctx.globalCompositeOperation = 'source-over';
+                    ctx.globalAlpha = 0.5 * a;
+                    ctx.translate(side > 0 ? sx : B - sx, sy);
+                    ctx.rotate(side > 0 ? 0.45 : Math.PI - 0.45);
+                    ctx.imageSmoothingEnabled = true;
+                    ctx.drawImage(f.shC, -size / 2, -size / 2, size, size);
+                    ctx.restore();
+                }
+
+                // 3. 骨架：飛行時身體沿著軌跡跟隨；盤旋時慢慢過渡成懸空的 S 形，隨拍翅節奏起伏
+                const L = s * 6, N = 32, seg = L / N;
+                const flying = te < 1.45 || te > 2.95;
+                f.phase += dt * (flying ? 10 : 6.5);
+                const bob = Math.sin(f.phase) * s * (flying ? 0.05 : 0.1);
+                const hp = this.dragonPath(f, te);
+                const hx0 = hp.x, hy0 = hp.y - bob;
+                const resample = (dense) => {
+                    const out = [{ x: dense[0].x, y: dense[0].y }];
+                    let acc = 0;
+                    for (let k = 1; k < dense.length && out.length <= N; k++) {
+                        const p0 = dense[k - 1], p1 = dense[k];
+                        let d = Math.hypot(p1.x - p0.x, p1.y - p0.y), t0 = 0;
+                        while (acc + d * (1 - t0) >= seg && out.length <= N) {
+                            const need = seg - acc;
+                            t0 += need / d;
+                            out.push({ x: p0.x + (p1.x - p0.x) * t0, y: p0.y + (p1.y - p0.y) * t0 });
+                            acc = 0;
+                        }
+                        acc += d * (1 - t0);
+                    }
+                    while (out.length <= N) { const z = out[out.length - 1], w = out[out.length - 2] || { x: z.x - 1, y: z.y }; const dd = Math.hypot(z.x - w.x, z.y - w.y) || 1; out.push({ x: z.x + (z.x - w.x) / dd * seg, y: z.y + (z.y - w.y) / dd * seg }); }
+                    return out;
+                };
+                // 飛行姿勢：沿軌跡往回取樣
+                const trail = [{ x: hx0, y: hy0 }];
+                for (let k = 1, tau = te; k < 500; k++) {
+                    tau -= 0.006;
+                    const q = this.dragonPath(f, tau);
+                    trail.push({ x: q.x, y: q.y - Math.sin(f.phase - k * 0.05) * s * 0.05 });
+                    if (k > 40 && Math.hypot(q.x - hx0, q.y - hy0) > L * 1.2) break;
+                }
+                const flyPts = resample(trail);
+                // 盤旋姿勢：身體往後、往下垂成 S 形，波浪從頸部傳到尾巴
+                const hov = fxEaseInOut((te - 1.15) / 0.6) * (1 - fxEaseInOut((te - 2.9) / 0.35));
+                let pts;
+                if (hov > 0) {
+                    // 盤旋姿勢（以龍頭為原點，x 往身後、y 往下，單位是格子大小）：
+                    // 天鵝般拱起的脖子 → 微微下傾的軀幹 → 先下垂再往上捲的尾巴（尾巴像鐘擺一樣延遲擺動）
+                    const sw1 = Math.sin(f.phase - 0.7), sw2 = Math.sin(f.phase * 0.45);
+                    const ctrl = [
+                        [0, 0], [0.35, -0.28], [0.75, -0.36], [1.08, -0.16], [1.28, 0.18],      // 脖子
+                        [1.5, 0.48 + sw1 * 0.06], [2.2, 0.6 + sw1 * 0.08], [2.95, 0.78 + sw1 * 0.08],   // 軀幹
+                        [3.6, 1.05 + sw1 * 0.06 + sw2 * 0.08], [4.25, 1.12 + sw2 * 0.16], [4.85, 0.92 + sw2 * 0.24],
+                        [5.25, 0.55 + sw2 * 0.3], [5.45, 0.12 + sw2 * 0.34], [5.4, -0.25 + sw2 * 0.36]   // 尾巴
+                    ];
+                    const cp = ctrl.map(([u, v]) => ({ x: hx0 + side * u * s, y: hy0 + v * s }));
+                    const dense = [];
+                    for (let k = 0; k < cp.length - 1; k++) {                  // Catmull-Rom 平滑曲線
+                        const p0 = cp[Math.max(0, k - 1)], p1 = cp[k], p2 = cp[k + 1], p3 = cp[Math.min(cp.length - 1, k + 2)];
+                        for (let j = 0; j < 8; j++) {
+                            const t = j / 8, t2 = t * t, t3 = t2 * t;
+                            dense.push({
+                                x: 0.5 * (2 * p1.x + (-p0.x + p2.x) * t + (2 * p0.x - 5 * p1.x + 4 * p2.x - p3.x) * t2 + (-p0.x + 3 * p1.x - 3 * p2.x + p3.x) * t3),
+                                y: 0.5 * (2 * p1.y + (-p0.y + p2.y) * t + (2 * p0.y - 5 * p1.y + 4 * p2.y - p3.y) * t2 + (-p0.y + 3 * p1.y - 3 * p2.y + p3.y) * t3)
+                            });
+                        }
+                    }
+                    dense.push(cp[cp.length - 1]);
+                    const hovPts = resample(dense);
+                    pts = flyPts.map((p, i) => ({ x: p.x + (hovPts[i].x - p.x) * hov, y: p.y + (hovPts[i].y - p.y) * hov }));
+                } else pts = flyPts;
+                const body = pts.map((p, i) => {
+                    const a = pts[Math.max(0, i - 1)], b = pts[Math.min(N, i + 1)];
+                    let dx = a.x - b.x, dy = a.y - b.y; const d = Math.hypot(dx, dy) || 1; dx /= d; dy /= d;
+                    const w = Math.sin(i * 0.38 - f.phase * 0.9) * s * 0.05 * Math.min(1, i / 6) * (1 - hov);   // 跟著拍翅節奏游動
+                    let ux = -dy, uy = dx; if (uy > 0) { ux = -ux; uy = -uy; }
+                    return { x: p.x - dy * w, y: p.y + dx * w, dx, dy, ux, uy };
+                });
+                // 體型：脖子細、軀幹最粗（胸腔微微隆起）、尾巴漸細
+                const rad = (i) => i <= 9 ? s * (0.12 + 0.016 * i)
+                    : i <= 17 ? s * (0.27 + 0.05 * Math.sin(Math.PI * (i - 9) / 8))
+                    : s * (0.035 + 0.235 * Math.pow(1 - (i - 17) / (N - 17), 1.25));
+                const head = body[0];
+                const aimK = fxClamp((te - 1.3) / 0.35) * fxClamp(1 - (te - (Tb1 + 0.1)) / 0.3);
+                const fa = Math.atan2(head.dy, head.dx), ta = Math.atan2(y - head.y, x - head.x);
+                let da = ta - fa; while (da > Math.PI) da -= Math.PI * 2; while (da < -Math.PI) da += Math.PI * 2;
+                const roarUp = te > Troar && te < Tc0 ? Math.sin(Math.PI * (te - Troar) / (Tc0 - Troar)) * -0.5 * (Math.cos(fa) >= 0 ? 1 : -1) : 0;
+                let tgt = fa + da * aimK + roarUp;
+                if (f.hang === null || f.hang === undefined) f.hang = tgt;
+                let dh = tgt - f.hang; while (dh > Math.PI) dh -= Math.PI * 2; while (dh < -Math.PI) dh += Math.PI * 2;
+                f.hang += dh * Math.min(1, dt * 9);                           // 轉頭要有過程，不要瞬間對準
+                const hang = f.hang;
+                const hs = s * 0.62;
+                const mouth = { x: head.x + Math.cos(hang) * hs * 1.25, y: head.y + Math.sin(hang) * hs * 1.25 };
+
+                // 4. 龍身照亮棋盤
+                const lk = fxClamp((te - 0.4) / 0.4) * fxClamp(1 - (te - Tb1) / 0.4);
+                if (lk > 0) {
+                    ctx.globalCompositeOperation = 'lighter';
+                    const lg = ctx.createRadialGradient(head.x, head.y, 0, head.x, head.y, s * 3.5);
+                    lg.addColorStop(0, `rgba(${C.glow}, ${0.22 * lk})`);
+                    lg.addColorStop(1, `rgba(${C.glow}, 0)`);
+                    ctx.fillStyle = lg;
+                    ctx.beginPath(); ctx.arc(head.x, head.y, s * 3.5, 0, Math.PI * 2); ctx.fill();
+                }
+
+                // 5. 翅膀（含殘影模擬揮動的動態模糊）
+                const sh = body[9];
+                const breathing = te > Tc0 && te < Tb1;
+                const phase = f.phase;
+                const wingAt = (ph) => breathing ? 0.75 + 0.1 * Math.sin(ph) : Math.sin(ph);
+                const drawWing = (sgn, dark, flapV, alpha) => {
+                    const px = sh.ux * -sgn, py = sh.uy * -sgn;
+                    const span = s * 2.9;
+                    const up = 0.3 + 0.7 * (flapV * 0.5 + 0.5);
+                    const tip = { x: sh.x + sh.dx * span * 0.35 + px * span * 0.25 * sgn + sh.ux * span * up * 0.9, y: sh.y + sh.dy * span * 0.35 + sh.uy * span * up * 0.9 + py * span * 0.1 };
+                    const elbow = { x: sh.x + (tip.x - sh.x) * 0.42 + sh.dx * s * 0.45, y: sh.y + (tip.y - sh.y) * 0.42 + sh.dy * s * 0.45 };
+                    const back = body[16];
+                    const fingers = [0.18, 0.42, 0.66, 0.88].map(u => {
+                        const bx = tip.x + (back.x - tip.x) * u, by = tip.y + (back.y - tip.y) * u;
+                        const sag = s * 0.75 * (1 - Math.abs(u - 0.45) * 1.6) * (0.5 + 0.5 * up);
+                        return { x: bx - sh.ux * sag * 0.3, y: by - sh.uy * sag * -0.5 + sag * 0.35 };
+                    });
+                    ctx.save();
+                    ctx.globalAlpha = alpha;
+                    ctx.globalCompositeOperation = 'source-over';
+                    ctx.beginPath();
+                    ctx.moveTo(sh.x, sh.y);
+                    ctx.quadraticCurveTo(elbow.x, elbow.y, tip.x, tip.y);
+                    let last = tip;
+                    for (const fp of fingers) {
+                        const mx = (last.x + fp.x) / 2, my = (last.y + fp.y) / 2;
+                        ctx.quadraticCurveTo(mx + (elbow.x - mx) * 0.3, my + (elbow.y - my) * 0.3, fp.x, fp.y);
+                        last = fp;
+                    }
+                    ctx.quadraticCurveTo((last.x + back.x) / 2 + (elbow.x - back.x) * 0.15, (last.y + back.y) / 2 + (elbow.y - back.y) * 0.15, back.x, back.y);
+                    ctx.closePath();
+                    const wg = ctx.createRadialGradient(sh.x, sh.y, 0, sh.x, sh.y, span);
+                    wg.addColorStop(0, `rgba(${C.wingIn}, 0.97)`);
+                    wg.addColorStop(0.6, `rgba(${C.wingIn}, 0.9)`);
+                    wg.addColorStop(1, `rgba(${C.wingOut}, 0.75)`);
+                    ctx.fillStyle = wg;
+                    ctx.fill();
+                    if (dark) { ctx.fillStyle = 'rgba(0, 0, 0, 0.35)'; ctx.fill(); }
+                    // 翼膜邊緣發光
+                    ctx.globalCompositeOperation = 'lighter';
+                    ctx.strokeStyle = `rgba(${C.glow}, ${dark ? 0.25 : 0.5})`;
+                    ctx.lineWidth = Math.max(1.5, s * 0.06);
+                    ctx.stroke();
+                    // 翼骨
+                    ctx.globalCompositeOperation = 'source-over';
+                    ctx.strokeStyle = C.deep;
+                    ctx.lineCap = 'round';
+                    ctx.lineWidth = Math.max(2, s * 0.09);
+                    ctx.beginPath(); ctx.moveTo(sh.x, sh.y); ctx.quadraticCurveTo(elbow.x, elbow.y, tip.x, tip.y); ctx.stroke();
+                    ctx.lineWidth = Math.max(1.2, s * 0.04);
+                    for (const fp of fingers) { ctx.beginPath(); ctx.moveTo(elbow.x, elbow.y); ctx.quadraticCurveTo((elbow.x + fp.x) / 2, (elbow.y + fp.y) / 2 - s * 0.1, fp.x, fp.y); ctx.stroke(); }
+                    ctx.fillStyle = C.horn;                                       // 翼爪
+                    ctx.beginPath(); ctx.moveTo(elbow.x, elbow.y); ctx.lineTo(elbow.x - sh.ux * s * 0.22 + sh.dx * s * 0.1, elbow.y - sh.uy * s * 0.22 + sh.dy * s * 0.1); ctx.lineTo(elbow.x + sh.dx * s * 0.12, elbow.y + sh.dy * s * 0.12); ctx.fill();
+                    ctx.lineCap = 'butt';
+                    ctx.restore();
+                };
+                if (!breathing) for (const lagPh of [0.55, 0.3]) drawWing(-1, true, wingAt(phase - lagPh), 0.18);
+                drawWing(-1, true, wingAt(phase), 1);
+
+                // 6. 外圍氣場（沿身體畫兩道寬的半透明光，比逐節漸層省很多）
+                ctx.globalCompositeOperation = 'lighter';
+                ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+                for (const [wm, al] of [[3.2, 0.06], [2.0, 0.08]]) {
+                    for (let i = 1; i <= N; i++) {
+                        const p = body[i], q = body[i - 1];
+                        ctx.strokeStyle = `rgba(${C.glow}, ${al})`;
+                        ctx.lineWidth = rad(i) * wm;
+                        ctx.beginPath(); ctx.moveTo(q.x, q.y); ctx.lineTo(p.x, p.y); ctx.stroke();
+                    }
+                }
+
+                // 7. 龍身：一節一節的立體圓柱（由尾到頭疊上去）
+                ctx.globalCompositeOperation = 'source-over';
+                ctx.lineCap = 'round';
+                // 三層筆劃疊出圓柱的明暗：暗部 → 中間色（偏向背光側）→ 高光
+                for (const [col, wm, off] of [[C.deep, 2.0, 0], [C.mid, 1.45, 0.2], [C.lite, 0.55, 0.5]]) {
+                    ctx.strokeStyle = col;
+                    for (let i = N; i >= 1; i--) {
+                        const p = body[i], q = body[i - 1], r = rad(i), rq = rad(i - 1);
+                        ctx.lineWidth = r * wm;
+                        ctx.beginPath();
+                        ctx.moveTo(p.x + p.ux * r * off, p.y + p.uy * r * off);
+                        ctx.lineTo(q.x + q.ux * rq * off, q.y + q.uy * rq * off);
+                        ctx.stroke();
+                    }
+                }
+                ctx.lineCap = 'butt';
+                // 腹甲（朝下的一側）
+                for (let i = N - 3; i >= 2; i--) {
+                    const p = body[i], r = rad(i);
+                    const cx = p.x - p.ux * r * 0.62, cy = p.y - p.uy * r * 0.62;
+                    ctx.fillStyle = C.belly;
+                    ctx.globalAlpha = 0.85;
+                    ctx.beginPath(); ctx.ellipse(cx, cy, r * 0.42, r * 0.22, Math.atan2(p.dy, p.dx), 0, Math.PI * 2); ctx.fill();
+                    ctx.globalAlpha = 0.5;
+                    ctx.strokeStyle = C.deep; ctx.lineWidth = 0.8; ctx.stroke();
+                    ctx.globalAlpha = 1;
+                }
+                // 背上的鱗甲片（V 字形，層層疊疊）
+                for (let i = N - 2; i >= 2; i--) {
+                    const p = body[i], r = rad(i);
+                    const bx = p.x + p.ux * r * 0.35, by = p.y + p.uy * r * 0.35;
+                    const w = r * 0.75, h = r * 0.5;
+                    ctx.beginPath();
+                    ctx.moveTo(bx - p.dx * w * 0.6 + p.ux * h * 0.2, by - p.dy * w * 0.6 + p.uy * h * 0.2);
+                    ctx.quadraticCurveTo(bx + p.ux * h, by + p.uy * h, bx + p.dx * w * 0.55, by + p.dy * w * 0.55);
+                    ctx.quadraticCurveTo(bx - p.ux * h * 0.2, by - p.uy * h * 0.2, bx - p.dx * w * 0.6 + p.ux * h * 0.2, by - p.dy * w * 0.6 + p.uy * h * 0.2);
+                    const pg = ctx.createLinearGradient(bx - p.ux * h, by - p.uy * h, bx + p.ux * h, by + p.uy * h);
+                    pg.addColorStop(0, C.plate0); pg.addColorStop(1, C.plate1);
+                    ctx.fillStyle = pg; ctx.fill();
+                    ctx.strokeStyle = 'rgba(0, 0, 0, 0.45)'; ctx.lineWidth = 0.8; ctx.stroke();
+                }
+                // 發光的脈絡（火：熔岩縫；冰：冰晶紋）
+                ctx.globalCompositeOperation = 'lighter';
+                ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+                for (const [wMul, al] of [[0.22, 0.35], [0.08, 0.9]]) {
+                    ctx.beginPath();
+                    for (let i = 1; i < N - 2; i++) {
+                        const p = body[i], r = rad(i);
+                        const o = Math.sin(i * 1.7 + f.seed) * r * 0.25;
+                        const px = p.x + p.ux * o, py = p.y + p.uy * o;
+                        if (i === 1) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+                    }
+                    const fl = 0.75 + 0.25 * Math.sin(ts * 0.015);
+                    ctx.strokeStyle = `rgba(${C.vein}, ${al * fl})`;
+                    ctx.lineWidth = Math.max(1, s * wMul * 0.5);
+                    ctx.stroke();
+                }
+                // 邊緣光
+                ctx.strokeStyle = `rgba(${C.glow2}, 0.35)`;
+                ctx.lineWidth = Math.max(1, s * 0.025);
+                ctx.beginPath();
+                for (let i = 1; i < N; i++) { const p = body[i], r = rad(i); const px = p.x + p.ux * r * 0.95, py = p.y + p.uy * r * 0.95; if (i === 1) ctx.moveTo(px, py); else ctx.lineTo(px, py); }
+                ctx.stroke();
+                // 背脊的大尖刺
+                ctx.globalCompositeOperation = 'source-over';
+                for (let i = N - 3; i >= 1; i -= 2) {
+                    const p = body[i], r = rad(i), q = body[i + 1];
+                    const bx = p.x + p.ux * r * 0.9, by = p.y + p.uy * r * 0.9;
+                    const h = r * (1.1 + 0.5 * Math.max(0, 1 - i / 10));
+                    const tx = bx + p.ux * h - p.dx * h * 0.6, ty = by + p.uy * h - p.dy * h * 0.6;
+                    ctx.beginPath();
+                    ctx.moveTo(bx + p.dx * r * 0.35, by + p.dy * r * 0.35);
+                    ctx.quadraticCurveTo(bx + p.ux * h * 0.6, by + p.uy * h * 0.6, tx, ty);
+                    ctx.lineTo(q.x + q.ux * rad(i + 1) * 0.9, q.y + q.uy * rad(i + 1) * 0.9);
+                    ctx.closePath();
+                    const sg2 = ctx.createLinearGradient(bx, by, tx, ty);
+                    sg2.addColorStop(0, C.plate0); sg2.addColorStop(1, C.horn);
+                    ctx.fillStyle = sg2; ctx.fill();
+                }
+                // 尾端
+                {
+                    const tp = body[N], tq = body[N - 2];
+                    const ang = Math.atan2(tp.y - tq.y, tp.x - tq.x);
+                    ctx.save(); ctx.translate(tp.x, tp.y); ctx.rotate(ang);
+                    ctx.beginPath();
+                    ctx.moveTo(s * 0.5, 0); ctx.quadraticCurveTo(s * 0.05, -s * 0.28, -s * 0.12, -s * 0.05); ctx.lineTo(-s * 0.05, 0); ctx.lineTo(-s * 0.12, s * 0.05); ctx.quadraticCurveTo(s * 0.05, s * 0.28, s * 0.5, 0);
+                    const tg = ctx.createLinearGradient(-s * 0.1, 0, s * 0.5, 0);
+                    tg.addColorStop(0, C.mid); tg.addColorStop(1, C.horn);
+                    ctx.fillStyle = tg; ctx.fill();
+                    ctx.globalCompositeOperation = 'lighter';
+                    const tgl = ctx.createRadialGradient(s * 0.2, 0, 0, s * 0.2, 0, s * 0.35);
+                    tgl.addColorStop(0, `rgba(${C.glow}, 0.55)`); tgl.addColorStop(1, `rgba(${C.glow}, 0)`);
+                    ctx.fillStyle = tgl; ctx.beginPath(); ctx.arc(s * 0.2, 0, s * 0.35, 0, Math.PI * 2); ctx.fill();
+                    ctx.restore();
+                }
+                // 前後爪
+                ctx.globalCompositeOperation = 'source-over';
+                ctx.lineCap = 'round';
+                for (const i of [10, 16]) {
+                    const p = body[i], r = rad(i);
+                    const fx0 = p.x - p.ux * r * 0.7, fy0 = p.y - p.uy * r * 0.7;
+                    const sw2 = Math.sin(ts * 0.009 + i) * 0.35;
+                    const kx = fx0 - p.ux * s * 0.3 + p.dx * s * (0.12 + sw2 * 0.2), ky = fy0 - p.uy * s * 0.3 + p.dy * s * (0.12 + sw2 * 0.2);
+                    const ex = kx - p.dx * s * 0.2 - p.ux * s * 0.12, ey = ky - p.dy * s * 0.2 - p.uy * s * 0.12;
+                    ctx.strokeStyle = C.mid; ctx.lineWidth = Math.max(3, r * 0.6);
+                    ctx.beginPath(); ctx.moveTo(fx0, fy0); ctx.lineTo(kx, ky); ctx.lineTo(ex, ey); ctx.stroke();
+                    ctx.strokeStyle = C.horn; ctx.lineWidth = Math.max(1.2, r * 0.16);
+                    for (let c = -1; c <= 1; c++) { ctx.beginPath(); ctx.moveTo(ex, ey); ctx.quadraticCurveTo(ex - p.ux * s * 0.06 + c * p.dx * s * 0.05, ey - p.uy * s * 0.06 + c * p.dy * s * 0.05, ex - p.ux * s * 0.12 + c * p.dx * s * 0.09, ey - p.uy * s * 0.12 + c * p.dy * s * 0.09); ctx.stroke(); }
+                }
+                ctx.lineCap = 'butt';
+                drawWing(1, false, wingAt(phase), 1);
+
+                // 8. 龍頭
+                const charging = te > Tc0 && te < Tb0;
+                const jaw = (te > Tb0 && te < Tb1) ? 0.5 : charging ? 0.25 + 0.05 * Math.sin(ts * 0.05)
+                    : (te > Troar && te < Tc0) ? 0.55 * Math.sin(Math.PI * (te - Troar) / (Tc0 - Troar)) : 0.08;
+                ctx.save();
+                ctx.translate(head.x, head.y);
+                ctx.rotate(hang);
+                if (Math.cos(hang) < 0) ctx.scale(1, -1);
+                // 頸部鬃刺（頭後方）
+                ctx.fillStyle = C.plate0;
+                for (let i = 0; i < 5; i++) {
+                    const a = -2.2 - i * 0.22, len = hs * (0.75 - i * 0.08);
+                    ctx.beginPath();
+                    ctx.moveTo(-hs * 0.35, -hs * 0.05 + i * hs * 0.06);
+                    ctx.lineTo(-hs * 0.35 + Math.cos(a) * len, -hs * 0.05 + Math.sin(a) * len * 0.8 + i * hs * 0.06);
+                    ctx.lineTo(-hs * 0.15, hs * 0.02 + i * hs * 0.06);
+                    ctx.closePath(); ctx.fill();
+                }
+                // 雙角（後掠、帶弧度）
+                for (const [ox, oy, len, w, al] of [[-0.15, -0.32, 1.25, 0.16, 1], [-0.32, -0.22, 0.95, 0.12, 0.8]]) {
+                    ctx.globalAlpha = al;
+                    ctx.beginPath();
+                    ctx.moveTo(hs * ox, hs * oy);
+                    ctx.bezierCurveTo(hs * (ox - len * 0.4), hs * (oy - 0.45), hs * (ox - len * 0.85), hs * (oy - 0.35), hs * (ox - len), hs * (oy + 0.05));
+                    ctx.bezierCurveTo(hs * (ox - len * 0.75), hs * (oy - 0.15), hs * (ox - len * 0.35), hs * (oy - 0.12), hs * (ox + w), hs * (oy + 0.12));
+                    ctx.closePath();
+                    const hg2 = ctx.createLinearGradient(hs * ox, 0, hs * (ox - len), 0);
+                    hg2.addColorStop(0, C.plate0); hg2.addColorStop(1, C.horn);
+                    ctx.fillStyle = hg2; ctx.fill();
+                    ctx.globalAlpha = 1;
+                }
+                // 下顎
+                ctx.save();
+                ctx.translate(-hs * 0.15, hs * 0.08);
+                ctx.rotate(jaw);
+                ctx.beginPath();
+                ctx.moveTo(-hs * 0.1, 0); ctx.lineTo(hs * 1.2, hs * 0.02); ctx.quadraticCurveTo(hs * 1.25, hs * 0.12, hs * 1.12, hs * 0.18);
+                ctx.lineTo(hs * 0.2, hs * 0.34); ctx.quadraticCurveTo(-hs * 0.15, hs * 0.3, -hs * 0.1, 0);
+                ctx.closePath();
+                const jg = ctx.createLinearGradient(0, 0, 0, hs * 0.34);
+                jg.addColorStop(0, C.mid); jg.addColorStop(1, C.deep);
+                ctx.fillStyle = jg; ctx.fill();
+                ctx.fillStyle = C.belly; ctx.globalAlpha = 0.6;
+                ctx.beginPath(); ctx.moveTo(hs * 0.1, hs * 0.22); ctx.lineTo(hs * 1.0, hs * 0.12); ctx.lineTo(hs * 0.2, hs * 0.3); ctx.fill();
+                ctx.globalAlpha = 1;
+                ctx.fillStyle = '#fffaf0';
+                for (let i = 0; i < 6; i++) { const tx = hs * (0.25 + i * 0.15); ctx.beginPath(); ctx.moveTo(tx, hs * 0.02); ctx.lineTo(tx + hs * 0.04, -hs * 0.1); ctx.lineTo(tx + hs * 0.08, hs * 0.02); ctx.fill(); }
+                ctx.restore();
+                // 口中光芒
+                if (jaw > 0.12) {
+                    ctx.globalCompositeOperation = 'lighter';
+                    const mg = ctx.createRadialGradient(hs * 0.75, hs * 0.12, 0, hs * 0.75, hs * 0.12, hs * 0.6);
+                    mg.addColorStop(0, `rgba(${C.br[0]}, 0.95)`); mg.addColorStop(0.4, `rgba(${C.br[1]}, 0.6)`); mg.addColorStop(1, `rgba(${C.br[2]}, 0)`);
+                    ctx.fillStyle = mg; ctx.beginPath(); ctx.arc(hs * 0.75, hs * 0.12, hs * 0.6, 0, Math.PI * 2); ctx.fill();
+                    ctx.globalCompositeOperation = 'source-over';
+                }
+                // 頭顱：眉骨、長吻
+                ctx.beginPath();
+                ctx.moveTo(-hs * 0.55, hs * 0.02);
+                ctx.quadraticCurveTo(-hs * 0.55, -hs * 0.38, -hs * 0.1, -hs * 0.4);
+                ctx.quadraticCurveTo(hs * 0.15, -hs * 0.45, hs * 0.28, -hs * 0.3);    // 眉骨突起
+                ctx.quadraticCurveTo(hs * 0.8, -hs * 0.24, hs * 1.28, -hs * 0.08);
+                ctx.quadraticCurveTo(hs * 1.38, 0, hs * 1.3, hs * 0.08);
+                ctx.lineTo(-hs * 0.15, hs * 0.14);
+                ctx.quadraticCurveTo(-hs * 0.48, hs * 0.2, -hs * 0.55, hs * 0.02);
+                ctx.closePath();
+                const sk = ctx.createLinearGradient(0, -hs * 0.45, 0, hs * 0.15);
+                sk.addColorStop(0, C.deep); sk.addColorStop(0.45, C.mid); sk.addColorStop(1, C.lite);
+                ctx.fillStyle = sk; ctx.fill();
+                ctx.strokeStyle = 'rgba(0, 0, 0, 0.55)'; ctx.lineWidth = 1.2; ctx.stroke();
+                // 吻部鱗片與鼻孔
+                ctx.strokeStyle = 'rgba(0, 0, 0, 0.35)'; ctx.lineWidth = 1;
+                for (let i = 0; i < 4; i++) { const sx = hs * (0.45 + i * 0.18); ctx.beginPath(); ctx.arc(sx, -hs * 0.12, hs * 0.08, Math.PI * 0.9, Math.PI * 2.1); ctx.stroke(); }
+                ctx.fillStyle = '#000';
+                ctx.beginPath(); ctx.ellipse(hs * 1.18, -hs * 0.06, hs * 0.05, hs * 0.025, 0.3, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#fffaf0';
+                for (let i = 0; i < 5; i++) { const tx = hs * (0.35 + i * 0.17); ctx.beginPath(); ctx.moveTo(tx, hs * 0.11); ctx.lineTo(tx + hs * 0.045, hs * 0.24); ctx.lineTo(tx + hs * 0.09, hs * 0.11); ctx.fill(); }
+                // 眼睛＋光暈拖影
+                const ex0 = hs * 0.12, ey0 = -hs * 0.2;
+                ctx.globalCompositeOperation = 'lighter';
+                const eg = ctx.createRadialGradient(ex0, ey0, 0, ex0, ey0, hs * 0.32);
+                eg.addColorStop(0, `rgba(${C.eye}, 1)`); eg.addColorStop(0.3, `rgba(${C.glow}, 0.8)`); eg.addColorStop(1, `rgba(${C.glow}, 0)`);
+                ctx.fillStyle = eg; ctx.beginPath(); ctx.arc(ex0, ey0, hs * 0.32, 0, Math.PI * 2); ctx.fill();
+                const flare = 0.6 + 0.4 * Math.sin(ts * 0.02) + (te > Troar && te < Tc0 ? 0.8 : 0);
+                ctx.strokeStyle = `rgba(${C.glow2}, ${0.45 * flare})`;
+                ctx.lineWidth = Math.max(1, hs * 0.03);
+                ctx.beginPath(); ctx.moveTo(ex0 - hs * 0.9 * flare, ey0 - hs * 0.04); ctx.lineTo(ex0 + hs * 0.25, ey0); ctx.stroke();
+                ctx.globalCompositeOperation = 'source-over';
+                ctx.fillStyle = '#0a0a0a';
+                ctx.beginPath(); ctx.ellipse(ex0 + hs * 0.02, ey0, hs * 0.025, hs * 0.075, 0, 0, Math.PI * 2); ctx.fill();
+                ctx.restore();
+
+                // 9. 龍身散落的餘燼／冰晶
+                f.acc2 += dt * 55;
+                while (f.acc2 >= 1) {
+                    f.acc2 -= 1;
+                    const i = Math.floor(Math.random() * N), p = body[i];
+                    f.shed.push({ x: p.x + fxRnd(-1, 1) * rad(i), y: p.y + fxRnd(-1, 1) * rad(i), vx: fxRnd(-0.4, 0.4) * s, vy: (ice ? 0.6 : -1) * s * fxRnd(0.4, 1), life: 0, max: fxRnd(0.6, 1.2), size: s * fxRnd(0.025, 0.06), rot: Math.random() * 6.28 });
+                }
+
+                // 10. 咆哮：衝擊波＋閃光＋震動
+                if (!f.roared && te > Troar + 0.05) {
+                    f.roared = true;
+                    const wrapper = document.getElementById('board-wrapper');
+                    if (wrapper) { wrapper.classList.remove('animate-mega-shake'); void wrapper.offsetWidth; wrapper.classList.add('animate-mega-shake'); }
+                    if (typeof playSound === 'function') playSound('boom');
+                }
+                const rw = (te - Troar - 0.05) / 0.6;
+                if (rw > 0 && rw < 1) {
+                    ctx.globalCompositeOperation = 'lighter';
+                    for (const off of [0, 0.25]) {
+                        const u = rw - off;
+                        if (u <= 0 || u >= 1) continue;
+                        ctx.strokeStyle = `rgba(${C.glow2}, ${0.6 * (1 - u)})`;
+                        ctx.lineWidth = Math.max(2, s * 0.12 * (1 - u));
+                        ctx.beginPath(); ctx.arc(mouth.x, mouth.y, s * (0.3 + 4.5 * u), 0, Math.PI * 2); ctx.stroke();
+                    }
+                    ctx.fillStyle = `rgba(${C.glow2}, ${0.18 * (1 - rw)})`;
+                    ctx.fillRect(0, 0, B, B);
+                }
+
+                // 11. 蓄力：能量往嘴裡聚集
+                if (charging) {
+                    const ck = (te - Tc0) / (Tb0 - Tc0);
+                    f.acc3 += dt * 90;
+                    while (f.acc3 >= 1) {
+                        f.acc3 -= 1;
+                        const a = Math.random() * Math.PI * 2, d = s * fxRnd(1.2, 2.2);
+                        f.parts.push({ x: mouth.x + Math.cos(a) * d, y: mouth.y + Math.sin(a) * d, tx: mouth, life: 0, max: fxRnd(0.25, 0.4), size: s * fxRnd(0.04, 0.08), kind: 'c', sx: mouth.x + Math.cos(a) * d, sy: mouth.y + Math.sin(a) * d });
+                    }
+                    ctx.globalCompositeOperation = 'lighter';
+                    const orb = s * (0.15 + 0.45 * ck) * (0.9 + 0.1 * Math.sin(ts * 0.08));
+                    const og = ctx.createRadialGradient(mouth.x, mouth.y, 0, mouth.x, mouth.y, orb * 2);
+                    og.addColorStop(0, `rgba(${C.br[0]}, 1)`); og.addColorStop(0.35, `rgba(${C.br[1]}, 0.8)`); og.addColorStop(1, `rgba(${C.br[2]}, 0)`);
+                    ctx.fillStyle = og; ctx.beginPath(); ctx.arc(mouth.x, mouth.y, orb * 2, 0, Math.PI * 2); ctx.fill();
+                    // 目標格的瞄準法陣
+                    ctx.strokeStyle = `rgba(${C.glow}, ${0.8 * ck})`;
+                    ctx.lineWidth = 2;
+                    ctx.save(); ctx.translate(x, y); ctx.rotate(ts * 0.004);
+                    for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(0, 0, s * (0.55 - i * 0.12) * (1.6 - ck * 0.6), i * 2.1, i * 2.1 + 1.6); ctx.stroke(); }
+                    ctx.restore();
+                }
+
+                // 12. 吐息
+                const bk = (te > Tb0 && te < Tb1) ? fxClamp((te - Tb0) / 0.1) * fxClamp((Tb1 - te) / 0.1) : 0;
+                if (bk > 0) {
+                    const dx = x - mouth.x, dy = y - mouth.y, dist = Math.hypot(dx, dy) || 1;
+                    const ux = dx / dist, uy = dy / dist, nx = -uy, ny = ux;
+                    ctx.globalCompositeOperation = 'lighter';
+                    // 波動的多層光束
+                    for (const [wMul, col, al, freq] of [[0.75, C.br[2], 0.3, 0.9], [0.45, C.br[1], 0.45, 1.4], [0.2, C.br[0], 0.9, 2.2]]) {
+                        const M = 18;
+                        ctx.beginPath();
+                        for (let side2 = -1; side2 <= 1; side2 += 2) {
+                            for (let j = 0; j <= M; j++) {
+                                const jj = side2 < 0 ? j : M - j, u = jj / M;
+                                const w = s * (0.08 + wMul * u) * (1 + 0.18 * Math.sin(ts * 0.03 * freq + jj * 1.3 + side2));
+                                const px = mouth.x + dx * u + nx * w * side2, py = mouth.y + dy * u + ny * w * side2;
+                                if (j === 0 && side2 < 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+                            }
+                        }
+                        ctx.closePath();
+                        const lg = ctx.createLinearGradient(mouth.x, mouth.y, x, y);
+                        lg.addColorStop(0, `rgba(${col}, ${al * bk})`);
+                        lg.addColorStop(1, `rgba(${col}, ${al * bk * 0.8})`);
+                        ctx.fillStyle = lg; ctx.fill();
+                    }
+                    if (ice) {   // 冰：沿光束螺旋前進的冰環
+                        for (let j = 0; j < 6; j++) {
+                            const u = ((ts * 0.0025 + j / 6) % 1);
+                            const cx = mouth.x + dx * u, cy = mouth.y + dy * u, rr = s * (0.12 + 0.45 * u);
+                            ctx.strokeStyle = `rgba(224, 242, 254, ${0.7 * bk * (1 - u * 0.5)})`;
+                            ctx.lineWidth = Math.max(1, s * 0.03);
+                            ctx.beginPath(); ctx.ellipse(cx, cy, rr * 0.35, rr, Math.atan2(dy, dx), 0, Math.PI * 2); ctx.stroke();
+                        }
+                    }
+                    // 命中點
+                    const ig = ctx.createRadialGradient(x, y, 0, x, y, s * 1.3);
+                    ig.addColorStop(0, `rgba(${C.br[0]}, ${0.95 * bk})`);
+                    ig.addColorStop(0.35, `rgba(${C.br[1]}, ${0.6 * bk})`);
+                    ig.addColorStop(1, `rgba(${C.br[2]}, 0)`);
+                    ctx.fillStyle = ig; ctx.beginPath(); ctx.arc(x, y, s * 1.3, 0, Math.PI * 2); ctx.fill();
+                    // 火：從地面竄起的火柱
+                    if (!ice) {
+                        const ph = fxClamp((te - Tb0 - 0.1) / 0.3);
+                        const ch = s * 3.2 * ph;
+                        const cg = ctx.createLinearGradient(0, y + s * 0.3, 0, y - ch);
+                        cg.addColorStop(0, `rgba(255, 245, 200, ${0.8 * bk})`); cg.addColorStop(0.3, `rgba(255, 150, 40, ${0.6 * bk})`); cg.addColorStop(1, 'rgba(200, 30, 0, 0)');
+                        ctx.fillStyle = cg;
+                        ctx.beginPath(); ctx.ellipse(x, y + s * 0.3 - ch / 2, s * (0.4 + 0.08 * Math.sin(ts * 0.04)), ch / 2 + 1, 0, 0, Math.PI * 2); ctx.fill();
+                    }
+                    f.acc += dt * 220;
+                    while (f.acc >= 1) {
+                        f.acc -= 1;
+                        const sp = s * fxRnd(7, 11), spread = fxRnd(-0.1, 0.1);
+                        const vx = (ux * Math.cos(spread) - uy * Math.sin(spread)) * sp, vy = (uy * Math.cos(spread) + ux * Math.sin(spread)) * sp;
+                        f.parts.push({ x: mouth.x, y: mouth.y, vx, vy, life: 0, max: dist / sp * fxRnd(0.95, 1.2), size: s * fxRnd(0.15, 0.35), rot: Math.random() * 6.28, vr: fxRnd(-9, 9), kind: 'b' });
+                    }
+                    for (let k = 0; k < 2; k++) if (Math.random() < dt * 45) {
+                        const a = -Math.PI / 2 + fxRnd(-1.4, 1.4), sp = s * fxRnd(2, 5);
+                        f.parts.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0, max: fxRnd(0.5, 0.9), size: s * fxRnd(0.06, 0.13), rot: a, vr: fxRnd(-10, 10), kind: 's' });
+                    }
+                }
+                // 冰：敵王被巨大冰柱封住
+                if (ice) {
+                    const ck = fxClamp((te - (Tb0 + 0.1)) / 0.45) * fxClamp(1 - (te - (Tb1 + 0.05)) / 0.12);
+                    if (ck > 0) {
+                        ctx.globalCompositeOperation = 'source-over';
+                        for (let i = 0; i < 11; i++) {
+                            const u = i / 10 - 0.5;
+                            const a = -Math.PI / 2 + u * 1.6 + Math.sin(i * 7.1 + f.seed) * 0.12;
+                            const len = s * (0.6 + 0.7 * (1 - Math.abs(u) * 1.5) + 0.2 * Math.sin(i * 3.3 + f.seed)) * fxEaseOutBack(ck);
+                            const bx = x + u * s * 0.9, by = y + s * 0.4;
+                            const ex = bx + Math.cos(a) * len, ey = by + Math.sin(a) * len;
+                            const w = s * (0.1 + 0.05 * (1 - Math.abs(u)));
+                            const nx2 = -Math.sin(a), ny2 = Math.cos(a);
+                            ctx.beginPath();
+                            ctx.moveTo(bx + nx2 * w, by + ny2 * w);
+                            ctx.lineTo(ex + nx2 * w * 0.7 - Math.cos(a) * w, ey + ny2 * w * 0.7 - Math.sin(a) * w);
+                            ctx.lineTo(ex + Math.cos(a) * w * 1.2, ey + Math.sin(a) * w * 1.2);
+                            ctx.lineTo(ex - nx2 * w * 0.7 - Math.cos(a) * w, ey - ny2 * w * 0.7 - Math.sin(a) * w);
+                            ctx.lineTo(bx - nx2 * w, by - ny2 * w);
+                            ctx.closePath();
+                            const cg = ctx.createLinearGradient(bx + nx2 * w, by + ny2 * w, bx - nx2 * w, by - ny2 * w);
+                            cg.addColorStop(0, 'rgba(147, 197, 253, 0.65)'); cg.addColorStop(0.5, 'rgba(240, 249, 255, 0.9)'); cg.addColorStop(1, 'rgba(96, 165, 250, 0.6)');
+                            ctx.fillStyle = cg; ctx.fill();
+                            ctx.strokeStyle = 'rgba(255, 255, 255, 0.95)'; ctx.lineWidth = 1.2; ctx.stroke();
+                            ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(ex, ey); ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)'; ctx.stroke();
+                        }
+                    }
+                }
+
+                // 13. 粒子
+                for (let i = f.parts.length - 1; i >= 0; i--) {
+                    const p = f.parts[i];
+                    p.life += dt;
+                    if (p.life >= p.max) { f.parts.splice(i, 1); continue; }
+                    const r = p.life / p.max;
+                    ctx.globalCompositeOperation = 'lighter';
+                    if (p.kind === 'c') {
+                        const e = r * r;
+                        const px = p.sx + (mouth.x - p.sx) * e, py = p.sy + (mouth.y - p.sy) * e;
+                        ctx.strokeStyle = `rgba(${C.br[1]}, ${0.9 * r})`;
+                        ctx.lineWidth = Math.max(1, p.size);
+                        ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + (mouth.x - px) * 0.25, py + (mouth.y - py) * 0.25); ctx.stroke();
+                        continue;
+                    }
+                    p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt;
+                    if (p.kind === 's') p.vy += s * 7 * dt;
+                    const z = p.size * (p.kind === 'b' ? 0.5 + r * 1.2 : 1 - r * 0.5);
+                    if (ice) {
+                        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+                        ctx.fillStyle = `rgba(230, 246, 255, ${0.8 * (1 - r)})`;
+                        ctx.beginPath(); ctx.moveTo(0, -z); ctx.lineTo(z * 0.3, 0); ctx.lineTo(0, z); ctx.lineTo(-z * 0.3, 0); ctx.closePath(); ctx.fill();
+                        ctx.fillStyle = `rgba(147, 197, 253, ${0.35 * (1 - r)})`;
+                        ctx.beginPath(); ctx.arc(0, 0, z * 0.9, 0, Math.PI * 2); ctx.fill();
+                        ctx.restore();
+                    } else {
+                        ctx.globalAlpha = 0.7 * (1 - r);
+                        ctx.drawImage(SP.blob, p.x - z, p.y - z, z * 2, z * 2);
+                        ctx.globalAlpha = 1;
+                    }
+                }
+                for (let i = f.shed.length - 1; i >= 0; i--) {
+                    const p = f.shed[i];
+                    p.life += dt;
+                    if (p.life >= p.max) { f.shed.splice(i, 1); continue; }
+                    const r = p.life / p.max;
+                    p.x += (p.vx + Math.sin(ts * 0.004 + p.rot) * s * 0.3) * dt; p.y += p.vy * dt;
+                    ctx.globalCompositeOperation = 'lighter';
+                    ctx.fillStyle = ice ? `rgba(224, 242, 254, ${0.8 * (1 - r)})` : `rgba(255, ${Math.round(200 - 100 * r)}, 40, ${0.9 * (1 - r)})`;
+                    ctx.beginPath(); ctx.arc(p.x, p.y, Math.max(0.8, p.size * (1 - r * 0.5)), 0, Math.PI * 2); ctx.fill();
+                }
+                ctx.globalCompositeOperation = 'source-over';
+            }
+
+            /* ===== 第一版將死：超巨型火龍／冰龍從棋盤上方探頭，吐息掃過，燒毀／冰封所有敵方棋子 ===== */
+            // targets: [{ r, c, piece }]（國王放最後）；onHit(t) 在吐息掃到該棋子時呼叫；onDone() 在全部結束時呼叫
+            triggerGiantDragon(targets, orientation, elem, onHit, onDone) {
+                this.resize();
+                if (!this.width) return false;
+                const s = this.squareToPixel(0, 0, orientation).sqSize;
+                const B = s * 8;
+                const br = this.canvas.getBoundingClientRect();
+                const topY = -br.top;                                       // 畫面頂端（棋盤座標）
+                const hx = B / 2, hy = Math.max(-s * 2.3, topY + s * 1.0);
+                const side = Math.random() < 0.5 ? -1 : 1;
+                const mouth0 = { x: hx, y: hy + s * 1.4 };
+                // 依照從龍嘴看過去的角度排序（吐息由左往右掃），國王留到最後
+                const list = targets.map(t => ({ ...t, p: this.squareToPixel(t.r, t.c, orientation) }));
+                const king = list.filter(t => t.piece[1] === 'K');
+                const rest = list.filter(t => t.piece[1] !== 'K')
+                    .sort((a, b) => Math.atan2(a.p.y - mouth0.y, a.p.x - mouth0.x) - Math.atan2(b.p.y - mouth0.y, b.p.x - mouth0.x))
+                    .reverse();
+                const order = rest.concat(king);
+                // 掃射路徑：穿過每顆棋子的折線，依距離換算每顆被命中的時間
+                const path = order.map(t => ({ x: t.p.x, y: t.p.y }));
+                if (!path.length) path.push({ x: B / 2, y: B / 2 });
+                const first = path[0];
+                path.unshift({ x: first.x + (first.x < B / 2 ? -s : s), y: first.y - s * 0.5 });
+                const cum = [0];
+                for (let i = 1; i < path.length; i++) cum.push(cum[i - 1] + Math.hypot(path[i].x - path[i - 1].x, path[i].y - path[i - 1].y));
+                const total = cum[cum.length - 1] || 1;
+                const Tsw0 = 2.0, Dsw = fxClamp(0.17 * order.length, 1.0, 2.4);
+                order.forEach((t, i) => { t.hitAt = Tsw0 + Dsw * (cum[i + 1] / total); t.done = false; });
+                const Tb1 = Tsw0 + Dsw + 0.12;
+                const shatterAt = Tb1 + 0.45;
+                const doneAt = elem === 'ice' ? shatterAt + 0.9 : Tb1 + 1.75;
+                const f = { kind: 'mate-giant', elem, s, B, hx, hy, side, topY, createdAt: performance.now(), duration: (doneAt + 0.4) * 1000,
+                    order, path, cum, total, Tsw0, Dsw, Tb1, shatterAt, doneAt, onHit, onDone, finished: false,
+                    parts: [], scorch: [], acc: 0, acc2: 0, roared: false, roared2: false, hang: Math.PI / 2, phase: 0, seed: Math.random() * 6.28, lastTs: null };
+                if (elem === 'fire') {
+                    // 一片大火：整個棋盤依吐息經過的時間依序起火、往外蔓延
+                    const samp = [];
+                    for (let k = 0; k <= 48; k++) { const te = Tsw0 + Dsw * k / 48; samp.push({ te, ...this.giantTarget(f, te) }); }
+                    f.cells = [];
+                    for (let j = -1; j <= 8; j++) for (let i = -1; i <= 8; i++) {
+                        const cx = (i + 0.5) * s, cy = (j + 0.5) * s;
+                        let ign = 1e9;
+                        for (const q of samp) ign = Math.min(ign, q.te + Math.hypot(q.x - cx, q.y - cy) / s * 0.11);
+                        const edge = i < 0 || j < 0 || i > 7 || j > 7;
+                        f.cells.push({ x: cx, y: cy, ign: ign + Math.random() * 0.08 + (edge ? 0.15 : 0), edge, acc: Math.random(), sc: false });
+                    }
+                    const lastIgn = Math.max(...f.cells.filter(c => !c.edge).map(c => c.ign));
+                    f.fireEnd = Math.max(Tb1, lastIgn) + 1.5;
+                    f.doneAt = f.fireEnd + 0.3;
+                    f.duration = (f.doneAt + 0.5) * 1000;
+                    for (const t of order) {
+                        const i = Math.floor(t.p.x / s), j = Math.floor(t.p.y / s);
+                        const cell = f.cells.find(c => Math.abs(c.x - (i + 0.5) * s) < 1 && Math.abs(c.y - (j + 0.5) * s) < 1);
+                        t.hitAt = (cell ? cell.ign : t.hitAt) + 0.05;
+                    }
+                }
+                const ov = document.createElement('canvas');
+                ov.style.cssText = 'position:fixed;left:0;top:0;width:100vw;height:100vh;pointer-events:none;z-index:9000';
+                document.body.appendChild(ov);
+                f.ov = ov;
+                setTimeout(() => ov.remove(), f.duration + 300);
+                this.fx.push(f);
+                this.ensureLoop();
+                return true;
+            }
+
+            giantJetSprites(elem) {
+                this._gjet = this._gjet || {};
+                if (this._gjet[elem]) return this._gjet[elem];
+                const mk = (stops) => {
+                    const c = document.createElement('canvas'); c.width = 64; c.height = 64;
+                    const o = c.getContext('2d');
+                    const g = o.createRadialGradient(32, 32, 0, 32, 32, 32);
+                    stops.forEach(([a, col]) => g.addColorStop(a, col));
+                    o.fillStyle = g; o.fillRect(0, 0, 64, 64);
+                    return c;
+                };
+                this._gjet[elem] = elem === 'ice' ? {
+                    hot: mk([[0, 'rgba(255, 255, 255, 1)'], [0.3, 'rgba(200, 236, 255, 0.85)'], [0.65, 'rgba(96, 165, 250, 0.35)'], [1, 'rgba(30, 64, 175, 0)']]),
+                    cool: mk([[0, 'rgba(210, 238, 255, 0.7)'], [0.5, 'rgba(125, 180, 240, 0.35)'], [1, 'rgba(40, 80, 170, 0)']])
+                } : {
+                    hot: mk([[0, 'rgba(255, 255, 230, 1)'], [0.28, 'rgba(255, 220, 100, 0.9)'], [0.6, 'rgba(255, 120, 25, 0.45)'], [1, 'rgba(200, 30, 0, 0)']]),
+                    cool: mk([[0, 'rgba(255, 130, 35, 0.75)'], [0.5, 'rgba(200, 45, 10, 0.4)'], [1, 'rgba(110, 10, 0, 0)']])
+                };
+                return this._gjet[elem];
+            }
+
+            giantFlameSprites() {
+                if (this._gfl) return this._gfl;
+                const mk = (stops) => {
+                    const c = document.createElement('canvas'); c.width = 64; c.height = 128;
+                    const o = c.getContext('2d');
+                    o.translate(32, 80); o.scale(1, 2.2);
+                    const g = o.createRadialGradient(0, 0, 0, 0, 0, 30);
+                    stops.forEach(([a, col]) => g.addColorStop(a, col));
+                    o.fillStyle = g; o.beginPath(); o.arc(0, 0, 30, 0, Math.PI * 2); o.fill();
+                    return c;
+                };
+                this._gfl = {
+                    hot: mk([[0, 'rgba(255, 255, 235, 1)'], [0.3, 'rgba(255, 215, 90, 0.9)'], [0.65, 'rgba(255, 110, 20, 0.45)'], [1, 'rgba(200, 30, 0, 0)']]),
+                    cool: mk([[0, 'rgba(255, 140, 40, 0.8)'], [0.5, 'rgba(210, 50, 10, 0.45)'], [1, 'rgba(120, 10, 0, 0)']]),
+                    smoke: mk([[0, 'rgba(30, 22, 20, 0.55)'], [0.6, 'rgba(25, 18, 16, 0.25)'], [1, 'rgba(20, 15, 12, 0)']])
+                };
+                return this._gfl;
+            }
+
+            // 一片大火：每格依序起火，噴出成群的火舌、濃煙與火星
+            drawGiantBlaze(ctx, f, te, ts, dt) {
+                const s = f.s, SP = this.giantFlameSprites();
+                if (!f.flames) { f.flames = []; f.smokes = []; f.embers = []; }
+                const fade = fxClamp(1 - (te - f.fireEnd) / 0.8);
+                // 整片地面的火光
+                let lit = 0;
+                for (const c of f.cells) {
+                    const k = fxClamp((te - c.ign) / 0.3) * fade;
+                    c.k = k;
+                    if (k > 0 && !c.edge) lit += k;
+                    if (k > 0.2 && !c.sc) { c.sc = true; if (!c.edge) f.scorch.push({ x: c.x, y: c.y, t: ts + 600 }); }
+                    if (k <= 0) continue;
+                    const rate = (c.edge ? 3 : 6.5) * k;
+                    c.acc += dt * rate;
+                    while (c.acc >= 1) {
+                        c.acc -= 1;
+                        f.flames.push({ x: c.x + fxRnd(-0.5, 0.5) * s, y: c.y + fxRnd(-0.3, 0.5) * s, vx: fxRnd(-0.25, 0.25) * s, vy: -s * fxRnd(1.2, 2.4),
+                            life: 0, max: fxRnd(0.45, 0.8), w: s * fxRnd(0.7, 1.1) * (c.edge ? 0.7 : 1), ph: Math.random() * 6.28, hot: Math.random() < 0.6 });
+                        if (Math.random() < 0.18) f.smokes.push({ x: c.x + fxRnd(-0.4, 0.4) * s, y: c.y - s * 0.6, vx: fxRnd(-0.2, 0.2) * s, vy: -s * fxRnd(0.8, 1.4), life: 0, max: fxRnd(1.0, 1.6), w: s * fxRnd(0.9, 1.4) });
+                        if (Math.random() < 0.35) f.embers.push({ x: c.x + fxRnd(-0.5, 0.5) * s, y: c.y, vx: fxRnd(-0.6, 0.6) * s, vy: -s * fxRnd(1.8, 3.5), life: 0, max: fxRnd(0.6, 1.2) });
+                    }
+                }
+                const L = lit / 64;
+                if (L > 0) {
+                    ctx.globalCompositeOperation = 'lighter';
+                    const g = ctx.createRadialGradient(f.B / 2, f.B / 2, 0, f.B / 2, f.B / 2, f.B * 0.75);
+                    g.addColorStop(0, `rgba(255, 120, 30, ${0.35 * L})`);
+                    g.addColorStop(1, `rgba(200, 40, 0, ${0.12 * L})`);
+                    ctx.fillStyle = g;
+                    ctx.fillRect(-s, -s, f.B + s * 2, f.B + s * 2);
+                }
+                // 濃煙（在火焰後面）
+                ctx.globalCompositeOperation = 'source-over';
+                for (let i = f.smokes.length - 1; i >= 0; i--) {
+                    const p = f.smokes[i];
+                    p.life += dt;
+                    if (p.life >= p.max) { f.smokes.splice(i, 1); continue; }
+                    const r = p.life / p.max;
+                    p.x += p.vx * dt; p.y += p.vy * dt;
+                    const w = p.w * (0.6 + r);
+                    ctx.globalAlpha = Math.sin(Math.PI * r) * 0.8;
+                    ctx.drawImage(SP.smoke, p.x - w / 2, p.y - w * 1.2, w, w * 2);
+                }
+                // 火舌
+                ctx.globalCompositeOperation = 'lighter';
+                for (let i = f.flames.length - 1; i >= 0; i--) {
+                    const p = f.flames[i];
+                    p.life += dt;
+                    if (p.life >= p.max) { f.flames.splice(i, 1); continue; }
+                    const r = p.life / p.max;
+                    p.x += (p.vx + Math.sin(ts * 0.01 + p.ph) * s * 0.3) * dt; p.y += p.vy * dt;
+                    const w = p.w * (1 - r * 0.6), h = w * 2;
+                    const a = fxClamp(r / 0.12) * (1 - r);
+                    ctx.globalAlpha = a;
+                    ctx.drawImage(p.hot ? SP.hot : SP.cool, p.x - w / 2, p.y - h * 0.62, w, h);
+                }
+                // 火星
+                ctx.fillStyle = 'rgba(255, 210, 120, 1)';
+                for (let i = f.embers.length - 1; i >= 0; i--) {
+                    const p = f.embers[i];
+                    p.life += dt;
+                    if (p.life >= p.max) { f.embers.splice(i, 1); continue; }
+                    const r = p.life / p.max;
+                    p.x += (p.vx + Math.sin(ts * 0.02 + i) * s * 0.4) * dt; p.y += p.vy * dt;
+                    ctx.globalAlpha = 1 - r;
+                    const z = Math.max(1, s * 0.035);
+                    ctx.fillRect(p.x - z / 2, p.y - z / 2, z, z);
+                }
+                ctx.globalAlpha = 1;
+                ctx.globalCompositeOperation = 'source-over';
+            }
+
+            giantTarget(f, te) {
+                const u = fxClamp((te - f.Tsw0) / f.Dsw) * f.total;
+                let i = 1;
+                while (i < f.cum.length - 1 && f.cum[i] < u) i++;
+                const a = f.path[i - 1], b = f.path[i];
+                const seg = (f.cum[i] - f.cum[i - 1]) || 1;
+                const k = fxClamp((u - f.cum[i - 1]) / seg);
+                const e = k * k * (3 - 2 * k);                              // 每段之間平滑減速，像是在瞄準每顆棋子
+                return { x: a.x + (b.x - a.x) * e, y: a.y + (b.y - a.y) * e };
+            }
+
+            drawGiantUnder(ctx, f, t, ts, dt) {
+                const ice = f.elem === 'ice', s = f.s;
+                for (const m of f.scorch) {
+                    const age = (ts - m.t) / 1000;
+                    const k = fxClamp(age / 0.15) * fxClamp(1 - (age - 2.6) / 0.6);
+                    if (k <= 0) continue;
+                    const g = ctx.createRadialGradient(m.x, m.y, 0, m.x, m.y, s * 0.75);
+                    g.addColorStop(0, ice ? `rgba(240, 249, 255, ${0.55 * k})` : `rgba(30, 12, 6, ${0.55 * k})`);
+                    g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+                    ctx.globalCompositeOperation = 'source-over';
+                    ctx.fillStyle = g;
+                    ctx.beginPath(); ctx.arc(m.x, m.y, s * 0.75, 0, Math.PI * 2); ctx.fill();
+                    if (!ice && age < 1.6) {
+                        ctx.globalCompositeOperation = 'lighter';
+                        const h = ctx.createRadialGradient(m.x, m.y, 0, m.x, m.y, s * 0.5);
+                        h.addColorStop(0, `rgba(255, 120, 30, ${0.35 * k * (1 - age / 1.6)})`);
+                        h.addColorStop(1, 'rgba(255, 60, 0, 0)');
+                        ctx.fillStyle = h;
+                        ctx.beginPath(); ctx.arc(m.x, m.y, s * 0.5, 0, Math.PI * 2); ctx.fill();
+                    }
+                }
+                ctx.globalCompositeOperation = 'source-over';
+            }
+
+            drawDragonHeadAt(ctx, C, hx, hy, hang, hs, jaw, flare) {
+                ctx.save();
+                ctx.translate(hx, hy);
+                ctx.rotate(hang);
+                if (Math.cos(hang) < 0) ctx.scale(1, -1);
+                ctx.fillStyle = C.plate0;
+                for (let i = 0; i < 6; i++) {                                // 頸後鬃刺
+                    const a = -2.25 - i * 0.2, len = hs * (0.8 - i * 0.08);
+                    ctx.beginPath();
+                    ctx.moveTo(-hs * 0.35, -hs * 0.08 + i * hs * 0.06);
+                    ctx.lineTo(-hs * 0.35 + Math.cos(a) * len, -hs * 0.08 + Math.sin(a) * len * 0.8 + i * hs * 0.06);
+                    ctx.lineTo(-hs * 0.12, hs * 0.02 + i * hs * 0.06);
+                    ctx.closePath(); ctx.fill();
+                }
+                for (const [ox, oy, len, w, al] of [[-0.15, -0.32, 1.35, 0.16, 1], [-0.32, -0.2, 1.05, 0.12, 0.8]]) {
+                    ctx.globalAlpha = al;
+                    ctx.beginPath();
+                    ctx.moveTo(hs * ox, hs * oy);
+                    ctx.bezierCurveTo(hs * (ox - len * 0.4), hs * (oy - 0.5), hs * (ox - len * 0.85), hs * (oy - 0.4), hs * (ox - len), hs * (oy + 0.05));
+                    ctx.bezierCurveTo(hs * (ox - len * 0.75), hs * (oy - 0.17), hs * (ox - len * 0.35), hs * (oy - 0.12), hs * (ox + w), hs * (oy + 0.12));
+                    ctx.closePath();
+                    const hg = ctx.createLinearGradient(hs * ox, 0, hs * (ox - len), 0);
+                    hg.addColorStop(0, C.plate0); hg.addColorStop(1, C.horn);
+                    ctx.fillStyle = hg; ctx.fill();
+                    ctx.globalAlpha = 1;
+                }
+                // 下顎
+                ctx.save();
+                ctx.translate(-hs * 0.15, hs * 0.08);
+                ctx.rotate(jaw);
+                ctx.beginPath();
+                ctx.moveTo(-hs * 0.1, 0); ctx.lineTo(hs * 1.2, hs * 0.02); ctx.quadraticCurveTo(hs * 1.25, hs * 0.12, hs * 1.12, hs * 0.18);
+                ctx.lineTo(hs * 0.2, hs * 0.34); ctx.quadraticCurveTo(-hs * 0.15, hs * 0.3, -hs * 0.1, 0);
+                ctx.closePath();
+                const jg = ctx.createLinearGradient(0, 0, 0, hs * 0.34);
+                jg.addColorStop(0, C.mid); jg.addColorStop(1, C.deep);
+                ctx.fillStyle = jg; ctx.fill();
+                ctx.fillStyle = '#fffaf0';
+                for (let i = 0; i < 7; i++) { const tx = hs * (0.22 + i * 0.13); ctx.beginPath(); ctx.moveTo(tx, hs * 0.02); ctx.lineTo(tx + hs * 0.035, -hs * 0.11); ctx.lineTo(tx + hs * 0.07, hs * 0.02); ctx.fill(); }
+                ctx.restore();
+                if (jaw > 0.12) {
+                    ctx.globalCompositeOperation = 'lighter';
+                    const mg = ctx.createRadialGradient(hs * 0.75, hs * 0.12, 0, hs * 0.75, hs * 0.12, hs * 0.65);
+                    mg.addColorStop(0, `rgba(${C.br[0]}, 0.95)`); mg.addColorStop(0.4, `rgba(${C.br[1]}, 0.6)`); mg.addColorStop(1, `rgba(${C.br[2]}, 0)`);
+                    ctx.fillStyle = mg; ctx.beginPath(); ctx.arc(hs * 0.75, hs * 0.12, hs * 0.65, 0, Math.PI * 2); ctx.fill();
+                    ctx.globalCompositeOperation = 'source-over';
+                }
+                // 頭顱
+                ctx.beginPath();
+                ctx.moveTo(-hs * 0.55, hs * 0.02);
+                ctx.quadraticCurveTo(-hs * 0.55, -hs * 0.38, -hs * 0.1, -hs * 0.4);
+                ctx.quadraticCurveTo(hs * 0.15, -hs * 0.46, hs * 0.28, -hs * 0.3);
+                ctx.quadraticCurveTo(hs * 0.8, -hs * 0.24, hs * 1.28, -hs * 0.08);
+                ctx.quadraticCurveTo(hs * 1.38, 0, hs * 1.3, hs * 0.08);
+                ctx.lineTo(-hs * 0.15, hs * 0.14);
+                ctx.quadraticCurveTo(-hs * 0.48, hs * 0.2, -hs * 0.55, hs * 0.02);
+                ctx.closePath();
+                const sk = ctx.createLinearGradient(0, -hs * 0.45, 0, hs * 0.15);
+                sk.addColorStop(0, C.deep); sk.addColorStop(0.45, C.mid); sk.addColorStop(1, C.lite);
+                ctx.fillStyle = sk; ctx.fill();
+                ctx.strokeStyle = 'rgba(0, 0, 0, 0.55)'; ctx.lineWidth = Math.max(1.2, hs * 0.012); ctx.stroke();
+                // 鱗片
+                ctx.strokeStyle = 'rgba(0, 0, 0, 0.3)'; ctx.lineWidth = Math.max(1, hs * 0.008);
+                for (let r2 = 0; r2 < 2; r2++) for (let i = 0; i < 6; i++) { const sx = hs * (0.0 + i * 0.2 + r2 * 0.1); ctx.beginPath(); ctx.arc(sx, -hs * (0.2 - r2 * 0.1), hs * 0.07, Math.PI * 0.9, Math.PI * 2.1); ctx.stroke(); }
+                ctx.fillStyle = '#000';
+                ctx.beginPath(); ctx.ellipse(hs * 1.18, -hs * 0.06, hs * 0.05, hs * 0.025, 0.3, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#fffaf0';
+                for (let i = 0; i < 6; i++) { const tx = hs * (0.3 + i * 0.15); ctx.beginPath(); ctx.moveTo(tx, hs * 0.11); ctx.lineTo(tx + hs * 0.04, hs * 0.25); ctx.lineTo(tx + hs * 0.08, hs * 0.11); ctx.fill(); }
+                // 眼睛
+                const ex0 = hs * 0.12, ey0 = -hs * 0.2;
+                ctx.globalCompositeOperation = 'lighter';
+                const eg = ctx.createRadialGradient(ex0, ey0, 0, ex0, ey0, hs * 0.34);
+                eg.addColorStop(0, `rgba(${C.eye}, 1)`); eg.addColorStop(0.3, `rgba(${C.glow}, 0.8)`); eg.addColorStop(1, `rgba(${C.glow}, 0)`);
+                ctx.fillStyle = eg; ctx.beginPath(); ctx.arc(ex0, ey0, hs * 0.34, 0, Math.PI * 2); ctx.fill();
+                ctx.strokeStyle = `rgba(${C.glow2}, ${0.5 * flare})`;
+                ctx.lineWidth = Math.max(1.5, hs * 0.025);
+                ctx.beginPath(); ctx.moveTo(ex0 - hs * 1.0 * flare, ey0 - hs * 0.04); ctx.lineTo(ex0 + hs * 0.3, ey0); ctx.stroke();
+                ctx.globalCompositeOperation = 'source-over';
+                ctx.fillStyle = '#0a0a0a';
+                ctx.beginPath(); ctx.ellipse(ex0 + hs * 0.02, ey0, hs * 0.025, hs * 0.08, 0, 0, Math.PI * 2); ctx.fill();
+                ctx.restore();
+            }
+
+            drawGiantDragon(bctx, f, te, ts, dt) {
+                if (!f.ov || !f.ov.isConnected) return;
+                dt = Math.min(0.033, dt || 0.016);
+                const ov = f.ov, dpr = Math.min(1.5, window.devicePixelRatio || 1);
+                const W = Math.round(window.innerWidth * dpr), H = Math.round(window.innerHeight * dpr);
+                if (ov.width !== W || ov.height !== H) { ov.width = W; ov.height = H; }
+                const ctx = ov.getContext('2d');
+                ctx.setTransform(1, 0, 0, 1, 0, 0);
+                ctx.clearRect(0, 0, W, H);
+                const brc = this.canvas.getBoundingClientRect();
+                ctx.setTransform(dpr, 0, 0, dpr, brc.left * dpr, brc.top * dpr);
+                const { s, B, side } = f;
+                const ice = f.elem === 'ice';
+                const SP = this.dragonSprites(f.elem);
+                const C = ice ? {
+                    sky: '4, 18, 45', glow: '125, 211, 252', glow2: '224, 242, 254', deep: '#071a3a', mid: '#1e5aa8', lite: '#9fd8ff',
+                    plate0: '#0b2a55', plate1: '#5fb4f0', belly: '#d8f1ff', wingIn: '10, 36, 80', wingOut: '110, 190, 245', vein: '200, 240, 255', eye: '240, 253, 255',
+                    br: ['255, 255, 255', '186, 230, 253', '59, 130, 246'], horn: '#eaf8ff' } : {
+                    sky: '45, 5, 0', glow: '255, 120, 30', glow2: '255, 220, 140', deep: '#1c0303', mid: '#8a130b', lite: '#ff6a2a',
+                    plate0: '#2a0604', plate1: '#c2410c', belly: '#fdba74', wingIn: '55, 6, 3', wingOut: '220, 70, 15', vein: '255, 170, 50', eye: '255, 236, 120',
+                    br: ['255, 252, 230', '255, 190, 60', '235, 70, 10'], horn: '#f5e6c8' };
+                const Troar = 1.15, Tc0 = 1.6, Tb1 = f.Tb1, Tleave = Tb1 + 0.35;
+                f.phase += dt * 3.2;
+
+                // 1. 天色轉暗＋暗角
+                const dk = fxClamp(te / 0.5) * fxClamp(1 - (te - (f.doneAt - 0.3)) / 0.5);
+                if (dk > 0) {
+                    ctx.globalCompositeOperation = 'source-over';
+                    const vx0 = -brc.left, vy0 = -brc.top, vw = window.innerWidth, vh = window.innerHeight;   // 整個畫面
+                    ctx.fillStyle = `rgba(${C.sky}, ${0.45 * dk})`;
+                    ctx.fillRect(vx0, vy0, vw, vh);
+                    const vg = ctx.createRadialGradient(B / 2, B / 2, s * 2, B / 2, B / 2, Math.max(s * 8, Math.hypot(vw, vh) * 0.6));
+                    vg.addColorStop(0, 'rgba(0, 0, 0, 0)');
+                    vg.addColorStop(1, `rgba(0, 0, 0, ${0.5 * dk})`);
+                    ctx.fillStyle = vg;
+                    ctx.fillRect(vx0, vy0, vw, vh);
+                }
+
+                if (f.cells) this.drawGiantBlaze(ctx, f, te, ts, dt);
+
+                // 2. 龍頭位置：從上方降下、咆哮時往後一縮、吐息時跟著目標微微移動、最後升空離開
+                const rise = fxEaseOutBack(fxClamp((te - 0.15) / 0.95));
+                const leave = fxClamp((te - Tleave) / 0.8);
+                const tgt = te < f.Tsw0 ? f.path[0] : this.giantTarget(f, Math.min(te, f.Tsw0 + f.Dsw));
+                const roarK = te > Troar && te < Tc0 ? Math.sin(Math.PI * (te - Troar) / (Tc0 - Troar)) : 0;
+                // 頭固定在棋盤後上方，只有登場與離場時移動
+                const hx = f.hx;
+                const hy = f.hy - (1 - rise) * s * 7 - leave * leave * s * 10;
+                const hs = s * 1.9;
+                const hang = Math.PI / 2;
+                const mouth = { x: hx + Math.cos(hang) * hs * 1.2, y: hy + Math.sin(hang) * hs * 1.2 };
+
+                // 3. 巨翼：從畫面上方兩側張開，框住整個棋盤
+                const unfold = fxEaseOut(fxClamp((te - 0.3) / 0.9)) * (1 - leave);
+                if (unfold > 0) {
+                    for (const sg of [-1, 1]) {
+                        const flap = Math.sin(f.phase + (sg > 0 ? 0.2 : 0)) * s * 0.5;
+                        const root = { x: B / 2 + sg * s * 1.6, y: hy - s * 2.4 };
+                        const tip = { x: B / 2 + sg * s * (2 + 4.6 * unfold), y: hy - s * 2.8 - s * 1.2 * unfold + flap };
+                        const elbow = { x: root.x + (tip.x - root.x) * 0.45, y: root.y - s * 1.0 + flap * 0.4 };
+                        const fingers = [0.25, 0.5, 0.75, 1].map(u => ({ x: tip.x + (root.x + sg * s * 0.6 - tip.x) * u * 0.55, y: tip.y + s * (1.5 + 3.2 * u) * unfold + flap * (1 - u) }));
+                        ctx.globalCompositeOperation = 'source-over';
+                        ctx.beginPath();
+                        ctx.moveTo(root.x, root.y);
+                        ctx.quadraticCurveTo(elbow.x, elbow.y, tip.x, tip.y);
+                        let last = tip;
+                        for (const fp of fingers) {
+                            const mx = (last.x + fp.x) / 2 - sg * s * 0.35, my = (last.y + fp.y) / 2 - s * 0.2;
+                            ctx.quadraticCurveTo(mx, my, fp.x, fp.y);
+                            last = fp;
+                        }
+                        ctx.quadraticCurveTo(root.x + sg * s * 0.2, (last.y + root.y) / 2, root.x, root.y + s * 0.6);
+                        ctx.closePath();
+                        const wg = ctx.createRadialGradient(root.x, root.y, 0, root.x, root.y, s * 7);
+                        wg.addColorStop(0, `rgba(${C.wingIn}, 0.96)`);
+                        wg.addColorStop(0.65, `rgba(${C.wingIn}, 0.82)`);
+                        wg.addColorStop(1, `rgba(${C.wingOut}, 0.6)`);
+                        ctx.fillStyle = wg; ctx.fill();
+                        ctx.globalCompositeOperation = 'lighter';
+                        ctx.strokeStyle = `rgba(${C.glow}, 0.45)`;
+                        ctx.lineWidth = Math.max(2, s * 0.1);
+                        ctx.stroke();
+                        ctx.globalCompositeOperation = 'source-over';
+                        ctx.strokeStyle = C.deep;
+                        ctx.lineCap = 'round';
+                        ctx.lineWidth = s * 0.28;
+                        ctx.beginPath(); ctx.moveTo(root.x, root.y); ctx.quadraticCurveTo(elbow.x, elbow.y, tip.x, tip.y); ctx.stroke();
+                        ctx.lineWidth = s * 0.1;
+                        for (const fp of fingers) { ctx.beginPath(); ctx.moveTo(tip.x, tip.y); ctx.quadraticCurveTo((tip.x + fp.x) / 2 + sg * s * 0.2, (tip.y + fp.y) / 2, fp.x, fp.y); ctx.stroke(); }
+                        ctx.fillStyle = C.horn;
+                        ctx.beginPath(); ctx.moveTo(tip.x, tip.y); ctx.lineTo(tip.x + sg * s * 0.5, tip.y - s * 0.5); ctx.lineTo(tip.x + sg * s * 0.1, tip.y + s * 0.15); ctx.fill();
+                        ctx.lineCap = 'butt';
+                    }
+                }
+
+                // 4. 脖子：從畫面上方垂下來的粗壯長頸
+                const back = { x: hx - Math.cos(hang) * hs * 0.45, y: hy - Math.sin(hang) * hs * 0.45 };
+                const anc = { x: B / 2 + side * s * 0.6, y: Math.min(f.topY - s * 2, hy - s * 6) - leave * s * 6 };
+                const mid = { x: B / 2 + side * s * 2.4 + Math.sin(f.phase * 0.8) * s * 0.3, y: (anc.y + back.y) / 2 };
+                const neck = [];
+                for (let k = 0; k <= 24; k++) {
+                    const u = k / 24, v = 1 - u;
+                    neck.push({ x: v * v * anc.x + 2 * v * u * mid.x + u * u * back.x, y: v * v * anc.y + 2 * v * u * mid.y + u * u * back.y });
+                }
+                const nr = (k) => s * (1.25 - 0.55 * k / 24);
+                ctx.lineCap = 'round';
+                ctx.globalCompositeOperation = 'lighter';
+                for (let k = 1; k <= 24; k++) {                              // 氣場
+                    ctx.strokeStyle = `rgba(${C.glow}, 0.07)`;
+                    ctx.lineWidth = nr(k) * 2.8;
+                    ctx.beginPath(); ctx.moveTo(neck[k - 1].x, neck[k - 1].y); ctx.lineTo(neck[k].x, neck[k].y); ctx.stroke();
+                }
+                ctx.globalCompositeOperation = 'source-over';
+                for (const [col, wm, off] of [[C.deep, 2.0, 0], [C.mid, 1.45, 0.2], [C.lite, 0.5, 0.5]]) {
+                    ctx.strokeStyle = col;
+                    for (let k = 1; k <= 24; k++) {
+                        const a = neck[k - 1], b = neck[k];
+                        let dx = b.x - a.x, dy = b.y - a.y; const d = Math.hypot(dx, dy) || 1;
+                        let ux = -dy / d, uy = dx / d; if (ux * side > 0) { ux = -ux; uy = -uy; }
+                        const r = nr(k);
+                        ctx.lineWidth = r * wm;
+                        ctx.beginPath(); ctx.moveTo(a.x + ux * r * off, a.y + uy * r * off); ctx.lineTo(b.x + ux * r * off, b.y + uy * r * off); ctx.stroke();
+                    }
+                }
+                // 喉部腹甲＋背脊尖刺＋發光脈絡
+                for (let k = 2; k < 24; k++) {
+                    const a = neck[k - 1], b = neck[k];
+                    let dx = b.x - a.x, dy = b.y - a.y; const d = Math.hypot(dx, dy) || 1; dx /= d; dy /= d;
+                    let ux = -dy, uy = dx; if (ux * side > 0) { ux = -ux; uy = -uy; }
+                    const r = nr(k);
+                    ctx.fillStyle = C.belly; ctx.globalAlpha = 0.8;
+                    ctx.beginPath(); ctx.ellipse(b.x - ux * r * 0.6, b.y - uy * r * 0.6, r * 0.38, r * 0.16, Math.atan2(dy, dx), 0, Math.PI * 2); ctx.fill();
+                    ctx.globalAlpha = 1;
+                    if (k % 2 === 0) {
+                        const bx = b.x + ux * r * 0.9, by = b.y + uy * r * 0.9, h = r * 0.9;
+                        ctx.beginPath();
+                        ctx.moveTo(bx + dx * r * 0.3, by + dy * r * 0.3);
+                        ctx.quadraticCurveTo(bx + ux * h * 0.6, by + uy * h * 0.6, bx + ux * h - dx * h * 0.5, by + uy * h - dy * h * 0.5);
+                        ctx.lineTo(bx - dx * r * 0.35, by - dy * r * 0.35);
+                        ctx.closePath();
+                        ctx.fillStyle = C.horn; ctx.fill();
+                    }
+                }
+                ctx.globalCompositeOperation = 'lighter';
+                ctx.strokeStyle = `rgba(${C.vein}, ${0.6 + 0.3 * Math.sin(ts * 0.012)})`;
+                ctx.lineWidth = Math.max(1.5, s * 0.06);
+                ctx.beginPath();
+                neck.forEach((p, k) => { const o = Math.sin(k * 1.3 + f.seed) * nr(k) * 0.25; if (k) ctx.lineTo(p.x + o, p.y); else ctx.moveTo(p.x + o, p.y); });
+                ctx.stroke();
+                ctx.lineCap = 'butt';
+
+                // 5. 龍頭
+                const breathing = te > f.Tsw0 - 0.3 && te < Tb1 - 0.15;
+                const charging = te > Tc0 && te < f.Tsw0;
+                const roar2 = ice && te > f.shatterAt - 0.15 && te < f.shatterAt + 0.4;
+                const jaw = breathing ? 0.5 : charging ? 0.28 + 0.04 * Math.sin(ts * 0.05) : roarK > 0 ? 0.6 * roarK : roar2 ? 0.45 : 0.08;
+                const flare = 0.6 + 0.4 * Math.sin(ts * 0.02) + roarK;
+                this.drawDragonHeadAt(ctx, C, hx, hy, hang, hs, jaw, flare);
+
+                // 6. 咆哮
+                if (!f.roared && te > Troar + 0.05) {
+                    f.roared = true;
+                    const w = document.getElementById('board-wrapper');
+                    if (w) { w.classList.remove('animate-mega-shake'); void w.offsetWidth; w.classList.add('animate-mega-shake'); }
+                    if (typeof playSound === 'function') playSound('boom');
+                }
+                const rw = (te - Troar - 0.05) / 0.7;
+                if (rw > 0 && rw < 1) {
+                    ctx.globalCompositeOperation = 'lighter';
+                    for (const off of [0, 0.22, 0.44]) {
+                        const u = rw - off;
+                        if (u <= 0 || u >= 1) continue;
+                        ctx.strokeStyle = `rgba(${C.glow2}, ${0.55 * (1 - u)})`;
+                        ctx.lineWidth = Math.max(2, s * 0.18 * (1 - u));
+                        ctx.beginPath(); ctx.arc(mouth.x, mouth.y, s * (0.5 + 8 * u), 0, Math.PI * 2); ctx.stroke();
+                    }
+                    ctx.fillStyle = `rgba(${C.glow2}, ${0.16 * (1 - rw)})`;
+                    ctx.fillRect(-brc.left, -brc.top, window.innerWidth, window.innerHeight);
+                }
+
+                // 7. 蓄力
+                if (charging) {
+                    const ck = (te - Tc0) / (f.Tsw0 - Tc0);
+                    f.acc2 += dt * 120;
+                    while (f.acc2 >= 1) {
+                        f.acc2 -= 1;
+                        const a = Math.random() * Math.PI * 2, d = s * fxRnd(2, 3.5);
+                        f.parts.push({ kind: 'c', sx: mouth.x + Math.cos(a) * d, sy: mouth.y + Math.sin(a) * d, life: 0, max: fxRnd(0.25, 0.4), size: s * fxRnd(0.05, 0.1) });
+                    }
+                    ctx.globalCompositeOperation = 'lighter';
+                    const orb = s * (0.3 + 0.9 * ck) * (0.9 + 0.1 * Math.sin(ts * 0.08));
+                    ctx.globalAlpha = 1;
+                    ctx.drawImage(SP.blob, mouth.x - orb * 2, mouth.y - orb * 2, orb * 4, orb * 4);
+                }
+
+                // 8. 噴射火焰：從固定的龍嘴高速噴出一道湍流火柱，瞄準稍後的目標讓火焰剛好在命中時抵達
+                const JT = 0.22;
+                const jetOn = te > f.Tsw0 - JT - 0.05 && te < Tb1 - JT;
+                const bk = jetOn ? fxClamp((te - (f.Tsw0 - JT - 0.05)) / 0.1) * fxClamp((Tb1 - JT - te) / 0.1) : 0;
+                if (bk > 0) {
+                    const T = this.giantTarget(f, fxClamp(te + JT, f.Tsw0, f.Tsw0 + f.Dsw));
+                    const dx = T.x - mouth.x, dy = T.y - mouth.y, dist = Math.hypot(dx, dy) || 1;
+                    const ux = dx / dist, uy = dy / dist, nx = -uy, ny = ux;
+                    // 嘴邊的白熱噴口
+                    ctx.globalCompositeOperation = 'lighter';
+                    const L = Math.min(dist * 0.4, s * 3);
+                    const cg = ctx.createLinearGradient(mouth.x, mouth.y, mouth.x + ux * L, mouth.y + uy * L);
+                    cg.addColorStop(0, `rgba(${C.br[0]}, ${0.95 * bk})`);
+                    cg.addColorStop(0.5, `rgba(${C.br[1]}, ${0.6 * bk})`);
+                    cg.addColorStop(1, `rgba(${C.br[2]}, 0)`);
+                    ctx.fillStyle = cg;
+                    const wob = 1 + 0.15 * Math.sin(ts * 0.06);
+                    ctx.beginPath();
+                    ctx.moveTo(mouth.x + nx * s * 0.12, mouth.y + ny * s * 0.12);
+                    ctx.lineTo(mouth.x + ux * L + nx * s * 0.45 * wob, mouth.y + uy * L + ny * s * 0.45 * wob);
+                    ctx.lineTo(mouth.x + ux * L - nx * s * 0.45 * wob, mouth.y + uy * L - ny * s * 0.45 * wob);
+                    ctx.lineTo(mouth.x - nx * s * 0.12, mouth.y - ny * s * 0.12);
+                    ctx.closePath(); ctx.fill();
+                    ctx.globalAlpha = bk;
+                    ctx.drawImage(SP.blob, mouth.x - s * 0.9, mouth.y - s * 0.9, s * 1.8, s * 1.8);
+                    ctx.globalAlpha = 1;
+                    f.acc += dt * 280;
+                    while (f.acc >= 1) {
+                        f.acc -= 1;
+                        const sp = s * fxRnd(10, 13);
+                        const a = (Math.random() + Math.random() - 1) * 0.07;
+                        const vx = (ux * Math.cos(a) - uy * Math.sin(a)) * sp, vy = (uy * Math.cos(a) + ux * Math.sin(a)) * sp;
+                        const reach = dist / sp;
+                        f.parts.push({ kind: 'j', x: mouth.x, y: mouth.y, vx, vy, life: Math.random() * 0.016, reach, max: reach * fxRnd(1.3, 1.8), size: s * fxRnd(0.8, 1.2), ph: Math.random() * 6.28, hit: false });
+                    }
+                    const lastS = f.scorch[f.scorch.length - 1];
+                    const H = this.giantTarget(f, fxClamp(te, f.Tsw0, f.Tsw0 + f.Dsw));
+                    if (te > f.Tsw0 && (!lastS || Math.hypot(lastS.x - H.x, lastS.y - H.y) > s * 0.35)) f.scorch.push({ x: H.x, y: H.y, t: ts });
+                }
+                // 9. 掃到的棋子：交給外面處理（隱藏原棋子＋燒毀／冰封）
+                for (const t of f.order) {
+                    if (!t.done && te >= t.hitAt) { t.done = true; try { f.onHit && f.onHit(t, f.shatterAt - t.hitAt); } catch (e) { /* 對局已重設 */ } }
+                }
+                // 10. 冰龍：最後一吼，所有冰封的棋子同時碎裂
+                if (ice && !f.roared2 && te >= f.shatterAt) {
+                    f.roared2 = true;
+                    const w = document.getElementById('board-wrapper');
+                    if (w) { w.classList.remove('animate-mega-shake'); void w.offsetWidth; w.classList.add('animate-mega-shake'); }
+                    if (typeof playSound === 'function') playSound('boom');
+                    this.flashAlpha = 0.5;
+                }
+                if (!f.finished && te >= f.doneAt) { f.finished = true; try { f.onDone && f.onDone(); } catch (e) { /* 對局已重設 */ } }
+
+                // 11. 粒子更新
+                const JS = this.giantJetSprites(f.elem);
+                for (let i = f.parts.length - 1; i >= 0; i--) {
+                    const p = f.parts[i];
+                    p.life += dt;
+                    if (p.life >= p.max) { f.parts.splice(i, 1); continue; }
+                    const r = p.life / p.max;
+                    ctx.globalCompositeOperation = 'lighter';
+                    if (p.kind === 'c') {
+                        const e = r * r;
+                        const px = p.sx + (mouth.x - p.sx) * e, py = p.sy + (mouth.y - p.sy) * e;
+                        ctx.strokeStyle = `rgba(${C.br[1]}, ${0.9 * r})`;
+                        ctx.lineWidth = Math.max(1, p.size);
+                        ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + (mouth.x - px) * 0.25, py + (mouth.y - py) * 0.25); ctx.stroke();
+                        continue;
+                    }
+                    if (p.kind === 'j') {
+                        if (p.life > p.reach) {                                   // 撞到地面後向四周翻滾擴散
+                            const d = Math.exp(-7 * dt);
+                            if (!p.hit) { p.hit = true; const a = fxRnd(-1.4, 1.4), sp0 = Math.hypot(p.vx, p.vy) * 0.35; const c0 = Math.cos(a), s0 = Math.sin(a); const vx = p.vx; p.vx = (vx * c0 - p.vy * s0) / Math.hypot(vx, p.vy) * sp0; p.vy = (vx * s0 + p.vy * c0) / Math.hypot(vx, p.vy) * sp0 - s * 0.6; }
+                            p.vx *= d; p.vy = p.vy * d - s * 1.2 * dt;
+                        }
+                        p.x += p.vx * dt; p.y += p.vy * dt;
+                        const g = fxClamp(p.life / p.reach);
+                        const tw = Math.sin(p.ph + p.life * 40) * f.s * 0.06 * g;
+                        const z = p.size * (0.18 + 0.75 * g + 0.5 * Math.max(0, r - p.reach / p.max));
+                        const sprite = p.life < p.reach * 0.55 ? JS.hot : JS.cool;
+                        ctx.globalAlpha = Math.min(1, (1 - r) * 1.6) * (0.55 + 0.45 * (1 - g));
+                        ctx.drawImage(sprite, p.x - z / 2 + tw, p.y - z / 2 - tw, z, z);
+                        ctx.globalAlpha = 1;
+                        continue;
+                    }
+                    p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt;
+                    const z = p.size * (0.5 + r);
+                    if (ice) {
+                        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+                        ctx.fillStyle = `rgba(230, 246, 255, ${0.7 * (1 - r)})`;
+                        ctx.beginPath(); ctx.moveTo(0, -z * 0.5); ctx.lineTo(z * 0.15, 0); ctx.lineTo(0, z * 0.5); ctx.lineTo(-z * 0.15, 0); ctx.closePath(); ctx.fill();
+                        ctx.restore();
+                        ctx.globalAlpha = 0.35 * (1 - r);
+                        ctx.drawImage(SP.blob, p.x - z * 0.6, p.y - z * 0.6, z * 1.2, z * 1.2);
+                        ctx.globalAlpha = 1;
+                    } else {
+                        ctx.globalAlpha = 0.65 * (1 - r);
+                        ctx.drawImage(SP.blob, p.x - z, p.y - z, z * 2, z * 2);
+                        ctx.globalAlpha = 1;
+                    }
+                }
+                ctx.globalCompositeOperation = 'source-over';
+            }
+
+            /* 冰封單顆棋子：結冰 → 停住 → 碎裂 */
+            triggerFreezePiece(sq, orientation, victim, shatterIn) {
+                this.resize();
+                if (!this.width) return;
+                const p = this.squareToPixel(sq.r, sq.c, orientation);
+                const f = { kind: 'cap-freeze', x: p.x, y: p.y, s: p.sqSize, createdAt: performance.now(), shatter: Math.max(0.35, shatterIn),
+                    img: victim ? fxPieceImage(victim) : null, shards: null, lastTs: null, seed: Math.random() * 6.28 };
+                f.duration = (f.shatter + 1.1) * 1000;
+                this.fx.push(f);
+                this.ensureLoop();
+            }
+
+            drawFreezeUnder(ctx, f, t, ts, dt) {
+                const { x, y, s } = f, te = t * f.duration / 1000;
+                const k = fxClamp(te / 0.3) * fxClamp(1 - (te - f.shatter - 0.4) / 0.6);
+                if (k <= 0) return;
+                ctx.globalCompositeOperation = 'source-over';
+                const g = ctx.createRadialGradient(x, y + s * 0.25, 0, x, y + s * 0.25, s * 0.6);
+                g.addColorStop(0, `rgba(240, 249, 255, ${0.7 * k})`);
+                g.addColorStop(1, 'rgba(186, 230, 253, 0)');
+                ctx.fillStyle = g;
+                ctx.beginPath(); ctx.ellipse(x, y + s * 0.25, s * 0.6, s * 0.3, 0, 0, Math.PI * 2); ctx.fill();
+                ctx.strokeStyle = `rgba(255, 255, 255, ${0.6 * k})`;
+                ctx.lineWidth = 1;
+                for (let i = 0; i < 6; i++) {
+                    const a = i * Math.PI / 3 + f.seed;
+                    ctx.beginPath(); ctx.moveTo(x, y + s * 0.25); ctx.lineTo(x + Math.cos(a) * s * 0.5 * k, y + s * 0.25 + Math.sin(a) * s * 0.22 * k); ctx.stroke();
+                }
+            }
+
+            drawFreeze(ctx, f, te, ts, dt) {
+                const { x, y, s, img } = f;
+                const S = s * 0.82;
+                const ready = img && img.complete && img.naturalWidth > 0;
+                if (te < f.shatter) {
+                    const k = fxClamp(te / 0.3);
+                    // 棋子被凍成冰藍色
+                    if (ready) {
+                        if (!f.oc) f.oc = document.createElement('canvas');
+                        const oc = f.oc, Wd = Math.max(8, Math.round(S));
+                        if (oc.width !== Wd) { oc.width = Wd; oc.height = Wd; }
+                        const o = oc.getContext('2d');
+                        o.globalCompositeOperation = 'source-over';
+                        o.clearRect(0, 0, Wd, Wd);
+                        o.drawImage(img, 0, 0, Wd, Wd);
+                        o.globalCompositeOperation = 'source-atop';
+                        const lg = o.createLinearGradient(0, 0, Wd, Wd);
+                        lg.addColorStop(0, `rgba(240, 249, 255, ${0.75 * k})`);
+                        lg.addColorStop(0.5, `rgba(125, 211, 252, ${0.6 * k})`);
+                        lg.addColorStop(1, `rgba(30, 64, 175, ${0.55 * k})`);
+                        o.fillStyle = lg; o.fillRect(0, 0, Wd, Wd);
+                        ctx.globalCompositeOperation = 'source-over';
+                        const sh = te > f.shatter - 0.25 ? Math.sin(ts * 0.09) * s * 0.025 : 0;   // 碎裂前顫抖
+                        ctx.drawImage(oc, x - S / 2 + sh, y - S / 2, S, S);
+                    }
+                    // 冰塊：從底部往上長，帶反光與裂紋
+                    const gk = fxEaseOutBack(fxClamp(te / 0.35));
+                    const bw = s * 0.46, bh = s * 0.5 * gk, by = y + s * 0.4;
+                    ctx.beginPath();
+                    ctx.moveTo(x - bw, by);
+                    ctx.lineTo(x - bw * 0.95, by - bh * 1.55);
+                    ctx.lineTo(x - bw * 0.3, by - bh * 1.85);
+                    ctx.lineTo(x + bw * 0.55, by - bh * 1.7);
+                    ctx.lineTo(x + bw, by - bh * 1.4);
+                    ctx.lineTo(x + bw * 0.92, by);
+                    ctx.closePath();
+                    const ig = ctx.createLinearGradient(x - bw, by - bh * 1.8, x + bw, by);
+                    ig.addColorStop(0, 'rgba(240, 249, 255, 0.55)');
+                    ig.addColorStop(0.5, 'rgba(147, 210, 255, 0.28)');
+                    ig.addColorStop(1, 'rgba(59, 130, 246, 0.4)');
+                    ctx.fillStyle = ig; ctx.fill();
+                    ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)'; ctx.lineWidth = 1.4; ctx.stroke();
+                    ctx.globalCompositeOperation = 'lighter';
+                    ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+                    ctx.lineWidth = Math.max(1, s * 0.03);
+                    ctx.beginPath(); ctx.moveTo(x - bw * 0.7, by - bh * 0.3); ctx.lineTo(x - bw * 0.55, by - bh * 1.5); ctx.stroke();
+                    // 反光掃過
+                    const sweep = ((ts * 0.0012 + f.seed) % 1.6) - 0.3;
+                    if (sweep > 0 && sweep < 1) {
+                        const sx = x - bw + bw * 2 * sweep;
+                        ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
+                        ctx.lineWidth = Math.max(1.5, s * 0.06);
+                        ctx.beginPath(); ctx.moveTo(sx - s * 0.1, by - s * 0.05); ctx.lineTo(sx + s * 0.15, by - bh * 1.6); ctx.stroke();
+                    }
+                    if (te > f.shatter - 0.3) {                                // 碎裂前裂紋蔓延
+                        const ck = fxClamp((te - (f.shatter - 0.3)) / 0.3);
+                        ctx.strokeStyle = `rgba(255, 255, 255, ${0.9 * ck})`;
+                        ctx.lineWidth = 1.2;
+                        for (let i = 0; i < 5; i++) {
+                            const a = i * 1.25 + f.seed;
+                            ctx.beginPath(); ctx.moveTo(x, y);
+                            ctx.lineTo(x + Math.cos(a) * bw * ck * 0.6, y + Math.sin(a) * bh * ck * 0.6);
+                            ctx.lineTo(x + Math.cos(a + 0.3) * bw * ck, y + Math.sin(a + 0.3) * bh * ck);
+                            ctx.stroke();
+                        }
+                    }
+                    ctx.globalCompositeOperation = 'source-over';
+                    return;
+                }
+                // 碎裂：冰塊和棋子化成碎片四散
+                if (!f.shards) {
+                    f.shards = [];
+                    for (let i = 0; i < 18; i++) {
+                        const a = fxRnd(0, Math.PI * 2), sp = s * fxRnd(1.5, 4.5);
+                        f.shards.push({ x: x + fxRnd(-0.3, 0.3) * s, y: y + fxRnd(-0.3, 0.3) * s, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - s * 1.5, rot: Math.random() * 6.28, vr: fxRnd(-12, 12), size: s * fxRnd(0.07, 0.16), dark: Math.random() < 0.35 });
+                    }
+                }
+                const r = fxClamp((te - f.shatter) / 1.0);
+                ctx.globalCompositeOperation = 'lighter';
+                if (r < 0.35) {
+                    ctx.globalAlpha = 1 - r / 0.35;
+                    ctx.drawImage(this.dragonSprites('ice').blob, x - s, y - s, s * 2, s * 2);
+                    ctx.globalAlpha = 1;
+                }
+                ctx.globalCompositeOperation = 'source-over';
+                for (const p of f.shards) {
+                    p.vy += s * 9 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt;
+                    ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+                    ctx.globalAlpha = 1 - r;
+                    ctx.fillStyle = p.dark ? 'rgba(59, 130, 246, 0.85)' : 'rgba(224, 242, 254, 0.9)';
+                    ctx.beginPath(); ctx.moveTo(0, -p.size); ctx.lineTo(p.size * 0.7, p.size * 0.5); ctx.lineTo(-p.size * 0.6, p.size * 0.6); ctx.closePath(); ctx.fill();
+                    ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)'; ctx.lineWidth = 0.8; ctx.stroke();
+                    ctx.restore();
+                }
+                ctx.globalAlpha = 1;
             }
 
             /* ===== 第二版將死前奏：衛星雷射／巨藤絞殺 ===== */
@@ -5782,7 +7452,8 @@
         let modalTimer = null;
         let blastClones = [];
 
-        function blownAway(piece) {
+        function blownAway(piece, r, c) {
+            if (blastState && blastState.gone && r !== undefined && blastState.gone.has(r * 8 + c)) return true;
             return !!(blastState && blastState.exploded && piece[0] === blastState.color);
         }
 
@@ -5820,7 +7491,34 @@
                     modalTimer = setTimeout(() => { if (blastState === st) document.getElementById('gameover-modal').classList.add('open'); }, 300);
                     return;
                 }
-                const pre = ((winSt === 'mech' || winSt === 'nature') && fxEngine && king) ? fxEngine.triggerMateV2(king, boardOrientation, winSt === 'mech' ? 'w' : 'b') : 0;
+                // 第一版：超巨型火龍／冰龍吐息，燒毀／冰封所有敵方棋子
+                if ((winSt === 'fire' || winSt === 'ice') && fxEngine) {
+                    const targets = [];
+                    for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+                        const pc = game.board[r][c];
+                        if (pc && pc[0] === loser) targets.push({ r, c, piece: pc });
+                    }
+                    st.gone = new Set();
+                    const ok = fxEngine.triggerGiantDragon(targets, boardOrientation, winSt, (t, shatterIn) => {
+                        if (blastState !== st) return;
+                        st.gone.add(t.r * 8 + t.c);
+                        const el = document.querySelector(`#chessboard .square[data-r="${t.r}"][data-c="${t.c}"] .piece-wrapper`);
+                        if (el && winSt === 'fire' && el.animate) {          // 在火海中燒焦變黑後消失
+                            const an = el.animate([{ filter: 'brightness(1)' }, { filter: 'brightness(1.6) sepia(1) saturate(4) hue-rotate(-20deg)', offset: 0.35 }, { filter: 'brightness(0)', opacity: 0 }], { duration: 450, fill: 'forwards' });
+                            an.onfinish = () => { el.style.visibility = 'hidden'; };
+                        } else if (el) el.style.visibility = 'hidden';
+                        if (winSt === 'ice') fxEngine.triggerFreezePiece(t, boardOrientation, t.piece, shatterIn);
+                    }, () => {
+                        if (blastState !== st) return;
+                        st.exploded = true;
+                        renderBoard();
+                        modalTimer = setTimeout(() => { if (blastState === st) document.getElementById('gameover-modal').classList.add('open'); }, 700);
+                    });
+                    if (ok) return;
+                }
+                const pre = !(fxEngine && king) ? 0
+                    : (winSt === 'mech' || winSt === 'nature') ? fxEngine.triggerMateV2(king, boardOrientation, winSt === 'mech' ? 'w' : 'b')
+                    : (winSt === 'fire' || winSt === 'ice') ? fxEngine.triggerMateDragon(king, boardOrientation, winSt) : 0;
                 if (pre > 0) {
                     squashMateKing(king, winSt, pre);
                     blastTimer = setTimeout(boom, pre);
@@ -5832,7 +7530,12 @@
         function squashMateKing(king, style, dur) {
             const el = document.querySelector(`#chessboard .square[data-r="${king.r}"][data-c="${king.c}"] .piece-wrapper`);
             if (!el || !el.animate) return;
-            const frames = style === 'mech'
+            const frames = (style === 'fire' || style === 'ice')
+                ? [{ transform: 'none', filter: 'none', offset: 0 }, { transform: 'none', filter: 'none', offset: 0.55 },
+                   { transform: 'translateX(-2px)', filter: style === 'fire' ? 'brightness(1.6) sepia(1) saturate(4) hue-rotate(-20deg)' : 'brightness(1.3) saturate(0.4) hue-rotate(170deg)', offset: 0.7 },
+                   { transform: 'translateX(2px) scale(0.97)', filter: style === 'fire' ? 'brightness(0.6) sepia(1) saturate(3)' : 'brightness(1.8) saturate(0.2) hue-rotate(180deg) drop-shadow(0 0 8px #bae6fd)', offset: 0.88 },
+                   { transform: 'scale(0.94)', filter: style === 'fire' ? 'brightness(0.25)' : 'brightness(2.2) saturate(0) drop-shadow(0 0 12px #e0f2fe)', offset: 1 }]
+                : style === 'mech'
                 ? [{ transform: 'none', filter: 'none', offset: 0 }, { transform: 'none', filter: 'none', offset: 0.5 },
                    { transform: 'translateX(-3px)', filter: 'brightness(2.2) drop-shadow(0 0 8px #67e8f9)', offset: 0.6 },
                    { transform: 'translateX(3px)', filter: 'brightness(3) drop-shadow(0 0 12px #fff)', offset: 0.8 },
@@ -5942,7 +7645,7 @@
             const secs = Math.round((gameClock.end - gameClock.start) / 1000);
             let mode, result;
             if (gameMode === 'pvp') {
-                mode = (pvpSkillsOn() ? '雙人技能對戰' : '雙人對戰') + (diceOn() ? '（骰子）' : '');
+                mode = (pvpSkillsOn() ? '雙人技能對戰' : '雙人對戰') + (diceOn() ? (diceD4() ? '（四面骰）' : '（骰子）') : '');
                 result = status.reason === 'checkmate' ? `${status.winner}獲勝` : '和局';
             } else {
                 if (gameMode === 'boss') {
@@ -5951,7 +7654,7 @@
                     mode = `棋之塔 第 ${tower ? tower.floor : 1} 層 · ${towerFoe ? towerFoe.name : ''}`;
                 } else {
                     const lv = parseInt(document.getElementById('difficulty-select').value, 10);
-                    mode = `${gameMode === 'dice' ? '骰子人機' : '人機'}（${['', '簡單', '中等', '困難'][lv] || ''}）`;
+                    mode = `${gameMode === 'dice' ? (diceD4() ? '四面骰人機' : '骰子人機') : '人機'}（${['', '簡單', '中等', '困難'][lv] || ''}）`;
                 }
                 if (status.reason === 'checkmate') {
                     const playerName = playerColor === 'w' ? '白方' : '黑方';
@@ -6618,6 +8321,13 @@
             return gameMode === 'pvp' && !!(el && el.checked);
         }
 
+        // 四面步數骰：骰 1～4，連續走那麼多步（任何棋子都可以）
+        function diceD4() {
+            const el = document.getElementById('dice-variant');
+            return diceOn() && !!(el && el.value === 'd4');
+        }
+        const diceUsedCount = () => (diceState.d4 ? diceState.done : diceState.used.filter(Boolean).length);
+
         function diceTypeOf(m) {
             if (m.isSummon || m.isSwap) return null;   // 技能的特殊行動不受骰子限制
             const t = m.piece[1];
@@ -6650,12 +8360,24 @@
         // 還有沒用掉的骰子，而且那種棋子現在真的能動
         function hasUsableDie(color) {
             if (!diceState.faces.length) return false;
+            if (diceState.d4) {
+                if (diceState.done >= diceState.steps) return false;
+                const t0 = game.turn;
+                const n = game.generateLegalMoves(color).length;
+                game.turn = t0;
+                return n > 0;
+            }
             const types = legalTypes(color);
             return diceState.faces.some((f, i) => !diceState.used[i] && types.has(f));
         }
 
         // 骰到的棋子都沒有合法步法時，自動重骰，直到至少有一種棋子可以走
         function rollDice(color) {
+            if (diceD4()) {
+                const n = 1 + Math.floor(Math.random() * 4);
+                diceState = { id: ++diceCounter, color, d4: true, steps: n, done: 0, faces: [n], used: [false], allowed: [], rerolls: 0, fresh: true, savedEp: null };
+                return;
+            }
             const have = legalTypes(color);
             let faces = [], tries = 0;
             do {
@@ -6673,13 +8395,17 @@
             if (!diceOn()) return;
             if (move.isSummon || move.isSwap) return;
             const color = move.piece[0];
-            const t = diceTypeOf(move);
-            const idx = diceState.faces.findIndex((f, i) => !diceState.used[i] && f === t);
-            if (idx >= 0) diceState.used[idx] = true;
-            diceState.allowed = unusedTypes();
+            if (diceState.d4) {
+                diceState.done++;
+            } else {
+                const t = diceTypeOf(move);
+                const idx = diceState.faces.findIndex((f, i) => !diceState.used[i] && f === t);
+                if (idx >= 0) diceState.used[idx] = true;
+                diceState.allowed = unusedTypes();
+            }
             if (game.turn === color) return;                 // 已被技能（戰術反擊）接手
             const st = game.getGameStatus();                 // 此時 game.turn 是對手
-            if (st.isOver || st.inCheck) return;             // 將死、逼和或將軍：回合結束
+            if (st.isOver) return;                           // 吃王或逼和：回合結束（將軍不會結束回合）
             const savedEp = game.epTarget;
             game.epTarget = null;
             if (!hasUsableDie(color)) { game.epTarget = savedEp; return; }
@@ -6691,7 +8417,7 @@
         function endDiceTurn() {
             if (!diceOn() || isAIThinking || !canHumanControlTurn()) return;
             if (lastStatus && lastStatus.isOver) return;
-            if (!diceState.used.some(Boolean)) return;
+            if (!diceUsedCount()) return;
             if (skillMode) clearSkillMode();
             game.turn = oppColor(game.turn);
             game.epTarget = diceState.savedEp || null;
@@ -6707,7 +8433,7 @@
         }
 
         function diceHint(piece) {
-            if (!diceOn() || !piece) return;
+            if (!diceOn() || !piece || diceState.d4) return;
             const t = piece[1] === 'C' ? 'R' : piece[1];
             if (!diceState.allowed.includes(t)) {
                 showBossToast(`🎲 現在只能移動：${diceState.allowed.map(x => PNAME[x]).join('、')}`);
@@ -6718,7 +8444,7 @@
             const el = document.getElementById('dice-panel');
             if (!el) return;
             el.style.display = 'block';
-            const sig = diceState.id + '|' + diceState.used.map(u => (u ? 1 : 0)).join('') + '|' +
+            const sig = diceState.id + '|' + diceState.used.map(u => (u ? 1 : 0)).join('') + '|' + (diceState.done || 0) + '|' +
                 (status.isOver ? 1 : 0) + '|' + playerColor + '|' + gameMode + '|' + game.turn;
             if (el.dataset.sig === sig) return;
             el.dataset.sig = sig;
@@ -6729,6 +8455,18 @@
             const color = game.turn;
             const isHumanTurn = gameMode === 'pvp' || color === playerColor;
             const who = gameMode === 'dice' ? (color === playerColor ? '你' : '電腦') : (color === 'w' ? '白方' : '黑方');
+            if (diceState.d4) {
+                const n = diceState.steps, d = diceState.done;
+                const pips = Array.from({ length: n }, (_, i) => `<i class='${i < d ? 'on' : ''}'></i>`).join('');
+                const endBtn4 = (isHumanTurn && d > 0)
+                    ? `<button class='dice-end' onclick='endDiceTurn()'>⏭ 結束回合（放棄剩下的 ${n - d} 步）</button>` : '';
+                el.innerHTML = `<div class='dice-title'>🔺 ${who}的四面骰</div><div class='dice-row'><div class='die d4 ${diceState.fresh ? 'rolling' : ''}'><span>${n}</span></div></div>` +
+                    `<div class='d4-steps'>${pips}</div>` +
+                    `<div class='dice-info'>${who}可以連走 ${n} 步，還剩 ${n - d} 步（任何棋子都可以走）</div>` +
+                    `<div class='dice-note'>將軍不會結束回合，吃掉對手的國王就獲勝</div>${endBtn4}`;
+                diceState.fresh = false;
+                return;
+            }
             const dice = diceState.faces.map((f, i) =>
                 `<div class='die ${diceState.fresh ? 'rolling' : ''} ${diceState.used[i] ? 'used' : ''}' style='animation-delay:${(i * 0.12).toFixed(2)}s'>${PIECE_SVGS[color + f]}</div>`
             ).join('');
@@ -6741,7 +8479,7 @@
                 ? `<button class='dice-end' onclick='endDiceTurn()'>⏭ 結束回合（放棄剩下的骰子）</button>` : '';
             el.innerHTML = `<div class='dice-title'>🎲 ${who}的骰子</div><div class='dice-row'>${dice}</div>` +
                 `<div class='dice-info'>${who}還能移動：${names}（已走 ${usedCount}/3 步）</div>` +
-                `<div class='dice-note'>每顆骰子讓該種棋子走一步，將軍時回合立即結束</div>${note}${endBtn}`;
+                `<div class='dice-note'>每顆骰子讓該種棋子走一步；將軍不會結束回合，吃掉國王就獲勝</div>${note}${endBtn}`;
         }
 
         function updateDice(status) {
@@ -6751,7 +8489,7 @@
                 return;
             }
             if (!status.isOver) {
-                if (diceState.color !== game.turn || !hasUsableDie(game.turn)) rollDice(game.turn);
+                if (diceState.color !== game.turn || !!diceState.d4 !== diceD4() || !hasUsableDie(game.turn)) rollDice(game.turn);
             }
             renderDicePanel(status);
         }
@@ -9532,6 +11270,7 @@
             document.getElementById('difficulty-group').style.opacity = locked ? '0.5' : '1';
             document.getElementById('side-group').style.opacity = locked ? '0.5' : '1';
             document.getElementById('pvp-options').style.display = isPvP ? 'block' : 'none';
+            document.getElementById('dice-variant-group').style.display = diceOn() ? 'block' : 'none';
 
             startNewGame();
         }
@@ -9555,6 +11294,7 @@
             boardOrientation = playerColor;
 
             game.reset();
+            game.kingCapture = diceOn();
             applyChess960();
             applyBossSetup();
             clearSkillMode();
@@ -9910,7 +11650,7 @@
                     if (piece) {
                         const pWrap = document.createElement('div');
                         pWrap.className = 'piece-wrapper';
-                        if (blownAway(piece)) pWrap.style.visibility = 'hidden';
+                        if (blownAway(piece, r, c)) pWrap.style.visibility = 'hidden';
                         const gm = game.marks && game.marks[r + ',' + c];
                         if (gm && gm.split('|')[1] === piece) {
                             pWrap.classList.add('skill-glow');
@@ -10052,14 +11792,14 @@
                 const desc = document.getElementById('gameover-desc');
 
                 if (status.reason === 'checkmate') {
-                    pill.textContent = '將死結束';
+                    pill.textContent = status.kingCaptured ? '吃王結束' : '將死結束';
                     pill.classList.add('check-alert');
                     statusIcon.textContent = '🏆';
-                    statusText.textContent = `將死！${status.winner}獲勝！`;
+                    statusText.textContent = status.kingCaptured ? `👑 吃掉國王！${status.winner}獲勝！` : `將死！${status.winner}獲勝！`;
                     title.textContent = gameMode === 'boss'
                         ? (status.winner === '白方' ? `🏆 你擊敗了 ${currentBoss.name}！` : `💀 ${currentBoss.name} 獲勝`)
                         : `${status.winner}獲勝！`;
-                    desc.textContent = `以「將死 (Checkmate)」結束本局對戰。`;
+                    desc.textContent = status.kingCaptured ? '以「吃掉國王」結束本局對戰。' : `以「將死 (Checkmate)」結束本局對戰。`;
                 } else {
                     pill.textContent = '和局結束';
                     statusIcon.textContent = '🤝';

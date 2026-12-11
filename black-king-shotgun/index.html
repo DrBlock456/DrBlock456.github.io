@@ -1,0 +1,1446 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>黑王霰彈</title>
+<meta name="claude:search" content="回合制 Roguelike 西洋棋原型：玩家是一枚手持霰彈槍的黑國王，在 8x8 棋盤上移動或開槍，擊殺白國王即可前往下一層。白棋各有冷卻倒數，歸零時依西洋棋走法逼近；畫面為深色木紋棋盤、黃銅彈藥與血紅警示，帶有彈道軌跡、火花與傷害數字特效。類似以霰彈槍對抗棋子的策略射擊遊戲。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Symbols+2&family=Noto+Serif+TC:wght@700;900&family=Noto+Sans+TC:wght@400;700&display=swap">
+<style>
+/* VOICE: 陰鬱、緊繃的地下賭局，一把霰彈槍對一整副白棋
+   IDEA: 一張被燈泡照亮的舊木棋桌，旁邊攤著彈藥盒與記分卡
+   PICTURE: 棋盤本身就是畫面，佔據首屏；側邊是黃銅彈藥與白棋清單
+   COLOUR and TYPE: 煤黑木桌 #17110e、骨白 #efe4d0、黃銅 #c9a24a、血紅 #d7263d；Noto Serif TC 標題、Noto Sans TC 內文、Noto Sans Symbols 2 棋子
+   LAYOUT: 棋盤在左、記分卡在右，760px 以下上下堆疊 */
+:root{color-scheme:dark;--bg:#17110e;--felt:#21180f;--ink:#efe4d0;--dim:#a8977f;--brass:#c9a24a;--red:#d7263d;--line:#3b2d22}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(ellipse at 35% 0%,#3a2a1c 0%,var(--bg) 60%) fixed,var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+header{padding:18px max(4vw,16px) 6px;display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+h1{font:900 clamp(28px,4vw,40px)/1.05 "Noto Serif TC",serif;margin:0;letter-spacing:.02em}
+header p{margin:0;color:var(--dim);font-size:14px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:22px;padding:10px max(4vw,16px) 28px;max-width:1100px;margin:0 auto;align-items:start}
+.stage{position:relative;width:100%;max-width:min(680px,calc(100vh - 120px));aspect-ratio:1;justify-self:center;border-radius:6px;box-shadow:0 0 0 10px #2b1f15,0 0 0 12px #4a3626,0 30px 60px rgba(0,0,0,.6)}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:crosshair;touch-action:none;border-radius:4px}
+.ov{position:absolute;inset:0;display:none;place-items:center;background:rgba(10,6,4,.8);border-radius:4px;padding:16px;text-align:center}
+.ov.on{display:grid}
+.ov h2{font:900 34px/1.1 "Noto Serif TC",serif;margin:0 0 6px}
+.ov p{margin:0 0 14px;color:var(--dim)}
+.ups{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;width:min(560px,100%)}
+.up{background:#2a1f16;border:1px solid #5a4430;color:var(--ink);border-radius:6px;padding:14px 12px;text-align:left;cursor:pointer;font:inherit;min-height:44px}
+.up:hover,.up:focus-visible{border-color:var(--brass);outline:none;background:#33261a}
+.up b{display:block;font-family:"Noto Serif TC",serif;font-size:18px;color:var(--brass)}
+.up span{font-size:14px;color:var(--dim)}
+aside{background:linear-gradient(#241a12,#1c140e);border:1px solid var(--line);border-radius:8px;padding:16px;display:grid;gap:14px}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.lbl{color:var(--dim);font-size:14px}
+.big{font:900 30px/1 "Noto Serif TC",serif}
+.shells{display:flex;gap:6px}
+.shell{width:22px;height:40px;border-radius:4px 4px 3px 3px;border:2px solid #6b5436;background:transparent;position:relative}
+.shell.full{background:linear-gradient(#e0423f 0 62%,#c9a24a 62% 100%);border-color:#8a6a2e;box-shadow:0 0 10px rgba(215,38,61,.35)}
+.res{display:flex;flex-wrap:wrap;gap:3px;margin-top:6px}
+.res i{width:9px;height:16px;border-radius:2px;background:#4a3a28}
+.res i.f{background:var(--brass)}
+.stats{font-size:13px;color:var(--dim);display:grid;grid-template-columns:1fr 1fr;gap:2px 10px}
+.stats b{color:var(--ink);font-weight:700;float:right}
+button.act{font:700 16px "Noto Sans TC",sans-serif;min-height:46px;border-radius:6px;border:0;cursor:pointer;width:100%}
+#fire{background:var(--red);color:#fff;box-shadow:0 4px 0 #861425}
+.wands{display:grid;grid-template-columns:1fr 1fr;gap:6px}.wands:empty{display:none}
+.wand{font:700 14px "Noto Sans TC",sans-serif;min-height:40px;border-radius:6px;border:1px solid #6d4fa3;background:#2a1f3a;color:#e9ddff;cursor:pointer;padding:4px 6px}
+.wand.on{background:#5b3d91;border-color:#c4b5fd}
+.wand:disabled{opacity:.4;cursor:not-allowed}
+.tools{display:flex;gap:8px}.tools:empty,.tool[hidden]{display:none}
+.tool{background:#3a2c20;color:var(--ink);border:1px solid #5a4430;font-size:15px}
+.tool.on{background:#7a4a12;border-color:var(--brass)}
+.tool:disabled{opacity:.45;cursor:not-allowed}
+#fire:disabled{background:#4a2a2a;color:#9a7f7f;box-shadow:none;cursor:not-allowed}
+#fire:not(:disabled):active{transform:translateY(2px);box-shadow:0 2px 0 #861425}
+#restart{background:#3a2c20;color:var(--ink);border:1px solid #5a4430}
+button:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+.foes{display:grid;gap:6px;max-height:300px;overflow:auto}
+.foe{display:grid;grid-template-columns:30px 1fr auto;align-items:center;gap:8px;font-size:14px;padding:4px 6px;border-radius:5px;border:1px solid transparent}
+.foe.danger{border-color:var(--red);background:rgba(215,38,61,.12)}
+.foe .g{font:26px/1 "Noto Sans Symbols 2",serif;color:var(--ink);text-align:center}
+.hp{height:6px;background:#3a2c20;border-radius:3px;overflow:hidden;margin-top:3px}
+.hp i{display:block;height:100%;background:#e05a4f}
+.cd{font-variant-numeric:tabular-nums;color:var(--brass);white-space:nowrap}
+.cd.z{color:var(--red);font-weight:700}
+.cards{display:flex;flex-wrap:wrap;gap:6px}
+.card{position:relative;width:34px;height:46px;border-radius:5px;display:grid;place-items:center;font:700 17px "Noto Serif TC","Noto Sans Symbols 2",serif;cursor:help;border:1px solid;padding:0}
+.card.b{background:#0c0908;color:#e9d3a0;border-color:#6b5436}
+.card.w{background:#efe4d0;color:#2a1d12;border-color:#b8a582}
+.card.flip{opacity:.4;text-decoration:line-through}
+.card sup{position:absolute;right:2px;top:1px;font:700 10px "Noto Sans TC";}
+.card .tip{display:none;position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);width:190px;background:#0e0a08;color:var(--ink);border:1px solid #5a4430;border-radius:6px;padding:8px 10px;font:400 13px/1.45 "Noto Sans TC",sans-serif;text-align:left;z-index:5;pointer-events:none;box-shadow:0 8px 20px rgba(0,0,0,.5)}
+.card .tip b{display:block;font-size:14px;color:var(--brass)}
+.card:hover .tip,.card:focus .tip{display:block}
+.empty{font-size:13px;color:var(--dim)}
+.pairs{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;width:min(620px,100%)}
+.pair{background:rgba(30,22,15,.85);border:1px solid #5a4430;border-radius:10px;padding:12px;display:grid;gap:10px;cursor:pointer;color:var(--ink);font:inherit;text-align:left}
+.pair:hover,.pair:focus-visible{border-color:var(--brass);outline:none;transform:translateY(-2px)}
+.bigc{border-radius:8px;padding:10px 12px;display:grid;grid-template-columns:38px 1fr;gap:10px;align-items:center}
+.bigc.b{background:#0c0908;border:1px solid #6b5436}
+.bigc.w{background:#efe4d0;color:#2a1d12;border:1px solid #b8a582}
+.bigc i{font:900 26px/1 "Noto Serif TC","Noto Sans Symbols 2",serif;font-style:normal;text-align:center}
+.bigc b{display:block;font-family:"Noto Serif TC",serif}
+.bigc span{font-size:13px;opacity:.8}
+.bigc.b b{color:var(--brass)}
+.pair .go{font-size:14px;color:var(--brass);text-align:center}
+.ov{background:rgba(10,6,4,.72)}
+#dial{position:fixed;left:max(16px,env(safe-area-inset-left));bottom:max(16px,env(safe-area-inset-bottom));width:min(230px,46vw);height:min(230px,46vw);z-index:20;touch-action:none;filter:drop-shadow(0 10px 20px rgba(0,0,0,.6))}
+#dcv{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:none}
+#dfire{position:absolute;left:50%;top:50%;width:36%;height:36%;transform:translate(-50%,-50%);border-radius:50%;border:2px solid #861425;background:radial-gradient(circle at 40% 35%,#ef4a5c,#b51b30);color:#fff;font:700 19px "Noto Sans TC",sans-serif;cursor:pointer;box-shadow:0 3px 0 #5e0f1b}
+#dfire:disabled{background:#4a2a2a;border-color:#3a2020;color:#9a7f7f;box-shadow:none;cursor:not-allowed}
+#dfire:not(:disabled):active{transform:translate(-50%,calc(-50% + 2px));box-shadow:0 1px 0 #5e0f1b}
+@media(min-width:761px){main{padding-left:max(4vw,16px,calc(262px - max(0px,(100vw - 1100px) / 2)))}}
+@media(max-width:760px){main{padding-bottom:calc(min(230px,46vw) + 34px)}}
+.log{font-size:13px;color:var(--dim);min-height:40px;border-top:1px solid var(--line);padding-top:8px}
+.hint{font-size:13px;color:var(--dim);margin:0}
+@media(max-width:760px){main{grid-template-columns:minmax(0,1fr)}.stage{max-width:100%}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><h1>黑王霰彈</h1><p>你是持槍的黑國王。擊殺白國王，突破 12 層。</p></header>
+<main>
+  <div class="stage">
+    <canvas id="cv" aria-label="棋盤"></canvas>
+    <div class="ov" id="ov"><div id="ovIn"></div></div>
+  </div>
+  <div id="dial" aria-label="瞄準輪盤"><canvas id="dcv"></canvas><button id="dfire">開槍</button></div>
+  <aside>
+    <div class="row"><span class="lbl">樓層</span><span><span class="big" id="floor">1</span><span class="lbl"> / 12</span></span></div>
+    <div>
+      <div class="row"><span class="lbl">槍膛</span><span class="lbl" id="chTxt"></span></div>
+      <div class="shells" id="shells"></div>
+    </div>
+    <div>
+      <div class="row"><span class="lbl">備彈</span><span id="resTxt"></span></div>
+      <div class="res" id="res"></div>
+    </div>
+    <div class="stats" id="stats"></div>
+    <div><div class="lbl" style="margin-bottom:6px">黑牌（你的強化）</div><div class="cards" id="bcards"></div></div>
+    <div><div class="lbl" style="margin-bottom:6px">白牌（敵人的強化）</div><div class="cards" id="wcards"></div></div>
+    <button class="act" id="fire">開槍（F）</button>
+    <div class="wands" id="wands"></div>
+    <div class="tools" id="tools"><button class="act tool" id="gren"></button><button class="act tool" id="dig"></button></div>
+    <p class="hint">觸控：點國王旁的格子移動；在棋盤上或左下角輪盤拖曳來瞄準，再按開槍。電腦：滑鼠瞄準、左鍵開槍（點旁邊的白棋且有刀刃時改成處決，右鍵也可以處決）；WASD 選格子，按 Enter 才走過去。冷卻歸零的白棋會全部行動。</p>
+    <div><div class="lbl" style="margin-bottom:6px">白棋</div><div class="foes" id="foes"></div></div>
+    <div class="log" id="log"></div>
+    <button class="act" id="restart">重新開始</button>
+  </aside>
+</main>
+<script>
+{
+const T = { A: { n: '殺手', g: '刺', hp: 2, cd: 2 }, P: { n: '士兵', g: '♟', hp: 1, cd: 2 }, N: { n: '騎士', g: '♞', hp: 3, cd: 3 }, B: { n: '主教', g: '♝', hp: 3, cd: 3 },
+  R: { n: '城堡', g: '♜', hp: 4, cd: 4 }, Q: { n: '皇后', g: '♛', hp: 5, cd: 3 }, K: { n: '白國王', g: '♚', hp: 6, cd: 4 } };
+const KN = [[1,2],[2,1],[-1,2],[-2,1],[1,-2],[2,-1],[-1,-2],[-2,-1]];
+const K8 = [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+const RAYS = { B: K8.slice(4), R: K8.slice(0, 4), Q: K8 };
+const BC = [
+  { id: 'mag', i: '匣', n: '擴充彈匣', d: '槍膛上限 +1，並立刻裝滿。', f: g => { g.chMax++; g.ch = g.chMax; } },
+  { id: 'pel', i: '丸', n: '鹿彈', d: '每次射擊彈丸數量 +2。', f: g => { g.pellets += 2; } },
+  { id: 'aim', i: '準', n: '收束槍管', d: '射程 +1 格，散射角 −10°。', f: g => { g.range++; g.spread = Math.max(10, g.spread - 10); }, max: 3 },
+  { id: 'refill', i: '填', n: '戰地回填', d: '每擊殺 1 顆白棋，回填 1 發子彈進槍膛（不消耗備彈）。', max: 1 },
+  { id: 'jump', i: '馬', n: '騎士步法', d: '黑王也能像騎士一樣 L 型跳躍移動。', max: 1 },
+  { id: 'free', i: '疾', n: '乘勝追擊', d: '開槍擊殺白棋後，白方這回合不行動，你可以先免費移動一次。', max: 1 },
+  { id: 'shield', i: '盾', n: '聖骸護盾', d: '抵擋一次致命攻擊，攻擊者被彈回原位。可疊加。', f: g => { g.shield++; } },
+  { id: 'burn', i: '焰', n: '燃燒彈', d: '被彈丸命中的白棋燃燒 2 回合，每個白方回合受 1 點傷害。', max: 1 },
+  { id: 'lead', i: '鉛', n: '重型鉛彈', d: '單顆彈丸傷害 +1。', f: g => { g.dmg++; }, max: 2 },
+  { id: 'belt', i: '帶', n: '彈藥帶', d: '備彈上限 +3，並立刻補滿。', f: g => { g.resMax += 3; g.res = g.resMax; } },
+  { id: 'blunder', i: '銃', n: '短管霰彈槍', d: '火力（彈丸數）+2，射擊角度 +30°。', f: g => { g.pellets += 2; g.spread += 30; }, max: 2 },
+  { id: 'crow', i: '鴉', n: '烏鴉的祝福', d: '射程 +2。', f: g => { g.range += 2; }, max: 2 },
+  { id: 'gem', i: '晶', n: '菁英寶石', d: '彈藥恢復 +1（每次移動多裝填 1 發），射程 +1。', f: g => { g.reload++; g.range++; }, max: 2 },
+  { id: 'ermine', i: '鼬', n: '白鼬腰帶', d: '最大彈藥量 +3。', f: g => { g.resMax += 3; g.res += 3; } },
+  { id: 'barrel', i: '管', n: '額外槍管', d: '霰彈槍可額外裝填 1 發子彈（槍膛上限 +1）。', f: g => { g.chMax++; }, max: 3 },
+  { id: 'powder', i: '藥', n: '神聖火藥', d: '最大彈藥量 −1，火力 +1。', f: g => { g.resMax = Math.max(1, g.resMax - 1); g.res = Math.min(g.res, g.resMax); g.pellets++; }, ok: g => g.resMax > 2 },
+  { id: 'wealth', i: '財', n: '王國財富', d: '最大彈藥量 +6，但白王生命值 +2。', f: g => { g.resMax += 6; g.res += 6; }, max: 2 },
+  { id: 'confid', i: '傲', n: '君王的自信', d: '備彈每比上限少 1 發，火力 +1。', max: 1 },
+  { id: 'sawed', i: '鋸', n: '正義短管槍', d: '射擊後往射擊的反方向後退一格，火力 +2，射程 −1。', f: g => { g.pellets += 2; g.range = Math.max(2, g.range - 1); }, max: 1 },
+  { id: 'pierce', i: '穿', n: '穿透真理', d: '每顆彈丸命中時有 30% 機率穿透目標，繼續往後飛。', max: 1 },
+  { id: 'mark', i: '標', n: '死亡標記', d: '火力 −1；命中時標記敵人，你移動裝填時，所有被標記的敵人受到 1 點傷害（標記隨之消耗）。', max: 1 },
+  { id: 'curtsy', i: '禮', n: '得體屈膝禮', d: '最大彈藥量 +1；命中未擊殺時有 50% 機率擊退敵人。', f: g => { g.resMax++; g.res++; }, max: 1 },
+  { id: 'tear', i: '裂', n: '撕裂子彈', d: '命中的敵人流血 2 回合，每個白方回合扣 1 滴血。', max: 1 },
+  { id: 'caltrop', i: '蒺', n: '鐵蒺藜', d: '流血的敵人冷卻 +1；敵人每次移動有 15% 機率開始流血。', max: 1 },
+  { id: 'presence', i: '威', n: '威嚴氣場', d: '國王以外的白棋無法移動到你身邊一格內（仍可從遠處吃你）。', max: 1 },
+  { id: 'mist', i: '霧', n: '黑霧', d: '射程 −1；每層抵擋一次死亡。', f: g => { g.range = Math.max(2, g.range - 1); g.mist = 1; }, max: 1 },
+  { id: 'elusive', i: '躍', n: '難以捉摸', d: '每回合可跳過相鄰的一顆棋子或石柱一次，不消耗回合。', f: g => { g.jumps++; } },
+  { id: 'fear', i: '懼', n: '令人畏懼', d: '最大彈藥量 +1；開槍擊殺非士兵的棋子時，你周圍兩格內的白棋陷入恐懼，下次行動會逃跑。', f: g => { g.resMax++; g.res++; }, max: 1 },
+  { id: 'focus', i: '專', n: '高度專注', d: '火力 +1，射擊角度 −10°。', f: g => { g.pellets++; g.spread = Math.max(10, g.spread - 10); }, max: 2 },
+  { id: 'hshield', i: '肉', n: '人體盾牌', d: '最大彈藥量 +2。', f: g => { g.resMax += 2; g.res += 2; } },
+  { id: 'disguise', i: '裝', n: '廉價偽裝', d: '士兵死亡時，你進入隱身 2 回合：白棋無法吃你，只會亂走。開槍會解除隱身。', max: 1 },
+  { id: 'presby', i: '眼', n: '老花眼', d: '皇后與主教無法在距離小於 2 格時吃你。', max: 1 },
+  { id: 'silencer', i: '消', n: '消音器', d: '射程 −1；隱身時開槍不會解除隱身。', f: g => { g.range = Math.max(2, g.range - 1); }, max: 1 },
+  { id: 'bushido', i: '武', n: '武士道', d: '火力 −1，刀刃 +2；每回合可點一圈內的白棋，用掉一把刀刃處決它（造成 3 點傷害），不消耗回合。刀刃是一次性用品。', f: g => { g.pellets = Math.max(1, g.pellets - 1); g.blade += 2; g.slashes = 1; }, max: 1 },
+  { id: 'grind', i: '磨', n: '磨刀石', d: '每 6 回合，刀刃 +1。', max: 2, ok: () => has('b', 'bushido') > 0 },
+  { id: 'night', i: '夜', n: '夜之剋星', d: '刀刃 +3。', f: g => { g.blade += 3; }, max: 2, ok: () => has('b', 'bushido') > 0 },
+  { id: 'dagger', i: '匕', n: '儀式匕首', d: '射程 −1，刀刃 +1。', f: g => { g.range = Math.max(2, g.range - 1); g.blade++; }, max: 2, ok: () => has('b', 'bushido') > 0 },
+  { id: 'smallfry', i: '收', n: '小兵收割', d: '每擊殺一個士兵，額外獲得 1 發備彈，刀刃 +1。', max: 1 },
+  { id: 'hop', i: '挑', n: '挑釁跳躍', d: '每回合跳躍次數 +1（可跳過相鄰的棋子或石柱，不消耗回合）；跳過白棋時對牠造成的傷害 +1。', f: g => { g.jumps++; g.jumpDmg++; } },
+  { id: 'flag', i: '板', n: '古老石板', d: '每層棋盤多 1 塊石板；你可以點石板直接傳送過去（算一次移動）；站在石板上時火力 +1。', max: 2 },
+  { id: 'shovel', i: '鏟', n: '鏟子', d: '每層可挖 2 個洞穴（在腳下挖，不算回合）；站在洞穴上或旁邊時，可以傳送到任意其他洞穴（算一次移動）；刀刃 +1。', f: g => { g.blade++; }, max: 2 },
+  { id: 'sprint', i: '衝', n: '衝刺', d: '移動範圍 +1：一次可以走到 2 格內的任一空格。', max: 2 },
+  { id: 'guerilla', i: '游', n: '游擊戰術', d: '可以投擲手榴彈；最大彈藥量 +1、每層手榴彈 +1、射程 +1。', f: g => { g.resMax++; g.res++; g.range++; } },
+  { id: 'memory', i: '憶', n: '無法抹滅的記憶', d: '可以投擲手榴彈；每層手榴彈 +1，爆炸會讓敵人流血 2 回合。', max: 2 },
+  { id: 'alms', i: '施', n: '王室施捨', d: '可以投擲手榴彈；每層手榴彈 +1，爆炸中心那一格傷害 +2。', max: 2 },
+  { id: 'phil', i: '慈', n: '慈善事業', d: '可以投擲手榴彈；每層手榴彈 +2，但手榴彈傷害 −1。', max: 2 },
+  { id: 'light', i: '光', n: '神聖之光', d: '可以投擲手榴彈；每層手榴彈 +1、傷害 −2；你免疫自己的手榴彈，被炸到的敵人暈眩 2 回合。', max: 1 },
+  { id: 'w_rain', i: '雨', n: '傾盆之杖', wand: 1, d: '道具（每層 1 次，不算回合）：對隨機敵人降下總計 10 點傷害。', max: 1 },
+  { id: 'w_exec', i: '處', n: '處決之杖', wand: 1, d: '道具（每層 1 次，不算回合）：消滅一個士兵。', max: 1 },
+  { id: 'w_frenzy', i: '狂', n: '狂亂之杖', wand: 1, d: '道具（每層 1 次，不算回合）：立即補滿備彈並裝滿槍膛。', max: 1 },
+  { id: 'w_gust', i: '風', n: '風暴之杖', wand: 1, d: '道具（每層 1 次，不算回合）：所有白棋往北（棋盤上方）退一格，冷卻 +2。', max: 1 },
+  { id: 'w_hyp', i: '催', n: '催眠之杖', wand: 1, d: '道具（每層 1 次，不算回合）：選一顆白棋，替它走一步；可以拿它去吃別的白棋。', max: 1 },
+  { id: 'w_soul', i: '魂', n: '靈魂之杖', wand: 1, d: '道具（每層 1 次，不算回合）：讓一顆白棋暈眩 3 回合。', max: 1 },
+  { id: 'w_treach', i: '叛', n: '背叛之杖', wand: 1, d: '道具（每層 1 次，不算回合）：把你身邊一格內的一顆非國王白棋變成盟友；盟友每回合會吃掉一顆攻擊範圍內的白棋。', max: 1 },
+  { id: 'w_wrath', i: '怒', n: '憤怒之杖', wand: 1, d: '道具（每層 1 次，不算回合）：對一個非國王白棋造成等同目前火力的傷害。', max: 1 },
+  { id: 'decree', i: '詔', n: '不公詔令', d: '一次射出槍膛內所有子彈，但每發火力 −1。', max: 1 },
+];
+const WC = [
+  { id: 'rook', i: '♜', n: '援軍城堡', d: '之後每層開局多 1 隻城堡。', max: 3 },
+  { id: 'queen', i: '♛', n: '女王降臨', d: '之後每層開局多 1 隻皇后。', max: 2 },
+  { id: 'kncd', i: '♞', n: '疾馳騎士', d: '所有騎士冷卻 −1。', max: 2 },
+  { id: 'hp', i: '甲', n: '鐵甲', d: '所有白棋血量 +1。', max: 3 },
+  { id: 'kshield', i: '冠', n: '王冠護盾', d: '白王每層開局獲得 2 點護盾，受傷時先扣護盾。', max: 3 },
+  { id: 'pcd', i: '♟', n: '急行軍', d: '士兵冷卻 −1。', max: 1 },
+  { id: 'nokb', i: '錨', n: '鐵錨', d: '白棋免疫擊退。', max: 1, ok: () => has('b', 'curtsy') > 0 },
+  { id: 'pillar', i: '柱', n: '石柱陣', d: '之後每層棋盤隨機出現 3 個石柱，阻擋射擊與移動。', max: 2 },
+  { id: 'bishop', i: '♝', n: '主教團', d: '之後每層開局多 2 隻主教。', max: 2 },
+  { id: 'depot', i: '庫', n: '彈藥庫', d: '每層多 1 隻城堡。', max: 2 },
+  { id: 'assault', i: '突', n: '突擊', d: '每層多 1 個士兵；士兵第一次移動時可以多走 1 格。', max: 1 },
+  { id: 'backups', i: '備', n: '後備部隊', d: '每層多 3 個士兵。', max: 2 },
+  { id: 'cavalry', i: '騎', n: '騎兵隊', d: '每層經過 15 回合後，增援 2 隻騎士。', max: 2 },
+  { id: 'conclave', i: '會', n: '宗教會議', d: '每層經過 15 回合後，增援 2 隻主教。', max: 2 },
+  { id: 'conscript', i: '徵', n: '徵兵制', d: '每 3 回合增援 1 個士兵。', max: 2 },
+  { id: 'court', i: '宮', n: '王室宮廷', d: '每層多 2 隻騎士、1 隻主教、1 隻城堡；但所有白棋冷卻 +1。', max: 1 },
+  { id: 'dragq', i: '變', n: '變裝皇后', d: '每層少 1 隻主教；10 回合後增援 1 隻皇后。', max: 2 },
+  { id: 'emerg', i: '召', n: '緊急召集', d: '每層多 1 個士兵；白王第一次受傷時冷卻 −1，最近的士兵升變為皇后。', max: 1 },
+  { id: 'hired', i: '刺', n: '雇用刀客', d: '每層少 1 個士兵、多 1 個殺手（像士兵一樣往前走，但能吃身邊一圈）；你的最大彈藥量 −1。', max: 2 },
+  { id: 'homecoming', i: '歸', n: '榮耀歸來', d: '每層多 1 隻皇后。', max: 2 },
+  { id: 'late', i: '宴', n: '遲來的晚宴', d: '每層少 1 個士兵、騎士、主教；10 回合後增援士兵、騎士、主教、城堡各 1。', max: 1 },
+  { id: 'lookout', i: '塔', n: '瞭望塔', d: '20 回合後增援 1 隻城堡；你每擊殺一顆棋子，白軍增援提前 1 回合。', max: 1 },
+  { id: 'loyal', i: '忠', n: '忠誠者進軍', d: '每層 10 回合後增援 8 個士兵。', max: 1 },
+  { id: 'academy', i: '學', n: '軍事學院', d: '每 10 回合增援 1 隻騎士。', max: 2 },
+  { id: 'ramparts', i: '牆', n: '城牆', d: '每層少 2 個士兵、多 1 隻城堡。', max: 2 },
+  { id: 'ruins', i: '墟', n: '廢墟', d: '每層多 1 隻城堡和 2 個士兵；所有城堡血量 −2。', max: 1 },
+  { id: 'bridge', i: '橋', n: '橋樑', d: '每層 10 回合後增援 1 隻騎士。', max: 2 },
+  { id: 'heir', i: '嗣', n: '神秘繼承人', d: '每層多 1 個士兵（繼承人）；白王死亡時由繼承人繼位成為新的白王，每張限 1 次。', max: 2 },
+  { id: 'tragic', i: '悲', n: '悲劇歸來', d: '每層多 1 隻皇后；所有皇后血量 +2。', max: 1 },
+  { id: 'bodyguard', i: '護', n: '貼身護衛', d: '騎士血量 +1；只要還有騎士活著，白王就不會死（血量最低停在 1）。', max: 1 },
+  { id: 'buckler', i: '圓', n: '利莫斯小圓盾', d: '白王冷卻 +1；白王每回合最多只會受到 3 點傷害。', max: 1 },
+  { id: 'plate', i: '鎧', n: '全身板甲', d: '所有白棋血量 +1、冷卻 +1；你的刀刃 −1。', max: 1 },
+  { id: 'dungeon', i: '獄', n: '最高地牢', d: '所有白棋血量 +1；棋盤上沒有城堡時翻面（本層失效）。', max: 1 },
+  { id: 'maiden', i: '處', n: '鐵處女', d: '每層少 1 隻皇后；皇后冷卻 +2，但不會死（血量最低停在 1）；棋盤上除了白王只剩皇后時翻面。', max: 1 },
+  { id: 'kite', i: '鳶', n: '風箏盾', d: '每層多 1 個士兵；每隻騎士帶一面護盾，可擋下一次攻擊的全部傷害。', max: 1 },
+  { id: 'nightmare', i: '夢', n: '騎士夢魘', d: '騎士血量 −1；騎士只有在上回合移動過、或正在威脅你時才打得到。', max: 1 },
+  { id: 'plumed', i: '羽', n: '羽飾騎士', d: '騎士血量 +3，但冷卻 +1。', max: 1 },
+  { id: 'selfdef', i: '防', n: '自我防衛', d: '騎士血量 +2。', max: 1 },
+  { id: 'trowel', i: '鏝', n: '泥瓦鏝刀', d: '城堡血量 +4；棋盤上沒有士兵時翻面（本層失效）。', max: 1 },
+  { id: 'vamp', i: '吸', n: '吸血能力', d: '白王與皇后血量 +1、免疫流血；每回合吸取身邊一格內流血棋子的 1 點生命，並解除牠的流血。', max: 1 },
+  { id: 'haste', i: '令', n: '王令', d: '白王冷卻 −1。', max: 2 },
+];
+const has = (side, id) => (G.cards[side][id] || 0);
+// 白牌目前是否有效（翻面＝本層失效）
+const act = id => has('w', id) > 0 && !(G.flip && G.flip[id]);
+const hpBonus = t => has('w', 'hp') + (act('plate') ? 1 : 0) + (act('dungeon') ? 1 : 0)
+  + (t === 'N' ? (act('bodyguard') ? 1 : 0) + 2 * (act('selfdef') ? 1 : 0) + 3 * (act('plumed') ? 1 : 0) - (act('nightmare') ? 1 : 0) : 0)
+  + (t === 'R' ? -2 * has('w', 'ruins') + (act('trowel') ? 4 : 0) : 0)
+  + (t === 'Q' ? 2 * has('w', 'tragic') + (act('vamp') ? 1 : 0) : 0)
+  + (t === 'K' ? (act('vamp') ? 1 : 0) : 0);
+const maxHp = t => Math.max(1, T[t].hp + hpBonus(t));
+const FLIP = { dungeon: () => !G.foes.some(e => e.t === 'R'), trowel: () => !G.foes.some(e => e.t === 'P'),
+  maiden: () => G.foes.filter(e => e.t !== 'K').every(e => e.t === 'Q') };
+function checkFlips() {                 // 條件達成的白牌翻面：本層失效，扣掉它給的血量
+  for (const id in FLIP) {
+    if (!act(id) || !FLIP[id]()) continue;
+    const before = {}; for (const t in T) before[t] = hpBonus(t);
+    G.flip[id] = true;
+    for (const e of G.foes) { const d = before[e.t] - hpBonus(e.t); if (d > 0) { e.max = Math.max(1, e.max - d); e.hp = Math.max(1, Math.min(e.hp, e.max)); } }
+    log(`白牌「${WC.find(c => c.id === id).n}」翻面，本層失效。`);
+  }
+}
+const canHit = e => !(e.t === 'N' && act('nightmare') && !e.movedLast && !attacks(e, G.p.r, G.p.c));
+const VAL = { K: 9, Q: 5, R: 4, B: 3, N: 3, A: 2, P: 1 };
+// 白軍增援排程：{ at: 回合, list: [棋種], every: 週期 }
+function buildSched() {
+  const w = id => has('w', id), S = [];
+  const once = (at, list, k) => { for (let i = 0; i < k; i++) S.push({ at, list }); };
+  once(15, ['N', 'N'], w('cavalry')); once(15, ['B', 'B'], w('conclave'));
+  once(10, ['Q'], w('dragq')); once(10, ['P', 'N', 'B', 'R'], w('late'));
+  once(20, ['R'], w('lookout')); once(10, Array(8).fill('P'), w('loyal')); once(10, ['N'], w('bridge'));
+  for (let i = 0; i < w('conscript'); i++) S.push({ at: 3, list: ['P'], every: 3 });
+  for (let i = 0; i < w('academy'); i++) S.push({ at: 10, list: ['N'], every: 10 });
+  return S;
+}
+function spawn(t) {
+  for (let k = 0; k < 120; k++) {
+    const r = k < 60 ? Math.floor(Math.random() * 2) : Math.floor(Math.random() * 4), c = Math.floor(Math.random() * 8);
+    if (!blocked(r, c) && !(r === G.p.r && c === G.p.c)) {
+      const max = maxHp(t);
+      const e = { t, r, c, fr: r - 1, fc: c, t0: now(), hp: max, max, cd: cdOf(t) + 1, sh: 0, burn: 0, kite: t === 'N' && act('kite') };
+      G.foes.push(e);
+      fx.push({ k: 'ring', x: (c + 0.5) * C, y: (r + 0.5) * C, t0: now(), d: 500 });
+      return true;
+    }
+  }
+  return false;
+}
+function reinforce() {
+  const got = [];
+  for (const s of G.sched) {
+    if (s.done || G.rt < s.at) continue;
+    s.list.forEach(t => { if (spawn(t)) got.push(T[t].n); });
+    if (s.every) s.at += s.every; else s.done = true;
+  }
+  if (got.length) log(`白軍增援：${got.join('、')}。`);
+}
+const jumpMax = () => has('b', 'elusive') + has('b', 'hop');
+const grenMax = () => has('b', 'guerilla') + has('b', 'memory') + has('b', 'alms') + 2 * has('b', 'phil') + has('b', 'light');
+const grenDmg = () => Math.max(1, 3 - has('b', 'phil') - 2 * has('b', 'light'));
+const onFlag = () => G.flags.has(G.p.r * 8 + G.p.c);
+const avail = (L, side) => L.filter(c => (!c.max || has(side, c.id) < c.max) && (!c.ok || c.ok(G)));
+const cdOf = t => Math.max(1, T[t].cd + has('w', 'court') + (act('plate') ? 1 : 0) + (t === 'K' && act('buckler') ? 1 : 0) + (t === 'Q' && act('maiden') ? 2 : 0) + (t === 'N' && act('plumed') ? 1 : 0) - (t === 'K' && G.emergDone ? 1 : 0) - (t === 'N' ? has('w', 'kncd') : 0) - (t === 'P' ? has('w', 'pcd') : 0) - (t === 'K' ? has('w', 'haste') : 0));
+const $ = id => document.getElementById(id);
+const cv = $('cv'), ctx = cv.getContext('2d');
+let wmode = null, gmode = false, G, S = 600, C = 75, hover = null, lock = null, busy = false, fx = [], shake = 0;
+const inB = (r, c) => r >= 0 && r < 8 && c >= 0 && c < 8;
+const foeAt = (r, c) => G.foes.find(e => e.r === r && e.c === c);
+const rock = (r, c) => G.rocks.has(r * 8 + c);
+const allyAt = (r, c) => G.allies.find(e => e.r === r && e.c === c);
+const blocked = (r, c) => !!foeAt(r, c) || rock(r, c) || !!allyAt(r, c);
+const now = () => performance.now();
+
+function newGame() {
+  G = { floor: 1, ch: 2, chMax: 2, res: 6, resMax: 6, pellets: 4, range: 4, spread: 35, dmg: 1, reload: 1, shield: 0, allies: [], wandUsed: {}, flags: new Set(), holes: new Set(), gren: 0, digs: 0, jumps: 0, blade: 0, slashes: 0, jumpDmg: 0, turns: 0, stealth: 0, mist: 0, free: false, foes: [], rocks: new Set(), p: null, over: false, cards: { b: {}, w: {} } };
+  setupFloor(); log('第 1 層。白棋正在逼近。');
+  pickGun();
+}
+const GUNS = [
+  { id: 'std', i: '槍', n: '標準霰彈槍', d: '備彈 6、彈匣 2、火力 4、射程 4、傷害 1、散射 35°。', f: g => {} },
+  { id: 'dragon', i: '龍', n: '龍息', d: '備彈 5、彈匣 1、火力 3、射程 4、傷害 1、散射 45°。子彈自帶燃燒：命中的白棋燃燒 2 回合，每個白方回合受 1 點傷害。', f: g => { g.res = g.resMax = 5; g.ch = g.chMax = 1; g.pellets = 3; g.range = 4; g.dmg = 1; g.spread = 45; } },
+  { id: 'hunter', i: '眼', n: '獵人之眼', d: '備彈 5、彈匣 1、火力 1、射程 6、傷害 2、散射 5°。火力每多 1，散射 +15°。一次射擊只命中一個敵人時，傷害 ×1.5（四捨五入）。', f: g => { g.res = g.resMax = 5; g.ch = g.chMax = 1; g.pellets = 1; g.range = 6; g.dmg = 2; g.spread = 5; } },
+  { id: 'machete', i: '刀', n: '大砍刀', d: '近戰武器：不用備彈、沒有彈匣，可以無限揮砍。射程 2（上限 3）、傷害 2、揮砍範圍 180°：扇形內所有白棋都會被砍到。', f: g => { g.res = g.resMax = 0; g.ch = g.chMax = 0; g.pellets = 1; g.range = 2; g.dmg = 2; g.spread = 180; } },
+  { id: 'random', i: '？', n: '隨機槍', d: '備彈 6、彈匣 2。每次開槍時，射程、傷害、火力、散射都會隨機決定，開槍前不知道。', f: g => {} },
+];
+function pickGun() {
+  overlay(`<h2>選擇你的霰彈槍</h2><p>這把槍會陪你走完 12 層。</p><div class="pairs">${GUNS.map((g, i) => `<button class="pair" data-i="${i}"><div class="bigc b"${g.id === 'dragon' ? ' style="border-color:#e8742a;box-shadow:0 0 14px rgba(255,110,30,.35)"' : ''}><i>${g.i}</i><div><b>${g.n}</b><span>${g.d}</span></div></div><span class="go">帶這把</span></button>`).join('')}</div>`);
+  $('ovIn').querySelectorAll('.pair').forEach(btn => btn.onclick = () => {
+    const g = GUNS[+btn.dataset.i]; G.gun = g.id; g.f(G);
+    $('ov').classList.remove('on'); log(`你拿起了「${g.n}」。`); ui();
+  });
+  $('ovIn').querySelector('.pair')?.focus();
+}
+const dragonGun = () => G.gun === 'dragon';
+const melee = () => G.gun === 'machete';
+const rgun = () => G.gun === 'random';
+const RI = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+function rollGun() {                   // 隨機槍：擲出這一發的數值（黑牌的加減照樣疊上去，以標準槍為基準）
+  const keep = { range: G.range, dmg: G.dmg, pellets: G.pellets, spread: G.spread };
+  G.range = Math.max(1, RI(1, 10) + keep.range - 4);
+  G.dmg = Math.max(1, RI(1, 5) + keep.dmg - 1);
+  G.pellets = Math.max(1, RI(1, 5) + keep.pellets - 4);
+  G.spread = Math.min(360, Math.max(5, RI(5, 360) + keep.spread - 35));
+  return keep;
+}
+function sweepTargets(a) {             // 大砍刀：射程內、揮砍扇形內的所有白棋
+  const half = Math.min(360, spreadNow()) * Math.PI / 360 + 1e-6;
+  return G.foes.filter(e => {
+    if (e.hp <= 0) return false;
+    const dx = e.c - G.p.c, dy = e.r - G.p.r;
+    if (Math.hypot(dx, dy) > G.range + 0.5) return false;
+    let d = Math.atan2(dy, dx) - a; d = Math.atan2(Math.sin(d), Math.cos(d));
+    return Math.abs(d) <= half;
+  });
+}
+const spreadNow = () => G.spread + (G.gun === 'hunter' ? 15 * Math.max(0, firepower() - 1) : 0);   // 獵人之眼：火力每多 1，散射 +15°
+function roster(f) {                  // 依樓層決定白棋陣容
+  const L = [];
+  const n = (t, k) => { for (let i = 0; i < k; i++) L.push(t); };
+  n('P', Math.min(6, 2 + Math.floor(f / 2)));
+  n('N', f < 4 ? 1 : 2);
+  n('B', f >= 6 ? (f >= 9 ? 2 : 1) : 0);
+  n('R', f >= 6 ? (f >= 10 ? 2 : 1) : 0);
+  n('Q', f >= 8 ? 1 : 0);
+  n('R', has('w', 'rook')); n('Q', has('w', 'queen')); n('B', 2 * has('w', 'bishop'));
+  const w = id => has('w', id);
+  n('R', w('depot') + w('court') + w('ramparts') + w('ruins'));
+  n('P', w('assault') + 3 * w('backups') + w('emerg') + 2 * w('ruins'));
+  n('N', 2 * w('court')); n('B', w('court'));
+  n('Q', w('homecoming') + w('tragic')); n('A', w('hired'));
+  const rm = (t, k) => { for (let i = 0; i < k; i++) { const j = L.indexOf(t); if (j >= 0) L.splice(j, 1); } };
+  rm('P', w('hired') + w('late') + 2 * w('ramparts')); rm('N', w('late')); rm('B', w('late') + w('dragq')); rm('Q', w('maiden')); n('P', w('kite'));
+  return L;
+}
+function setupFloor() {
+  const f = G.floor, boss = f === 12;
+  G.p = { r: 7, c: 4, fr: 7, fc: 4, t0: 0 };
+  G.foes = []; G.rocks = new Set(); G.flags = new Set(); G.holes = new Set(); G.gren = grenMax(); G.allies = []; G.wandUsed = {}; wmode = null; G.digs = 2 * has('b', 'shovel'); gmode = false; G.free = false; G.stealth = 0; G.jumps = jumpMax(); G.slashes = has('b', 'bushido'); G.mist = has('b', 'mist');
+  G.flip = {}; G.rt = 0; G.emergDone = false; G.heirs = has('w', 'heir'); G.sched = buildSched();
+  const hpUp = has('w', 'hp');
+  const add = (t, r, c) => {
+    const max = (t === 'K' && boss ? 15 + hpBonus('K') : maxHp(t)) + (t === 'K' ? 2 * has('b', 'wealth') : 0);
+    const e = { t, r, c, fr: r, fc: c, t0: 0, hp: max, max, cd: cdOf(t) + (Math.random() < 0.5 ? 1 : 0), sh: 0, burn: 0, kite: t === 'N' && act('kite') };
+    G.foes.push(e); return e;
+  };
+  const free = (r, c) => inB(r, c) && !foeAt(r, c) && !G.rocks.has(r * 8 + c);
+  const kc = boss ? 3 + Math.floor(Math.random() * 2) : 1 + Math.floor(Math.random() * 6);
+  const king = add('K', 0, kc);
+  king.sh = 2 * has('w', 'kshield');
+  let list = roster(f);
+  if (boss) {                                       // 最終戰：白王身邊的護衛
+    const guard = ['Q', 'R', 'R', 'B', 'B', 'N', 'N'];
+    const spots = [[0, -1], [0, 1], [1, -1], [1, 0], [1, 1], [0, -2], [0, 2]];
+    guard.forEach((t, i) => { const r = spots[i][0], c = kc + spots[i][1]; if (free(r, c)) add(t, r, c); });
+    list = list.filter(t => t === 'P').concat(list.filter(t => t !== 'P').slice(0, 3));
+  }
+  let heirSet = !G.heirs;
+  for (const t of list) {
+    for (let k = 0; k < 80; k++) {
+      const r = t === 'P' || t === 'A' ? 1 + Math.floor(Math.random() * 3) : Math.floor(Math.random() * (k > 40 ? 5 : 4)), c = Math.floor(Math.random() * 8);
+      if (free(r, c)) { const e = add(t, r, c); if (!heirSet && t === 'P') { e.heir = true; heirSet = true; } break; }
+    }
+  }
+  for (let i = 0; i < 3 * has('w', 'pillar'); i++) {
+    for (let k = 0; k < 60; k++) {
+      const r = 2 + Math.floor(Math.random() * 4), c = Math.floor(Math.random() * 8);
+      if (free(r, c) && !(r === 7 && c === 4)) { G.rocks.add(r * 8 + c); break; }
+    }
+  }
+  for (let i = 0; i < has('b', 'flag'); i++) {         // 古老石板
+    for (let k = 0; k < 60; k++) {
+      const r = 3 + Math.floor(Math.random() * 4), c = Math.floor(Math.random() * 8);
+      if (free(r, c) && !G.flags.has(r * 8 + c) && !(r === 7 && c === 4)) { G.flags.add(r * 8 + c); break; }
+    }
+  }
+  busy = false; lock = null; G.over = false;
+  checkFlips();
+  $('ov').classList.remove('on');
+  ui();
+}
+
+/* ---------- 規則 ---------- */
+function attacks(e, r, c) {            // 棋子 e 是否攻擊 (r,c)
+  const dr = r - e.r, dc = c - e.c;
+  if (e.t === 'P') return dr === (e.ally ? -1 : 1) && Math.abs(dc) === 1;
+  if (e.t === 'N') return KN.some(([a, b]) => a === dr && b === dc);
+  if (e.t === 'K' || e.t === 'A') return Math.max(Math.abs(dr), Math.abs(dc)) === 1;
+  for (const [a, b] of RAYS[e.t]) {
+    let rr = e.r + a, cc = e.c + b;
+    while (inB(rr, cc)) {
+      if (rr === r && cc === c) return true;
+      if (blocked(rr, cc)) break;
+      rr += a; cc += b;
+    }
+  }
+  return false;
+}
+function moves(e) {                    // 白棋的合法目的地 [{r,c,cap}]
+  const out = [], P = G.p, push = (r, c) => {
+    if (!inB(r, c) || blocked(r, c)) return false;
+    out.push({ r, c, cap: r === P.r && c === P.c }); return !(r === P.r && c === P.c);
+  };
+  if (e.t === 'P') {
+    if (inB(e.r + 1, e.c) && !blocked(e.r + 1, e.c) && !(P.r === e.r + 1 && P.c === e.c)) out.push({ r: e.r + 1, c: e.c, cap: false });
+    for (const d of [-1, 1]) if (P.r === e.r + 1 && P.c === e.c + d) out.push({ r: P.r, c: P.c, cap: true });
+    if (has('w', 'assault') && !e.moved && inB(e.r + 2, e.c) && !blocked(e.r + 1, e.c) && !blocked(e.r + 2, e.c) && !(P.c === e.c && (P.r === e.r + 1 || P.r === e.r + 2))) out.push({ r: e.r + 2, c: e.c, cap: false });
+  } else if (e.t === 'A') {                     // 殺手：像士兵往前走，但能吃身邊一圈
+    if (inB(e.r + 1, e.c) && !blocked(e.r + 1, e.c) && !(P.r === e.r + 1 && P.c === e.c)) out.push({ r: e.r + 1, c: e.c, cap: false });
+    if (Math.max(Math.abs(P.r - e.r), Math.abs(P.c - e.c)) === 1) out.push({ r: P.r, c: P.c, cap: true });
+  } else if (e.t === 'N') KN.forEach(([a, b]) => push(e.r + a, e.c + b));
+  else if (e.t === 'K') K8.forEach(([a, b]) => push(e.r + a, e.c + b));
+  else for (const [a, b] of RAYS[e.t]) { let r = e.r + a, c = e.c + b; while (push(r, c)) { r += a; c += b; } }
+  const near = m => Math.max(Math.abs(m.r - P.r), Math.abs(m.c - P.c)) <= 1;
+  return out.filter(m => m.cap ? canCap(e, P.r, P.c) : !(has('b', 'presence') && e.t !== 'K' && near(m)));
+}
+// 白棋能不能吃掉站在 (r,c) 的黑王（不看冷卻）：隱身、恐懼、老花眼都會讓它吃不到
+function canCap(e, r, c) {
+  if (G.stealth > 0 || e.fear) return false;
+  if (has('b', 'presby') && (e.t === 'Q' || e.t === 'B') && Math.max(Math.abs(e.r - r), Math.abs(e.c - c)) < 2) return false;
+  return attacks(e, r, c);
+}
+// 下個白方回合會出手的棋子：冷卻再 -1 會歸零
+const willAct = e => e.cd - 1 <= 0;
+// 走到 (r,c) 後，下一個白方回合會不會被吃：冷卻再 -1 會歸零、且攻擊得到該格的棋子
+function unsafe(r, c) { return G.foes.some(e => willAct(e) && canCap(e, r, c)); }
+function playerMoves() {
+  const out = [];
+  const R = 1 + has('b', 'sprint'), seen = new Set();
+  const add = (r, c, extra) => { if (inB(r, c) && !blocked(r, c) && !(r === G.p.r && c === G.p.c) && !seen.has(r * 8 + c)) { seen.add(r * 8 + c); out.push({ r, c, bad: unsafe(r, c), ...extra }); } };
+  for (let a = -R; a <= R; a++) for (let b = -R; b <= R; b++) add(G.p.r + a, G.p.c + b);   // 衝刺：移動範圍變大
+  if (has('b', 'jump')) for (const [a, b] of KN) add(G.p.r + a, G.p.c + b);
+  for (const k of G.flags) add(Math.floor(k / 8), k % 8, { tele: '石板' });               // 古老石板：隨時傳送
+  if ([...G.holes].some(k => Math.max(Math.abs(Math.floor(k / 8) - G.p.r), Math.abs(k % 8 - G.p.c)) <= 1))
+    for (const k of G.holes) add(Math.floor(k / 8), k % 8, { tele: '洞穴' });              // 鏟子：洞穴之間傳送
+  if (G.jumps > 0) for (const [a, b] of K8) {         // 難以捉摸：跳過相鄰的棋子或石柱
+    const r = G.p.r + 2 * a, c = G.p.c + 2 * b;
+    if (blocked(G.p.r + a, G.p.c + b) && inB(r, c) && !blocked(r, c)) out.push({ r, c, bad: false, jump: true });
+  }
+  return out;
+}
+const threat = e => e.cd <= 1 && canCap(e, G.p.r, G.p.c);
+
+/* ---------- 玩家行動 ---------- */
+function doMove(r, c, jump, tele) {
+  const P = G.p;
+  P.fr = P.r; P.fc = P.c; P.r = r; P.c = c; P.t0 = now();
+  if (jump) {                                   // 跳躍不消耗回合
+    G.jumps--; lock = null;
+    fx.push({ k: 'num', x: (c + 0.5) * C, y: (r + 0.2) * C, s: '跳躍', t0: now(), d: 700, col: '#c9a24a', sm: 1 });
+    const v = foeAt((P.fr + r) / 2, (P.fc + c) / 2);
+    if (v && G.jumpDmg > 0) {                   // 挑釁跳躍：踩過去順便造成傷害
+      hurt(v, G.jumpDmg);
+      if (v.hp <= 0) { const k = v.t === 'K'; reap(1); if (k) { log('黑王一腳踩倒了白國王！'); kingDown(); return; } }
+    }
+    log('黑王跳了過去，這不算一個回合。'); ui(); return;
+  }
+  let msg = '黑王移動。';
+  if (tele) { msg = `黑王傳送到${tele}。`; fx.push({ k: 'ring', x: (c + 0.5) * C, y: (r + 0.5) * C, t0: now(), d: 500 }); }
+  const load = Math.min(G.reload, G.chMax - G.ch, G.res);
+  if (load > 0) { G.ch += load; G.res -= load; msg += `裝填 ${load} 發。`; }
+  const marked = load > 0 ? G.foes.filter(e => e.mark) : [];
+  if (marked.length) {                          // 死亡標記：裝填時引爆
+    let kills = 0, king = false;
+    for (const e of marked) {
+      e.mark = false; hurt(e, 1, '#c084fc');
+      sparks((e.c + 0.5) * C, (e.r + 0.5) * C, -Math.PI / 2, 8, '192,132,252');
+      if (e.hp <= 0) { kills++; if (e.t === 'K') king = true; }
+    }
+    reap(kills);
+    msg += `死亡標記引爆 ${marked.length} 顆白棋。`;
+    if (king) { log(msg); lock = null; G.free = false; kingDown(); return; }
+  }
+  lock = null;
+  if (G.free) { G.free = false; log(msg + '（免費移動）'); }
+  else log(msg);
+  endPlayer(220);
+}
+// 一次射擊的火力：基礎彈丸＋君王的自信；不公詔令會把槍膛裡每一發一起射出、每發 −1
+const perShell = () => Math.max(1, G.pellets + (onFlag() ? has('b', 'flag') : 0) + (has('b', 'confid') ? G.resMax - G.res : 0) - (has('b', 'decree') ? 1 : 0) - (has('b', 'mark') ? 1 : 0));
+const shells = () => (has('b', 'decree') ? Math.max(1, G.ch) : 1);
+const firepower = () => perShell() * shells();
+function pelletAngles(a, jitter) {
+  const n = firepower(), sp = spreadNow() * Math.PI / 180, out = [];
+  for (let i = 0; i < n; i++) {
+    const u = n === 1 ? 0 : i / (n - 1) - 0.5;
+    out.push(a + sp * u + (jitter ? (Math.random() - 0.5) * sp / Math.max(2, n) : 0));
+  }
+  return out;
+}
+function trace(a, pr = 0) {            // 一顆彈丸：回傳命中的棋子與終點（以格為單位）；pr＝穿透機率
+  const x0 = G.p.c + 0.5, y0 = G.p.r + 0.5, hits = [];
+  let thru = null;
+  for (let d = 0.05; d <= G.range; d += 0.04) {
+    const x = x0 + Math.cos(a) * d, y = y0 + Math.sin(a) * d;
+    const r = Math.floor(y), c = Math.floor(x);
+    if (!inB(r, c)) return { x, y, hit: hits[0] || null, hits };
+    if (r === G.p.r && c === G.p.c) continue;
+    if (rock(r, c)) return { x, y, hit: hits[0] || null, hits, rock: true };
+    const e = foeAt(r, c);
+    if (e && e === thru) continue;
+    if (e) {
+      hits.push(e);
+      if (Math.random() < pr) { thru = e; continue; }
+      return { x, y, hit: hits[0], hits };
+    }
+  }
+  return { x: x0 + Math.cos(a) * G.range, y: y0 + Math.sin(a) * G.range, hit: hits[0] || null, hits };
+}
+const shotDmg = (e, n, solo) => solo ? Math.round(n * G.dmg * 1.5) : n * G.dmg;
+function predLabel(e, n, solo) {       // 預覽：跟實際扣血用同一套規則
+  if (!canHit(e)) return ['打不到', '#94a3b8'];
+  if (e.kite) return ['盾擋', '#9fd8ff'];
+  let d = shotDmg(e, n, solo);
+  if (e.t === 'K' && act('buckler')) d = Math.min(d, 3 - (e.capT === G.turns ? e.capD : 0));
+  if (d <= 0) return ['擋下', '#94a3b8'];
+  const real = d - Math.min(e.sh || 0, d);
+  const immortal = (e.t === 'K' && act('bodyguard') && G.foes.some(x => x.t === 'N' && x.hp > 0)) || (e.t === 'Q' && act('maiden'));
+  return e.hp <= real && !immortal ? ['擊殺', '#ff6a5a'] : ['−' + d, '#ffd9a0'];
+}
+function aimAngle() {
+  const t = lock || hover;
+  if (!t) return null;
+  const dx = t.x - (G.p.c + 0.5), dy = t.y - (G.p.r + 0.5);
+  return Math.hypot(dx, dy) < 0.2 ? null : Math.atan2(dy, dx);
+}
+function shoot() {
+  if (busy || G.over || (!melee() && G.ch <= 0) || G.free) return;
+  const a = aimAngle();
+  if (a === null) { log('先在棋盤上瞄準方向。'); return; }
+  busy = true; const nPel = melee() ? [] : pelletAngles(a, false); if (!melee()) { G.ch -= shells(); sfx(); }
+  if (G.stealth > 0 && !has('b', 'silencer')) { G.stealth = 0; log('開槍暴露了位置。'); }
+  const x0 = (G.p.c + 0.5) * C, y0 = (G.p.r + 0.5) * C;
+  const kept = rgun() ? rollGun() : null;
+  if (kept) {
+    const txt = `射程 ${G.range}・傷害 ${G.dmg}・火力 ${firepower()}・散射 ${spreadNow()}°`;
+    fx.push({ k: 'num', x: x0, y: y0 - C * 0.55, s: txt, t0: now(), d: 1600, col: '#fde68a', sm: 1 });
+    log('隨機槍擲出：' + txt + '。');
+  }
+  const nPel2 = kept ? pelletAngles(a, false) : nPel;
+  if (melee()) fx.push({ k: 'swing', x: x0, y: y0, a, half: Math.min(360, spreadNow()) * Math.PI / 360, R: (G.range + 0.45) * C, t0: now(), d: 300 });
+  else fx.push({ k: 'flash', x: x0 + Math.cos(a) * C * 0.45, y: y0 + Math.sin(a) * C * 0.45, a, t0: now(), d: dragonGun() ? 320 : 140, big: dragonGun() });
+  if (dragonGun()) flameJet(x0, y0, a);
+  shake = melee() ? 5 : 7;
+  const hits = new Map(), prim = new Set();
+  if (melee()) for (const e of sweepTargets(a)) { hits.set(e, 1); prim.add(e); sparks((e.c + 0.5) * C, (e.r + 0.5) * C, Math.atan2(e.r - G.p.r, e.c - G.p.c), 12, '235,238,245'); }
+  for (const ang of nPel2) {
+    const h = trace(ang, has('b', 'pierce') ? 0.3 : 0);
+    if (h.hit) prim.add(h.hit);
+    fx.push({ k: 'trail', x0: x0 + Math.cos(ang) * C * 0.4, y0: y0 + Math.sin(ang) * C * 0.4, x1: h.x * C, y1: h.y * C, t0: now(), d: 260 });
+    if (h.hit) {
+      for (const e of h.hits) hits.set(e, (hits.get(e) || 0) + 1);
+      if (h.hits.length > 1) fx.push({ k: 'num', x: h.x * C, y: h.y * C - C * 0.3, s: '穿透', t0: now() + 80, d: 600, col: '#ffd9a0', sm: 1 });
+      sparks(h.x * C, h.y * C, a, 8, '255,205,120');
+    } else sparks(h.x * C, h.y * C, a, 3, '200,180,150');
+  }
+  setTimeout(() => {
+    let kills = 0, king = false;
+    const solo = G.gun === 'hunter' && prim.size === 1;
+    if (solo) { const [e] = prim; fx.push({ k: 'num', x: (e.c + 0.5) * C, y: (e.r + 0.1) * C, s: '獵殺 ×1.5', t0: now() + 60, d: 800, col: '#ffe08a', sm: 1 }); }
+    for (const [e, n] of hits) {
+      hurt(e, shotDmg(e, n, solo && prim.has(e)));
+      if (has('b', 'burn') || dragonGun()) { e.burn = 2; e.burnNew = true; }
+      if (has('b', 'mark')) e.mark = true;
+      if (has('b', 'tear')) bleed(e);
+      if (e.hp <= 0) {
+        kills++;
+        if (e.t === 'K') king = true;
+        sparks((e.c + 0.5) * C, (e.r + 0.5) * C, a, 22, '239,228,208');
+      } else if (has('b', 'curtsy') && Math.random() < 0.5) {   // 只有得體屈膝禮才會擊退
+        const d = Math.round(Math.atan2(e.r - G.p.r, e.c - G.p.c) / (Math.PI / 4));
+        const dc = Math.round(Math.cos(d * Math.PI / 4)), dr = Math.round(Math.sin(d * Math.PI / 4));
+        const r = e.r + dr, c = e.c + dc;
+        if (!has('w', 'nokb') && inB(r, c) && !blocked(r, c) && !(r === G.p.r && c === G.p.c)) {
+          e.fr = e.r; e.fc = e.c; e.r = r; e.c = c; e.t0 = now();
+          fx.push({ k: 'num', x: (c + 0.5) * C, y: (r + 0.75) * C, s: '擊退', t0: now() + 120, d: 700, col: '#c9a24a', sm: 1 });
+        }
+      }
+    }
+    if (kept) Object.assign(G, kept);              // 隨機槍：數值只在這一發有效
+    if (has('b', 'fear') && [...hits.keys()].some(e => e.hp <= 0 && e.t !== 'P')) {   // 令人畏懼
+      for (const e of G.foes) if (e.hp > 0 && Math.max(Math.abs(e.r - G.p.r), Math.abs(e.c - G.p.c)) <= 2) {
+        e.fear = true;
+        fx.push({ k: 'num', x: (e.c + 0.5) * C, y: (e.r + 0.2) * C, s: '恐懼', t0: now() + 100, d: 900, col: '#a78bfa', sm: 1 });
+      }
+    }
+    reap(kills);
+    if (!king && has('b', 'sawed')) {             // 正義短管槍：後座力把黑王往反方向推一格
+      const d = Math.round((a + Math.PI) / (Math.PI / 4));
+      const r = G.p.r + Math.round(Math.sin(d * Math.PI / 4)), c = G.p.c + Math.round(Math.cos(d * Math.PI / 4));
+      if (inB(r, c) && !blocked(r, c)) {
+        G.p.fr = G.p.r; G.p.fc = G.p.c; G.p.r = r; G.p.c = c; G.p.t0 = now();
+        fx.push({ k: 'num', x: (c + 0.5) * C, y: (r + 0.2) * C, s: '後座力', t0: now(), d: 800, col: '#c9a24a', sm: 1 });
+      }
+    }
+    if (melee()) log(hits.size ? `大砍刀砍中 ${hits.size} 顆白棋` + (kills ? `，擊殺 ${kills} 顆。` : '。') : '揮了個空。');
+    else if (kept) log(`隨機槍（${$('log').textContent.replace(/^隨機槍擲出：|。$/g, '')}）：` + (hits.size ? `命中 ${[...hits.values()].reduce((s, v) => s + v, 0)} 顆彈丸` + (kills ? `，擊殺 ${kills} 顆白棋。` : '。') : '全部打空。'));
+    else log(hits.size ? `命中 ${[...hits.values()].reduce((s, v) => s + v, 0)} 顆彈丸` + (kills ? `，擊殺 ${kills} 顆白棋。` : '。') : '全部打空。');
+    if (king) { kingDown(); return; }
+    if (kills && has('b', 'free')) {
+      G.free = true; busy = false;
+      fx.push({ k: 'num', x: (G.p.c + 0.5) * C, y: (G.p.r + 0.2) * C, s: '免費移動', t0: now(), d: 1000, col: '#c9a24a', sm: 1 });
+      log('乘勝追擊：白方不行動，先免費移動一次。'); ui(); return;
+    }
+    endPlayer(320);
+  }, melee() ? 260 : 170);
+  ui();
+}
+function bleed(e) {                    // 流血 2 回合；有鐵蒺藜時，剛開始流血的敵人冷卻 +1
+  if (act('vamp') && (e.t === 'K' || e.t === 'Q')) return;   // 吸血能力：免疫流血
+  if (!(e.bleed > 0) && has('b', 'caltrop')) e.cd++;
+  e.bleed = 2;
+}
+function hurt(e, dmg, col) {          // 先扣白王護盾，再扣血
+  if (e.t === 'K' && has('w', 'emerg') && !G.emergDone) {   // 緊急召集
+    G.emergDone = true;
+    const pawn = G.foes.filter(x => x.t === 'P' && x.hp > 0).sort((a, b) => Math.hypot(a.r - e.r, a.c - e.c) - Math.hypot(b.r - e.r, b.c - e.c))[0];
+    if (pawn) { pawn.t = 'Q'; pawn.max = maxHp('Q'); pawn.hp = Math.max(pawn.hp, 1); fx.push({ k: 'ring', x: (pawn.c + 0.5) * C, y: (pawn.r + 0.5) * C, t0: now(), d: 600 }); }
+    fx.push({ k: 'num', x: (e.c + 0.5) * C, y: (e.r + 0.75) * C, s: '緊急召集', t0: now() + 200, d: 1000, col: '#fde68a', sm: 1 });
+  }
+  const P0 = (s) => fx.push({ k: 'num', x: (e.c + 0.5) * C, y: (e.r + 0.3) * C, s, t0: now(), d: 900, col: '#cbd5e1', sm: 1 });
+  if (!canHit(e)) { P0('夢魘：打不到'); return; }                 // 騎士夢魘
+  if (e.kite) { e.kite = false; P0('風箏盾擋下'); return; }          // 風箏盾：擋下整次傷害
+  if (e.t === 'K' && act('buckler')) {          // 小圓盾：每回合最多 3 點
+    if (e.capT !== G.turns) { e.capT = G.turns; e.capD = 0; }
+    dmg = Math.min(dmg, 3 - e.capD); e.capD += dmg;
+    if (dmg <= 0) { P0('小圓盾擋下'); return; }
+  }
+  const s0 = Math.min(e.sh || 0, dmg);
+  e.sh -= s0; e.hp -= dmg - s0;
+  if (e.hp <= 0 && ((e.t === 'K' && act('bodyguard') && G.foes.some(x => x.t === 'N' && x.hp > 0)) || (e.t === 'Q' && act('maiden')))) e.hp = 1;   // 貼身護衛／鐵處女
+  fx.push({ k: 'num', x: (e.c + 0.5) * C, y: (e.r + 0.3) * C, s: s0 ? `−${dmg}（盾 ${s0}）` : '−' + dmg, t0: now(), d: 900, col: col || '#ff6a5a', sm: s0 ? 1 : 0 });
+}
+function reap(kills) {                  // 移除死亡白棋、發放彈藥
+  if (has('b', 'disguise') && G.foes.some(e => e.hp <= 0 && e.t === 'P')) {   // 廉價偽裝
+    G.stealth = 2;
+    fx.push({ k: 'num', x: (G.p.c + 0.5) * C, y: (G.p.r + 0.2) * C, s: '隱身', t0: now() + 100, d: 900, col: '#94a3b8', sm: 1 });
+  }
+  const fry = has('b', 'smallfry') ? G.foes.filter(e => e.hp <= 0 && e.t === 'P').length : 0;
+  if (fry) {                                    // 小兵收割
+    G.res = Math.min(G.resMax, G.res + fry); G.blade += fry;
+    fx.push({ k: 'num', x: (G.p.c + 0.5) * C, y: (G.p.r + 0.75) * C, s: `收割 刀刃+${fry}`, t0: now() + 150, d: 900, col: '#e5e7eb', sm: 1 });
+  }
+  G.foes = G.foes.filter(e => e.hp > 0 || (fx.push({ k: 'ghost', e, t0: now(), d: 450 }), false));
+  if (G.foes.length) checkFlips();
+  if (!kills) return;
+  if (has('w', 'lookout')) G.rt += kills;
+  G.res = Math.min(G.resMax, G.res + kills);
+  if (has('b', 'refill')) G.ch = Math.min(G.chMax, G.ch + kills);
+}
+/* ---------- 魔杖道具：每層一次，不算回合 ---------- */
+const WANDS = () => BC.filter(c => c.wand && has('b', c.id));
+function hypMoves(e) {                  // 被催眠的白棋可以走的格子（可以吃其他白棋，不能吃你）
+  const out = [], P = G.p;
+  const ok = (r, c) => inB(r, c) && !rock(r, c) && !(r === P.r && c === P.c) && !allyAt(r, c);
+  const step = (r, c) => { if (!ok(r, c)) return false; const f = foeAt(r, c); out.push({ r, c, kill: f || null }); return !f; };
+  if (e.t === 'P' || e.t === 'A') {
+    if (ok(e.r + 1, e.c) && !foeAt(e.r + 1, e.c)) out.push({ r: e.r + 1, c: e.c, kill: null });
+    const caps = e.t === 'A' ? K8 : [[1, -1], [1, 1]];
+    for (const [a, b] of caps) { const f = inB(e.r + a, e.c + b) && foeAt(e.r + a, e.c + b); if (f) out.push({ r: f.r, c: f.c, kill: f }); }
+  } else if (e.t === 'N') KN.forEach(([a, b]) => step(e.r + a, e.c + b));
+  else if (e.t === 'K') K8.forEach(([a, b]) => step(e.r + a, e.c + b));
+  else for (const [a, b] of RAYS[e.t]) { let r = e.r + a, c = e.c + b; while (step(r, c)) { r += a; c += b; } }
+  return out;
+}
+const near1 = e => Math.max(Math.abs(e.r - G.p.r), Math.abs(e.c - G.p.c)) === 1;
+function wandTargets() {
+  if (!wmode) return [];
+  const id = wmode.id;
+  if (id === 'w_exec') return G.foes.filter(e => e.t === 'P');
+  if (id === 'w_soul') return G.foes.slice();
+  if (id === 'w_treach') return G.foes.filter(e => e.t !== 'K' && near1(e));
+  if (id === 'w_wrath') return G.foes.filter(e => e.t !== 'K');
+  if (id === 'w_hyp') return wmode.sel ? hypMoves(wmode.sel) : G.foes.filter(e => hypMoves(e).length);
+  return [];
+}
+function wandDone(id, msg) { G.wandUsed[id] = true; wmode = null; if (msg) log(msg); ui(); }
+function killCheck(kills) {             // 道具造成的擊殺：發彈藥，白王倒下就過關
+  const king = G.foes.some(e => e.hp <= 0 && e.t === 'K');
+  reap(kills);
+  if (king) { kingDown(); return true; }
+  return false;
+}
+function useWand(id) {
+  if (busy || G.over || G.wandUsed[id]) return;
+  if (wmode && wmode.id === id) { wmode = null; log('取消使用道具。'); ui(); return; }
+  gmode = false;
+  if (id === 'w_frenzy') { G.res = G.resMax; G.ch = G.chMax; fx.push({ k: 'ring', x: (G.p.c + 0.5) * C, y: (G.p.r + 0.5) * C, t0: now(), d: 600 }); wandDone(id, '狂亂之杖：彈藥全滿。'); return; }
+  if (id === 'w_gust') {
+    for (const e of G.foes.slice().sort((a, b) => a.r - b.r)) {
+      if (e.r > 0 && !blocked(e.r - 1, e.c) && !(e.r - 1 === G.p.r && e.c === G.p.c)) { e.fr = e.r; e.fc = e.c; e.r--; e.t0 = now(); }
+      e.cd += 2;
+    }
+    shake = 6; wandDone(id, '風暴之杖：白棋全被吹向北方，冷卻 +2。'); return;
+  }
+  if (id === 'w_rain') {
+    busy = true; G.wandUsed[id] = true; wmode = null; ui();
+    let n = 0;
+    const drop = () => {
+      const live = G.foes.filter(e => e.hp > 0);
+      if (n >= 10 || !live.length) { busy = false; const k = G.foes.filter(e => e.hp <= 0).length; log(`傾盆之杖落下 ${n} 點傷害${k ? `，擊殺 ${k} 顆白棋` : ''}。`); if (!killCheck(k)) ui(); return; }
+      const e = live[Math.floor(Math.random() * live.length)];
+      hurt(e, 1, '#93c5fd');
+      fx.push({ k: 'drop', x: (e.c + 0.5) * C, y: (e.r + 0.5) * C, t0: now(), d: 300 });
+      n++; setTimeout(drop, 90);
+    };
+    drop(); return;
+  }
+  wmode = { id, sel: null };
+  const tips = { w_exec: '點一個士兵處決它。', w_soul: '點一顆白棋讓它暈眩 3 回合。', w_treach: '點你身邊一格內的一顆非國王白棋，讓它倒戈。', w_wrath: '點一顆非國王白棋。', w_hyp: '點一顆白棋，再點它要走去的格子。' };
+  if (!wandTargets().length) { wmode = null; log('現在沒有可以用這根魔杖的目標。'); ui(); return; }
+  log(tips[id]); ui();
+}
+function wandClick(r, c) {
+  const id = wmode.id, e = foeAt(r, c);
+  if (id === 'w_hyp' && wmode.sel) {
+    const m = hypMoves(wmode.sel).find(m => m.r === r && m.c === c);
+    if (!m) { wmode.sel = null; log('重新選一顆要催眠的白棋。'); ui(); return; }
+    const h = wmode.sel;
+    h.fr = h.r; h.fc = h.c; h.r = r; h.c = c; h.t0 = now();
+    if (h.t === 'P' && h.r === 7) { h.t = 'Q'; h.max = T.Q.hp + has('w', 'hp'); }
+    if (m.kill) { m.kill.hp = 0; sparks((c + 0.5) * C, (r + 0.5) * C, -Math.PI / 2, 16, '239,228,208'); }
+    wandDone(id, m.kill ? `被催眠的${T[h.t].n}吃掉了${T[m.kill.t].n}！` : `你操控${T[h.t].n}走了一步。`);
+    if (m.kill) killCheck(1);
+    return;
+  }
+  if (!e || !wandTargets().includes(e)) { wmode = null; log('取消使用道具。'); ui(); return; }
+  if (id === 'w_hyp') { wmode.sel = e; log(`選好了${T[e.t].n}，點它要走去的格子。`); ui(); return; }
+  if (id === 'w_soul') { e.stun = 3; fx.push({ k: 'ring', x: (e.c + 0.5) * C, y: (e.r + 0.5) * C, t0: now(), d: 600 }); wandDone(id, `${T[e.t].n}暈眩 3 回合。`); return; }
+  if (id === 'w_wrath') { hurt(e, firepower(), '#f97316'); sparks((e.c + 0.5) * C, (e.r + 0.5) * C, -Math.PI / 2, 20, '249,115,22'); wandDone(id, `憤怒之杖對${T[e.t].n}造成 ${firepower()} 點傷害。`); killCheck(e.hp <= 0 ? 1 : 0); return; }
+  if (id === 'w_exec') { e.hp = 0; sparks((e.c + 0.5) * C, (e.r + 0.5) * C, -Math.PI / 2, 16, '239,228,208'); wandDone(id, '處決之杖消滅了一個士兵。'); killCheck(1); return; }
+  if (id === 'w_treach') {
+    G.foes = G.foes.filter(x => x !== e);
+    G.allies.push({ t: e.t, r: e.r, c: e.c, fr: e.r, fc: e.c, t0: 0, ally: true });
+    fx.push({ k: 'ring', x: (e.c + 0.5) * C, y: (e.r + 0.5) * C, t0: now(), d: 600 });
+    wandDone(id, `${T[e.t].n}倒戈成為你的盟友。`); return;
+  }
+}
+// 手榴彈：對落點一圈內所有目標（包括自己）造成傷害，算一個回合
+function throwGrenade(r, c) {
+  gmode = false; busy = true; G.gren--; lock = null;
+  const x0 = (G.p.c + 0.5) * C, y0 = (G.p.r + 0.5) * C, x1 = (c + 0.5) * C, y1 = (r + 0.5) * C;
+  fx.push({ k: 'nade', x0, y0, x1, y1, t0: now(), d: 420 });
+  ui();
+  setTimeout(() => {
+    fx.push({ k: 'boom', x: x1, y: y1, t0: now(), d: 700 });
+    for (let i = 0; i < 40; i++) { const b = Math.random() * 7, d = C * (0.6 + Math.random() * 1.1); fx.push({ k: 'flm', x: x1, y: y1, vx: Math.cos(b) * d, vy: Math.sin(b) * d - C * 0.3, t0: now() + Math.random() * 120, d: 450 + Math.random() * 400, r: C * (0.14 + Math.random() * 0.14) }); }
+    sparks(x1, y1, -Math.PI / 2, 40, '255,170,60');
+    shake = 12; sfx();
+    const base = grenDmg();
+    let kills = 0, king = false;
+    for (const e of G.foes) {
+      if (Math.max(Math.abs(e.r - r), Math.abs(e.c - c)) > 1) continue;
+      hurt(e, base + (e.r === r && e.c === c ? 2 * has('b', 'alms') : 0), '#ffb74a');
+      if (has('b', 'memory')) bleed(e);
+      if (has('b', 'light')) e.stun = 2;
+      if (e.hp <= 0) { kills++; if (e.t === 'K') king = true; }
+    }
+    reap(kills);
+    if (king) { log('手榴彈炸死了白國王！'); kingDown(); return; }
+    const self = Math.max(Math.abs(G.p.r - r), Math.abs(G.p.c - c)) <= 1 && !has('b', 'light');
+    if (self) {                                  // 炸到自己：等同致命傷，先用護盾／黑霧擋
+      const P = G.p, at = { x: (P.c + 0.5) * C, y: (P.r + 0.5) * C };
+      if (G.shield > 0 || G.mist > 0) {
+        const w = G.shield > 0 ? (G.shield--, '護盾') : (G.mist--, '黑霧');
+        fx.push({ k: 'ring', x: at.x, y: at.y, t0: now(), d: 600 });
+        fx.push({ k: 'num', x: at.x, y: at.y - C * 0.3, s: `${w}擋下爆炸`, t0: now(), d: 1000, col: '#9fd8ff', sm: 1 });
+        log(`${w}擋下了自己的手榴彈。`);
+      } else {
+        G.over = true; log('黑王被自己的手榴彈炸倒了。'); ui(); setTimeout(gameOver, 650); return;
+      }
+    } else log(kills ? `手榴彈炸死了 ${kills} 顆白棋。` : '手榴彈爆炸。');
+    endPlayer(350);
+  }, 420);
+}
+function dig() {
+  if (busy || G.over || G.digs <= 0 || G.holes.has(G.p.r * 8 + G.p.c)) return;
+  G.digs--; G.holes.add(G.p.r * 8 + G.p.c);
+  sparks((G.p.c + 0.5) * C, (G.p.r + 0.7) * C, -Math.PI / 2, 14, '140,110,80');
+  log('你在腳下挖了一個洞穴，這不算一個回合。'); ui();
+}
+// 武士道：處決一圈內的白棋，不消耗回合
+const canSlash = e => G.slashes > 0 && G.blade > 0 && Math.max(Math.abs(e.r - G.p.r), Math.abs(e.c - G.p.c)) === 1;
+const BLADE_DMG = 3;                   // 刀刃：一次性，每把造成 3 點傷害
+function slash(e) {
+  G.slashes--; G.blade--; lock = null; shake = 6;
+  const x = (e.c + 0.5) * C, y = (e.r + 0.5) * C;
+  fx.push({ k: 'slash', x, y, a: Math.atan2(e.r - G.p.r, e.c - G.p.c) + Math.PI / 2, t0: now(), d: 320 });
+  sparks(x, y, Math.atan2(e.r - G.p.r, e.c - G.p.c), 12, '229,231,235');
+  hurt(e, BLADE_DMG);
+  if (e.hp <= 0) {
+    const k = e.t === 'K';
+    reap(1); log(`刀刃處決了${T[e.t].n}，這不算一個回合。`);
+    if (k) { kingDown(); return; }
+  } else log(`刀刃斬向${T[e.t].n}，造成 ${BLADE_DMG} 點傷害，刀刃剩 ${G.blade} 把。`);
+  ui();
+}
+function kingDown() {
+  const alive = G.foes.filter(e => e.hp > 0 && e.t !== 'K');
+  if (G.heirs > 0 && alive.length) {           // 神秘繼承人：繼位成為新的白王
+    const h = alive.find(e => e.heir) || alive.sort((a, b) => VAL[b.t] - VAL[a.t])[0];
+    G.heirs--; h.heir = false; h.t = 'K'; h.cd = Math.max(h.cd, 1);
+    G.foes = G.foes.filter(e => e.hp > 0);
+    fx.push({ k: 'ring', x: (h.c + 0.5) * C, y: (h.r + 0.5) * C, t0: now(), d: 800 });
+    fx.push({ k: 'num', x: (h.c + 0.5) * C, y: (h.r + 0.2) * C, s: '繼位', t0: now(), d: 1200, col: '#fde68a', sm: 1 });
+    log('白王倒下，但繼承人繼位了！'); busy = false; ui(); return;
+  }
+  G.foes.forEach(e => fx.push({ k: 'ghost', e, t0: now(), d: 600 }));
+  G.foes = []; busy = true; ui();
+  setTimeout(floorClear, 700);
+}
+function endPlayer(delay) {
+  busy = true;
+  G.turns++; G.rt++;
+  if (has('b', 'grind') && G.turns % 6 === 0) {   // 磨刀石
+    G.blade += has('b', 'grind');
+    fx.push({ k: 'num', x: (G.p.c + 0.5) * C, y: (G.p.r + 0.2) * C, s: `磨刀 刀刃+${has('b', 'grind')}`, t0: now(), d: 900, col: '#e5e7eb', sm: 1 });
+  }
+  ui();
+  setTimeout(enemyTurn, delay);
+}
+
+/* ---------- 白方回合 ---------- */
+function enemyTurn() {
+  if (G.over) return;
+  G.foes.forEach(e => { e.fresh = e.cd > 0; e.cd = Math.max(0, e.cd - 1); e.movedLast = false; });
+  if (act('vamp')) for (const v of G.foes.filter(e => e.t === 'K' || e.t === 'Q')) {   // 吸血：吸取身邊流血棋子的生命
+    for (const x of G.foes) if (x !== v && x.bleed > 0 && x.hp > 0 && Math.max(Math.abs(x.r - v.r), Math.abs(x.c - v.c)) <= 1) {
+      x.bleed = 0; x.hp -= 1; v.hp = Math.min(v.max, v.hp + 1);
+      fx.push({ k: 'num', x: (v.c + 0.5) * C, y: (v.r + 0.3) * C, s: '吸血 +1', t0: now(), d: 900, col: '#be123c', sm: 1 });
+    }
+  }
+  reinforce();
+  let burnKills = 0, kingBurnt = false;
+  for (const e of G.foes) {
+    if (e.burnNew) e.burnNew = false;
+    else if (e.burn > 0) { e.burn--; hurt(e, 1, '#ff9d3a'); sparks((e.c + 0.5) * C, (e.r + 0.5) * C, Math.PI / 2, 14, '255,150,60'); embers((e.c + 0.5) * C, (e.r + 0.5) * C, 18); }
+    if (e.bleed > 0 && e.hp > 0) { e.bleed--; hurt(e, 1, '#e11d48'); sparks((e.c + 0.5) * C, (e.r + 0.5) * C, Math.PI / 2, 6, '200,20,40'); }
+    if (e.hp <= 0 && !e.counted) { e.counted = true; burnKills++; if (e.t === 'K') kingBurnt = true; }
+  }
+  if (burnKills) { reap(burnKills); log(`持續傷害擊殺了 ${burnKills} 顆白棋。`); }
+  if (kingBurnt) { kingDown(); return; }
+  // 盟友：每顆吃掉一顆攻擊範圍內價值最高的白棋
+  for (const a of G.allies) {
+    const prey = G.foes.filter(e => e.hp > 0 && attacks(a, e.r, e.c)).sort((x, y) => VAL[y.t] - VAL[x.t])[0];
+    if (!prey) continue;
+    a.fr = a.r; a.fc = a.c; a.r = prey.r; a.c = prey.c; a.t0 = now();
+    prey.hp = 0;
+    sparks((prey.c + 0.5) * C, (prey.r + 0.5) * C, -Math.PI / 2, 16, '201,162,74');
+    log(`盟友${T[a.t].n}吃掉了${T[prey.t].n}。`);
+    const k = prey.t === 'K';
+    reap(1);
+    if (k) { kingDown(); return; }
+  }
+  // 所有冷卻歸零的白棋依序行動：每一步都先看有沒有棋子能吃掉黑王
+  const P = G.p, dist = (r, c) => Math.max(Math.abs(r - P.r), Math.abs(c - P.c)) + 0.01 * Math.hypot(r - P.r, c - P.c);
+  const acted = new Set();
+  let moved = 0;
+  const step = () => {
+    if (G.over) return;
+    const ready = G.foes.filter(e => e.cd <= 0 && !acted.has(e) && !(e.stun > 0));
+    let pick = null;
+    for (const e of ready) {
+      const m = moves(e).find(m => m.cap);
+      if (m) { pick = { e, m }; break; }
+    }
+    if (!pick) {
+      let best = -1e9;
+      for (const e of ready) if (!acted.has(e)) for (const m of moves(e)) {
+        const gain = G.stealth > 0 ? Math.random() : e.fear ? dist(m.r, m.c) - dist(e.r, e.c) : dist(e.r, e.c) - dist(m.r, m.c);
+        if (gain > best) { best = gain; pick = { e, m }; }
+      }
+    }
+    if (!pick) {                                  // 沒有棋子能再動：輪到玩家
+      ready.forEach(e => acted.add(e));
+      if (G.stealth > 0) G.stealth--;
+      G.foes.forEach(e => { if (e.stun > 0) e.stun--; });
+      G.jumps = jumpMax(); G.slashes = has('b', 'bushido');
+      if (moved > 1) log(`白方 ${moved} 顆棋子同時逼近。`);
+      setTimeout(() => { busy = false; ui(); }, 200); return;
+    }
+    const { e, m } = pick;
+    acted.add(e); moved++; e.fear = false; e.moved = true; e.movedLast = true;
+    e.fr = e.r; e.fc = e.c; e.r = m.r; e.c = m.c; e.t0 = now(); e.cd = cdOf(e.t) + (has('b', 'caltrop') && e.bleed > 0 ? 1 : 0);
+    if (!m.cap && has('b', 'caltrop') && Math.random() < 0.15) {   // 鐵蒺藜：踩到就開始流血
+      bleed(e);
+      fx.push({ k: 'num', x: (e.c + 0.5) * C, y: (e.r + 0.75) * C, s: '踩到蒺藜', t0: now() + 150, d: 800, col: '#e11d48', sm: 1 });
+    }
+    if (m.cap && G.shield > 0) {               // 護盾擋下致命一擊，攻擊者被彈回原位
+      G.shield--; shake = 8;
+      e.r = e.fr; e.c = e.fc; e.fr = P.r; e.fc = P.c; e.t0 = now() + 120;
+      fx.push({ k: 'ring', x: (P.c + 0.5) * C, y: (P.r + 0.5) * C, t0: now() + 100, d: 600 });
+      fx.push({ k: 'num', x: (P.c + 0.5) * C, y: (P.r + 0.2) * C, s: '護盾擋下', t0: now() + 100, d: 1000, col: '#9fd8ff', sm: 1 });
+      log(`聖骸護盾擋下了${T[e.t].n}的攻擊。`);
+      ui(); setTimeout(step, 420); return;
+    }
+    if (m.cap && G.mist > 0) {                 // 黑霧：每層抵擋一次死亡
+      G.mist--; shake = 8;
+      e.r = e.fr; e.c = e.fc; e.fr = P.r; e.fc = P.c; e.t0 = now() + 120;
+      fx.push({ k: 'ring', x: (P.c + 0.5) * C, y: (P.r + 0.5) * C, t0: now() + 100, d: 600 });
+      fx.push({ k: 'num', x: (P.c + 0.5) * C, y: (P.r + 0.2) * C, s: '黑霧擋下', t0: now() + 100, d: 1000, col: '#94a3b8', sm: 1 });
+      log(`黑霧吞沒了${T[e.t].n}的攻擊。`);
+      ui(); setTimeout(step, 420); return;
+    }
+    if (m.cap) {
+      G.over = true; shake = 12;
+      sparks((P.c + 0.5) * C, (P.r + 0.5) * C, -Math.PI / 2, 30, '215,38,61');
+      log(`${T[e.t].n}吃掉了黑王。`);
+      ui(); setTimeout(gameOver, 650); return;
+    }
+    if (e.t === 'P' && e.r === 7) { e.t = 'Q'; e.max = T.Q.hp + has('w', 'hp'); e.cd = cdOf('Q'); log('士兵抵達底線，升變為皇后！'); }
+    else log(`${T[e.t].n}向你逼近。`);
+    ui(); setTimeout(step, 190);
+  };
+  step();
+}
+
+/* ---------- 過關／失敗 ---------- */
+const pick = L => L[Math.floor(Math.random() * L.length)];
+const cardHTML = (c, side) => `<div class="bigc ${side}"><i>${c.i}</i><div><b>${side === 'b' ? '黑牌' : '白牌'}・${c.n}</b><span>${c.d}</span></div></div>`;
+function floorClear() {
+  if (G.floor >= 12) {
+    overlay(`<h2>終局：將死</h2><p>你擊倒了最終的白王，12 層全部突破。</p><button class="act" id="again" style="background:var(--red);color:#fff;max-width:220px">再來一局</button>`);
+    $('again').onclick = newGame; $('again').focus(); return;
+  }
+  const next = () => { G.floor++; G.res = Math.min(G.resMax, G.res + 2); setupFloor(); log(G.floor === 12 ? '第 12 層：最終戰。白王血量 15，身邊有護衛。' : `第 ${G.floor} 層。`); };
+  if (G.floor > 10) {
+    overlay(`<h2>第 ${G.floor} 層 突破</h2><p>前方就是最終戰。備彈 +2。</p><button class="act" id="go" style="background:var(--red);color:#fff;max-width:220px">進入第 12 層</button>`);
+    $('go').onclick = next; $('go').focus(); return;
+  }
+  const bl = avail(BC, 'b').sort(() => Math.random() - 0.5), wl = avail(WC, 'w').sort(() => Math.random() - 0.5);
+  const pairs = [0, 1].map(i => ({ b: bl[i % bl.length], w: wl[i % wl.length] }));
+  overlay(`<h2>第 ${G.floor} 層 突破</h2><p>選一組：拿走黑牌，就得同時接受白牌。</p><div class="pairs">${pairs.map((p, i) => `<button class="pair" data-i="${i}">${cardHTML(p.b, 'b')}${cardHTML(p.w, 'w')}<span class="go">選這組</span></button>`).join('')}</div>`);
+  $('ovIn').querySelectorAll('.pair').forEach(btn => btn.onclick = () => {
+    const p = pairs[+btn.dataset.i];
+    G.cards.b[p.b.id] = has('b', p.b.id) + 1; if (p.b.f) p.b.f(G);
+    if (melee()) G.range = Math.min(G.range, 3);          // 大砍刀射程上限 3
+    G.cards.w[p.w.id] = has('w', p.w.id) + 1;
+    if (p.w.id === 'plate') G.blade = Math.max(0, G.blade - 1);
+    if (p.w.id === 'hired') { G.resMax = Math.max(1, G.resMax - 1); G.res = Math.min(G.res, G.resMax); }
+    next();
+  });
+  $('ovIn').querySelector('.pair')?.focus();
+}
+function gameOver() {
+  overlay(`<h2>黑王倒下</h2><p>你撐到了第 ${G.floor} 層。</p><button class="act" id="again" style="background:var(--red);color:#fff;max-width:220px">再來一局</button>`);
+  $('again').onclick = newGame; $('again').focus();
+}
+function overlay(html) { $('ovIn').innerHTML = html; $('ov').classList.add('on'); }
+
+/* ---------- 介面 ---------- */
+function log(s) { $('log').textContent = s; }
+function ui() {
+  $('floor').textContent = G.floor;
+  $('chTxt').textContent = melee() ? '無' : `${G.ch} / ${G.chMax}`;
+  $('shells').innerHTML = Array.from({ length: G.chMax }, (_, i) => `<div class="shell ${i < G.ch ? 'full' : ''}"></div>`).join('');
+  $('resTxt').textContent = melee() ? '無' : `${G.res} / ${G.resMax}`;
+  $('res').innerHTML = Array.from({ length: G.resMax }, (_, i) => `<i class="${i < G.res ? 'f' : ''}"></i>`).join('');
+  $('stats').innerHTML = `${dragonGun() ? '<span>槍 <b style="color:#ff8a3a">龍息・燃燒</b></span>' : ''}${G.gun === 'hunter' ? '<span>槍 <b style="color:#ffe08a">獵人之眼・單體 ×1.5</b></span>' : ''}${melee() ? '<span>武器 <b style="color:#e5e7eb">大砍刀・近戰</b></span>' : ''}${rgun() ? '<span>槍 <b style="color:#fde68a">隨機槍</b></span><span>火力 <b>?</b></span><span>射程 <b>?</b></span><span>散射 <b>?</b></span><span>傷害 <b>?</b></span>' : `<span>火力 <b>${firepower()}${shells() > 1 ? `（${shells()}×${perShell()}）` : ''}</b></span><span>射程 <b>${G.range} 格</b></span><span>散射 <b>${spreadNow()}°</b></span><span>傷害 <b>${G.dmg}</b></span>`}<span>護盾 <b>${G.shield}</b></span>${has('b', 'mist') ? `<span>黑霧 <b>${G.mist}</b></span>` : ''}${jumpMax() ? `<span>跳躍 <b>${G.jumps}</b></span>` : ''}${G.blade ? `<span>刀刃 <b>${G.blade} 把</b></span>` : ''}${has('b', 'bushido') ? `<span>處決 <b>${G.slashes}</b></span>` : ''}${G.stealth ? `<span>隱身 <b>${G.stealth} 回合</b></span>` : ''}`;
+  $('fire').disabled = busy || G.over || (!melee() && G.ch <= 0) || G.free;
+  $('fire').textContent = G.free ? '先免費移動' : melee() ? '揮砍（F）' : '開槍（F）';
+  $('dfire').textContent = melee() ? '揮砍' : '開槍';
+  const gb = $('gren'), db = $('dig');
+  gb.hidden = !grenMax(); db.hidden = !has('b', 'shovel');
+  gb.textContent = gmode ? '取消投擲' : `手榴彈 ×${G.gren}`; gb.classList.toggle('on', gmode);
+  gb.disabled = !gmode && (busy || G.over || G.free || G.gren <= 0);
+  $('wands').innerHTML = WANDS().map(c => `<button class="wand ${wmode && wmode.id === c.id ? 'on' : ''}" data-w="${c.id}" title="${c.d}" ${G.wandUsed[c.id] || busy || G.over ? 'disabled' : ''}>${c.n}${G.wandUsed[c.id] ? '（已用）' : ''}</button>`).join('');
+  $('wands').querySelectorAll('.wand').forEach(b => b.onclick = () => useWand(b.dataset.w));
+  db.textContent = `挖洞 ×${G.digs}`; db.disabled = busy || G.over || G.digs <= 0 || G.holes.has(G.p.r * 8 + G.p.c);
+  const chips = (L, side) => L.filter(c => has(side, c.id)).map(c => `<button class="card ${side} ${side === 'w' && G.flip && G.flip[c.id] ? 'flip' : ''}" aria-label="${c.n}：${c.d}">${c.i}${has(side, c.id) > 1 ? `<sup>×${has(side, c.id)}</sup>` : ''}<span class="tip"><b>${c.n}${has(side, c.id) > 1 ? ` ×${has(side, c.id)}` : ''}${side === 'w' && G.flip && G.flip[c.id] ? '（已翻面）' : ''}</b>${c.d}</span></button>`).join('');
+  $('bcards').innerHTML = chips(BC, 'b') || '<span class="empty">尚未取得</span>';
+  $('wcards').innerHTML = chips(WC, 'w') || '<span class="empty">尚未取得</span>';
+  $('foes').innerHTML = G.foes.slice().sort((a, b) => a.cd - b.cd).map(e => `<div class="foe"><span class="g">${T[e.t].g}</span><div>${T[e.t].n} <span class="lbl">${e.hp}/${e.max}${e.sh ? ` 盾${e.sh}` : ''}${e.burn ? ' 燃燒' : ''}${e.bleed ? ' 流血' : ''}${e.mark ? ' 標記' : ''}${e.fear ? ' 恐懼' : ''}${e.stun ? ' 暈眩' : ''}${e.heir ? ' 繼承人' : ''}${e.kite ? ' 風箏盾' : ''}${!canHit(e) ? ' 無法命中' : ''}</span><div class="hp"><i style="width:${100 * e.hp / e.max}%"></i></div></div><span class="cd ${e.cd <= 0 ? 'z' : ''}">冷卻 ${e.cd}</span></div>`).join('') || '<span class="lbl">棋盤已清空</span>';
+}
+function flameJet(x0, y0, a) {        // 龍息：濃密的噴射火焰
+  const L = G.range * C, half = spreadNow() * Math.PI / 360;
+  for (let i = 0; i < 90; i++) {
+    const b = a + (Math.random() - 0.5) * 2 * half * 0.9, dist = L * (0.35 + Math.random() * 0.75);
+    fx.push({ k: 'flm', x: x0 + Math.cos(a) * C * 0.4, y: y0 + Math.sin(a) * C * 0.4, vx: Math.cos(b) * dist, vy: Math.sin(b) * dist, t0: now() + Math.random() * 160, d: 420 + Math.random() * 380, r: C * (0.12 + Math.random() * 0.14) });
+  }
+  for (let i = 0; i < 18; i++) {
+    const b = a + (Math.random() - 0.5) * 2 * half, dist = L * (0.5 + Math.random() * 0.5);
+    fx.push({ k: 'smk', x: x0 + Math.cos(b) * dist * 0.5, y: y0 + Math.sin(b) * dist * 0.5, vx: Math.cos(b) * C * 0.6, vy: Math.sin(b) * C * 0.6 - C * 0.4, t0: now() + 150 + Math.random() * 200, d: 900 + Math.random() * 500, r: C * (0.2 + Math.random() * 0.2) });
+  }
+}
+function embers(x, y, n) {             // 燃燒時往上竄的火焰
+  for (let i = 0; i < n; i++)
+    fx.push({ k: 'flm', x: x + (Math.random() - 0.5) * C * 0.5, y: y + C * 0.2, vx: (Math.random() - 0.5) * C * 0.3, vy: -C * (0.6 + Math.random() * 0.6), t0: now() + Math.random() * 200, d: 500 + Math.random() * 400, r: C * (0.1 + Math.random() * 0.1) });
+}
+function sparks(x, y, a, n, col) {
+  for (let i = 0; i < n; i++) {
+    const b = a + Math.PI + (Math.random() - 0.5) * 2.4, sp = 60 + Math.random() * 240;
+    fx.push({ k: 'sp', x, y, vx: Math.cos(b) * sp, vy: Math.sin(b) * sp, t0: now(), d: 300 + Math.random() * 300, col });
+  }
+}
+let AC;
+function sfx() {
+  try {
+    AC = AC || new AudioContext();
+    const len = AC.sampleRate * 0.35, buf = AC.createBuffer(1, len, AC.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3);
+    const src = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain();
+    f.type = 'lowpass'; f.frequency.value = 1400; g.gain.value = 0.5;
+    src.buffer = buf; src.connect(f).connect(g).connect(AC.destination); src.start();
+  } catch (e) { /* 無聲 */ }
+}
+
+/* ---------- 繪製 ---------- */
+function resize() {
+  const r = cv.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
+  S = r.width; C = S / 8;
+  cv.width = Math.round(S * dpr); cv.height = Math.round(S * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+new ResizeObserver(resize).observe(cv);
+const lerpPos = (o, t) => { const k = Math.max(0, Math.min(1, (t - o.t0) / 180)), e = 1 - (1 - k) ** 3; return { x: (o.fc + (o.c - o.fc) * e + 0.5) * C, y: (o.fr + (o.r - o.fr) * e + 0.5) * C }; };
+function glyph(g, x, y, fill, stroke, size) {
+  ctx.font = `${size}px "Noto Sans Symbols 2", "Segoe UI Symbol", serif`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.lineWidth = size * 0.07; ctx.strokeStyle = stroke; ctx.lineJoin = 'round';
+  ctx.strokeText(g, x, y); ctx.fillStyle = fill; ctx.fillText(g, x, y);
+}
+function draw(t) {
+  ctx.save();
+  if (shake > 0.2) { ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake); shake *= 0.85; }
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+    ctx.fillStyle = (r + c) % 2 ? '#3d2c1f' : '#6b5038';
+    ctx.fillRect(c * C, r * C, C + 0.5, C + 0.5);
+  }
+  const lamp = ctx.createRadialGradient(S * 0.5, S * 0.35, S * 0.1, S * 0.5, S * 0.45, S * 0.8);
+  lamp.addColorStop(0, 'rgba(255,210,140,0.10)'); lamp.addColorStop(1, 'rgba(0,0,0,0.45)');
+  ctx.fillStyle = lamp; ctx.fillRect(0, 0, S, S);
+  ctx.fillStyle = 'rgba(239,228,208,0.35)'; ctx.font = `${Math.max(10, C * 0.15)}px "Noto Sans TC"`; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+  for (let i = 0; i < 8; i++) { ctx.fillText('abcdefgh'[i], i * C + 3, S - C * 0.2); ctx.fillText(8 - i, 3, i * C + 3); }
+  for (const k of G.holes) {                       // 洞穴
+    const x = (k % 8 + 0.5) * C, y = (Math.floor(k / 8) + 0.5) * C;
+    const g = ctx.createRadialGradient(x, y, 0, x, y, C * 0.36);
+    g.addColorStop(0, '#000'); g.addColorStop(0.75, '#140d08'); g.addColorStop(1, 'rgba(60,40,25,0.9)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(x, y + C * 0.08, C * 0.36, C * 0.24, 0, 0, 7); ctx.fill();
+  }
+  for (const k of G.flags) {                       // 古老石板
+    const x = (k % 8) * C, y = Math.floor(k / 8) * C;
+    ctx.fillStyle = '#6f6a60'; ctx.fillRect(x + C * 0.1, y + C * 0.1, C * 0.8, C * 0.8);
+    ctx.strokeStyle = '#a8a196'; ctx.lineWidth = 2; ctx.strokeRect(x + C * 0.1, y + C * 0.1, C * 0.8, C * 0.8);
+    ctx.strokeStyle = `rgba(147,197,253,${0.5 + 0.3 * Math.sin(t / 400)})`; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(x + C / 2, y + C / 2, C * 0.22, 0, 7); ctx.moveTo(x + C / 2, y + C * 0.22); ctx.lineTo(x + C / 2, y + C * 0.78); ctx.moveTo(x + C * 0.22, y + C / 2); ctx.lineTo(x + C * 0.78, y + C / 2); ctx.stroke();
+  }
+  for (const k of G.rocks) {                       // 石柱
+    const r = Math.floor(k / 8), c = k % 8, x = (c + 0.5) * C, y = (r + 0.5) * C;
+    ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.beginPath(); ctx.ellipse(x, y + C * 0.32, C * 0.34, C * 0.1, 0, 0, 7); ctx.fill();
+    const g = ctx.createLinearGradient(x - C * 0.3, 0, x + C * 0.3, 0);
+    g.addColorStop(0, '#5d5750'); g.addColorStop(0.45, '#a59d92'); g.addColorStop(1, '#4a453f');
+    ctx.fillStyle = g; ctx.fillRect(x - C * 0.28, y - C * 0.32, C * 0.56, C * 0.64);
+    ctx.fillStyle = '#b9b1a5'; ctx.fillRect(x - C * 0.34, y - C * 0.4, C * 0.68, C * 0.1);
+    ctx.fillStyle = '#3d3934'; ctx.fillRect(x - C * 0.34, y + C * 0.3, C * 0.68, C * 0.08);
+  }
+  const live = !busy && !G.over;
+  const pm = live ? playerMoves() : [];
+  const hm = hover && !mouseMode && pm.find(m => m.r === Math.floor(hover.y) && m.c === Math.floor(hover.x));
+  // 可移動格（不提示哪些格子危險）
+  for (const m of pm) {
+    const x = m.c * C, y = m.r * C;
+    ctx.fillStyle = m === hm ? 'rgba(201,162,74,0.35)' : 'rgba(201,162,74,0.14)'; ctx.fillRect(x, y, C, C);
+    ctx.fillStyle = 'rgba(201,162,74,0.7)'; ctx.beginPath(); ctx.arc(x + C / 2, y + C / 2, C * 0.08, 0, 7); ctx.fill();
+    if (m.tele) { ctx.strokeStyle = 'rgba(147,197,253,0.9)'; ctx.lineWidth = 2; ctx.strokeRect(x + 4, y + 4, C - 8, C - 8); }
+    if (m.jump) { ctx.strokeStyle = 'rgba(201,162,74,0.9)'; ctx.setLineDash([4, 4]); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x + C / 2, y + C / 2, C * 0.3, 0, 7); ctx.stroke(); ctx.setLineDash([]); }
+  }
+  if (live && gmode) {                             // 手榴彈：射程與爆炸範圍
+    ctx.fillStyle = 'rgba(255,170,60,0.07)';
+    for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) if (Math.max(Math.abs(r - G.p.r), Math.abs(c - G.p.c)) <= 5) ctx.fillRect(c * C, r * C, C, C);
+    if (hover) {
+      const hr = Math.floor(hover.y), hc = Math.floor(hover.x);
+      if (inB(hr, hc) && Math.max(Math.abs(hr - G.p.r), Math.abs(hc - G.p.c)) <= 5) {
+        ctx.fillStyle = 'rgba(255,120,30,0.3)'; ctx.fillRect((hc - 1) * C, (hr - 1) * C, C * 3, C * 3);
+        ctx.strokeStyle = 'rgba(255,190,90,0.9)'; ctx.lineWidth = 2; ctx.strokeRect((hc - 1) * C, (hr - 1) * C, C * 3, C * 3);
+      }
+    }
+  }
+  if (live) for (const e of G.foes) if (canSlash(e)) {   // 可處決的白棋：銀色刀框
+    const x = e.c * C, y = e.r * C, k = C * 0.22;
+    ctx.strokeStyle = `rgba(229,231,235,${0.6 + 0.3 * Math.sin(t / 180)})`; ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    for (const [cx, cy, dx, dy] of [[x + 4, y + 4, 1, 1], [x + C - 4, y + 4, -1, 1], [x + 4, y + C - 4, 1, -1], [x + C - 4, y + C - 4, -1, -1]]) { ctx.moveTo(cx + dx * k, cy); ctx.lineTo(cx, cy); ctx.lineTo(cx, cy + dy * k); }
+    ctx.stroke();
+  }
+  if (kc && !pm.some(m => m.r === kc.r && m.c === kc.c)) kc = null;   // 局面變了、那格不能走就收起選取框
+  if (kc && live) {                               // 鍵盤選取框（按 Enter 走過去）
+    ctx.save(); ctx.strokeStyle = 'rgba(255,240,210,0.95)'; ctx.lineWidth = 3; ctx.setLineDash([7, 5]); ctx.lineDashOffset = -t / 40;
+    ctx.strokeRect(kc.c * C + 3, kc.r * C + 3, C - 6, C - 6); ctx.restore();
+  }
+  // 瞄準錐
+  const a = aimAngle();
+  if (live && a !== null && !hm && G.ch > 0 && rgun()) {      // 隨機槍：只畫方向，不預告結果
+    const x0 = (G.p.c + 0.5) * C, y0 = (G.p.r + 0.5) * C;
+    ctx.save(); ctx.setLineDash([6, 6]); ctx.strokeStyle = 'rgba(253,230,138,0.8)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0 + Math.cos(a) * C * 2.5, y0 + Math.sin(a) * C * 2.5); ctx.stroke(); ctx.restore();
+    ctx.font = `900 ${C * 0.3}px "Noto Serif TC", serif`; ctx.fillStyle = 'rgba(253,230,138,0.9)'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('?', x0 + Math.cos(a) * C * 2.85, y0 + Math.sin(a) * C * 2.85);
+  } else if (live && a !== null && !hm && (G.ch > 0 || melee())) {
+    const x0 = (G.p.c + 0.5) * C, y0 = (G.p.r + 0.5) * C, sp = Math.min(360, spreadNow()) * Math.PI / 180, R = (G.range + (melee() ? 0.5 : 0)) * C;
+    const g = ctx.createRadialGradient(x0, y0, 0, x0, y0, R);
+    g.addColorStop(0, 'rgba(215,38,61,0.32)'); g.addColorStop(1, 'rgba(215,38,61,0.04)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.arc(x0, y0, R, a - sp / 2, a + sp / 2); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = lock ? 'rgba(255,120,110,0.9)' : 'rgba(255,120,110,0.5)'; ctx.lineWidth = 1.5; ctx.stroke();
+    const pred = new Map();
+    ctx.setLineDash([4, 5]); ctx.strokeStyle = 'rgba(255,220,180,0.55)'; ctx.lineWidth = 1;
+    if (melee()) for (const e of sweepTargets(a)) pred.set(e, 1);
+    for (const ang of melee() ? [] : pelletAngles(a, false)) {
+      const h = trace(ang);
+      ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(h.x * C, h.y * C); ctx.stroke();
+      if (h.hit) pred.set(h.hit, (pred.get(h.hit) || 0) + 1);
+    }
+    ctx.setLineDash([]);
+    const soloP = G.gun === 'hunter' && pred.size === 1;
+    for (const [e, n] of pred) {
+      const x = (e.c + 0.5) * C, y = e.r * C + C * 0.12, [txt, col] = predLabel(e, n, soloP);
+      ctx.font = `700 ${C * 0.15}px "Noto Sans TC"`; const w = Math.max(C * 0.44, ctx.measureText(txt).width + C * 0.12);
+      ctx.fillStyle = 'rgba(20,10,8,0.85)'; ctx.beginPath(); ctx.roundRect(x - w / 2, y - C * 0.1, w, C * 0.2, 4); ctx.fill();
+      ctx.fillStyle = col; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(txt, x, y + 1);
+    }
+  }
+  for (const a of G.allies) {                        // 盟友
+    const p = lerpPos(a, t);
+    ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.ellipse(p.x, p.y + C * 0.3, C * 0.28, C * 0.08, 0, 0, 7); ctx.fill();
+    glyph(T[a.t].g, p.x, p.y, '#1b1512', '#c9a24a', C * 0.62);
+  }
+  if (live && wmode) {                              // 魔杖可選目標
+    for (const q of wandTargets()) {
+      ctx.strokeStyle = `rgba(196,181,253,${0.6 + 0.3 * Math.sin(t / 160)})`; ctx.lineWidth = 3;
+      ctx.strokeRect(q.c * C + 4, q.r * C + 4, C - 8, C - 8);
+    }
+    if (wmode.sel) { ctx.fillStyle = 'rgba(139,92,246,0.3)'; ctx.fillRect(wmode.sel.c * C, wmode.sel.r * C, C, C); }
+  }
+  // 白棋
+  for (const e of G.foes) {
+    const p = lerpPos(e, t);
+    ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.ellipse(p.x, p.y + C * 0.3, C * 0.28, C * 0.08, 0, 0, 7); ctx.fill();
+    if (e.sh > 0) {
+      ctx.strokeStyle = `rgba(159,216,255,${0.55 + 0.25 * Math.sin(t / 200)})`; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(p.x, p.y, C * 0.42, 0, 7); ctx.stroke();
+    }
+    if (e.t === 'A') {                           // 殺手：圓形棋子
+      ctx.fillStyle = '#f1d4d4'; ctx.strokeStyle = '#8b1d2c'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(p.x, p.y, C * 0.3, 0, 7); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#8b1d2c'; ctx.font = `900 ${C * 0.32}px "Noto Serif TC", serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(T[e.t].g, p.x, p.y + 1);
+    } else { if (!canHit(e)) ctx.globalAlpha = 0.45; glyph(T[e.t].g, p.x, p.y, '#f3ead8', '#2a1d12', C * (e.t === 'K' && G.floor === 12 ? 0.8 : 0.66)); ctx.globalAlpha = 1; }
+    if (e.kite) { ctx.strokeStyle = '#93c5fd'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(p.x + C * 0.22, p.y + C * 0.05); ctx.lineTo(p.x + C * 0.36, p.y + C * 0.12); ctx.lineTo(p.x + C * 0.29, p.y + C * 0.32); ctx.lineTo(p.x + C * 0.22, p.y + C * 0.12); ctx.closePath(); ctx.stroke(); }
+    if (e.heir) { ctx.fillStyle = '#fde68a'; ctx.beginPath(); ctx.arc(p.x, p.y - C * 0.36, C * 0.05, 0, 7); ctx.fill(); }
+    if (e.bleed > 0) {
+      ctx.fillStyle = '#e11d48';
+      for (let i = 0; i < 2; i++) { const u = ((t / 700 + i / 2) % 1); ctx.beginPath(); ctx.arc(p.x - C * 0.2 + i * C * 0.4, p.y + C * 0.05 + u * C * 0.25, C * 0.045 * (1 - u * 0.5), 0, 7); ctx.fill(); }
+    }
+    if (e.fear) {
+      ctx.fillStyle = '#a78bfa'; ctx.font = `700 ${C * 0.18}px "Noto Serif TC"`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('懼', p.x - C * 0.33, p.y + C * 0.15);
+    }
+    if (e.mark) {
+      ctx.strokeStyle = '#c084fc'; ctx.lineWidth = 2;
+      const mx = p.x - C * 0.33, my = p.y - C * 0.33, mr = C * 0.1;
+      ctx.beginPath(); ctx.arc(mx, my, mr, 0, 7); ctx.moveTo(mx - mr * 1.5, my); ctx.lineTo(mx + mr * 1.5, my); ctx.moveTo(mx, my - mr * 1.5); ctx.lineTo(mx, my + mr * 1.5); ctx.stroke();
+    }
+    if (e.burn > 0) {
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      const gl = ctx.createRadialGradient(p.x, p.y + C * 0.1, 0, p.x, p.y + C * 0.1, C * 0.55);
+      gl.addColorStop(0, `rgba(255,140,30,${0.45 + 0.15 * Math.sin(t / 90)})`); gl.addColorStop(1, 'rgba(255,60,0,0)');
+      ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(p.x, p.y + C * 0.1, C * 0.55, 0, 7); ctx.fill();
+      for (let i = 0; i < 9; i++) {
+        const u = ((t / 420 + i / 9) % 1), fxp = p.x + Math.sin(i * 2.3 + t / 160) * C * 0.22, fy = p.y + C * 0.32 - u * C * 0.75;
+        ctx.fillStyle = `rgba(255,${90 + 150 * (1 - u)},${30 + 40 * (1 - u)},${0.9 * (1 - u)})`;
+        ctx.beginPath(); ctx.arc(fxp, fy, C * 0.11 * (1 - u * 0.6), 0, 7); ctx.fill();
+      }
+      ctx.restore();
+    }
+    for (let i = 0; i < e.max; i++) {
+      const w = (C * 0.7) / e.max;
+      ctx.fillStyle = i < e.hp ? '#e05a4f' : 'rgba(0,0,0,0.5)';
+      ctx.fillRect(p.x - C * 0.35 + i * w + 1, p.y + C * 0.36, w - 2, C * 0.06);
+    }
+    ctx.fillStyle = e.cd <= 0 ? '#d7263d' : '#1c140e';
+    ctx.beginPath(); ctx.arc(p.x + C * 0.33, p.y - C * 0.33, C * 0.13, 0, 7); ctx.fill();
+    ctx.strokeStyle = '#c9a24a'; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.fillStyle = '#f3ead8'; ctx.font = `700 ${C * 0.16}px "Noto Sans TC"`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(e.cd, p.x + C * 0.33, p.y - C * 0.32);
+  }
+  // 黑王
+  if (!G.over || Math.floor(t / 120) % 2) {
+    const p = lerpPos(G.p, t);
+    const halo = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, C * 0.55);
+    halo.addColorStop(0, 'rgba(215,38,61,0.35)'); halo.addColorStop(1, 'rgba(215,38,61,0)');
+    ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(p.x, p.y, C * 0.55, 0, 7); ctx.fill();
+    if (G.stealth > 0) ctx.globalAlpha = 0.4;
+    glyph('♚', p.x, p.y, '#141010', '#d9b26a', C * 0.72);
+    ctx.globalAlpha = 1;
+    if (G.shield > 0) {
+      ctx.strokeStyle = `rgba(159,216,255,${0.5 + 0.3 * Math.sin(t / 220)})`; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(p.x, p.y, C * 0.44, 0, 7); ctx.stroke();
+    }
+  }
+  // 特效
+  fx = fx.filter(f => t - f.t0 < f.d);
+  for (const f of fx) {
+    const k = (t - f.t0) / f.d;
+    if (k < 0) continue;
+    if (f.k === 'trail') {
+      const h = Math.min(1, k * 2.2), tail = Math.max(0, k * 2.2 - 0.5);
+      const hx = f.x0 + (f.x1 - f.x0) * h, hy = f.y0 + (f.y1 - f.y0) * h, tx = f.x0 + (f.x1 - f.x0) * tail, ty = f.y0 + (f.y1 - f.y0) * tail;
+      const g = ctx.createLinearGradient(tx, ty, hx, hy);
+      g.addColorStop(0, 'rgba(255,200,120,0)'); g.addColorStop(1, `rgba(255,240,200,${1 - k})`);
+      ctx.strokeStyle = g; ctx.lineWidth = 2.5; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(hx, hy); ctx.stroke();
+    } else if (f.k === 'flm') {
+      const e2 = 1 - Math.pow(1 - k, 2), x = f.x + f.vx * e2, y = f.y + f.vy * e2, r = f.r * (0.6 + k * 1.6);
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+      const c0 = k < 0.3 ? '255,245,190' : k < 0.6 ? '255,170,50' : '230,70,20';
+      g.addColorStop(0, `rgba(${c0},${0.95 * (1 - k)})`); g.addColorStop(1, 'rgba(200,40,0,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.restore();
+    } else if (f.k === 'smk') {
+      const x = f.x + f.vx * k, y = f.y + f.vy * k, r = f.r * (1 + k * 1.5);
+      ctx.fillStyle = `rgba(40,30,25,${0.35 * Math.sin(Math.PI * k)})`; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+    } else if (f.k === 'flash') {
+      if (f.big) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; }
+      const g = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, C * (f.big ? 1.3 : 0.7));
+      g.addColorStop(0, `rgba(255,250,220,${1 - k})`); g.addColorStop(0.4, `rgba(255,170,60,${0.8 * (1 - k)})`); g.addColorStop(1, 'rgba(255,80,0,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(f.x, f.y, C * (f.big ? 1.3 : 0.7), 0, 7); ctx.fill();
+      if (f.big) ctx.restore();
+    } else if (f.k === 'sp') {
+      const s = (t - f.t0) / 1000, x = f.x + f.vx * s, y = f.y + f.vy * s + 200 * s * s;
+      ctx.fillStyle = `rgba(${f.col},${1 - k})`; ctx.fillRect(x - 1.5, y - 1.5, 3, 3);
+    } else if (f.k === 'num') {
+      ctx.globalAlpha = 1 - k * k;
+      ctx.font = `900 ${C * (f.sm ? 0.18 : 0.3)}px "Noto Serif TC", serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.lineWidth = 3; ctx.strokeStyle = '#120a06'; ctx.strokeText(f.s, f.x, f.y - k * C * 0.5);
+      ctx.fillStyle = f.col; ctx.fillText(f.s, f.x, f.y - k * C * 0.5);
+      ctx.globalAlpha = 1;
+    } else if (f.k === 'drop') {
+      ctx.strokeStyle = `rgba(147,197,253,${1 - k})`; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(f.x, f.y - C * (1.2 - k)); ctx.lineTo(f.x, f.y - C * (0.8 - k)); ctx.stroke();
+    } else if (f.k === 'nade') {
+      const x = f.x0 + (f.x1 - f.x0) * k, y = f.y0 + (f.y1 - f.y0) * k - Math.sin(Math.PI * k) * C * 1.5;
+      ctx.fillStyle = '#3f4a2a'; ctx.beginPath(); ctx.arc(x, y, C * 0.11, 0, 7); ctx.fill();
+      ctx.strokeStyle = '#1a1f12'; ctx.lineWidth = 2; ctx.stroke();
+    } else if (f.k === 'boom') {
+      const g = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, C * 1.6);
+      g.addColorStop(0, `rgba(255,250,220,${1 - k})`); g.addColorStop(0.35, `rgba(255,150,40,${0.8 * (1 - k)})`); g.addColorStop(1, 'rgba(120,30,0,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(f.x, f.y, C * 1.6 * (0.5 + k * 0.6), 0, 7); ctx.fill();
+    } else if (f.k === 'swing') {                  // 大砍刀：一把刀揮過整個扇形
+      const e3 = 1 - Math.pow(1 - Math.min(1, k * 1.35), 3), a0 = f.a - f.half, cur = a0 + 2 * f.half * e3, fade = k < 0.75 ? 1 : (1 - k) / 0.25;
+      ctx.save(); ctx.translate(f.x, f.y);
+      const g = ctx.createRadialGradient(0, 0, C * 0.3, 0, 0, f.R);
+      g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.7, `rgba(235,240,250,${0.28 * fade})`); g.addColorStop(1, `rgba(255,255,255,${0.55 * fade})`);
+      ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, f.R, Math.max(a0, cur - 1.4), cur); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = `rgba(255,255,255,${0.8 * fade})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, f.R, Math.max(a0, cur - 1.4), cur); ctx.stroke();
+      ctx.rotate(cur); ctx.globalAlpha = fade;
+      ctx.fillStyle = '#4a2f1b'; ctx.fillRect(C * 0.12, -C * 0.06, C * 0.36, C * 0.12);                    // 刀柄
+      ctx.fillStyle = '#8a6a3a'; ctx.fillRect(C * 0.46, -C * 0.14, C * 0.06, C * 0.28);                    // 護手
+      const L = f.R - C * 0.05;
+      const bg = ctx.createLinearGradient(0, -C * 0.16, 0, C * 0.1);
+      bg.addColorStop(0, '#f8fafc'); bg.addColorStop(0.6, '#cbd5e1'); bg.addColorStop(1, '#64748b');
+      ctx.fillStyle = bg; ctx.beginPath();                                                                 // 刀身：寬、前端上翹
+      ctx.moveTo(C * 0.52, -C * 0.07); ctx.lineTo(L - C * 0.35, -C * 0.13); ctx.quadraticCurveTo(L, -C * 0.2, L, C * 0.02);
+      ctx.quadraticCurveTo(L - C * 0.2, C * 0.12, C * 0.52, C * 0.08); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = '#334155'; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.restore();
+    } else if (f.k === 'slash') {
+      ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.a);
+      ctx.strokeStyle = `rgba(245,245,250,${1 - k})`; ctx.lineWidth = 4 * (1 - k) + 1; ctx.lineCap = 'round';
+      const L = C * 0.6 * Math.min(1, k * 3);
+      ctx.beginPath(); ctx.moveTo(-L, -C * 0.1); ctx.quadraticCurveTo(0, C * 0.12, L, -C * 0.1); ctx.stroke();
+      ctx.restore();
+    } else if (f.k === 'ring') {
+      ctx.strokeStyle = `rgba(159,216,255,${1 - k})`; ctx.lineWidth = 4 * (1 - k) + 1;
+      ctx.beginPath(); ctx.arc(f.x, f.y, C * (0.4 + k * 0.6), 0, 7); ctx.stroke();
+    } else if (f.k === 'ghost') {
+      const e = f.e;
+      ctx.globalAlpha = 1 - k;
+      glyph(T[e.t].g, (e.c + 0.5) * C, (e.r + 0.5) * C - k * C * 0.3, '#f3ead8', '#7a1020', C * 0.66 * (1 + k * 0.4));
+      ctx.globalAlpha = 1;
+    }
+  }
+  ctx.restore();
+  drawDial();
+  requestAnimationFrame(draw);
+}
+
+/* ---------- 輸入 ---------- */
+const cell = ev => { const r = cv.getBoundingClientRect(); return { x: (ev.clientX - r.left) / r.width * 8, y: (ev.clientY - r.top) / r.height * 8 }; };
+let aiming = false, kc = null, mouseMode = false;          // kc：鍵盤選取的目標格
+cv.addEventListener('pointermove', ev => {
+  hover = cell(ev); mouseMode = ev.pointerType === 'mouse';
+  if (mouseMode && !aiming) lock = null;   // 電腦：瞄準直接跟著滑鼠
+  if (aiming && !busy && !G.over) lock = hover;          // 按住拖曳時，瞄準跟著手指／滑鼠移動
+});
+const stopAim = () => { aiming = false; };
+cv.addEventListener('pointerup', stopAim);
+cv.addEventListener('pointercancel', stopAim);
+cv.addEventListener('pointerleave', () => { hover = null; });
+cv.addEventListener('pointerdown', ev => {
+  if (busy || G.over) return;
+  const p = cell(ev), r = Math.floor(p.y), c = Math.floor(p.x);
+  hover = p;
+  if (wmode) { wandClick(r, c); return; }
+  if (gmode) {                                  // 手榴彈模式：點 5 格內的格子投擲
+    if (inB(r, c) && Math.max(Math.abs(r - G.p.r), Math.abs(c - G.p.c)) <= 5) throwGrenade(r, c);
+    else { gmode = false; log('取消投擲。'); ui(); }
+    return;
+  }
+  if (ev.pointerType === 'mouse') {             // 電腦：左鍵開槍，右鍵用刀刃處決
+    const t2 = foeAt(r, c);
+    if (ev.button === 2 || ev.button === 0) { if (t2 && canSlash(t2)) { slash(t2); return; } }   // 點旁邊可處決的白棋＝用刀刃
+    if (ev.button !== 0) return;
+    if (Math.hypot(p.x - G.p.c - 0.5, p.y - G.p.r - 0.5) < 0.2) return;
+    lock = p; shoot(); lock = null; return;
+  }
+  const m = playerMoves().find(m => m.r === r && m.c === c);
+  const tgt = foeAt(r, c);
+  if (tgt && canSlash(tgt)) { slash(tgt); return; }
+  if (m) {
+    doMove(r, c, m.jump, m.tele);
+  } else {
+    aiming = true;
+    try { cv.setPointerCapture(ev.pointerId); } catch (e) { /* 不支援 */ }
+    if (!(r === G.p.r && c === G.p.c)) lock = p;
+    log('拖曳調整瞄準，放開後按「開槍」射擊。');
+  }
+});
+$('fire').onclick = shoot;
+$('gren').onclick = () => { if (busy || G.over) return; gmode = !gmode && G.gren > 0 && !G.free; log(gmode ? `點 5 格內的任一格投擲手榴彈（傷害 ${grenDmg()}，一圈範圍${has('b', 'light') ? '' : '，也會炸到自己'}）。` : '取消投擲。'); ui(); };
+$('dig').onclick = dig;
+// 左下角瞄準輪盤：拖曳外圈決定開槍方向，按中間的按鈕開槍
+const dcv = $('dcv'), dctx = dcv.getContext('2d');
+let dialOn = false;
+function dialAim(ev) {
+  const b = dcv.getBoundingClientRect(), dx = ev.clientX - b.left - b.width / 2, dy = ev.clientY - b.top - b.height / 2;
+  if (Math.hypot(dx, dy) < 8 || !G || busy || G.over) return;
+  const a = Math.atan2(dy, dx);
+  lock = { x: G.p.c + 0.5 + Math.cos(a) * 3, y: G.p.r + 0.5 + Math.sin(a) * 3 };
+}
+dcv.addEventListener('pointerdown', ev => { dialOn = true; try { dcv.setPointerCapture(ev.pointerId); } catch (e) { /* 不支援 */ } dialAim(ev); });
+dcv.addEventListener('pointermove', ev => { if (dialOn) dialAim(ev); });
+dcv.addEventListener('pointerup', () => { dialOn = false; });
+dcv.addEventListener('pointercancel', () => { dialOn = false; });
+$('dfire').onclick = shoot;
+function drawDial() {
+  const b = dcv.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1), W = Math.round(b.width * dpr);
+  if (dcv.width !== W) { dcv.width = W; dcv.height = W; }
+  const R = b.width / 2;
+  dctx.setTransform(dpr, 0, 0, dpr, 0, 0); dctx.clearRect(0, 0, b.width, b.width);
+  const g = dctx.createRadialGradient(R, R * 0.8, R * 0.2, R, R, R);
+  g.addColorStop(0, '#3a2b1e'); g.addColorStop(1, '#17110c');
+  dctx.fillStyle = g; dctx.beginPath(); dctx.arc(R, R, R - 2, 0, 7); dctx.fill();
+  dctx.strokeStyle = '#6b5436'; dctx.lineWidth = 3; dctx.stroke();
+  for (let i = 0; i < 16; i++) {                 // 刻度：8 個主方向較長
+    const a = i * Math.PI / 8, l = i % 2 ? 6 : 12;
+    dctx.strokeStyle = i % 2 ? 'rgba(201,162,74,0.4)' : 'rgba(201,162,74,0.85)'; dctx.lineWidth = i % 2 ? 1.5 : 2.5;
+    dctx.beginPath(); dctx.moveTo(R + Math.cos(a) * (R - 6), R + Math.sin(a) * (R - 6)); dctx.lineTo(R + Math.cos(a) * (R - 6 - l), R + Math.sin(a) * (R - 6 - l)); dctx.stroke();
+  }
+  const a = aimAngle();
+  if (a !== null && !G.over) {
+    const sp = rgun() ? 0 : spreadNow() * Math.PI / 180;
+    dctx.fillStyle = 'rgba(215,38,61,0.35)';
+    dctx.beginPath(); dctx.moveTo(R, R); dctx.arc(R, R, R - 8, a - sp / 2, a + sp / 2); dctx.closePath(); dctx.fill();
+    const tx = R + Math.cos(a) * (R - 10), ty = R + Math.sin(a) * (R - 10);
+    dctx.strokeStyle = '#ffd9a0'; dctx.lineWidth = R * 0.035; dctx.lineCap = 'round';
+    dctx.beginPath(); dctx.moveTo(R + Math.cos(a) * R * 0.42, R + Math.sin(a) * R * 0.42); dctx.lineTo(tx, ty); dctx.stroke();
+    dctx.fillStyle = '#ffd9a0'; dctx.beginPath(); dctx.arc(tx, ty, R * 0.07, 0, 7); dctx.fill();
+  }
+  $('dfire').disabled = $('fire').disabled;
+}
+$('restart').onclick = newGame;
+addEventListener('keydown', ev => { if ((ev.code === 'KeyF' || ev.code === 'Space') && !$('ov').classList.contains('on')) { ev.preventDefault(); shoot(); } });
+cv.addEventListener('contextmenu', ev => ev.preventDefault());
+// 電腦：WASD／方向鍵移動選取框，按 Enter 才真的走過去
+const KDIR = { KeyW: [-1, 0], KeyA: [0, -1], KeyS: [1, 0], KeyD: [0, 1] };   // 用實體按鍵位置判斷，開著中文輸入法也能用
+addEventListener('keydown', ev => {
+  if ($('ov').classList.contains('on') || !G || G.over) return;
+  if (ev.target && /INPUT|TEXTAREA/.test(ev.target.tagName)) return;
+  const k = ev.key.toLowerCase(), code = ev.code;
+  if (KDIR[code]) {
+    ev.preventDefault();
+    if (busy) return;
+    const b = kc || { r: G.p.r, c: G.p.c }, [dr, dc] = KDIR[code], pm = playerMoves();
+    const ok = (r, c) => pm.some(m => m.r === r && m.c === c);
+    if (b.r + dr === G.p.r && b.c + dc === G.p.c) { kc = null; return; }        // 走回國王＝取消
+    if (ok(b.r + dr, b.c + dc)) { kc = { r: b.r + dr, c: b.c + dc }; return; }
+    // 那一格不能走：往這個方向找最近的可走格（跳躍、傳送也找得到）
+    const cand = pm.filter(m => (m.r - b.r) * dr + (m.c - b.c) * dc > 0)
+      .sort((x, y) => (Math.abs(x.r - b.r) + Math.abs(x.c - b.c) + 2 * Math.abs((x.r - b.r) * dc - (x.c - b.c) * dr)) - (Math.abs(y.r - b.r) + Math.abs(y.c - b.c) + 2 * Math.abs((y.r - b.r) * dc - (y.c - b.c) * dr)));
+    if (cand[0]) kc = { r: cand[0].r, c: cand[0].c };
+  } else if (code === 'Escape') kc = null;
+  else if ((code === 'Enter' || code === 'NumpadEnter') && kc) {
+    ev.preventDefault();
+    if (busy) return;
+    const m = playerMoves().find(m => m.r === kc.r && m.c === kc.c);
+    if (m) { const t = kc; kc = null; doMove(t.r, t.c, m.jump, m.tele); }
+    else log('那一格現在走不過去。');
+  }
+});
+
+window.__gk = { get kc() { return kc; }, pelletAngles, trace, predLabel, hurt, reap, checkFlips, spawn, reinforce, kingDown, useWand, wandClick, hypMoves, get wmode() { return wmode; }, throwGrenade, dig, slash, canSlash, moves, BC, WC, floorClear, setupFloor, get G() { return G; }, get busy() { return busy; }, get lock() { return lock; }, playerMoves, doMove, shoot, setLock: (x, y) => { lock = { x, y }; } };
+newGame();
+resize();
+requestAnimationFrame(draw);
+}
+</script>
+</body>
+</html>

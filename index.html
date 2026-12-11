@@ -5189,18 +5189,18 @@
 
             /* ===== 第一版將死：超巨型火龍／冰龍從棋盤上方探頭，吐息掃過，燒毀／冰封所有敵方棋子 ===== */
             // targets: [{ r, c, piece }]（國王放最後）；onHit(t) 在吐息掃到該棋子時呼叫；onDone() 在全部結束時呼叫
-            triggerGiantDragon(targets, orientation, elem, onHit, onDone) {
+            triggerGiantDragon(targets, orientation, elem, onHit, onDone, flip) {
                 this.resize();
                 if (!this.width) return false;
                 const s = this.squareToPixel(0, 0, orientation).sqSize;
                 const B = s * 8;
                 const br = this.canvas.getBoundingClientRect();
-                const topY = -br.top;                                       // 畫面頂端（棋盤座標）
+                const topY = flip ? (s * 8) - (window.innerHeight - br.top) : -br.top;   // 龍那一側的畫面邊緣（翻轉後的棋盤座標）
                 const hx = B / 2, hy = Math.max(-s * 2.3, topY + s * 1.0);
                 const side = Math.random() < 0.5 ? -1 : 1;
                 const mouth0 = { x: hx, y: hy + s * 1.4 };
                 // 依照從龍嘴看過去的角度排序（吐息由左往右掃），國王留到最後
-                const list = targets.map(t => ({ ...t, p: this.squareToPixel(t.r, t.c, orientation) }));
+                const list = targets.map(t => { const q = this.squareToPixel(t.r, t.c, orientation); return { ...t, p: flip ? { ...q, y: s * 8 - q.y } : q }; });
                 const king = list.filter(t => t.piece[1] === 'K');
                 const rest = list.filter(t => t.piece[1] !== 'K')
                     .sort((a, b) => Math.atan2(a.p.y - mouth0.y, a.p.x - mouth0.x) - Math.atan2(b.p.y - mouth0.y, b.p.x - mouth0.x))
@@ -5221,8 +5221,8 @@
                 const doneAt = elem === 'ice' ? shatterAt + 0.9 : Tb1 + 1.75;
                 const f = { kind: 'mate-giant', elem, s, B, hx, hy, side, topY, createdAt: performance.now(), duration: (doneAt + 0.4) * 1000,
                     order, path, cum, total, Tsw0, Dsw, Tb1, shatterAt, doneAt, onHit, onDone, finished: false,
-                    parts: [], scorch: [], acc: 0, acc2: 0, roared: false, roared2: false, hang: Math.PI / 2, phase: 0, seed: Math.random() * 6.28, lastTs: null };
-                if (elem === 'fire') {
+                    flip: !!flip, parts: [], scorch: [], acc: 0, acc2: 0, roared: false, roared2: false, hang: Math.PI / 2, phase: 0, seed: Math.random() * 6.28, lastTs: null };
+                if (false) {
                     // 一片大火：整個棋盤依吐息經過的時間依序起火、往外蔓延
                     const samp = [];
                     for (let k = 0; k <= 48; k++) { const te = Tsw0 + Dsw * k / 48; samp.push({ te, ...this.giantTarget(f, te) }); }
@@ -5380,7 +5380,8 @@
 
             drawGiantUnder(ctx, f, t, ts, dt) {
                 const ice = f.elem === 'ice', s = f.s;
-                for (const m of f.scorch) {
+                for (const m0 of f.scorch) {
+                    const m = f.flip ? { x: m0.x, y: f.B - m0.y, t: m0.t } : m0;
                     const age = (ts - m.t) / 1000;
                     const k = fxClamp(age / 0.15) * fxClamp(1 - (age - 2.6) / 0.6);
                     if (k <= 0) continue;
@@ -5495,7 +5496,9 @@
                 ctx.setTransform(1, 0, 0, 1, 0, 0);
                 ctx.clearRect(0, 0, W, H);
                 const brc = this.canvas.getBoundingClientRect();
-                ctx.setTransform(dpr, 0, 0, dpr, brc.left * dpr, brc.top * dpr);
+                if (f.flip) ctx.setTransform(dpr, 0, 0, -dpr, brc.left * dpr, (brc.top + f.B) * dpr);   // 龍在下方：上下翻轉整個畫面
+                else ctx.setTransform(dpr, 0, 0, dpr, brc.left * dpr, brc.top * dpr);
+                const scrY0 = f.flip ? f.B - (window.innerHeight - brc.top) : -brc.top;
                 const { s, B, side } = f;
                 const ice = f.elem === 'ice';
                 const SP = this.dragonSprites(f.elem);
@@ -5513,7 +5516,7 @@
                 const dk = fxClamp(te / 0.5) * fxClamp(1 - (te - (f.doneAt - 0.3)) / 0.5);
                 if (dk > 0) {
                     ctx.globalCompositeOperation = 'source-over';
-                    const vx0 = -brc.left, vy0 = -brc.top, vw = window.innerWidth, vh = window.innerHeight;   // 整個畫面
+                    const vx0 = -brc.left, vy0 = scrY0, vw = window.innerWidth, vh = window.innerHeight;   // 整個畫面
                     ctx.fillStyle = `rgba(${C.sky}, ${0.45 * dk})`;
                     ctx.fillRect(vx0, vy0, vw, vh);
                     const vg = ctx.createRadialGradient(B / 2, B / 2, s * 2, B / 2, B / 2, Math.max(s * 8, Math.hypot(vw, vh) * 0.6));
@@ -5662,7 +5665,7 @@
                         ctx.beginPath(); ctx.arc(mouth.x, mouth.y, s * (0.5 + 8 * u), 0, Math.PI * 2); ctx.stroke();
                     }
                     ctx.fillStyle = `rgba(${C.glow2}, ${0.16 * (1 - rw)})`;
-                    ctx.fillRect(-brc.left, -brc.top, window.innerWidth, window.innerHeight);
+                    ctx.fillRect(-brc.left, scrY0, window.innerWidth, window.innerHeight);
                 }
 
                 // 7. 蓄力
@@ -7513,7 +7516,7 @@
                         st.exploded = true;
                         renderBoard();
                         modalTimer = setTimeout(() => { if (blastState === st) document.getElementById('gameover-modal').classList.add('open'); }, 700);
-                    });
+                    }, boardOrientation === (loser === 'w' ? 'b' : 'w'));   // 勝方在畫面下方時，龍從下方出現
                     if (ok) return;
                 }
                 const pre = !(fxEngine && king) ? 0

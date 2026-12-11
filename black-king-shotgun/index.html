@@ -316,7 +316,7 @@ function newGame() {
 }
 const GUNS = [
   { id: 'std', i: '槍', n: '標準霰彈槍', d: '備彈 6、彈匣 2、火力 4、射程 4、傷害 1、散射 35°。', f: g => {} },
-  { id: 'dragon', i: '龍', n: '龍息', d: '備彈 5、彈匣 2、火力 3、射程 4、傷害 1、散射 45°。子彈自帶燃燒：命中的白棋燃燒 2 回合（拿到燃燒彈時一槍疊兩層）；重複命中會疊層（最多 3 層，每疊一層持續 +1 回合），每回合傷害 1／2／3。', f: g => { g.res = g.resMax = 5; g.ch = g.chMax = 2; g.pellets = 3; g.range = 4; g.dmg = 1; g.spread = 45; } },
+  { id: 'dragon', i: '龍', n: '龍息', d: '備彈 5、彈匣 2、射程 4、傷害 1、散射 45°。火焰打中範圍內所有白棋（石柱擋得住），並讓它們燃燒。', f: g => { g.res = g.resMax = 5; g.ch = g.chMax = 2; g.pellets = 3; g.range = 4; g.dmg = 1; g.spread = 45; } },
   { id: 'hunter', i: '眼', n: '獵人之眼', d: '備彈 5、彈匣 1、火力 1、射程 6、傷害 2、散射 5°。火力每多 1，散射 +15°。一次射擊只命中一個敵人時，傷害 ×1.5（四捨五入）。', f: g => { g.res = g.resMax = 5; g.ch = g.chMax = 1; g.pellets = 1; g.range = 6; g.dmg = 2; g.spread = 5; } },
   { id: 'machete', i: '刀', n: '大砍刀', d: '近戰武器：不用備彈、沒有彈匣，可以無限揮砍。射程 2（上限 3）、傷害 2、揮砍範圍 180°：扇形內所有白棋都會被砍到。', f: g => { g.res = g.resMax = 0; g.ch = g.chMax = 0; g.pellets = 1; g.range = 2; g.dmg = 2; g.spread = 180; } },
   { id: 'random', i: '？', n: '隨機槍', d: '備彈 6、彈匣 2。每次開槍時，射程、傷害、火力、散射都會隨機決定，開槍前不知道。', f: g => {} },
@@ -340,6 +340,21 @@ function rollGun() {                   // 隨機槍：擲出這一發的數值�
   G.pellets = Math.max(1, RI(1, 5) + keep.pellets - 4);
   G.spread = Math.min(360, Math.max(5, RI(5, 360) + keep.spread - 35));
   return keep;
+}
+function breathTargets(a) {            // 龍息：扇形範圍內所有白棋都吃到，只有石柱擋得住
+  const half = spreadNow() * Math.PI / 360;
+  return G.foes.filter(e => {
+    if (e.hp <= 0) return false;
+    const dx = e.c - G.p.c, dy = e.r - G.p.r, dist = Math.hypot(dx, dy);
+    if (dist > G.range + 0.5) return false;
+    let d = Math.atan2(dy, dx) - a; d = Math.atan2(Math.sin(d), Math.cos(d));
+    if (Math.abs(d) > half + Math.atan(0.5 / dist)) return false;             // 格子有一部分在扇形裡就算
+    for (let t = 0.05; t < 0.95; t += 0.02) {                                   // 中間有石柱就擋住
+      const r = Math.floor(G.p.r + 0.5 + dy * t), c = Math.floor(G.p.c + 0.5 + dx * t);
+      if (rock(r, c)) return false;
+    }
+    return true;
+  });
 }
 function sweepTargets(a) {             // 大砍刀：射程內、揮砍扇形內的所有白棋
   const half = Math.min(360, spreadNow()) * Math.PI / 360 + 1e-6;
@@ -565,7 +580,7 @@ function shoot() {
   if (busy || G.over || (!melee() && G.ch <= 0) || G.free) return;
   const a = aimAngle();
   if (a === null) { log('先在棋盤上瞄準方向。'); return; }
-  busy = true; const nPel = melee() ? [] : pelletAngles(a, false); if (!melee()) { G.ch -= shells(); sfx(); }
+  busy = true; const nPel = melee() || dragonGun() ? [] : pelletAngles(a, false); if (!melee()) { G.ch -= shells(); sfx(); }
   if (G.stealth > 0 && !has('b', 'silencer')) { G.stealth = 0; log('開槍暴露了位置。'); }
   const x0 = (G.p.c + 0.5) * C, y0 = (G.p.r + 0.5) * C;
   const kept = rgun() ? rollGun() : null;
@@ -574,12 +589,13 @@ function shoot() {
     fx.push({ k: 'num', x: x0, y: y0 - C * 0.55, s: txt, t0: now(), d: 1600, col: '#fde68a', sm: 1 });
     log('隨機槍擲出：' + txt + '。');
   }
-  const nPel2 = kept ? pelletAngles(a, false) : nPel;
+  const nPel2 = kept ? pelletAngles(a, false) : nPel;   // 龍息、大砍刀沒有彈丸
   if (melee()) fx.push({ k: 'swing', x: x0, y: y0, a, half: Math.min(360, spreadNow()) * Math.PI / 360, R: (G.range + 0.45) * C, t0: now(), d: 300 });
   else fx.push({ k: 'flash', x: x0 + Math.cos(a) * C * 0.45, y: y0 + Math.sin(a) * C * 0.45, a, t0: now(), d: dragonGun() ? 320 : 140, big: dragonGun() });
   if (dragonGun()) flameJet(x0, y0, a);
   shake = melee() ? 5 : 7;
   const hits = new Map(), prim = new Set();
+  if (dragonGun()) for (const e of breathTargets(a)) { hits.set(e, 1); prim.add(e); }
   if (melee()) for (const e of sweepTargets(a)) { hits.set(e, 1); prim.add(e); sparks((e.c + 0.5) * C, (e.r + 0.5) * C, Math.atan2(e.r - G.p.r, e.c - G.p.c), 12, '235,238,245'); }
   for (const ang of nPel2) {
     const h = trace(ang, has('b', 'pierce') ? 0.3 : 0);
@@ -1000,7 +1016,7 @@ function ui() {
   $('shells').innerHTML = Array.from({ length: G.chMax }, (_, i) => `<div class="shell ${i < G.ch ? 'full' : ''}"></div>`).join('');
   $('resTxt').textContent = melee() ? '無' : `${G.res} / ${G.resMax}`;
   $('res').innerHTML = Array.from({ length: G.resMax }, (_, i) => `<i class="${i < G.res ? 'f' : ''}"></i>`).join('');
-  $('stats').innerHTML = `${dragonGun() ? '<span>槍 <b style="color:#ff8a3a">龍息・燃燒</b></span>' : ''}${G.gun === 'hunter' ? '<span>槍 <b style="color:#ffe08a">獵人之眼・單體 ×1.5</b></span>' : ''}${melee() ? '<span>武器 <b style="color:#e5e7eb">大砍刀・近戰</b></span>' : ''}${rgun() ? '<span>槍 <b style="color:#fde68a">隨機槍</b></span><span>火力 <b>?</b></span><span>射程 <b>?</b></span><span>散射 <b>?</b></span><span>傷害 <b>?</b></span>' : `<span>火力 <b>${firepower()}${shells() > 1 ? `（${shells()}×${perShell()}）` : ''}</b></span><span>射程 <b>${G.range} 格</b></span><span>散射 <b>${spreadNow()}°</b></span><span>傷害 <b>${G.dmg}</b></span>`}<span>護盾 <b>${G.shield}</b></span>${has('b', 'mist') ? `<span>黑霧 <b>${G.mist}</b></span>` : ''}${jumpMax() ? `<span>跳躍 <b>${G.jumps}</b></span>` : ''}${G.blade ? `<span>刀刃 <b>${G.blade} 把</b></span>` : ''}${has('b', 'bushido') ? `<span>處決 <b>${G.slashes}</b></span>` : ''}${G.stealth ? `<span>隱身 <b>${G.stealth} 回合</b></span>` : ''}`;
+  $('stats').innerHTML = `${dragonGun() ? '<span>槍 <b style="color:#ff8a3a">龍息・燃燒</b></span>' : ''}${G.gun === 'hunter' ? '<span>槍 <b style="color:#ffe08a">獵人之眼・單體 ×1.5</b></span>' : ''}${melee() ? '<span>武器 <b style="color:#e5e7eb">大砍刀・近戰</b></span>' : ''}${rgun() ? '<span>槍 <b style="color:#fde68a">隨機槍</b></span><span>火力 <b>?</b></span><span>射程 <b>?</b></span><span>散射 <b>?</b></span><span>傷害 <b>?</b></span>' : `${dragonGun() ? '<span>火力 <b>範圍</b></span>' : `<span>火力 <b>${firepower()}${shells() > 1 ? `（${shells()}×${perShell()}）` : ''}</b></span>`}<span>射程 <b>${G.range} 格</b></span><span>散射 <b>${spreadNow()}°</b></span><span>傷害 <b>${G.dmg}</b></span>`}<span>護盾 <b>${G.shield}</b></span>${has('b', 'mist') ? `<span>黑霧 <b>${G.mist}</b></span>` : ''}${jumpMax() ? `<span>跳躍 <b>${G.jumps}</b></span>` : ''}${G.blade ? `<span>刀刃 <b>${G.blade} 把</b></span>` : ''}${has('b', 'bushido') ? `<span>處決 <b>${G.slashes}</b></span>` : ''}${G.stealth ? `<span>隱身 <b>${G.stealth} 回合</b></span>` : ''}`;
   $('fire').disabled = busy || G.over || (!melee() && G.ch <= 0) || G.free;
   $('fire').textContent = G.free ? '先免費移動' : melee() ? '揮砍（F）' : '開槍（F）';
   $('dfire').textContent = melee() ? '揮砍' : '開槍';
@@ -1144,7 +1160,7 @@ function draw(t) {
     ctx.font = `900 ${C * 0.3}px "Noto Serif TC", serif`; ctx.fillStyle = 'rgba(253,230,138,0.9)'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText('?', x0 + Math.cos(a) * C * 2.85, y0 + Math.sin(a) * C * 2.85);
   } else if (live && a !== null && !hm && (G.ch > 0 || melee())) {
-    const x0 = (G.p.c + 0.5) * C, y0 = (G.p.r + 0.5) * C, sp = Math.min(360, spreadNow()) * Math.PI / 180, R = (G.range + (melee() ? 0.5 : 0)) * C;
+    const x0 = (G.p.c + 0.5) * C, y0 = (G.p.r + 0.5) * C, sp = Math.min(360, spreadNow()) * Math.PI / 180, R = (G.range + (melee() || dragonGun() ? 0.5 : 0)) * C;
     const g = ctx.createRadialGradient(x0, y0, 0, x0, y0, R);
     g.addColorStop(0, 'rgba(215,38,61,0.32)'); g.addColorStop(1, 'rgba(215,38,61,0.04)');
     ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.arc(x0, y0, R, a - sp / 2, a + sp / 2); ctx.closePath(); ctx.fill();
@@ -1152,7 +1168,8 @@ function draw(t) {
     const pred = new Map();
     ctx.setLineDash([4, 5]); ctx.strokeStyle = 'rgba(255,220,180,0.55)'; ctx.lineWidth = 1;
     if (melee()) for (const e of sweepTargets(a)) pred.set(e, 1);
-    for (const ang of melee() ? [] : pelletAngles(a, false)) {
+    if (dragonGun()) for (const e of breathTargets(a)) pred.set(e, 1);
+    for (const ang of melee() || dragonGun() ? [] : pelletAngles(a, false)) {
       const h = trace(ang);
       ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(h.x * C, h.y * C); ctx.stroke();
       if (h.hit) pred.set(h.hit, (pred.get(h.hit) || 0) + 1);

@@ -145,7 +145,7 @@ const BC = [
   { id: 'jump', i: '馬', n: '騎士步法', d: '黑王也能像騎士一樣 L 型跳躍移動。', max: 1 },
   { id: 'free', i: '疾', n: '乘勝追擊', d: '開槍擊殺白棋後，白方這回合不行動，你可以先免費移動一次。', max: 1 },
   { id: 'shield', i: '盾', n: '聖骸護盾', d: '抵擋一次致命攻擊，攻擊者被彈回原位。可疊加。', f: g => { g.shield++; } },
-  { id: 'burn', i: '焰', n: '燃燒彈', d: '被彈丸命中的白棋燃燒 2 回合，每個白方回合受 1 點傷害。', max: 1 },
+  { id: 'burn', i: '焰', n: '燃燒彈', d: '被彈丸命中的白棋燃燒 2 回合，每個白方回合受 1 點傷害；重複命中會疊層（最多 3 層，每疊一層持續 +1 回合），傷害 1／2／3。', max: 1 },
   { id: 'lead', i: '鉛', n: '重型鉛彈', d: '單顆彈丸傷害 +1。', f: g => { g.dmg++; }, max: 2 },
   { id: 'belt', i: '帶', n: '彈藥帶', d: '備彈上限 +3，並立刻補滿。', f: g => { g.resMax += 3; g.res = g.resMax; } },
   { id: 'blunder', i: '銃', n: '短管霰彈槍', d: '火力（彈丸數）+2，射擊角度 +30°。', f: g => { g.pellets += 2; g.spread += 30; }, max: 2 },
@@ -316,7 +316,7 @@ function newGame() {
 }
 const GUNS = [
   { id: 'std', i: '槍', n: '標準霰彈槍', d: '備彈 6、彈匣 2、火力 4、射程 4、傷害 1、散射 35°。', f: g => {} },
-  { id: 'dragon', i: '龍', n: '龍息', d: '備彈 5、彈匣 1、火力 3、射程 4、傷害 1、散射 45°。子彈自帶燃燒：命中的白棋燃燒 2 回合，每個白方回合受 1 點傷害。', f: g => { g.res = g.resMax = 5; g.ch = g.chMax = 1; g.pellets = 3; g.range = 4; g.dmg = 1; g.spread = 45; } },
+  { id: 'dragon', i: '龍', n: '龍息', d: '備彈 5、彈匣 2、火力 3、射程 4、傷害 1、散射 45°。子彈自帶燃燒：命中的白棋燃燒 2 回合（拿到燃燒彈時一槍疊兩層）；重複命中會疊層（最多 3 層，每疊一層持續 +1 回合），每回合傷害 1／2／3。', f: g => { g.res = g.resMax = 5; g.ch = g.chMax = 2; g.pellets = 3; g.range = 4; g.dmg = 1; g.spread = 45; } },
   { id: 'hunter', i: '眼', n: '獵人之眼', d: '備彈 5、彈匣 1、火力 1、射程 6、傷害 2、散射 5°。火力每多 1，散射 +15°。一次射擊只命中一個敵人時，傷害 ×1.5（四捨五入）。', f: g => { g.res = g.resMax = 5; g.ch = g.chMax = 1; g.pellets = 1; g.range = 6; g.dmg = 2; g.spread = 5; } },
   { id: 'machete', i: '刀', n: '大砍刀', d: '近戰武器：不用備彈、沒有彈匣，可以無限揮砍。射程 2（上限 3）、傷害 2、揮砍範圍 180°：扇形內所有白棋都會被砍到。', f: g => { g.res = g.resMax = 0; g.ch = g.chMax = 0; g.pellets = 1; g.range = 2; g.dmg = 2; g.spread = 180; } },
   { id: 'random', i: '？', n: '隨機槍', d: '備彈 6、彈匣 2。每次開槍時，射程、傷害、火力、散射都會隨機決定，開槍前不知道。', f: g => {} },
@@ -584,12 +584,12 @@ function shoot() {
   for (const ang of nPel2) {
     const h = trace(ang, has('b', 'pierce') ? 0.3 : 0);
     if (h.hit) prim.add(h.hit);
-    fx.push({ k: 'trail', x0: x0 + Math.cos(ang) * C * 0.4, y0: y0 + Math.sin(ang) * C * 0.4, x1: h.x * C, y1: h.y * C, t0: now(), d: 260 });
+    if (!dragonGun()) fx.push({ k: 'trail', x0: x0 + Math.cos(ang) * C * 0.4, y0: y0 + Math.sin(ang) * C * 0.4, x1: h.x * C, y1: h.y * C, t0: now(), d: 260 });
     if (h.hit) {
       for (const e of h.hits) hits.set(e, (hits.get(e) || 0) + 1);
       if (h.hits.length > 1) fx.push({ k: 'num', x: h.x * C, y: h.y * C - C * 0.3, s: '穿透', t0: now() + 80, d: 600, col: '#ffd9a0', sm: 1 });
-      sparks(h.x * C, h.y * C, a, 8, '255,205,120');
-    } else sparks(h.x * C, h.y * C, a, 3, '200,180,150');
+      if (!dragonGun()) sparks(h.x * C, h.y * C, a, 8, '255,205,120');
+    } else if (!dragonGun()) sparks(h.x * C, h.y * C, a, 3, '200,180,150');
   }
   setTimeout(() => {
     let kills = 0, king = false;
@@ -597,7 +597,10 @@ function shoot() {
     if (solo) { const [e] = prim; fx.push({ k: 'num', x: (e.c + 0.5) * C, y: (e.r + 0.1) * C, s: '獵殺 ×1.5', t0: now() + 60, d: 800, col: '#ffe08a', sm: 1 }); }
     for (const [e, n] of hits) {
       hurt(e, shotDmg(e, n, solo && prim.has(e)));
-      if (has('b', 'burn') || dragonGun()) { e.burn = 2; e.burnNew = true; }
+      for (let ig = (has('b', 'burn') ? 1 : 0) + (dragonGun() ? 1 : 0); ig > 0; ig--) {   // 燃燒：重複點燃會疊層（最多 3 層），每疊一層持續 +1 回合；龍息＋燃燒彈一槍疊兩層
+        if (e.burn > 0) { if ((e.burnLv || 1) < 3) { e.burnLv = (e.burnLv || 1) + 1; e.burn++; fx.push({ k: 'num', x: (e.c + 0.5) * C, y: (e.r + 0.05) * C, s: `燃燒 ${e.burnLv} 層`, t0: now() + 100, d: 900, col: BURN_HEX[e.burnLv], sm: 1 }); } }
+        else { e.burn = 2; e.burnLv = 1; e.burnNew = true; }
+      }
       if (has('b', 'mark')) e.mark = true;
       if (has('b', 'tear')) bleed(e);
       if (e.hp <= 0) {
@@ -871,7 +874,11 @@ function enemyTurn() {
   let burnKills = 0, kingBurnt = false;
   for (const e of G.foes) {
     if (e.burnNew) e.burnNew = false;
-    else if (e.burn > 0) { e.burn--; hurt(e, 1, '#ff9d3a'); sparks((e.c + 0.5) * C, (e.r + 0.5) * C, Math.PI / 2, 14, '255,150,60'); embers((e.c + 0.5) * C, (e.r + 0.5) * C, 18); }
+    else if (e.burn > 0) {
+      const lv = e.burnLv || 1;
+      e.burn--; hurt(e, lv, BURN_HEX[lv]); sparks((e.c + 0.5) * C, (e.r + 0.5) * C, Math.PI / 2, 14, BURN_RGB[lv][1]); embers((e.c + 0.5) * C, (e.r + 0.5) * C, 18, lv);
+      if (e.burn <= 0) e.burnLv = 0;
+    }
     if (e.bleed > 0 && e.hp > 0) { e.bleed--; hurt(e, 1, '#e11d48'); sparks((e.c + 0.5) * C, (e.r + 0.5) * C, Math.PI / 2, 6, '200,20,40'); }
     if (e.hp <= 0 && !e.counted) { e.counted = true; burnKills++; if (e.t === 'K') kingBurnt = true; }
   }
@@ -1007,7 +1014,7 @@ function ui() {
   const chips = (L, side) => L.filter(c => has(side, c.id)).map(c => `<button class="card ${side} ${side === 'w' && G.flip && G.flip[c.id] ? 'flip' : ''}" aria-label="${c.n}：${c.d}">${c.i}${has(side, c.id) > 1 ? `<sup>×${has(side, c.id)}</sup>` : ''}<span class="tip"><b>${c.n}${has(side, c.id) > 1 ? ` ×${has(side, c.id)}` : ''}${side === 'w' && G.flip && G.flip[c.id] ? '（已翻面）' : ''}</b>${c.d}</span></button>`).join('');
   $('bcards').innerHTML = chips(BC, 'b') || '<span class="empty">尚未取得</span>';
   $('wcards').innerHTML = chips(WC, 'w') || '<span class="empty">尚未取得</span>';
-  $('foes').innerHTML = G.foes.slice().sort((a, b) => a.cd - b.cd).map(e => `<div class="foe"><span class="g">${T[e.t].g}</span><div>${T[e.t].n} <span class="lbl">${e.hp}/${e.max}${e.sh ? ` 盾${e.sh}` : ''}${e.burn ? ' 燃燒' : ''}${e.bleed ? ' 流血' : ''}${e.mark ? ' 標記' : ''}${e.fear ? ' 恐懼' : ''}${e.stun ? ' 暈眩' : ''}${e.heir ? ' 繼承人' : ''}${e.kite ? ' 風箏盾' : ''}${!canHit(e) ? ' 無法命中' : ''}</span><div class="hp"><i style="width:${100 * e.hp / e.max}%"></i></div></div><span class="cd ${e.cd <= 0 ? 'z' : ''}">冷卻 ${e.cd}</span></div>`).join('') || '<span class="lbl">棋盤已清空</span>';
+  $('foes').innerHTML = G.foes.slice().sort((a, b) => a.cd - b.cd).map(e => `<div class="foe"><span class="g">${T[e.t].g}</span><div>${T[e.t].n} <span class="lbl">${e.hp}/${e.max}${e.sh ? ` 盾${e.sh}` : ''}${e.burn ? ` 燃燒${e.burnLv || 1}層・${e.burn}回合` : ''}${e.bleed ? ' 流血' : ''}${e.mark ? ' 標記' : ''}${e.fear ? ' 恐懼' : ''}${e.stun ? ' 暈眩' : ''}${e.heir ? ' 繼承人' : ''}${e.kite ? ' 風箏盾' : ''}${!canHit(e) ? ' 無法命中' : ''}</span><div class="hp"><i style="width:${100 * e.hp / e.max}%"></i></div></div><span class="cd ${e.cd <= 0 ? 'z' : ''}">冷卻 ${e.cd}</span></div>`).join('') || '<span class="lbl">棋盤已清空</span>';
 }
 function flameJet(x0, y0, a) {        // 龍息：濃密的噴射火焰
   const L = G.range * C, half = spreadNow() * Math.PI / 360;
@@ -1020,9 +1027,12 @@ function flameJet(x0, y0, a) {        // 龍息：濃密的噴射火焰
     fx.push({ k: 'smk', x: x0 + Math.cos(b) * dist * 0.5, y: y0 + Math.sin(b) * dist * 0.5, vx: Math.cos(b) * C * 0.6, vy: Math.sin(b) * C * 0.6 - C * 0.4, t0: now() + 150 + Math.random() * 200, d: 900 + Math.random() * 500, r: C * (0.2 + Math.random() * 0.2) });
   }
 }
-function embers(x, y, n) {             // 燃燒時往上竄的火焰
+// 燃燒層數的顏色：1 橘、2 紅、3 藍（亮核／中段／尾端）
+const BURN_RGB = { 1: ['255,245,190', '255,170,50', '230,70,20'], 2: ['255,215,200', '255,60,50', '170,10,20'], 3: ['225,245,255', '80,160,255', '30,50,200'] };
+const BURN_HEX = { 1: '#ff9d3a', 2: '#ff4a3d', 3: '#5aa8ff' };
+function embers(x, y, n, lv = 1) {     // 燃燒時往上竄的火焰
   for (let i = 0; i < n; i++)
-    fx.push({ k: 'flm', x: x + (Math.random() - 0.5) * C * 0.5, y: y + C * 0.2, vx: (Math.random() - 0.5) * C * 0.3, vy: -C * (0.6 + Math.random() * 0.6), t0: now() + Math.random() * 200, d: 500 + Math.random() * 400, r: C * (0.1 + Math.random() * 0.1) });
+    fx.push({ lv, k: 'flm', x: x + (Math.random() - 0.5) * C * 0.5, y: y + C * 0.2, vx: (Math.random() - 0.5) * C * 0.3, vy: -C * (0.6 + Math.random() * 0.6), t0: now() + Math.random() * 200, d: 500 + Math.random() * 400, r: C * (0.1 + Math.random() * 0.1) });
 }
 function sparks(x, y, a, n, col) {
   for (let i = 0; i < n; i++) {
@@ -1201,11 +1211,13 @@ function draw(t) {
     if (e.burn > 0) {
       ctx.save(); ctx.globalCompositeOperation = 'lighter';
       const gl = ctx.createRadialGradient(p.x, p.y + C * 0.1, 0, p.x, p.y + C * 0.1, C * 0.55);
-      gl.addColorStop(0, `rgba(255,140,30,${0.45 + 0.15 * Math.sin(t / 90)})`); gl.addColorStop(1, 'rgba(255,60,0,0)');
+      const lv = e.burnLv || 1, pal = BURN_RGB[lv];
+      gl.addColorStop(0, `rgba(${pal[1]},${0.45 + 0.1 * lv + 0.15 * Math.sin(t / 90)})`); gl.addColorStop(1, `rgba(${pal[2]},0)`);
       ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(p.x, p.y + C * 0.1, C * 0.55, 0, 7); ctx.fill();
-      for (let i = 0; i < 9; i++) {
-        const u = ((t / 420 + i / 9) % 1), fxp = p.x + Math.sin(i * 2.3 + t / 160) * C * 0.22, fy = p.y + C * 0.32 - u * C * 0.75;
-        ctx.fillStyle = `rgba(255,${90 + 150 * (1 - u)},${30 + 40 * (1 - u)},${0.9 * (1 - u)})`;
+      const nf = 6 + 3 * lv;
+      for (let i = 0; i < nf; i++) {
+        const u = ((t / 420 + i / nf) % 1), fxp = p.x + Math.sin(i * 2.3 + t / 160) * C * 0.22, fy = p.y + C * 0.32 - u * C * (0.6 + 0.12 * lv);
+        ctx.fillStyle = `rgba(${u < 0.35 ? pal[0] : u < 0.7 ? pal[1] : pal[2]},${0.9 * (1 - u)})`;
         ctx.beginPath(); ctx.arc(fxp, fy, C * 0.11 * (1 - u * 0.6), 0, 7); ctx.fill();
       }
       ctx.restore();
@@ -1251,7 +1263,7 @@ function draw(t) {
       const e2 = 1 - Math.pow(1 - k, 2), x = f.x + f.vx * e2, y = f.y + f.vy * e2, r = f.r * (0.6 + k * 1.6);
       ctx.save(); ctx.globalCompositeOperation = 'lighter';
       const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-      const c0 = k < 0.3 ? '255,245,190' : k < 0.6 ? '255,170,50' : '230,70,20';
+      const pal = BURN_RGB[f.lv || 1], c0 = k < 0.3 ? pal[0] : k < 0.6 ? pal[1] : pal[2];
       g.addColorStop(0, `rgba(${c0},${0.95 * (1 - k)})`); g.addColorStop(1, 'rgba(200,40,0,0)');
       ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.restore();
     } else if (f.k === 'smk') {

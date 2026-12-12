@@ -157,6 +157,7 @@ button:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
     <p class="hint">觸控：點國王旁的格子移動；在棋盤上或左下角輪盤拖曳來瞄準，再按開槍。電腦：滑鼠瞄準、左鍵開槍（點旁邊的白棋且有刀刃時改成處決，右鍵也可以處決）；WASD 選格子，按 E 才走過去。冷卻歸零的白棋會全部行動。</p>
     <div><div class="lbl" style="margin-bottom:6px">白棋</div><div class="foes" id="foes"></div></div>
     <div class="log" id="log"></div>
+    <button class="act" id="snd"></button>
     <button class="act" id="restart">重新開始</button>
   </aside>
 </main>
@@ -314,7 +315,7 @@ function spawn(t) {
       const max = maxHp(t);
       const e = { t, r, c, fr: r - 1, fc: c, t0: now(), hp: max, max, cd: cdOf(t) + 1, sh: 0, burn: 0, kite: t === 'N' && act('kite') };
       G.foes.push(e);
-      fx.push({ k: 'ring', x: (c + 0.5) * C, y: (r + 0.5) * C, t0: now(), d: 500 });
+      fxp({ k: 'ring', x: (c + 0.5) * C, y: (r + 0.5) * C, t0: now(), d: 500 });
       return true;
     }
   }
@@ -337,6 +338,76 @@ const avail = (L, side) => L.filter(c => (!c.max || has(side, c.id) < c.max) && 
 const cdOf = t => Math.max(1, T[t].cd - (rk(4) ? 1 : 0) + has('w', 'court') + (act('plate') ? 1 : 0) + (t === 'K' && act('buckler') ? 1 : 0) + (t === 'Q' && act('maiden') ? 2 : 0) + (t === 'N' && act('plumed') ? 1 : 0) - (t === 'K' && G.emergDone ? 1 : 0) - (t === 'N' ? has('w', 'kncd') : 0) - (t === 'P' ? has('w', 'pcd') : 0) - (t === 'K' ? has('w', 'haste') : 0));
 const $ = id => document.getElementById(id);
 const cv = $('cv'), ctx = cv.getContext('2d');
+/* ---------- 音效（Web Audio 即時合成，不需要音檔） ---------- */
+let AC = null, SG = null, NB = null, sndOn = localStorage.getItem('gk_snd') !== '0';
+const sLast = {};
+let silentEl = null;
+function audioInit() {
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* 不支援 */ }   // iPhone 靜音鍵開著時也能出聲
+  if (!silentEl) {                     // iOS 舊版：先用 <audio> 播一段無聲音檔，把音訊切到「播放」類別
+    try { silentEl = new Audio('data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSADAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA=='); silentEl.loop = true; silentEl.volume = 0.01; silentEl.setAttribute('playsinline', ''); silentEl.play().catch(() => { silentEl = null; }); } catch (e) { silentEl = null; }
+  }
+  if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
+    SG = AC.createGain(); SG.gain.value = 0.55; SG.connect(AC.destination);
+    NB = AC.createBuffer(1, AC.sampleRate, AC.sampleRate); const d = NB.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  if (AC.state !== 'running') AC.resume().catch(() => {});
+  try { const b = AC.createBufferSource(); b.buffer = AC.createBuffer(1, 1, 22050); b.connect(AC.destination); b.start(0); } catch (e) { /* 解鎖用 */ }
+}
+function tone(f0, f1, dur, type, vol, at) {
+  const o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.setValueAtTime(f0, at); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), at + dur);
+  g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(vol, at + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+  o.connect(g); g.connect(SG); o.start(at); o.stop(at + dur + 0.02);
+}
+function noise(ft, f0, f1, dur, vol, at, q = 1) {
+  const n = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain(); n.buffer = NB; n.loop = true;
+  f.type = ft; f.Q.value = q; f.frequency.setValueAtTime(f0, at); f.frequency.exponentialRampToValueAtTime(Math.max(20, f1), at + dur);
+  g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(vol, at + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+  n.connect(f); f.connect(g); g.connect(SG); n.start(at, Math.random() * 0.5); n.stop(at + dur + 0.02);
+}
+const SFX = {
+  shot: a => { noise('lowpass', 4000, 250, 0.28, 0.9, a); tone(140, 40, 0.2, 'sine', 0.8, a); noise('highpass', 3000, 3000, 0.03, 0.4, a); },
+  dragon: a => { noise('bandpass', 900, 250, 0.55, 0.9, a, 0.8); tone(90, 45, 0.45, 'sawtooth', 0.12, a); },
+  swing: a => { noise('bandpass', 400, 2800, 0.22, 0.55, a, 1.5); },
+  whistle: a => { tone(1500, 450, 0.38, 'sine', 0.12, a); },
+  boom: a => { noise('lowpass', 1400, 90, 0.75, 1, a); tone(85, 30, 0.55, 'sine', 0.9, a); },
+  laser: a => { tone(950, 180, 0.38, 'sawtooth', 0.2, a); tone(1900, 600, 0.22, 'square', 0.06, a); },
+  judge: a => { tone(880, 880, 0.5, 'sine', 0.18, a); tone(1320, 1320, 0.5, 'sine', 0.12, a); noise('highpass', 5000, 2000, 0.4, 0.25, a); },
+  poison: a => { noise('bandpass', 600, 150, 0.4, 0.6, a, 2); tone(320, 80, 0.25, 'sine', 0.3, a); },
+  quake: a => { noise('lowpass', 260, 60, 0.95, 1, a); tone(50, 32, 0.9, 'sine', 0.9, a); },
+  ring: a => { tone(660, 990, 0.22, 'sine', 0.13, a); tone(1320, 1320, 0.3, 'sine', 0.05, a + 0.05); },
+  crack: a => { noise('highpass', 2500, 1200, 0.12, 0.55, a); tone(700, 180, 0.12, 'triangle', 0.22, a); },
+  ghost: a => { tone(320, 55, 0.7, 'sine', 0.3, a); noise('lowpass', 800, 100, 0.6, 0.3, a); },
+  slash: a => { noise('bandpass', 3200, 800, 0.16, 0.6, a, 2); tone(2400, 2200, 0.18, 'sine', 0.05, a + 0.02); },
+  toss: a => { noise('bandpass', 900, 500, 0.25, 0.18, a, 2); },
+  drop: a => { tone(1300, 1700, 0.06, 'square', 0.07, a); },
+  glob: a => { tone(180, 520, 0.14, 'sine', 0.22, a); },
+  move: a => { noise('lowpass', 500, 150, 0.09, 0.35, a); tone(170, 90, 0.09, 'sine', 0.35, a); },
+  step: a => { tone(320, 210, 0.07, 'triangle', 0.2, a); noise('lowpass', 900, 300, 0.05, 0.15, a); },
+  hit: a => { noise('highpass', 1800, 900, 0.06, 0.3, a); },
+  card: a => { [660, 880, 1320].forEach((f, i) => tone(f, f, 0.25, 'sine', 0.14, a + i * 0.07)); },
+  clear: a => { [523, 659, 784, 1047].forEach((f, i) => tone(f, f, 0.32, 'triangle', 0.18, a + i * 0.09)); },
+  win: a => { [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => tone(f, f, i > 4 ? 0.6 : 0.25, 'triangle', 0.2, a + i * 0.12)); },
+  death: a => { tone(220, 50, 1.0, 'sawtooth', 0.16, a); tone(110, 40, 1.1, 'sine', 0.4, a); },
+  tick: a => { tone(1100, 1100, 0.05, 'sine', 0.12, a); },
+  tock: a => { tone(1600, 1600, 0.07, 'square', 0.07, a); },
+};
+function sfx(name, delay = 0) {
+  if (!sndOn || !SFX[name]) return;
+  if (!AC || AC.state !== 'running') { audioInit(); if (!AC || AC.state === 'closed') return; }
+  const at = AC.currentTime + Math.max(0, delay);
+  if (sLast[name] && Math.abs(at - sLast[name]) < 0.045) return;   // 同一個聲音同時觸發很多次時只播一次
+  sLast[name] = at;
+  try { SFX[name](at); } catch (e) { /* 無聲 */ }
+}
+function sfxFx(f) {                    // 依特效種類自動配音
+  const d = f.t0 ? (f.t0 - now()) / 1000 : 0;
+  const m = { flash: f.big ? 'dragon' : 'shot', zone: 'whistle', bomb: 'whistle', boom: 'boom', laser: f.gold ? 'judge' : 'laser',
+    tox: f.col ? 'quake' : 'poison', ring: 'ring', shatter: 'crack', ghost: 'ghost', ddie: 'boom', slash: 'slash', nade: 'toss', drop: 'drop', glob: 'glob' }[f.k];
+  if (m) sfx(m, d);
+}
+function fxp(...a) { for (const f of a) sfxFx(f); return fx.push(...a); }
+['pointerdown', 'pointerup', 'touchstart', 'touchend', 'mousedown', 'click', 'keydown'].forEach(ev => addEventListener(ev, audioInit, { capture: true, passive: true }));
+document.addEventListener('visibilitychange', () => { if (!document.hidden && AC && AC.state !== 'running') AC.resume().catch(() => {}); });
 let wmode = null, gmode = false, G, S = 600, C = 75, hover = null, lock = null, busy = false, fx = [], shake = 0;
 const inB = (r, c) => r >= 0 && r < 8 && c >= 0 && c < 8;
 const foeAt = (r, c) => G.foes.find(e => e.r === r && e.c === c);
@@ -593,11 +664,11 @@ const threat = e => e.cd <= 1 && canCap(e, G.p.r, G.p.c);
 /* ---------- 玩家行動 ---------- */
 function doMove(r, c, jump, tele) {
   const P = G.p;
-  const or = P.r, oc = P.c, cur = kingPos(P, now());                // 從目前畫面位置接續，避免連續移動時瞬移
+  const or = P.r, oc = P.c, cur = kingPos(P, now()); sfx('move', 0.13);                // 從目前畫面位置接續，避免連續移動時瞬移
   P.fr = cur.r; P.fc = cur.c; P.r = r; P.c = c; P.t0 = now();
   if (jump) {                                   // 跳躍不消耗回合
     G.jumps--; lock = null;
-    fx.push({ k: 'num', x: (c + 0.5) * C, y: (r + 0.2) * C, s: '跳躍', t0: now(), d: 700, col: '#c9a24a', sm: 1 });
+    fxp({ k: 'num', x: (c + 0.5) * C, y: (r + 0.2) * C, s: '跳躍', t0: now(), d: 700, col: '#c9a24a', sm: 1 });
     const v = foeAt((or + r) / 2, (oc + c) / 2);
     if (v && G.jumpDmg > 0) {                   // 挑釁跳躍：踩過去順便造成傷害
       hurt(v, G.jumpDmg);
@@ -606,7 +677,7 @@ function doMove(r, c, jump, tele) {
     log('黑王跳了過去，這不算一個回合。'); ui(); return;
   }
   let msg = '黑王移動。';
-  if (tele) { msg = `黑王傳送到${tele}。`; fx.push({ k: 'ring', x: (c + 0.5) * C, y: (r + 0.5) * C, t0: now(), d: 500 }); }
+  if (tele) { msg = `黑王傳送到${tele}。`; fxp({ k: 'ring', x: (c + 0.5) * C, y: (r + 0.5) * C, t0: now(), d: 500 }); }
   const load = Math.min(G.reload, G.chMax - G.ch, G.res);
   if (load > 0) { G.ch += load; G.res -= load; msg += `裝填 ${load} 發。`; }
   const marked = load > 0 ? G.foes.filter(e => e.mark) : [];
@@ -678,28 +749,28 @@ function shoot() {
   if (busy || G.over || (!melee() && G.ch <= 0) || G.free) return;
   const a = aimAngle();
   if (a === null) { log('先在棋盤上瞄準方向。'); return; }
-  busy = true; const nPel = melee() || dragonGun() || air() ? [] : pelletAngles(a, false); if (!melee()) { G.ch -= shells(); sfx(); }
+  busy = true; const nPel = melee() || dragonGun() || air() ? [] : pelletAngles(a, false); if (!melee()) { G.ch -= shells(); }
   if (G.stealth > 0 && !has('b', 'silencer')) { G.stealth = 0; log('開槍暴露了位置。'); }
   const x0 = (G.p.c + 0.5) * C, y0 = (G.p.r + 0.5) * C;
   const kept = rgun() ? rollGun() : null; let airList = null;
   if (kept) {
     const txt = `射程 ${G.range}・傷害 ${G.dmg}・火力 ${firepower()}・散射 ${spreadNow()}°`;
-    fx.push({ k: 'num', x: x0, y: y0 - C * 0.55, s: txt, t0: now(), d: 1600, col: '#fde68a', sm: 1 });
+    fxp({ k: 'num', x: x0, y: y0 - C * 0.55, s: txt, t0: now(), d: 1600, col: '#fde68a', sm: 1 });
     log('隨機槍擲出：' + txt + '。');
   }
   const nPel2 = kept ? pelletAngles(a, false) : nPel;   // 龍息、屠龍刀沒有彈丸
-  if (melee()) fx.push({ k: 'swing', x: x0, y: y0, a, half: Math.min(360, spreadNow()) * Math.PI / 360, R: (G.range + 0.45) * C, t0: now(), d: 420 });
+  if (melee()) fxp({ k: 'swing', x: x0, y: y0, a, half: Math.min(360, spreadNow()) * Math.PI / 360, R: (G.range + 0.45) * C, t0: now(), d: 420 });
   else if (air()) {
     const sc = strikeCell();
-    fx.push({ k: 'bomb', x: (sc.c + 0.5) * C, y: (sc.r + 0.5) * C, t0: now(), d: 380 });
-    fx.push({ k: 'zone', r: sc.r, c: sc.c, rad: airRad(), t0: now(), d: 700 });
-    setTimeout(() => { const bx = (sc.c + 0.5) * C, by = (sc.r + 0.5) * C; fx.push({ k: 'boom', x: bx, y: by, t0: now(), d: 700 });
-      for (let i = 0; i < 30 + 20 * airRad(); i++) { const b = Math.random() * 7, d = C * (0.4 + Math.random() * (airRad() + 0.4)); fx.push({ k: 'flm', x: bx, y: by, vx: Math.cos(b) * d, vy: Math.sin(b) * d - C * 0.2, t0: now() + Math.random() * 120, d: 450 + Math.random() * 400, r: C * (0.14 + Math.random() * 0.14) }); }
+    fxp({ k: 'bomb', x: (sc.c + 0.5) * C, y: (sc.r + 0.5) * C, t0: now(), d: 380 });
+    fxp({ k: 'zone', r: sc.r, c: sc.c, rad: airRad(), t0: now(), d: 700 });
+    setTimeout(() => { const bx = (sc.c + 0.5) * C, by = (sc.r + 0.5) * C; fxp({ k: 'boom', x: bx, y: by, t0: now(), d: 700 });
+      for (let i = 0; i < 30 + 20 * airRad(); i++) { const b = Math.random() * 7, d = C * (0.4 + Math.random() * (airRad() + 0.4)); fxp({ k: 'flm', x: bx, y: by, vx: Math.cos(b) * d, vy: Math.sin(b) * d - C * 0.2, t0: now() + Math.random() * 120, d: 450 + Math.random() * 400, r: C * (0.14 + Math.random() * 0.14) }); }
       shake = 10; }, 360);
     airList = strikeTargets(sc);
     for (const e of airList) e.killDir = e.r === sc.r && e.c === sc.c ? null : Math.atan2(e.r - sc.r, e.c - sc.c);
   }
-  else fx.push({ k: 'flash', x: x0 + Math.cos(a) * C * 0.45, y: y0 + Math.sin(a) * C * 0.45, a, t0: now(), d: dragonGun() ? 320 : 140, big: dragonGun() });
+  else fxp({ k: 'flash', x: x0 + Math.cos(a) * C * 0.45, y: y0 + Math.sin(a) * C * 0.45, a, t0: now(), d: dragonGun() ? 320 : 140, big: dragonGun() });
   if (dragonGun()) flameJet(x0, y0, a);
   shake = melee() ? 9 : 7;
   const hits = new Map(), prim = new Set();
@@ -710,22 +781,22 @@ function shoot() {
   for (const ang of nPel2) {
     const h = trace(ang, has('b', 'pierce') ? 0.3 : 0);
     if (h.hit) prim.add(h.hit);
-    if (!dragonGun()) fx.push({ k: 'trail', x0: x0 + Math.cos(ang) * C * 0.4, y0: y0 + Math.sin(ang) * C * 0.4, x1: h.x * C, y1: h.y * C, t0: now(), d: 260 });
+    if (!dragonGun()) fxp({ k: 'trail', x0: x0 + Math.cos(ang) * C * 0.4, y0: y0 + Math.sin(ang) * C * 0.4, x1: h.x * C, y1: h.y * C, t0: now(), d: 260 });
     if (h.hit) {
       for (const e of h.hits) hits.set(e, (hits.get(e) || 0) + 1);
-      if (h.hits.length > 1) fx.push({ k: 'num', x: h.x * C, y: h.y * C - C * 0.3, s: '穿透', t0: now() + 80, d: 600, col: '#ffd9a0', sm: 1 });
+      if (h.hits.length > 1) fxp({ k: 'num', x: h.x * C, y: h.y * C - C * 0.3, s: '穿透', t0: now() + 80, d: 600, col: '#ffd9a0', sm: 1 });
       if (!dragonGun()) sparks(h.x * C, h.y * C, a, 8, '255,205,120');
     } else if (!dragonGun()) sparks(h.x * C, h.y * C, a, 3, '200,180,150');
   }
   setTimeout(() => {
     let kills = 0, king = false;
     const solo = G.gun === 'hunter' && prim.size === 1;
-    if (solo) { const [e] = prim; fx.push({ k: 'num', x: (e.c + 0.5) * C, y: (e.r + 0.1) * C, s: '獵殺 ×1.5', t0: now() + 60, d: 800, col: '#ffe08a', sm: 1 }); }
+    if (solo) { const [e] = prim; fxp({ k: 'num', x: (e.c + 0.5) * C, y: (e.r + 0.1) * C, s: '獵殺 ×1.5', t0: now() + 60, d: 800, col: '#ffe08a', sm: 1 }); }
     for (const [e, n] of hits) {
       if (!air()) e.killDir = Math.atan2(e.r - G.p.r, e.c - G.p.c);   // 死亡時朝遠離黑王的方向飛出
       hurt(e, shotDmg(e, n, solo && prim.has(e)));
       for (let ig = (has('b', 'burn') ? 1 : 0) + (dragonGun() ? 1 : 0); ig > 0; ig--) {   // 燃燒：重複點燃會疊層（最多 3 層），每疊一層持續 +1 回合；龍息＋燃燒彈一槍疊兩層
-        if (e.burn > 0) { if ((e.burnLv || 1) < 3) { e.burnLv = (e.burnLv || 1) + 1; e.burn++; fx.push({ k: 'num', x: (e.c + 0.5) * C, y: (e.r + 0.05) * C, s: `燃燒 ${e.burnLv} 層`, t0: now() + 100, d: 900, col: BURN_HEX[e.burnLv], sm: 1 }); } }
+        if (e.burn > 0) { if ((e.burnLv || 1) < 3) { e.burnLv = (e.burnLv || 1) + 1; e.burn++; fxp({ k: 'num', x: (e.c + 0.5) * C, y: (e.r + 0.05) * C, s: `燃燒 ${e.burnLv} 層`, t0: now() + 100, d: 900, col: BURN_HEX[e.burnLv], sm: 1 }); } }
         else { e.burn = 2; e.burnLv = 1; e.burnNew = true; }
       }
       if (has('b', 'mark')) e.mark = true;
@@ -740,7 +811,7 @@ function shoot() {
         const r = e.r + dr, c = e.c + dc;
         if (!has('w', 'nokb') && inB(r, c) && !blocked(r, c) && !(r === G.p.r && c === G.p.c)) {
           e.fr = e.r; e.fc = e.c; e.r = r; e.c = c; e.t0 = now();
-          fx.push({ k: 'num', x: (c + 0.5) * C, y: (r + 0.75) * C, s: '擊退', t0: now() + 120, d: 700, col: '#c9a24a', sm: 1 });
+          fxp({ k: 'num', x: (c + 0.5) * C, y: (r + 0.75) * C, s: '擊退', t0: now() + 120, d: 700, col: '#c9a24a', sm: 1 });
         }
       }
     }
@@ -748,7 +819,7 @@ function shoot() {
     if (has('b', 'fear') && [...hits.keys()].some(e => e.hp <= 0 && e.t !== 'P')) {   // 令人畏懼
       for (const e of G.foes) if (e.hp > 0 && Math.max(Math.abs(e.r - G.p.r), Math.abs(e.c - G.p.c)) <= 2) {
         e.fear = true;
-        fx.push({ k: 'num', x: (e.c + 0.5) * C, y: (e.r + 0.2) * C, s: '恐懼', t0: now() + 100, d: 900, col: '#a78bfa', sm: 1 });
+        fxp({ k: 'num', x: (e.c + 0.5) * C, y: (e.r + 0.2) * C, s: '恐懼', t0: now() + 100, d: 900, col: '#a78bfa', sm: 1 });
       }
     }
     reap(kills);
@@ -757,7 +828,7 @@ function shoot() {
       const r = G.p.r + Math.round(Math.sin(d * Math.PI / 4)), c = G.p.c + Math.round(Math.cos(d * Math.PI / 4));
       if (inB(r, c) && !blocked(r, c)) {
         G.p.fr = G.p.r; G.p.fc = G.p.c; G.p.r = r; G.p.c = c; G.p.t0 = now();
-        fx.push({ k: 'num', x: (c + 0.5) * C, y: (r + 0.2) * C, s: '後座力', t0: now(), d: 800, col: '#c9a24a', sm: 1 });
+        fxp({ k: 'num', x: (c + 0.5) * C, y: (r + 0.2) * C, s: '後座力', t0: now(), d: 800, col: '#c9a24a', sm: 1 });
       }
     }
     if (air()) log(hits.size ? `空襲炸中 ${hits.size} 顆白棋` + (kills ? `，擊殺 ${kills} 顆。` : '。') : '空襲沒炸到任何白棋。');
@@ -767,7 +838,7 @@ function shoot() {
     if (king) { kingDown(); return; }
     if (kills && has('b', 'free')) {
       G.free = true; busy = false;
-      fx.push({ k: 'num', x: (G.p.c + 0.5) * C, y: (G.p.r + 0.2) * C, s: '免費移動', t0: now(), d: 1000, col: '#c9a24a', sm: 1 });
+      fxp({ k: 'num', x: (G.p.c + 0.5) * C, y: (G.p.r + 0.2) * C, s: '免費移動', t0: now(), d: 1000, col: '#c9a24a', sm: 1 });
       log('乘勝追擊：白方不行動，先免費移動一次。'); ui(); return;
     }
     endPlayer(140);
@@ -780,14 +851,14 @@ function bleed(e) {                    // 流血 2 回合；有鐵蒺藜時，�
   e.bleed = 2;
 }
 function hurt(e, dmg, col) {          // 先扣白王護盾，再扣血
-  e.hitT = now();
+  e.hitT = now(); sfx('hit', 0.02);
   if (e.t === 'K' && has('w', 'emerg') && !G.emergDone) {   // 緊急召集
     G.emergDone = true;
     const pawn = G.foes.filter(x => x.t === 'P' && x.hp > 0).sort((a, b) => Math.hypot(a.r - e.r, a.c - e.c) - Math.hypot(b.r - e.r, b.c - e.c))[0];
-    if (pawn) { pawn.t = 'Q'; pawn.max = maxHp('Q'); pawn.hp = rk(6) ? pawn.max : Math.max(pawn.hp, 1); fx.push({ k: 'ring', x: (pawn.c + 0.5) * C, y: (pawn.r + 0.5) * C, t0: now(), d: 600 }); }
-    fx.push({ k: 'num', x: (e.c + 0.5) * C, y: (e.r + 0.75) * C, s: '緊急召集', t0: now() + 200, d: 1000, col: '#fde68a', sm: 1 });
+    if (pawn) { pawn.t = 'Q'; pawn.max = maxHp('Q'); pawn.hp = rk(6) ? pawn.max : Math.max(pawn.hp, 1); fxp({ k: 'ring', x: (pawn.c + 0.5) * C, y: (pawn.r + 0.5) * C, t0: now(), d: 600 }); }
+    fxp({ k: 'num', x: (e.c + 0.5) * C, y: (e.r + 0.75) * C, s: '緊急召集', t0: now() + 200, d: 1000, col: '#fde68a', sm: 1 });
   }
-  const P0 = (s) => fx.push({ k: 'num', x: (e.c + 0.5) * C, y: (e.r + 0.3) * C, s, t0: now(), d: 900, col: '#cbd5e1', sm: 1 });
+  const P0 = (s) => fxp({ k: 'num', x: (e.c + 0.5) * C, y: (e.r + 0.3) * C, s, t0: now(), d: 900, col: '#cbd5e1', sm: 1 });
   if (!canHit(e)) { P0('夢魘：打不到'); return; }                 // 騎士夢魘
   if (e.kite) { e.kite = false; P0('風箏盾擋下'); return; }          // 風箏盾：擋下整次傷害
   if (e.t === 'K' && act('buckler')) {          // 小圓盾：每回合最多 3 點
@@ -798,15 +869,15 @@ function hurt(e, dmg, col) {          // 先扣白王護盾，再扣血
   const s0 = Math.min(e.sh || 0, dmg);
   e.sh -= s0; e.hp -= dmg - s0;
   if (e.hp <= 0 && ((e.t === 'K' && act('bodyguard') && G.foes.some(x => x.t === 'N' && x.hp > 0)) || (e.t === 'Q' && act('maiden')))) e.hp = 1;   // 貼身護衛／鐵處女
-  fx.push({ k: 'num', x: (e.c + 0.5) * C, y: (e.r + 0.3) * C, s: s0 ? `−${dmg}（盾 ${s0}）` : '−' + dmg, t0: now(), d: 900, col: col || '#ff6a5a', sm: s0 ? 1 : 0 });
+  fxp({ k: 'num', x: (e.c + 0.5) * C, y: (e.r + 0.3) * C, s: s0 ? `−${dmg}（盾 ${s0}）` : '−' + dmg, t0: now(), d: 900, col: col || '#ff6a5a', sm: s0 ? 1 : 0 });
 }
 /* ---------- 第 4 層：毒龍 ---------- */
 function hitPlayer(src) {              // 黑王受到傷害：先用護盾／黑霧擋，否則倒下；回傳是否倒下
   const P = G.p, at = { x: (P.c + 0.5) * C, y: (P.r + 0.5) * C };
   if (G.shield > 0 || G.mist > 0) {
     const w = G.shield > 0 ? (G.shield--, '護盾') : (G.mist--, '黑霧');
-    fx.push({ k: 'ring', x: at.x, y: at.y, t0: now(), d: 600 });
-    fx.push({ k: 'num', x: at.x, y: at.y - C * 0.3, s: `${w}擋下${src}`, t0: now(), d: 1000, col: '#9fd8ff', sm: 1 });
+    fxp({ k: 'ring', x: at.x, y: at.y, t0: now(), d: 600 });
+    fxp({ k: 'num', x: at.x, y: at.y - C * 0.3, s: `${w}擋下${src}`, t0: now(), d: 1000, col: '#9fd8ff', sm: 1 });
     log(`${w}擋下了${src}。`); return false;
   }
   G.over = true; shake = 12;
@@ -878,10 +949,10 @@ function dragonActs() {                // 白方回合：毒龍的三個招式�
       const cells = toxCells(d, kind);
       d.anim = { kind, t0: now(), dir: kind === 'breath' ? d.lastDir : kind === 'bomb' ? Math.atan2(plan.reduce((a2, q) => a2 + q[0], 0) / plan.length - d.r, plan.reduce((a2, q) => a2 + q[1], 0) / plan.length - d.c) : null };
       for (const [r, c] of cells) G.poison.add(r * 8 + c);
-      if (plan) for (const [pr, pc] of plan) fx.push({ k: 'glob', x0: (d.c + 0.5) * C, y0: (d.r + 0.9) * C, x1: (pc + 0.5) * C, y1: (pr + 0.5) * C, t0: now() + 150 + Math.random() * 150, d: 420 });
-      fx.push({ k: 'tox', cells, t0: now() + (plan ? 400 : 0), d: 700 });
-      for (const [r, c] of cells) for (let i = 0; i < 4; i++) fx.push({ lv: 4, k: 'flm', x: (c + 0.5) * C, y: (r + 0.5) * C, vx: (Math.random() - 0.5) * C * 0.6, vy: -C * (0.2 + Math.random() * 0.5), t0: now() + Math.random() * 200, d: 500 + Math.random() * 300, r: C * (0.12 + Math.random() * 0.1) });
-      fx.push({ k: 'num', x: (d.c + 0.5) * C, y: (d.r - 0.1) * C, s: TOX_N[kind], t0: now(), d: 1000, col: '#86efac', sm: 1 });
+      if (plan) for (const [pr, pc] of plan) fxp({ k: 'glob', x0: (d.c + 0.5) * C, y0: (d.r + 0.9) * C, x1: (pc + 0.5) * C, y1: (pr + 0.5) * C, t0: now() + 150 + Math.random() * 150, d: 420 });
+      fxp({ k: 'tox', cells, t0: now() + (plan ? 400 : 0), d: 700 });
+      for (const [r, c] of cells) for (let i = 0; i < 4; i++) fxp({ lv: 4, k: 'flm', x: (c + 0.5) * C, y: (r + 0.5) * C, vx: (Math.random() - 0.5) * C * 0.6, vy: -C * (0.2 + Math.random() * 0.5), t0: now() + Math.random() * 200, d: 500 + Math.random() * 300, r: C * (0.12 + Math.random() * 0.1) });
+      fxp({ k: 'num', x: (d.c + 0.5) * C, y: (d.r - 0.1) * C, s: TOX_N[kind], t0: now(), d: 1000, col: '#86efac', sm: 1 });
       shake = 6;
       if (cells.some(([r, c]) => r === G.p.r && c === G.p.c) && hitPlayer(TOX_N[kind])) return true;
     }
@@ -900,7 +971,7 @@ function mechActs() {                  // 白方回合：飛天機甲三個技�
   for (const m of G.foes.filter(e => e.t === 'M' && e.hp > 0)) {
     if (!m.rage && m.hp <= m.max / 2) {                       // 狂暴模式：所有技能冷卻 −1
       m.rage = true; for (const k2 in m.ab) m.ab[k2] = Math.max(1, m.ab[k2] - 1);
-      fx.push({ k: 'num', x: (m.c + 0.5) * C, y: (m.r + 0.2) * C, s: '狂暴模式！', t0: now(), d: 1400, col: '#ff4a3d' });
+      fxp({ k: 'num', x: (m.c + 0.5) * C, y: (m.r + 0.2) * C, s: '狂暴模式！', t0: now(), d: 1400, col: '#ff4a3d' });
       log('飛天機甲進入狂暴模式！所有技能冷卻 −1。'); shake = 10;
     }
     const base = k2 => MECH_CD[k2] - (m.rage ? 1 : 0);
@@ -908,19 +979,19 @@ function mechActs() {                  // 白方回合：飛天機甲三個技�
       if (--m.ab[kind] > 0) continue;
       m.ab[kind] = base(kind);
       m.anim = { kind, t0: now() };
-      fx.push({ k: 'num', x: (m.c + 0.5) * C, y: (m.r - 0.1) * C, s: MECH_N[kind], t0: now(), d: 1000, col: m.rage ? '#ff6a5a' : '#7dd3fc', sm: 1 });
+      fxp({ k: 'num', x: (m.c + 0.5) * C, y: (m.r - 0.1) * C, s: MECH_N[kind], t0: now(), d: 1000, col: m.rage ? '#ff6a5a' : '#7dd3fc', sm: 1 });
       let cells = [];
       if (kind === 'laser') {
         const L = m.laserPlan || laserPlan(); m.laserPlan = null; cells = laserCells(L);
-        for (const b of L) fx.push({ k: 'laser', v: b.v, at: b.at, t0: now(), d: 650, red: m.rage });
+        for (const b of L) fxp({ k: 'laser', v: b.v, at: b.at, t0: now(), d: 650, red: m.rage });
         shake = 8;
       } else if (kind === 'raid') {
         const plan = m.bombPlan || bombPlan(m); m.bombPlan = null; const seen = new Set();
         plan.forEach(([pr, pc], i) => {
           const dl = 120 * i;
-          fx.push({ k: 'bomb', x: (pc + 0.5) * C, y: (pr + 0.5) * C, t0: now() + dl, d: 380 });
-          setTimeout(() => { const bx = (pc + 0.5) * C, by = (pr + 0.5) * C; fx.push({ k: 'boom', x: bx, y: by, t0: now(), d: 650 });
-            for (let j = 0; j < 22; j++) { const b2 = Math.random() * 7, d2 = C * (0.3 + Math.random() * 1.1); fx.push({ k: 'flm', x: bx, y: by, vx: Math.cos(b2) * d2, vy: Math.sin(b2) * d2 - C * 0.2, t0: now() + Math.random() * 100, d: 400 + Math.random() * 350, r: C * (0.12 + Math.random() * 0.12) }); }
+          fxp({ k: 'bomb', x: (pc + 0.5) * C, y: (pr + 0.5) * C, t0: now() + dl, d: 380 });
+          setTimeout(() => { const bx = (pc + 0.5) * C, by = (pr + 0.5) * C; fxp({ k: 'boom', x: bx, y: by, t0: now(), d: 650 });
+            for (let j = 0; j < 22; j++) { const b2 = Math.random() * 7, d2 = C * (0.3 + Math.random() * 1.1); fxp({ k: 'flm', x: bx, y: by, vx: Math.cos(b2) * d2, vy: Math.sin(b2) * d2 - C * 0.2, t0: now() + Math.random() * 100, d: 400 + Math.random() * 350, r: C * (0.12 + Math.random() * 0.12) }); }
             shake = 9; }, dl + 360);
           for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const r = pr + a, c = pc + b; if (inB(r, c) && !seen.has(r * 8 + c)) { seen.add(r * 8 + c); cells.push([r, c]); } }
         });
@@ -946,23 +1017,23 @@ function sovActs() {                   // 白方回合：白色君王三個技�
     if (!w.rage && w.hp <= w.max / 2) {                       // 第二階段：冷卻 −1，召來皇后
       w.rage = true; for (const k2 in w.ab) w.ab[k2] = Math.max(1, w.ab[k2] - 1);
       spawn('Q'); shake = 12;
-      fx.push({ k: 'num', x: (w.c + 0.5) * C, y: (w.r + 0.1) * C, s: '王之怒！', t0: now(), d: 1400, col: '#fbbf24' });
+      fxp({ k: 'num', x: (w.c + 0.5) * C, y: (w.r + 0.1) * C, s: '王之怒！', t0: now(), d: 1400, col: '#fbbf24' });
       log('白色君王進入第二階段！技能冷卻 −1，皇后前來護駕。');
     }
     for (const kind of ['cross', 'summon', 'quake']) {
       if (--w.ab[kind] > 0) continue;
       w.ab[kind] = SOV_CD[kind] - (w.rage ? 1 : 0);
       w.anim = { kind, t0: now() };
-      fx.push({ k: 'num', x: (w.c + 0.5) * C, y: (w.r - 0.15) * C, s: SOV_N[kind], t0: now(), d: 1000, col: '#fde68a', sm: 1 });
+      fxp({ k: 'num', x: (w.c + 0.5) * C, y: (w.r - 0.15) * C, s: SOV_N[kind], t0: now(), d: 1000, col: '#fde68a', sm: 1 });
       let cells = [];
       if (kind === 'cross') {
         cells = w.crossPlan || crossCells(G.p.r, G.p.c); w.crossPlan = null;
         const r0 = cells[0][0], c0 = cells.find(q => q[0] !== r0)?.[1] ?? cells[0][1];
-        fx.push({ k: 'laser', v: false, at: r0, w: 1, gold: 1, t0: now(), d: 700 }, { k: 'laser', v: true, at: c0, w: 1, gold: 1, t0: now(), d: 700 });
+        fxp({ k: 'laser', v: false, at: r0, w: 1, gold: 1, t0: now(), d: 700 }, { k: 'laser', v: true, at: c0, w: 1, gold: 1, t0: now(), d: 700 });
         shake = 8;
       } else if (kind === 'quake') {
         cells = w.quakePlan || quakeCells(w); w.quakePlan = null;
-        fx.push({ k: 'tox', cells, col: '255,210,90', t0: now(), d: 600 }, { k: 'ring', x: (w.c + 0.5) * C, y: (w.r + 0.5) * C, t0: now(), d: 600 });
+        fxp({ k: 'tox', cells, col: '255,210,90', t0: now(), d: 600 }, { k: 'ring', x: (w.c + 0.5) * C, y: (w.r + 0.5) * C, t0: now(), d: 600 });
         shake = 12;
       } else {
         const n = w.rage ? 3 : 2, got = [];
@@ -993,13 +1064,13 @@ function slimeBurst() {                // 毒龍死亡分裂；史萊姆死亡�
             if (spots.length < 10) spots.push([r, c]);
           }
         for (const [r, c] of spots) G.foes.push({ t: 'S', r, c, fr: e.r, fc: e.c, t0: now(), hp: 1, max: 1, cd: 1 + Math.floor(Math.random() * 2), sh: 0, burn: 0 });
-        fx.push({ k: 'ddie', e, t0: now(), d: 1100 });
-        fx.push({ k: 'num', x: (e.c + 0.5) * C, y: (e.r + 0.2) * C, s: '分裂！', t0: now(), d: 1200, col: '#86efac' });
+        fxp({ k: 'ddie', e, t0: now(), d: 1100 });
+        fxp({ k: 'num', x: (e.c + 0.5) * C, y: (e.r + 0.2) * C, s: '分裂！', t0: now(), d: 1200, col: '#86efac' });
         log('毒龍倒下，分裂成了毒史萊姆！');
       } else if (e.t === 'S') {
         e.popped = true; more = true;
         const cells = K8.map(([a, b]) => [e.r + a, e.c + b]).filter(([r, c]) => inB(r, c));
-        fx.push({ k: 'tox', cells: cells.concat([[e.r, e.c]]), t0: now(), d: 500 });
+        fxp({ k: 'tox', cells: cells.concat([[e.r, e.c]]), t0: now(), d: 500 });
         sparks((e.c + 0.5) * C, (e.r + 0.5) * C, -Math.PI / 2, 14, '120,220,90');
         if (!G.over && Math.max(Math.abs(G.p.r - e.r), Math.abs(G.p.c - e.c)) <= 1 && hitPlayer('史萊姆爆炸')) return true;
       }
@@ -1016,7 +1087,7 @@ function shatterFx(e) {                // 棋子碎裂：切成幾塊，朝受�
   });
   for (let i = 0; i < 10; i++) {                                     // 碎屑
     const b = (dir ?? Math.random() * 6.283) + (Math.random() - 0.5) * 1.6, sp = 80 + Math.random() * 200;
-    fx.push({ k: 'sp', x: (e.c + 0.5) * C, y: (e.r + 0.5) * C, vx: Math.cos(b) * sp, vy: Math.sin(b) * sp, t0: now(), d: 400 + Math.random() * 300, col: '239,228,208' });
+    fxp({ k: 'sp', x: (e.c + 0.5) * C, y: (e.r + 0.5) * C, vx: Math.cos(b) * sp, vy: Math.sin(b) * sp, t0: now(), d: 400 + Math.random() * 300, col: '239,228,208' });
   }
   return { k: 'shatter', t: e.t, x: (e.c + 0.5) * C, y: (e.r + 0.5) * C, dir, shards, t0: now(), d: 750 };
 }
@@ -1025,14 +1096,14 @@ function reap(kills) {                  // 移除死亡白棋、發放彈藥
   if (G.floor === 4 && !G.over) slimeBurst();
   if (has('b', 'disguise') && G.foes.some(e => e.hp <= 0 && e.t === 'P')) {   // 廉價偽裝
     G.stealth = 2;
-    fx.push({ k: 'num', x: (G.p.c + 0.5) * C, y: (G.p.r + 0.2) * C, s: '隱身', t0: now() + 100, d: 900, col: '#94a3b8', sm: 1 });
+    fxp({ k: 'num', x: (G.p.c + 0.5) * C, y: (G.p.r + 0.2) * C, s: '隱身', t0: now() + 100, d: 900, col: '#94a3b8', sm: 1 });
   }
   const fry = has('b', 'smallfry') ? G.foes.filter(e => e.hp <= 0 && e.t === 'P').length : 0;
   if (fry) {                                    // 小兵收割
     G.res = Math.min(G.resMax, G.res + fry); G.blade += fry;
-    fx.push({ k: 'num', x: (G.p.c + 0.5) * C, y: (G.p.r + 0.75) * C, s: `收割 刀刃+${fry}`, t0: now() + 150, d: 900, col: '#e5e7eb', sm: 1 });
+    fxp({ k: 'num', x: (G.p.c + 0.5) * C, y: (G.p.r + 0.75) * C, s: `收割 刀刃+${fry}`, t0: now() + 150, d: 900, col: '#e5e7eb', sm: 1 });
   }
-  G.foes = G.foes.filter(e => e.hp > 0 || (fx.push('DMWS'.includes(e.t) ? { k: 'ghost', e, t0: now(), d: 450 } : shatterFx(e)), false));
+  G.foes = G.foes.filter(e => e.hp > 0 || (fxp('DMWS'.includes(e.t) ? { k: 'ghost', e, t0: now(), d: 450 } : shatterFx(e)), false));
   if (G.foes.length) checkFlips();
   if (!kills) return;
   if (has('w', 'lookout')) G.rt += kills;
@@ -1078,7 +1149,7 @@ function useWand(id) {
   if (busy || G.over || G.wandUsed[id]) return;
   if (wmode && wmode.id === id) { wmode = null; log('取消使用道具。'); ui(); return; }
   gmode = false;
-  if (id === 'w_frenzy') { G.res = G.resMax; G.ch = G.chMax; fx.push({ k: 'ring', x: (G.p.c + 0.5) * C, y: (G.p.r + 0.5) * C, t0: now(), d: 600 }); wandDone(id, '狂亂之杖：彈藥全滿。'); return; }
+  if (id === 'w_frenzy') { G.res = G.resMax; G.ch = G.chMax; fxp({ k: 'ring', x: (G.p.c + 0.5) * C, y: (G.p.r + 0.5) * C, t0: now(), d: 600 }); wandDone(id, '狂亂之杖：彈藥全滿。'); return; }
   if (id === 'w_gust') {
     for (const e of G.foes.slice().sort((a, b) => a.r - b.r)) {
       if (e.r > 0 && !blocked(e.r - 1, e.c) && !(e.r - 1 === G.p.r && e.c === G.p.c)) { e.fr = e.r; e.fc = e.c; e.r--; e.t0 = now(); }
@@ -1094,7 +1165,7 @@ function useWand(id) {
       if (n >= 10 || !live.length) { busy = false; const k = G.foes.filter(e => e.hp <= 0).length; log(`傾盆之杖落下 ${n} 點傷害${k ? `，擊殺 ${k} 顆白棋` : ''}。`); if (!killCheck(k)) ui(); return; }
       const e = live[Math.floor(Math.random() * live.length)];
       hurt(e, 1, '#93c5fd');
-      fx.push({ k: 'drop', x: (e.c + 0.5) * C, y: (e.r + 0.5) * C, t0: now(), d: 300 });
+      fxp({ k: 'drop', x: (e.c + 0.5) * C, y: (e.r + 0.5) * C, t0: now(), d: 300 });
       n++; setTimeout(drop, 90);
     };
     drop(); return;
@@ -1119,13 +1190,13 @@ function wandClick(r, c) {
   }
   if (!e || !wandTargets().includes(e)) { wmode = null; log('取消使用道具。'); ui(); return; }
   if (id === 'w_hyp') { wmode.sel = e; log(`選好了${T[e.t].n}，點它要走去的格子。`); ui(); return; }
-  if (id === 'w_soul') { e.stun = 3; fx.push({ k: 'ring', x: (e.c + 0.5) * C, y: (e.r + 0.5) * C, t0: now(), d: 600 }); wandDone(id, `${T[e.t].n}暈眩 3 回合。`); return; }
+  if (id === 'w_soul') { e.stun = 3; fxp({ k: 'ring', x: (e.c + 0.5) * C, y: (e.r + 0.5) * C, t0: now(), d: 600 }); wandDone(id, `${T[e.t].n}暈眩 3 回合。`); return; }
   if (id === 'w_wrath') { hurt(e, firepower(), '#f97316'); sparks((e.c + 0.5) * C, (e.r + 0.5) * C, -Math.PI / 2, 20, '249,115,22'); wandDone(id, `憤怒之杖對${T[e.t].n}造成 ${firepower()} 點傷害。`); killCheck(e.hp <= 0 ? 1 : 0); return; }
   if (id === 'w_exec') { e.hp = 0; sparks((e.c + 0.5) * C, (e.r + 0.5) * C, -Math.PI / 2, 16, '239,228,208'); wandDone(id, '處決之杖消滅了一個士兵。'); killCheck(1); return; }
   if (id === 'w_treach') {
     G.foes = G.foes.filter(x => x !== e);
     G.allies.push({ t: e.t, r: e.r, c: e.c, fr: e.r, fc: e.c, t0: 0, ally: true });
-    fx.push({ k: 'ring', x: (e.c + 0.5) * C, y: (e.r + 0.5) * C, t0: now(), d: 600 });
+    fxp({ k: 'ring', x: (e.c + 0.5) * C, y: (e.r + 0.5) * C, t0: now(), d: 600 });
     wandDone(id, `${T[e.t].n}倒戈成為你的盟友。`); return;
   }
 }
@@ -1133,13 +1204,13 @@ function wandClick(r, c) {
 function throwGrenade(r, c) {
   gmode = false; busy = true; G.gren--; lock = null;
   const x0 = (G.p.c + 0.5) * C, y0 = (G.p.r + 0.5) * C, x1 = (c + 0.5) * C, y1 = (r + 0.5) * C;
-  fx.push({ k: 'nade', x0, y0, x1, y1, t0: now(), d: 420 });
+  fxp({ k: 'nade', x0, y0, x1, y1, t0: now(), d: 420 });
   ui();
   setTimeout(() => {
-    fx.push({ k: 'boom', x: x1, y: y1, t0: now(), d: 700 });
-    for (let i = 0; i < 40; i++) { const b = Math.random() * 7, d = C * (0.6 + Math.random() * 1.1); fx.push({ k: 'flm', x: x1, y: y1, vx: Math.cos(b) * d, vy: Math.sin(b) * d - C * 0.3, t0: now() + Math.random() * 120, d: 450 + Math.random() * 400, r: C * (0.14 + Math.random() * 0.14) }); }
+    fxp({ k: 'boom', x: x1, y: y1, t0: now(), d: 700 });
+    for (let i = 0; i < 40; i++) { const b = Math.random() * 7, d = C * (0.6 + Math.random() * 1.1); fxp({ k: 'flm', x: x1, y: y1, vx: Math.cos(b) * d, vy: Math.sin(b) * d - C * 0.3, t0: now() + Math.random() * 120, d: 450 + Math.random() * 400, r: C * (0.14 + Math.random() * 0.14) }); }
     sparks(x1, y1, -Math.PI / 2, 40, '255,170,60');
-    shake = 12; sfx();
+    shake = 12;
     const base = grenDmg();
     let kills = 0, king = false;
     for (const e of G.foes) {
@@ -1157,8 +1228,8 @@ function throwGrenade(r, c) {
       const P = G.p, at = { x: (P.c + 0.5) * C, y: (P.r + 0.5) * C };
       if (G.shield > 0 || G.mist > 0) {
         const w = G.shield > 0 ? (G.shield--, '護盾') : (G.mist--, '黑霧');
-        fx.push({ k: 'ring', x: at.x, y: at.y, t0: now(), d: 600 });
-        fx.push({ k: 'num', x: at.x, y: at.y - C * 0.3, s: `${w}擋下爆炸`, t0: now(), d: 1000, col: '#9fd8ff', sm: 1 });
+        fxp({ k: 'ring', x: at.x, y: at.y, t0: now(), d: 600 });
+        fxp({ k: 'num', x: at.x, y: at.y - C * 0.3, s: `${w}擋下爆炸`, t0: now(), d: 1000, col: '#9fd8ff', sm: 1 });
         log(`${w}擋下了自己的手榴彈。`);
       } else {
         G.over = true; log('黑王被自己的手榴彈炸倒了。'); ui(); setTimeout(gameOver, 650); return;
@@ -1179,7 +1250,7 @@ const BLADE_DMG = 3;                   // 刀刃：一次性，每把造成 3 �
 function slash(e) {
   G.slashes--; G.blade--; lock = null; shake = 6;
   const x = (e.c + 0.5) * C, y = (e.r + 0.5) * C;
-  fx.push({ k: 'slash', x, y, a: Math.atan2(e.r - G.p.r, e.c - G.p.c) + Math.PI / 2, t0: now(), d: 320 });
+  fxp({ k: 'slash', x, y, a: Math.atan2(e.r - G.p.r, e.c - G.p.c) + Math.PI / 2, t0: now(), d: 320 });
   sparks(x, y, Math.atan2(e.r - G.p.r, e.c - G.p.c), 12, '229,231,235');
   e.killDir = Math.atan2(e.r - G.p.r, e.c - G.p.c);
   hurt(e, BLADE_DMG);
@@ -1196,11 +1267,11 @@ function kingDown() {
     const h = alive.find(e => e.heir) || alive.sort((a, b) => VAL[b.t] - VAL[a.t])[0];
     G.heirs--; h.heir = false; h.t = 'K'; h.cd = Math.max(h.cd, 1);
     G.foes = G.foes.filter(e => e.hp > 0);
-    fx.push({ k: 'ring', x: (h.c + 0.5) * C, y: (h.r + 0.5) * C, t0: now(), d: 800 });
-    fx.push({ k: 'num', x: (h.c + 0.5) * C, y: (h.r + 0.2) * C, s: '繼位', t0: now(), d: 1200, col: '#fde68a', sm: 1 });
+    fxp({ k: 'ring', x: (h.c + 0.5) * C, y: (h.r + 0.5) * C, t0: now(), d: 800 });
+    fxp({ k: 'num', x: (h.c + 0.5) * C, y: (h.r + 0.2) * C, s: '繼位', t0: now(), d: 1200, col: '#fde68a', sm: 1 });
     log('白王倒下，但繼承人繼位了！'); busy = false; ui(); return;
   }
-  G.foes.forEach(e => fx.push({ k: 'ghost', e, t0: now(), d: 600 }));
+  G.foes.forEach(e => fxp({ k: 'ghost', e, t0: now(), d: 600 }));
   G.foes = []; busy = true; ui();
   setTimeout(floorClear, 700);
 }
@@ -1209,7 +1280,7 @@ function endPlayer(delay) {
   G.turns++; G.rt++;
   if (has('b', 'grind') && G.turns % 6 === 0) {   // 磨刀石
     G.blade += has('b', 'grind');
-    fx.push({ k: 'num', x: (G.p.c + 0.5) * C, y: (G.p.r + 0.2) * C, s: `磨刀 刀刃+${has('b', 'grind')}`, t0: now(), d: 900, col: '#e5e7eb', sm: 1 });
+    fxp({ k: 'num', x: (G.p.c + 0.5) * C, y: (G.p.r + 0.2) * C, s: `磨刀 刀刃+${has('b', 'grind')}`, t0: now(), d: 900, col: '#e5e7eb', sm: 1 });
   }
   ui();
   if ((G.floor === 4 || G.floor === 8 || G.floor === 12) && !G.foes.some(e => e.hp > 0) && !G.clearing) { G.clearing = true; setTimeout(kingDown, delay); return; }
@@ -1223,7 +1294,7 @@ function enemyTurn() {
   if (act('vamp')) for (const v of G.foes.filter(e => e.t === 'K' || e.t === 'Q')) {   // 吸血：吸取身邊流血棋子的生命
     for (const x of G.foes) if (x !== v && x.bleed > 0 && x.hp > 0 && Math.max(Math.abs(x.r - v.r), Math.abs(x.c - v.c)) <= 1) {
       x.bleed = 0; x.hp -= 1; v.hp = Math.min(v.max, v.hp + 1);
-      fx.push({ k: 'num', x: (v.c + 0.5) * C, y: (v.r + 0.3) * C, s: '吸血 +1', t0: now(), d: 900, col: '#be123c', sm: 1 });
+      fxp({ k: 'num', x: (v.c + 0.5) * C, y: (v.r + 0.3) * C, s: '吸血 +1', t0: now(), d: 900, col: '#be123c', sm: 1 });
     }
   }
   reinforce();
@@ -1295,24 +1366,25 @@ function enemyTurn() {
     }
     const { e, m } = pick;
     acted.add(e); moved++; e.fear = false; e.moved = true; e.movedLast = true;
+    sfx(m.cap ? 'crack' : 'step', 0.16);
     e.fr = e.r; e.fc = e.c; e.r = m.r; e.c = m.c; e.t0 = now(); e.cd = cdOf(e.t) + (has('b', 'caltrop') && e.bleed > 0 ? 1 : 0);
     if (!m.cap && has('b', 'caltrop') && Math.random() < 0.15) {   // 鐵蒺藜：踩到就開始流血
       bleed(e);
-      fx.push({ k: 'num', x: (e.c + 0.5) * C, y: (e.r + 0.75) * C, s: '踩到蒺藜', t0: now() + 150, d: 800, col: '#e11d48', sm: 1 });
+      fxp({ k: 'num', x: (e.c + 0.5) * C, y: (e.r + 0.75) * C, s: '踩到蒺藜', t0: now() + 150, d: 800, col: '#e11d48', sm: 1 });
     }
     if (m.cap && G.shield > 0) {               // 護盾擋下致命一擊，攻擊者被彈回原位
       G.shield--; shake = 8;
       e.r = e.fr; e.c = e.fc; e.fr = P.r; e.fc = P.c; e.t0 = now() + 120;
-      fx.push({ k: 'ring', x: (P.c + 0.5) * C, y: (P.r + 0.5) * C, t0: now() + 100, d: 600 });
-      fx.push({ k: 'num', x: (P.c + 0.5) * C, y: (P.r + 0.2) * C, s: '護盾擋下', t0: now() + 100, d: 1000, col: '#9fd8ff', sm: 1 });
+      fxp({ k: 'ring', x: (P.c + 0.5) * C, y: (P.r + 0.5) * C, t0: now() + 100, d: 600 });
+      fxp({ k: 'num', x: (P.c + 0.5) * C, y: (P.r + 0.2) * C, s: '護盾擋下', t0: now() + 100, d: 1000, col: '#9fd8ff', sm: 1 });
       log(`聖骸護盾擋下了${T[e.t].n}的攻擊。`);
       ui(); setTimeout(step, 420); return;
     }
     if (m.cap && G.mist > 0) {                 // 黑霧：每層抵擋一次死亡
       G.mist--; shake = 8;
       e.r = e.fr; e.c = e.fc; e.fr = P.r; e.fc = P.c; e.t0 = now() + 120;
-      fx.push({ k: 'ring', x: (P.c + 0.5) * C, y: (P.r + 0.5) * C, t0: now() + 100, d: 600 });
-      fx.push({ k: 'num', x: (P.c + 0.5) * C, y: (P.r + 0.2) * C, s: '黑霧擋下', t0: now() + 100, d: 1000, col: '#94a3b8', sm: 1 });
+      fxp({ k: 'ring', x: (P.c + 0.5) * C, y: (P.r + 0.5) * C, t0: now() + 100, d: 600 });
+      fxp({ k: 'num', x: (P.c + 0.5) * C, y: (P.r + 0.2) * C, s: '黑霧擋下', t0: now() + 100, d: 1000, col: '#94a3b8', sm: 1 });
       log(`黑霧吞沒了${T[e.t].n}的攻擊。`);
       ui(); setTimeout(step, 420); return;
     }
@@ -1333,6 +1405,7 @@ function enemyTurn() {
 const pick = L => L[Math.floor(Math.random() * L.length)];
 const cardHTML = (c, side) => `<div class="bigc ${side}"><i>${c.i}</i><div><b>${side === 'b' ? '黑牌' : '白牌'}・${c.n}</b><span>${c.d}</span></div></div>`;
 function floorClear() {
+  sfx(G.bossMode || G.floor >= 12 ? 'win' : 'clear');
   if (G.bossMode) {                              // Boss 模式：打倒就是勝利
     overlay(`<h2>挑戰成功</h2><p>你擊倒了「${MODES.find(q => q[0] === G.bossMode)[1].replace('Boss：', '')}」（難度 ${G.rank || 1}，共 ${G.turns} 回合）。</p><button class="act" id="again" style="background:var(--red);color:#fff;max-width:220px">再挑戰一次</button>`);
     $('again').onclick = newGame; $('again').focus(); return;
@@ -1359,12 +1432,14 @@ function cardPick(title, done) {       // 選一組黑白牌，選完呼叫 done
     G.cards.w[p.w.id] = has('w', p.w.id) + 1;
     if (p.w.id === 'plate') G.blade = Math.max(0, G.blade - 1);
     if (p.w.id === 'hired') { G.resMax = Math.max(1, G.resMax - 1); G.res = Math.min(G.res, G.resMax); }
+    sfx('card');
     if (G.rush) { G.tLeft += 60000; G.tAdd = now(); }      // 急速模式：每選一次牌 +1 分鐘
     done();
   });
   $('ovIn').querySelector('.pair')?.focus();
 }
 function gameOver() {
+  sfx('death');
   overlay(`<h2>${G.timeUp ? '時間到' : '黑王倒下'}</h2><p>${G.timeUp ? '急速模式：時間用完了。' : ''}${G.bossMode ? `Boss 挑戰失敗（${MODES.find(q => q[0] === G.bossMode)[1].replace('Boss：', '')}）。` : `你撐到了第 ${G.floor} 層。`}</p><button class="act" id="again" style="background:var(--red);color:#fff;max-width:220px">再來一局</button>`);
   $('again').onclick = newGame; $('again').focus();
 }
@@ -1433,11 +1508,11 @@ function flameJet(x0, y0, a) {        // 龍息：濃密的噴射火焰
   const L = G.range * C, half = spreadNow() * Math.PI / 360;
   for (let i = 0; i < 90; i++) {
     const b = a + (Math.random() - 0.5) * 2 * half * 0.9, dist = L * (0.35 + Math.random() * 0.75);
-    fx.push({ k: 'flm', x: x0 + Math.cos(a) * C * 0.4, y: y0 + Math.sin(a) * C * 0.4, vx: Math.cos(b) * dist, vy: Math.sin(b) * dist, t0: now() + Math.random() * 160, d: 420 + Math.random() * 380, r: C * (0.12 + Math.random() * 0.14) });
+    fxp({ k: 'flm', x: x0 + Math.cos(a) * C * 0.4, y: y0 + Math.sin(a) * C * 0.4, vx: Math.cos(b) * dist, vy: Math.sin(b) * dist, t0: now() + Math.random() * 160, d: 420 + Math.random() * 380, r: C * (0.12 + Math.random() * 0.14) });
   }
   for (let i = 0; i < 18; i++) {
     const b = a + (Math.random() - 0.5) * 2 * half, dist = L * (0.5 + Math.random() * 0.5);
-    fx.push({ k: 'smk', x: x0 + Math.cos(b) * dist * 0.5, y: y0 + Math.sin(b) * dist * 0.5, vx: Math.cos(b) * C * 0.6, vy: Math.sin(b) * C * 0.6 - C * 0.4, t0: now() + 150 + Math.random() * 200, d: 900 + Math.random() * 500, r: C * (0.2 + Math.random() * 0.2) });
+    fxp({ k: 'smk', x: x0 + Math.cos(b) * dist * 0.5, y: y0 + Math.sin(b) * dist * 0.5, vx: Math.cos(b) * C * 0.6, vy: Math.sin(b) * C * 0.6 - C * 0.4, t0: now() + 150 + Math.random() * 200, d: 900 + Math.random() * 500, r: C * (0.2 + Math.random() * 0.2) });
   }
 }
 // 燃燒層數的顏色：1 橘、2 紅、3 藍（亮核／中段／尾端）
@@ -1446,15 +1521,14 @@ BURN_RGB[4] = ['230,255,200', '120,220,90', '30,110,40'];   // 毒（綠）
 const BURN_HEX = { 1: '#ff9d3a', 2: '#ff4a3d', 3: '#5aa8ff' };
 function embers(x, y, n, lv = 1) {     // 燃燒時往上竄的火焰
   for (let i = 0; i < n; i++)
-    fx.push({ lv, k: 'flm', x: x + (Math.random() - 0.5) * C * 0.5, y: y + C * 0.2, vx: (Math.random() - 0.5) * C * 0.3, vy: -C * (0.6 + Math.random() * 0.6), t0: now() + Math.random() * 200, d: 500 + Math.random() * 400, r: C * (0.1 + Math.random() * 0.1) });
+    fxp({ lv, k: 'flm', x: x + (Math.random() - 0.5) * C * 0.5, y: y + C * 0.2, vx: (Math.random() - 0.5) * C * 0.3, vy: -C * (0.6 + Math.random() * 0.6), t0: now() + Math.random() * 200, d: 500 + Math.random() * 400, r: C * (0.1 + Math.random() * 0.1) });
 }
 function sparks(x, y, a, n, col) {
   for (let i = 0; i < n; i++) {
     const b = a + Math.PI + (Math.random() - 0.5) * 2.4, sp = 60 + Math.random() * 240;
-    fx.push({ k: 'sp', x, y, vx: Math.cos(b) * sp, vy: Math.sin(b) * sp, t0: now(), d: 300 + Math.random() * 300, col });
+    fxp({ k: 'sp', x, y, vx: Math.cos(b) * sp, vy: Math.sin(b) * sp, t0: now(), d: 300 + Math.random() * 300, col });
   }
 }
-let AC;
 /* ---------- 毒龍與史萊姆的外觀 ---------- */
 function drawDragon(e, x, y, t, alpha = 1, sink = 0) {   // 俯視的西方龍：雙翼、長尾、長頸，頭朝向黑王
   const s = C, an = e.anim && t - e.anim.t0 < 900 ? e.anim : null, ak = an ? (t - an.t0) / 900 : 0;
@@ -1546,7 +1620,7 @@ function drawDragon(e, x, y, t, alpha = 1, sink = 0) {   // 俯視的西方龍�
     ctx.beginPath(); ctx.arc(0, 0, s * (0.6 + ak * 2), 0, 7); ctx.stroke();
   }
   ctx.restore();
-  if (alpha === 1 && Math.random() < 0.04) fx.push({ lv: 4, k: 'flm', x: x + Math.cos(ha) * s * 0.75, y: y + s * 0.35 + Math.sin(ha) * s * 0.6, vx: (Math.random() - 0.5) * s * 0.2, vy: s * 0.3, t0: now(), d: 600, r: s * 0.06 });   // 嘴角滴毒
+  if (alpha === 1 && Math.random() < 0.04) fxp({ lv: 4, k: 'flm', x: x + Math.cos(ha) * s * 0.75, y: y + s * 0.35 + Math.sin(ha) * s * 0.6, vx: (Math.random() - 0.5) * s * 0.2, vy: s * 0.3, t0: now(), d: 600, r: s * 0.06 });   // 嘴角滴毒
 }
 function drawMech(e, x, y, t, alpha = 1) {   // 飛天機甲：懸浮的機體、雙臂砲管、噴射推進器；狂暴時變紅
   const s = C, rage = e.hp <= e.max / 2, hit = e.hitT && t - e.hitT < 200;
@@ -1642,8 +1716,8 @@ function drawSlime(e, x, y, t) {        // 毒史萊姆：會彈跳的綠色黏�
 }
 function swingSfx(hit) {               // 屠龍刀：破風聲＋金屬鳴響＋低沉重擊
   try {
-    AC = AC || new AudioContext();
-    const t0 = AC.currentTime, out = AC.createGain(); out.gain.value = 0.7; out.connect(AC.destination);
+    if (!sndOn) return; audioInit(); if (!AC) return;
+    const t0 = AC.currentTime, out = AC.createGain(); out.gain.value = 0.9; out.connect(SG);
     const len = Math.floor(AC.sampleRate * 0.4), buf = AC.createBuffer(1, len, AC.sampleRate), d = buf.getChannelData(0);
     for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.sin(Math.PI * i / len) ** 2;
     const n = AC.createBufferSource(), bp = AC.createBiquadFilter(), ng = AC.createGain();
@@ -1658,16 +1732,6 @@ function swingSfx(hit) {               // 屠龍刀：破風聲＋金屬鳴響�
     b.type = 'sine'; b.frequency.setValueAtTime(hit ? 120 : 80, t0 + 0.18); b.frequency.exponentialRampToValueAtTime(35, t0 + 0.5);
     bg.gain.setValueAtTime(0, t0 + 0.17); bg.gain.linearRampToValueAtTime(hit ? 0.9 : 0.4, t0 + 0.2); bg.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.6);
     b.connect(bg).connect(out); b.start(t0 + 0.17); b.stop(t0 + 0.65);
-  } catch (e) { /* 無聲 */ }
-}
-function sfx() {
-  try {
-    AC = AC || new AudioContext();
-    const len = AC.sampleRate * 0.35, buf = AC.createBuffer(1, len, AC.sampleRate), d = buf.getChannelData(0);
-    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3);
-    const src = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain();
-    f.type = 'lowpass'; f.frequency.value = 1400; g.gain.value = 0.5;
-    src.buffer = buf; src.connect(f).connect(g).connect(AC.destination); src.start();
   } catch (e) { /* 無聲 */ }
 }
 
@@ -1689,7 +1753,7 @@ const lerpPos = (o, t) => {            // 棋子移動：跳過去（拋物線�
   if (el > D && el < D + 140) { const q = Math.sin(Math.PI * (el - D) / 140); sx = 1 + 0.18 * q; sy = 1 - 0.15 * q; }   // 落地壓扁
   if (el >= D && o.lfx !== o.t0 && el < D + 300) {                                                                  // 落地揚塵
     o.lfx = o.t0;
-    for (let i = 0; i < 8; i++) { const b = Math.PI + (i / 7) * Math.PI, sp = 40 + Math.random() * 60; fx.push({ k: 'sp', x: gx, y: gy + C * 0.28, vx: Math.cos(b) * sp, vy: -Math.abs(Math.sin(b)) * sp * 0.4, t0: t, d: 300 + Math.random() * 200, col: '190,170,140' }); }
+    for (let i = 0; i < 8; i++) { const b = Math.PI + (i / 7) * Math.PI, sp = 40 + Math.random() * 60; fxp({ k: 'sp', x: gx, y: gy + C * 0.28, vx: Math.cos(b) * sp, vy: -Math.abs(Math.sin(b)) * sp * 0.4, t0: t, d: 300 + Math.random() * 200, col: '190,170,140' }); }
   }
   return { x: gx, y: gy - lift, gy, sx, sy, lift };
 };
@@ -1724,7 +1788,7 @@ function rushTick(t) {                 // 急速模式：只在玩家可以操�
   }
   const sec = Math.ceil(G.tLeft / 1000), txt = `⏱ ${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
   const html = `${txt}<small>${$('ov').classList.contains('on') && !G.over ? '暫停中' : '急速模式'}</small>`;
-  if (el.dataset.h !== html) { el.innerHTML = html; el.dataset.h = html; }
+  if (el.dataset.h !== html) { if (!paused && sec <= 10 && sec > 0 && el.dataset.s != sec) sfx(sec <= 5 ? 'tock' : 'tick'); el.dataset.s = sec; el.innerHTML = html; el.dataset.h = html; }
   el.classList.add('on');
   el.classList.toggle('low', G.tLeft < 15000 && !(G.tAdd && now() - G.tAdd < 1200));
   el.classList.toggle('add', !!(G.tAdd && now() - G.tAdd < 1200));
@@ -2214,6 +2278,10 @@ function drawDial() {
   $('dfire').disabled = $('fire').disabled;
 }
 $('restart').onclick = newGame;
+const sndUI = () => { $('snd').textContent = sndOn ? '🔊 音效：開（M）' : '🔇 音效：關（M）'; };
+const sndToggle = () => { sndOn = !sndOn; try { localStorage.setItem('gk_snd', sndOn ? '1' : '0'); } catch (e) { /* 無法儲存 */ } audioInit(); sndUI(); if (sndOn) sfx('ring'); };
+$('snd').onclick = sndToggle; sndUI();
+addEventListener('keydown', ev => { if (ev.code === 'KeyM' && !ev.repeat) sndToggle(); });
 addEventListener('keydown', ev => { if ((ev.code === 'KeyF' || ev.code === 'Space') && !$('ov').classList.contains('on')) { ev.preventDefault(); shoot(); } });
 cv.addEventListener('contextmenu', ev => ev.preventDefault());
 // 電腦：WASD 移動選取框，按 E 才真的走過去
@@ -2243,7 +2311,7 @@ addEventListener('keydown', ev => {
   }
 });
 
-window.__gk = { kingLerp: (t) => kingLerp(G.p, t), get kc() { return kc; }, pelletAngles, trace, predLabel, hurt, reap, checkFlips, spawn, reinforce, kingDown, useWand, wandClick, hypMoves, get wmode() { return wmode; }, throwGrenade, dig, slash, canSlash, moves, BC, WC, floorClear, setupFloor, get G() { return G; }, get busy() { return busy; }, get lock() { return lock; }, playerMoves, doMove, shoot, setLock: (x, y) => { lock = { x, y }; } };
+window.__gk = { SFX, get AC() { return AC; }, kingLerp: (t) => kingLerp(G.p, t), get kc() { return kc; }, pelletAngles, trace, predLabel, hurt, reap, checkFlips, spawn, reinforce, kingDown, useWand, wandClick, hypMoves, get wmode() { return wmode; }, throwGrenade, dig, slash, canSlash, moves, BC, WC, floorClear, setupFloor, get G() { return G; }, get busy() { return busy; }, get lock() { return lock; }, playerMoves, doMove, shoot, setLock: (x, y) => { lock = { x, y }; } };
 newGame();
 resize();
 requestAnimationFrame(draw);

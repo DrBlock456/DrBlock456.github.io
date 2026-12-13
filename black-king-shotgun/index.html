@@ -5,6 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>黑王霰彈</title>
 <meta name="claude:search" content="回合制 Roguelike 西洋棋原型：玩家是一枚手持霰彈槍的黑國王，在 8x8 棋盤上移動或開槍，擊殺白國王即可前往下一層。白棋各有冷卻倒數，歸零時依西洋棋走法逼近；畫面為深色木紋棋盤、黃銅彈藥與血紅警示，帶有彈道軌跡、火花與傷害數字特效。類似以霰彈槍對抗棋子的策略射擊遊戲。">
+<meta name="theme-color" content="#17110e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="黑王霰彈">
+<script>try { if (localStorage.getItem('gk_lang') === 'en' && document.documentElement.lang !== 'en') location.replace('en.html' + location.search); } catch (e) { /* 無法讀取 */ }</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Symbols+2&family=Noto+Serif+TC:wght@700;900&family=Noto+Sans+TC:wght@400;700&display=swap">
 <style>
@@ -19,6 +28,8 @@ body{margin:0;background:radial-gradient(ellipse at 35% 0%,#3a2a1c 0%,var(--bg) 
 header{padding:18px max(4vw,16px) 6px;display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
 h1{font:900 clamp(28px,4vw,40px)/1.05 "Noto Serif TC",serif;margin:0;letter-spacing:.02em}
 header p{margin:0;color:var(--dim);font-size:14px}
+.lang{margin-left:auto;align-self:center;color:var(--brass);border:1px solid #5a4430;border-radius:999px;padding:3px 12px;font-size:13px;text-decoration:none;background:#1d1510}
+.lang:hover,.lang:focus-visible{border-color:var(--brass);outline:none}
 main{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:22px;padding:10px max(4vw,16px) 28px;max-width:1100px;margin:0 auto;align-items:start}
 .stage{position:relative;width:100%;max-width:min(680px,calc(100vh - 120px));aspect-ratio:1;justify-self:center;border-radius:6px;box-shadow:0 0 0 10px #2b1f15,0 0 0 12px #4a3626,0 30px 60px rgba(0,0,0,.6)}
 #cv{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:crosshair;touch-action:none;border-radius:4px}
@@ -127,7 +138,7 @@ button:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
 </style>
 </head>
 <body>
-<header><h1>黑王霰彈</h1><p>你是持槍的黑國王。擊殺白國王，突破 12 層。</p></header>
+<header><h1>黑王霰彈</h1><p>你是持槍的黑國王。擊殺白國王，突破 12 層。</p><a class="lang" href="en.html" data-l="en" lang="en">English</a></header>
 <main>
   <div class="col">
   <div id="rushT" role="timer"></div>
@@ -2316,6 +2327,9 @@ newGame();
 resize();
 requestAnimationFrame(draw);
 }
+// 可安裝 App：註冊離線快取（只在網站上有效，預覽環境裡沒有 sw.js 就安靜略過）
+if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+document.querySelectorAll('.lang').forEach(a => a.addEventListener('click', () => { try { localStorage.setItem('gk_lang', a.dataset.l); } catch (e) { /* 無法儲存 */ } }));
 </script>
 </body>
 </html>

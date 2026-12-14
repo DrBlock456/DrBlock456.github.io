@@ -1047,12 +1047,6 @@ function crossCells(r0, c0) { const out = []; for (let i = 0; i < 8; i++) { out.
 function quakeCells(w) { const out = []; for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) if ((a || b) && inB(w.r + a, w.c + b)) out.push([w.r + a, w.c + b]); return out; }
 function sovActs() {                   // 白方回合：白色君王三個技能；回傳 true 表示黑王倒下
   for (const w of G.foes.filter(e => e.t === 'W' && e.hp > 0)) {
-    if (!w.rage && w.hp <= w.max / 2) {                       // 第二階段：冷卻 −1，召來皇后
-      w.rage = true; for (const k2 in w.ab) w.ab[k2] = Math.max(1, w.ab[k2] - 1);
-      spawn('Q'); shake = 12;
-      fxp({ k: 'num', x: (w.c + 0.5) * C, y: (w.r + 0.1) * C, s: '王之怒！', t0: now(), d: 1400, col: '#fbbf24' });
-      log('白色君王進入第二階段！技能冷卻 −1，皇后前來護駕。');
-    }
     for (const kind of ['cross', 'summon', 'quake']) {
       if (--w.ab[kind] > 0) continue;
       w.ab[kind] = SOV_CD[kind] - (w.rage ? 1 : 0);
@@ -1779,7 +1773,7 @@ function drawMech(e, x, y, t, alpha = 1) {   // 飛天機甲：懸浮的機體�
   ctx.restore();
 }
 function drawSov(e, x, y, t, alpha = 1) {   // 白色君王：漂浮的巨大大理石國王棋，金色王冠與光環；第二階段裂開透出金紅光
-  const s = C, rage = e.rage || e.hp <= e.max / 2, hit = e.hitT && t - e.hitT < 200;
+  const s = C, rage = false, hit = e.hitT && t - e.hitT < 200;   // 白色君王沒有第二階段
   const an = e.anim && t - e.anim.t0 < 800 ? e.anim : null, ak = an ? (t - e.anim.t0) / 800 : 0;
   const hov = Math.sin(t / 600) * s * 0.06;
   ctx.save(); ctx.globalAlpha = alpha;

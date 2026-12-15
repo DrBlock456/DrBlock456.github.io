@@ -467,6 +467,7 @@ const GUNS = [
 ];
 const MODES = [[0, 'Normal', 'Fight from floor 1 all the way to floor 12'], [4, 'Boss: Toxic Dragon', 'Pick cards 3 times, then face the floor 4 Toxic Dragon'], [8, 'Boss: Sky Mech', 'Pick cards 7 times, then face the floor 8 Sky Mech'], [12, 'Boss: White Sovereign', 'Pick cards 10 times, then face the floor 12 White Sovereign']];
 const MODES_ALL = () => MODES.concat([[13, 'Boss: OHIO Chess GM', '']]);   // 隱藏魔王不在選單裡，只能靠禮包碼或一般模式第 13 層
+const JUNK = { vip666: 'Demon Guan Yu', vip777: 'Divine Zhao Yun', vip888: 'Red General Pick-a-Hero Gift Box', svip666: '100,000 Gold', svip777: '1,000,000 Ingots' };
 let direct666 = false, bonusLives = 0;   // bonusLives：禮包碼 wwssadadbaba，下一場額外 30 條命                 // 禮包碼 666：跳過選牌，直接打隱藏魔王
 function pickGun() {
   const r0 = Math.max(1, Math.min(20, +(localStorage.getItem('gk_rank') || 1)));
@@ -482,6 +483,8 @@ function pickGun() {
     if (code === '666' || code === 'wwssadadbaba') {
       if (code === '666') direct666 = true; else bonusLives = 30;
       sfx('win'); const r = $('rkIn').value; pickGun(); $('rkIn').value = r; $('rkIn').oninput();
+    } else if (JUNK[code]) {                          // 這些獎品沒有任何作用
+      sfx('win'); $('giftMsg').textContent = `🎉 Congratulations! You got 【${JUNK[code]}】!`; $('giftMsg').className = '';
     } else { $('giftMsg').textContent = code ? 'Invalid gift code.' : 'Please enter a gift code first.'; $('giftMsg').className = 'bad'; }
   };
   $('giftGo').onclick = redeem; $('giftIn').onkeydown = ev => { ev.stopPropagation(); if (ev.key === 'Enter') redeem(); };

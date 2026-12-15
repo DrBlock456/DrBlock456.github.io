@@ -467,6 +467,7 @@ const GUNS = [
 ];
 const MODES = [[0, '一般模式', '從第 1 層一路打到第 12 層'], [4, 'Boss：毒龍', '先選 3 次牌，再挑戰第 4 層的毒龍'], [8, 'Boss：飛天機甲', '先選 7 次牌，再挑戰第 8 層的飛天機甲'], [12, 'Boss：白色君王', '先選 10 次牌，再挑戰第 12 層的白色君王']];
 const MODES_ALL = () => MODES.concat([[13, 'Boss：OHIO Chess GM', '']]);   // 隱藏魔王不在選單裡，只能靠禮包碼或一般模式第 13 層
+const JUNK = { vip666: '魔關羽', vip777: '神趙雲', vip888: '紅將自選禮盒', svip666: '100000 金幣', svip777: '1000000 元寶' };
 let direct666 = false, bonusLives = 0;   // bonusLives：禮包碼 wwssadadbaba，下一場額外 30 條命                 // 禮包碼 666：跳過選牌，直接打隱藏魔王
 function pickGun() {
   const r0 = Math.max(1, Math.min(20, +(localStorage.getItem('gk_rank') || 1)));
@@ -482,6 +483,8 @@ function pickGun() {
     if (code === '666' || code === 'wwssadadbaba') {
       if (code === '666') direct666 = true; else bonusLives = 30;
       sfx('win'); const r = $('rkIn').value; pickGun(); $('rkIn').value = r; $('rkIn').oninput();
+    } else if (JUNK[code]) {                          // 這些獎品沒有任何作用
+      sfx('win'); $('giftMsg').textContent = `🎉 恭喜獲得【${JUNK[code]}】！`; $('giftMsg').className = '';
     } else { $('giftMsg').textContent = code ? '禮包碼無效。' : '請先輸入禮包碼。'; $('giftMsg').className = 'bad'; }
   };
   $('giftGo').onclick = redeem; $('giftIn').onkeydown = ev => { ev.stopPropagation(); if (ev.key === 'Enter') redeem(); };

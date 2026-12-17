@@ -437,7 +437,7 @@ function sfx(name, delay = 0) {
 function sfxFx(f) {                    // 依特效種類自動配音
   const d = f.t0 ? (f.t0 - now()) / 1000 : 0;
   const m = { flash: f.big ? 'dragon' : 'shot', zone: 'whistle', bomb: 'whistle', boom: 'boom', laser: f.gold ? 'judge' : 'laser',
-    tox: f.col ? 'quake' : 'poison', ring: 'ring', shatter: 'crack', ghost: 'ghost', ddie: 'boom', slash: 'slash', nade: 'toss', drop: 'drop', glob: 'glob', bolt: 'thunder', dlas: 'laser', crsc: 'quake', hole: 'ghost', pull: 'whistle' }[f.k];
+    tox: f.col ? 'quake' : 'poison', ring: 'ring', shatter: 'crack', ghost: 'ghost', ddie: 'boom', slash: 'slash', nade: 'toss', drop: 'drop', glob: 'glob', bolt: 'thunder', zap: 'laser', dlas: 'laser', crsc: 'quake', hole: 'ghost', pull: 'whistle' }[f.k];
   if (m) sfx(m, d);
   if (f.k === 'case') sfx('tink', d + 0.34);
 }
@@ -463,6 +463,8 @@ const GUNS = [
   { id: 'hunter', i: '眼', n: '獵人之眼', d: '備彈 5、彈匣 1、火力 1、射程 6、傷害 2、散射 5°。火力每多 1，散射 +15°。一次射擊只命中一個敵人時，傷害 ×1.5（四捨五入）。', f: g => { g.res = g.resMax = 5; g.ch = g.chMax = 1; g.pellets = 1; g.range = 6; g.dmg = 2; g.spread = 5; } },
   { id: 'machete', i: '刀', n: '屠龍刀', d: '傳說中的巨刃。近戰武器：不用備彈、沒有彈匣，可以無限揮砍。射程 2（上限 3）、傷害 2、揮砍範圍 180°：扇形內所有白棋都會被砍到。', f: g => { g.res = g.resMax = 0; g.ch = g.chMax = 0; g.pellets = 1; g.range = 2; g.dmg = 2; g.spread = 180; } },
   { id: 'air', i: '空', n: '空襲', d: '備彈 5、彈匣 2、傷害 2。在自身兩圈內選一格呼叫空襲，炸到那格周圍一圈內的所有白棋（不會炸到自己）。火力每 +1，爆炸範圍多一圈。', f: g => { g.res = g.resMax = 5; g.ch = g.chMax = 2; g.pellets = 1; g.range = 2; g.dmg = 2; g.spread = 0; } },
+  { id: 'rifle', i: '獵', n: '獵槍', d: '備彈 4、彈匣 3、火力 5、射程 5、傷害 1、散射 65°。命中未擊殺時有 50% 機率把敵人擊退一格；有黑牌「得體屈膝禮」時變成 100%。', f: g => { g.res = g.resMax = 4; g.ch = g.chMax = 3; g.pellets = 5; g.range = 5; g.dmg = 1; g.spread = 65; } },
+  { id: 'zap', i: '電', n: '電擊槍', d: '備彈 5、彈匣 2、火力 1、射程 3、傷害 3。擊中敵人時，電流會自動跳到該敵人 2 格內的另一名敵人，並可一直連鎖下去（每個敵人只會被電一次）。傷害依序是 3、2、1：第三個起每個都是 1。', f: g => { g.res = g.resMax = 5; g.ch = g.chMax = 2; g.pellets = 1; g.range = 3; g.dmg = 3; g.spread = 0; } },
   { id: 'random', i: '？', n: '隨機槍', d: '備彈 6、彈匣 2。每次開槍時，射程、傷害、火力、散射都會隨機決定，開槍前不知道。', f: g => {} },
 ];
 const MODES = [[0, '一般模式', '從第 1 層一路打到第 12 層'], [4, 'Boss：毒龍', '先選 3 次牌，再挑戰第 4 層的毒龍'], [8, 'Boss：飛天機甲', '先選 7 次牌，再挑戰第 8 層的飛天機甲'], [12, 'Boss：白色君王', '先選 10 次牌，再挑戰第 12 層的白色君王']];
@@ -479,7 +481,7 @@ function pickGun() {
   };
   $('rkIn').oninput = showRank; showRank();
   const redeem = () => {
-    const code = $('giftIn').value.trim().toLowerCase();
+    const code = $('giftIn').value.normalize('NFKC').replace(/\s+/g, '').toLowerCase();   // 全形字、空格、大小寫都不影響
     if (code === '666' || code === 'wwssadadbaba') {
       if (code === '666') direct666 = true; else bonusLives = 30;
       sfx('win'); const r = $('rkIn').value; pickGun(); $('rkIn').value = r; $('rkIn').oninput();
@@ -513,6 +515,89 @@ const dragonGun = () => G.gun === 'dragon';
 const melee = () => G.gun === 'machete';
 const rgun = () => G.gun === 'random';
 const air = () => G.gun === 'air';
+/* ---------- 電擊槍專屬瞄準：劈啪作響的電弧、射程電圈、目標鎖定環、連鎖預覽 ---------- */
+function zapBolt(x0, y0, x1, y1, amp, seed, alpha, wMul = 1) {   // 鋸齒電弧（三層：外光暈、藍白、白芯）
+  const L = Math.hypot(x1 - x0, y1 - y0); if (L < 1) return;
+  const nx = -(y1 - y0) / L, ny = (x1 - x0) / L, seg = Math.max(4, Math.round(L / (C * 0.16)));
+  const pts = [[x0, y0]];
+  for (let i = 1; i < seg; i++) { const q = i / seg, env = Math.sin(Math.PI * q), j = Math.sin(i * 12.9898 + seed * 78.233) * 43758.5453 % 1 * amp * env;
+    pts.push([x0 + (x1 - x0) * q + nx * j, y0 + (y1 - y0) * q + ny * j]); }
+  pts.push([x1, y1]);
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  for (const [w, col] of [[C * 0.13 * wMul, `rgba(60,150,255,${0.22 * alpha})`], [C * 0.05 * wMul, `rgba(150,215,255,${0.75 * alpha})`], [C * 0.018 * wMul, `rgba(255,255,255,${0.95 * alpha})`]]) {
+    ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke(); }
+  if (Math.abs(Math.sin(seed * 3.1)) > 0.55) {                    // 偶爾分岔
+    const k = Math.floor(pts.length * (0.3 + 0.4 * Math.abs(Math.sin(seed)))), [bx, by] = pts[Math.min(k, pts.length - 1)], ba = Math.atan2(y1 - y0, x1 - x0) + (Math.sin(seed * 7) > 0 ? 0.7 : -0.7);
+    ctx.strokeStyle = `rgba(170,225,255,${0.6 * alpha})`; ctx.lineWidth = C * 0.02 * wMul; ctx.beginPath(); ctx.moveTo(bx, by);
+    ctx.lineTo(bx + Math.cos(ba) * C * 0.22, by + Math.sin(ba) * C * 0.22 + C * 0.05); ctx.lineTo(bx + Math.cos(ba) * C * 0.38, by + Math.sin(ba) * C * 0.38 - C * 0.04); ctx.stroke(); }
+  ctx.restore();
+}
+function zapRing(x, y, r, t, alpha, n = 4) {               // 旋轉的分段鎖定環＋繞圈的小電花
+  ctx.save(); ctx.translate(x, y); ctx.globalCompositeOperation = 'lighter';
+  ctx.rotate(t / 400); ctx.strokeStyle = `rgba(125,211,252,${0.9 * alpha})`; ctx.lineWidth = C * 0.035; ctx.lineCap = 'round';
+  for (let i = 0; i < n; i++) { ctx.beginPath(); ctx.arc(0, 0, r, i * 2 * Math.PI / n + 0.25, (i + 1) * 2 * Math.PI / n - 0.25); ctx.stroke(); }
+  ctx.rotate(-t / 200); ctx.strokeStyle = `rgba(255,255,255,${0.7 * alpha})`; ctx.lineWidth = C * 0.015;
+  for (let i = 0; i < n; i++) { const b = i * 2 * Math.PI / n; ctx.beginPath(); ctx.moveTo(Math.cos(b) * r * 0.55, Math.sin(b) * r * 0.55); ctx.lineTo(Math.cos(b) * r * 0.8, Math.sin(b) * r * 0.8); ctx.stroke(); }
+  for (let i = 0; i < 3; i++) { const b = t / 160 + i * 2.1, rr = r * (1.05 + 0.1 * Math.sin(t / 90 + i));
+    ctx.fillStyle = `rgba(200,240,255,${alpha})`; ctx.beginPath(); ctx.arc(Math.cos(b) * rr, Math.sin(b) * rr, C * 0.025, 0, 7); ctx.fill(); }
+  ctx.restore();
+}
+function drawZapAim(a, t) {
+  const x0 = (G.p.c + 0.5) * C, y0 = (G.p.r + 0.5) * C, R = G.range * C, seed = Math.floor(t / 70), pz = 0.5 + 0.5 * Math.sin(t / 150), on = lock ? 1 : 0.7;
+  // 射程電圈：淡藍色虛線圓，沿著圓周慢慢轉
+  ctx.save(); ctx.strokeStyle = `rgba(125,211,252,${0.22 + 0.1 * pz})`; ctx.lineWidth = 1.5; ctx.setLineDash([C * 0.12, C * 0.1]); ctx.lineDashOffset = -t / 40;
+  ctx.beginPath(); ctx.arc(x0, y0, R, 0, 7); ctx.stroke(); ctx.restore();
+  const g = ctx.createRadialGradient(x0, y0, 0, x0, y0, R); g.addColorStop(0, 'rgba(80,170,255,0.10)'); g.addColorStop(1, 'rgba(80,170,255,0)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x0, y0, R, 0, 7); ctx.fill();
+  // 槍口：一顆劈啪作響的電球
+  const mx = x0 + Math.cos(a) * C * 0.4, my = y0 + Math.sin(a) * C * 0.4;
+  const og = ctx.createRadialGradient(mx, my, 0, mx, my, C * 0.22); og.addColorStop(0, `rgba(230,250,255,${0.9 * on})`); og.addColorStop(1, 'rgba(80,170,255,0)');
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = og; ctx.beginPath(); ctx.arc(mx, my, C * (0.18 + 0.04 * pz), 0, 7); ctx.fill(); ctx.restore();
+  for (let i = 0; i < 2; i++) { const b = seed * 1.7 + i * 3; zapBolt(mx, my, mx + Math.cos(b) * C * 0.25, my + Math.sin(b) * C * 0.25, C * 0.06, seed + i * 9, 0.6 * on, 0.5); }
+  if (aimSK) {                                     // 無輔助：只畫電弧到弧的距離，不透露命中與連鎖
+    const tg = lock || hover, rr = Math.max(C * 0.35, Math.min(R, arcD > 0 ? arcD * C : tg ? Math.hypot(tg.x - (G.p.c + 0.5), tg.y - (G.p.r + 0.5)) * C : R));
+    zapBolt(mx, my, x0 + Math.cos(a) * rr, y0 + Math.sin(a) * rr, C * 0.14, seed, on);
+    zapRing(x0 + Math.cos(a) * rr, y0 + Math.sin(a) * rr, C * 0.16, t, 0.7 * on, 3);
+    return;
+  }
+  const h = trace(a), ex = h.x * C, ey = h.y * C, pred = new Map();
+  zapBolt(mx, my, ex, ey, C * 0.14, seed, on);
+  if (h.hit) pred.set(h.hit, 1);
+  else {                                           // 沒打到：末端滋滋作響地散開
+    for (let i = 0; i < 4; i++) { const b = a + Math.PI + (i - 1.5) * 0.6 + Math.sin(seed + i) * 0.2; zapBolt(ex, ey, ex - Math.cos(b) * C * 0.2, ey - Math.sin(b) * C * 0.2, C * 0.04, seed + i * 5, 0.5 * on, 0.5); }
+  }
+  const links = zapChain(pred);
+  links.forEach(([s1, d1], i) => {                 // 連鎖：越後面越細、越淡
+    const f = Math.max(0.45, 1 - i * 0.15);
+    zapBolt((s1.c + 0.5) * C, (s1.r + 0.5) * C, (d1.c + 0.5) * C, (d1.r + 0.5) * C, C * 0.12, seed + 31 * (i + 1), 0.8 * f * on, 0.8 * f);
+  });
+  const order = [...pred.keys()];
+  order.forEach((e, i) => {                        // 每個會被電到的敵人：鎖定環＋連鎖順序
+    const x = (e.c + 0.5) * C, y = (e.r + 0.5) * C;
+    zapRing(x, y, C * (i ? 0.3 : 0.38), t + i * 300, (i ? 0.75 : 1) * on, i ? 3 : 4);
+    if (order.length > 1) { ctx.fillStyle = 'rgba(10,30,50,0.85)'; ctx.beginPath(); ctx.arc(x + C * 0.3, y + C * 0.28, C * 0.11, 0, 7); ctx.fill();
+      ctx.fillStyle = '#bae6fd'; ctx.font = `800 ${C * 0.14}px "Noto Sans TC"`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(String(i + 1), x + C * 0.3, y + C * 0.29); }
+  });
+  for (const [e, n] of pred) {                     // 傷害預覽
+    const x = (e.c + 0.5) * C, y = e.r * C + C * 0.12, [txt, col] = predLabel(e, n, false);
+    ctx.font = `700 ${C * 0.15}px "Noto Sans TC"`; const w = Math.max(C * 0.44, ctx.measureText(txt).width + C * 0.12);
+    ctx.fillStyle = 'rgba(8,20,32,0.88)'; ctx.beginPath(); ctx.roundRect(x - w / 2, y - C * 0.1, w, C * 0.2, 4); ctx.fill();
+    ctx.strokeStyle = 'rgba(125,211,252,0.6)'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.fillStyle = col === '#fff' || !col ? '#e0f2fe' : col; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(txt, x, y + 1);
+  }
+}
+function zapChain(hits) {               // 電擊槍：從每個被打中的敵人跳到 2 格內最近、還沒被電過的敵人，造成等量傷害，一直連鎖；回傳 [[從, 到], …]
+  const links = [];
+  if (G.gun !== 'zap') return links;
+  const q = [...hits.keys()], dep = new Map(q.map(e => [e, 0])), root = new Map(q.map(e => [e, hits.get(e)]));
+  while (q.length) {
+    const src = q.shift(), d0 = dep.get(src), n0 = root.get(src), n = n0 * (d0 === 0 ? 2 / 3 : 1 / 3);   // 傷害 3／2／1：第二個敵人 2/3，第三個起 1/3
+    const nx = G.foes.filter(e => e.hp > 0 && !hits.has(e) && canHit(e) && Math.hypot(e.r - src.r, e.c - src.c) <= 2.001)
+      .sort((a, b) => Math.hypot(a.r - src.r, a.c - src.c) - Math.hypot(b.r - src.r, b.c - src.c))[0];
+    if (nx) { hits.set(nx, n); dep.set(nx, d0 + 1); root.set(nx, n0); links.push([src, nx]); q.push(nx); }
+  }
+  return links;
+}
 function strikeCell() {               // 空襲：瞄準點所在的格子，超出範圍就沿同方向拉回範圍邊緣
   const t = lock || hover; if (!t) return null;
   let r = Math.floor(t.y), c = Math.floor(t.x);
@@ -795,7 +880,7 @@ function trace(a, pr = 0) {            // 一顆彈丸：回傳命中的棋子�
   }
   return { x: x0 + Math.cos(a) * G.range, y: y0 + Math.sin(a) * G.range, hit: hits[0] || null, hits };
 }
-const shotDmg = (e, n, solo) => solo ? Math.round(n * G.dmg * 1.5) : n * G.dmg;
+const shotDmg = (e, n, solo) => solo ? Math.round(n * G.dmg * 1.5) : Math.max(n > 0 ? 1 : 0, Math.floor(n * G.dmg + 1e-9));   // n 可以是小數（電擊槍連鎖傷害遞減）
 function predLabel(e, n, solo) {       // 預覽：跟實際扣血用同一套規則
   if (!canHit(e)) return ['打不到', '#94a3b8'];
   if (e.kite) return ['盾擋', '#9fd8ff'];
@@ -857,6 +942,10 @@ function shoot() {
       if (!dragonGun()) sparks(h.x * C, h.y * C, a, 8, '255,205,120');
     } else if (!dragonGun()) sparks(h.x * C, h.y * C, a, 3, '200,180,150');
   }
+  const zl = zapChain(hits);
+  zl.forEach(([a1, b1], i) => fxp({ k: 'zap', x0: (a1.c + 0.5) * C, y0: (a1.r + 0.5) * C, x1: (b1.c + 0.5) * C, y1: (b1.r + 0.5) * C, t0: now() + 90 + i * 90, d: 380 }));
+  if (G.gun === 'zap') for (const e of prim) fxp({ k: 'zap', x0: x0 + Math.cos(a) * C * 0.4, y0: y0 + Math.sin(a) * C * 0.4, x1: (e.c + 0.5) * C, y1: (e.r + 0.5) * C, t0: now(), d: 320 });
+  if (zl.length) fxp({ k: 'num', x: (zl[zl.length - 1][1].c + 0.5) * C, y: (zl[zl.length - 1][1].r + 0.05) * C, s: `連鎖 ×${zl.length}`, t0: now() + 90 + zl.length * 90, d: 900, col: '#7dd3fc', sm: 1 });
   setTimeout(() => {
     let kills = 0, king = false;
     const solo = G.gun === 'hunter' && prim.size === 1;
@@ -876,7 +965,7 @@ function shoot() {
         kills++;
         if (e.t === 'K') king = true;
         sparks((e.c + 0.5) * C, (e.r + 0.5) * C, a, 22, '239,228,208');
-      } else if (has('b', 'curtsy') && Math.random() < 0.5) {   // 只有得體屈膝禮才會擊退
+      } else if (Math.random() < (G.gun === 'rifle' ? 0.5 : 0) + (has('b', 'curtsy') ? 0.5 : 0)) {   // 擊退：獵槍 50%、得體屈膝禮 50%，兩者都有就是 100%
         const d = Math.round(Math.atan2(e.r - G.p.r, e.c - G.p.c) / (Math.PI / 4));
         const dc = Math.round(Math.cos(d * Math.PI / 4)), dr = Math.round(Math.sin(d * Math.PI / 4));
         const r = e.r + dr, c = e.c + dc;
@@ -1028,6 +1117,8 @@ function dragonActs() {                // 白方回合：毒龍的三個招式�
       if (--d.ab[kind] > 0) {
         continue;
       }
+      if (kind === 'bomb' && !d.bombPlan) { d.bombPlan = bombPlan(d); d.ab[kind] = 1; continue; }        // 沒預警過的招式不能直接放：先預警、延一回合
+      if (kind === 'breath' && !d.breathPlan) { d.breathPlan = toxCells(d, 'breath'); d.breathDir = d.lastDir; d.ab[kind] = 1; continue; }
       const plan = kind === 'bomb' ? (d.bombPlan || (d.bombPlan = bombPlan(d))).slice() : null;
       d.ab[kind] = { breath: 2, bomb: 3, splash: 5 }[kind];
       const cells = kind === 'breath' && d.breathPlan ? (d.lastDir = d.breathDir, d.breathPlan) : toxCells(d, kind);
@@ -1063,6 +1154,8 @@ function mechActs() {                  // 白方回合：飛天機甲三個技�
     const base = k2 => MECH_CD[k2] - (m.rage ? 1 : 0);
     for (const kind of ['laser', 'raid', 'barrage']) {
       if (--m.ab[kind] > 0) continue;
+      if (kind === 'laser' && !m.laserPlan) { m.laserPlan = laserPlan(); m.ab[kind] = 1; continue; }     // 狂暴縮短冷卻時，沒預警過的技能先預警、延一回合
+      if (kind === 'raid' && !m.bombPlan) { m.bombPlan = bombPlan(m); m.ab[kind] = 1; continue; }
       m.ab[kind] = base(kind);
       m.anim = { kind, t0: now() };
       fxp({ k: 'num', x: (m.c + 0.5) * C, y: (m.r - 0.1) * C, s: MECH_N[kind], t0: now(), d: 1000, col: m.rage ? '#ff6a5a' : '#7dd3fc', sm: 1 });
@@ -1102,6 +1195,8 @@ function sovActs() {                   // 白方回合：白色君王三個技�
   for (const w of G.foes.filter(e => e.t === 'W' && e.hp > 0)) {
     for (const kind of ['cross', 'summon', 'quake']) {
       if (--w.ab[kind] > 0) continue;
+      if (kind === 'cross' && !w.crossPlan) { w.crossPlan = crossCells(G.p.r, G.p.c); w.ab[kind] = 1; continue; }   // 沒預警過的技能先預警、延一回合
+      if (kind === 'quake' && !w.quakePlan) { w.quakePlan = quakeCells(w); w.ab[kind] = 1; continue; }
       w.ab[kind] = SOV_CD[kind] - (w.rage ? 1 : 0);
       w.anim = { kind, t0: now() };
       fxp({ k: 'num', x: (w.c + 0.5) * C, y: (w.r - 0.15) * C, s: SOV_N[kind], t0: now(), d: 1000, col: '#fde68a', sm: 1 });
@@ -1212,6 +1307,8 @@ function ohioActs() {                   // 白方回合：OHIO Chess GM；回傳
       } else {
         for (const kind of ['dl', 'sun', 'arc', 'moon']) {
           if (o.ab[kind] == null || --o.ab[kind] > 0) continue;
+          if (kind === 'dl' && !o.diagPlan) { const d2 = diagPlan2(o); o.diagPlan = d2.cells; o.diagAt = d2.at; o.ab[kind] = 1; continue; }   // 沒預警過的技能先預警、延一回合
+          if (kind === 'arc' && !o.arcPlan) { o.arcPlan = arcCells(o); o.arcDir = Math.atan2(G.p.r - o.r, G.p.c - o.c); o.ab[kind] = 1; continue; }
           o.ab[kind] = OHIO_CD[kind]; o.anim = { kind, t0: now() };
           fxp({ k: 'num', x: (o.c + 0.5) * C, y: (o.r - 0.15) * C, s: OHIO_N[kind], t0: now(), d: 1000, col: kind === 'dl' || kind === 'sun' ? '#fbbf24' : '#c7d2fe', sm: 1 });
           if (kind === 'dl') {
@@ -1801,7 +1898,7 @@ function ui() {
   $('shells').innerHTML = Array.from({ length: G.chMax }, (_, i) => `<div class="shell ${i < G.ch ? 'full' : ''}"></div>`).join('');
   $('resTxt').textContent = melee() ? '無' : `${G.res} / ${G.resMax}`;
   $('res').innerHTML = Array.from({ length: G.resMax }, (_, i) => `<i class="${i < G.res ? 'f' : ''}"></i>`).join('');
-  $('stats').innerHTML = `${G.crazy ? '<span><b style="color:#ff5a4a">🔥 屌炸天</b></span>' : ''}${(G.rank || 1) > 1 ? `<span>難度 <b style="color:#ff8a7a">${G.rank}</b></span>` : ''}${dragonGun() ? '<span>槍 <b style="color:#ff8a3a">龍息・燃燒</b></span>' : ''}${G.gun === 'hunter' ? '<span>槍 <b style="color:#ffe08a">獵人之眼・單體 ×1.5</b></span>' : ''}${melee() ? '<span>武器 <b style="color:#f5c542">屠龍刀・近戰</b></span>' : ''}${rgun() ? '<span>槍 <b style="color:#fde68a">隨機槍</b></span><span>火力 <b>?</b></span><span>射程 <b>?</b></span><span>散射 <b>?</b></span><span>傷害 <b>?</b></span>' : `${air() ? `<span>火力 <b>${airRad()} 圈</b></span>` : dragonGun() ? '<span>火力 <b>範圍</b></span>' : `<span>火力 <b>${firepower()}${shells() > 1 ? `（${shells()}×${perShell()}）` : ''}</b></span>`}<span>射程 <b>${G.range} 格</b></span>${air() ? '' : `<span>散射 <b>${spreadNow()}°</b></span>`}<span>傷害 <b>${G.dmg}</b></span>`}${G.lives ? `<span>命 <b style="color:#86efac">${G.lives}</b></span>` : ''}<span>護盾 <b>${G.shield}</b></span>${has('b', 'mist') ? `<span>黑霧 <b>${G.mist}</b></span>` : ''}${jumpMax() ? `<span>跳躍 <b>${G.jumps}</b></span>` : ''}${G.blade ? `<span>刀刃 <b>${G.blade} 把</b></span>` : ''}${has('b', 'bushido') ? `<span>處決 <b>${G.slashes}</b></span>` : ''}${G.stealth ? `<span>隱身 <b>${G.stealth} 回合</b></span>` : ''}`;
+  $('stats').innerHTML = `${G.crazy ? '<span><b style="color:#ff5a4a">🔥 屌炸天</b></span>' : ''}${(G.rank || 1) > 1 ? `<span>難度 <b style="color:#ff8a7a">${G.rank}</b></span>` : ''}${dragonGun() ? '<span>槍 <b style="color:#ff8a3a">龍息・燃燒</b></span>' : ''}${G.gun === 'hunter' ? '<span>槍 <b style="color:#ffe08a">獵人之眼・單體 ×1.5</b></span>' : ''}${G.gun === 'rifle' ? `<span>槍 <b style="color:#c9a24a">獵槍・擊退 ${has('b', 'curtsy') ? 100 : 50}%</b></span>` : ''}${G.gun === 'zap' ? '<span>槍 <b style="color:#7dd3fc">電擊・連鎖 2 格</b></span>' : ''}${melee() ? '<span>武器 <b style="color:#f5c542">屠龍刀・近戰</b></span>' : ''}${rgun() ? '<span>槍 <b style="color:#fde68a">隨機槍</b></span><span>火力 <b>?</b></span><span>射程 <b>?</b></span><span>散射 <b>?</b></span><span>傷害 <b>?</b></span>' : `${air() ? `<span>火力 <b>${airRad()} 圈</b></span>` : dragonGun() ? '<span>火力 <b>範圍</b></span>' : `<span>火力 <b>${firepower()}${shells() > 1 ? `（${shells()}×${perShell()}）` : ''}</b></span>`}<span>射程 <b>${G.range} 格</b></span>${air() ? '' : `<span>散射 <b>${spreadNow()}°</b></span>`}<span>傷害 <b>${G.dmg}</b></span>`}${G.lives ? `<span>命 <b style="color:#86efac">${G.lives}</b></span>` : ''}<span>護盾 <b>${G.shield}</b></span>${has('b', 'mist') ? `<span>黑霧 <b>${G.mist}</b></span>` : ''}${jumpMax() ? `<span>跳躍 <b>${G.jumps}</b></span>` : ''}${G.blade ? `<span>刀刃 <b>${G.blade} 把</b></span>` : ''}${has('b', 'bushido') ? `<span>處決 <b>${G.slashes}</b></span>` : ''}${G.stealth ? `<span>隱身 <b>${G.stealth} 回合</b></span>` : ''}`;
   $('fire').disabled = busy || G.over || (!melee() && G.ch <= 0) || G.free;
   $('fire').textContent = G.free ? '先免費移動' : melee() ? '揮砍（F）' : '開槍（F）';
   $('dfire').textContent = melee() ? '揮砍' : '開槍';
@@ -2380,6 +2477,8 @@ function draw(t) {
       ctx.fillStyle = 'rgba(20,10,8,0.85)'; ctx.beginPath(); ctx.roundRect(x - w / 2, y - C * 0.1, w, C * 0.2, 4); ctx.fill();
       ctx.fillStyle = col; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(txt, x, y + 1);
     }
+  } else if (live && a !== null && !hm && G.ch > 0 && G.gun === 'zap') {   // 電擊槍專屬瞄準
+    drawZapAim(a, t);
   } else if (live && a !== null && !hm && (G.ch > 0 || melee())) {
     const x0 = (G.p.c + 0.5) * C, y0 = (G.p.r + 0.5) * C, sp = Math.min(360, spreadNow()) * Math.PI / 180, R = (G.range + (melee() || dragonGun() ? 0.5 : 0)) * C;
     const pred = new Map();
@@ -2400,6 +2499,10 @@ function draw(t) {
       if (h.hit) pred.set(h.hit, (pred.get(h.hit) || 0) + 1);
     }
     ctx.setLineDash([]);
+    for (const [a1, b1] of zapChain(pred)) {                   // 電擊槍：預覽電流會跳到哪裡
+      ctx.strokeStyle = 'rgba(125,211,252,0.7)'; ctx.lineWidth = 1.5; ctx.setLineDash([3, 4]);
+      ctx.beginPath(); ctx.moveTo((a1.c + 0.5) * C, (a1.r + 0.5) * C); ctx.lineTo((b1.c + 0.5) * C, (b1.r + 0.5) * C); ctx.stroke(); ctx.setLineDash([]);
+    }
     const soloP = G.gun === 'hunter' && pred.size === 1;
     for (const [e, n] of pred) {
       const x = (e.c + 0.5) * C, y = e.r * C + C * 0.12, [txt, col] = predLabel(e, n, soloP);
@@ -2588,6 +2691,15 @@ function draw(t) {
       const col = f.gold ? '255,200,60' : f.red ? '255,60,50' : '80,200,255';
       g.addColorStop(0, `rgba(${col},0)`); g.addColorStop(0.25, `rgba(${col},${0.55 * a})`); g.addColorStop(0.5, `rgba(255,255,255,${0.95 * a})`); g.addColorStop(0.75, `rgba(${col},${0.55 * a})`); g.addColorStop(1, `rgba(${col},0)`);
       ctx.fillStyle = g; ctx.fillRect(x, y, w, h); ctx.restore();
+    } else if (f.k === 'zap') {                    // 電擊槍：鋸齒狀的藍白電弧
+      const a2 = 1 - k, L = Math.hypot(f.x1 - f.x0, f.y1 - f.y0), nx = -(f.y1 - f.y0) / (L || 1), ny = (f.x1 - f.x0) / (L || 1), seg = Math.max(4, Math.round(L / (C * 0.18)));
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineJoin = 'round';
+      for (const [w, col] of [[C * 0.12, `rgba(80,170,255,${0.35 * a2})`], [C * 0.05, `rgba(170,225,255,${0.9 * a2})`], [C * 0.018, `rgba(255,255,255,${a2})`]]) {
+        ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(f.x0, f.y0);
+        for (let i = 1; i < seg; i++) { const q = i / seg, j = Math.sin(i * 12.9898 + Math.floor(t / 45) * 78.233) * C * 0.16; ctx.lineTo(f.x0 + (f.x1 - f.x0) * q + nx * j, f.y0 + (f.y1 - f.y0) * q + ny * j); }
+        ctx.lineTo(f.x1, f.y1); ctx.stroke(); }
+      const g = ctx.createRadialGradient(f.x1, f.y1, 0, f.x1, f.y1, C * 0.4); g.addColorStop(0, `rgba(200,240,255,${0.8 * a2})`); g.addColorStop(1, 'rgba(80,170,255,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(f.x1, f.y1, C * 0.4, 0, 7); ctx.fill(); ctx.restore();
     } else if (f.k === 'dlas') {                   // 日炎斜射：以 (r,c) 為中心的 X 形雷射
       const a = k < 0.15 ? k / 0.15 : k > 0.7 ? (1 - k) / 0.3 : 1, x = (f.c + 0.5) * C, y = (f.r + 0.5) * C;
       ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.translate(x, y);

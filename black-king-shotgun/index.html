@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>黑王霰彈</title>
 <meta name="claude:search" content="回合制 Roguelike 西洋棋原型：玩家是一枚手持霰彈槍的黑國王，在 8x8 棋盤上移動或開槍，擊殺白國王即可前往下一層。白棋各有冷卻倒數，歸零時依西洋棋走法逼近；畫面為深色木紋棋盤、黃銅彈藥與血紅警示，帶有彈道軌跡、火花與傷害數字特效。類似以霰彈槍對抗棋子的策略射擊遊戲。">
 <meta name="theme-color" content="#17110e">
@@ -32,6 +32,9 @@ header p{margin:0;color:var(--dim);font-size:14px}
 .lang:hover,.lang:focus-visible{border-color:var(--brass);outline:none}
 main{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:22px;padding:10px max(4vw,16px) 28px;max-width:1100px;margin:0 auto;align-items:start}
 .stage{position:relative;width:100%;max-width:min(680px,calc(100vh - 120px));aspect-ratio:1;justify-self:center;border-radius:6px;box-shadow:0 0 0 10px #2b1f15,0 0 0 12px #4a3626,0 30px 60px rgba(0,0,0,.6)}
+*{touch-action:manipulation}   /* 手機：連點不會放大頁面 */
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+input,textarea{-webkit-user-select:text;user-select:text}
 #cv{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:crosshair;touch-action:none;border-radius:4px}
 .ov{position:absolute;inset:0;display:none;place-items:center;overflow:auto;background:rgba(10,6,4,.8);border-radius:4px;padding:16px;text-align:center}
 .ov.on{display:grid}
@@ -3367,6 +3370,9 @@ const sndUI = () => { $('snd').textContent = sndOn ? '🔊 音效：開（M）' 
 const sndToggle = () => { sndOn = !sndOn; try { localStorage.setItem('gk_snd', sndOn ? '1' : '0'); } catch (e) { /* 無法儲存 */ } audioInit(); sndUI(); if (sndOn) sfx('ring'); };
 $('snd').onclick = sndToggle; sndUI();
 $('bgm').onclick = bgmToggle; bgmUI();
+for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(ev, e => e.preventDefault(), { passive: false });   // iPhone：擋掉雙指縮放
+document.addEventListener('dblclick', e => e.preventDefault(), { passive: false });
+document.addEventListener('touchmove', e => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
 const volUI = () => { $('volM').value = Math.round(volM * 100); $('volMN').textContent = Math.round(volM * 100) + '%'; $('volS').value = Math.round(volS * 100); $('volSN').textContent = Math.round(volS * 100) + '%'; };
 $('volM').oninput = () => { volM = +$('volM').value / 100; try { localStorage.setItem('gk_volM', Math.round(volM * 100)); } catch (e) { /* 無法儲存 */ }
   if (MG && bgmCur) MG.gain.setTargetAtTime(Math.max(0.0001, bgmLevel(bgmCur)), AC.currentTime, 0.05); volUI(); };

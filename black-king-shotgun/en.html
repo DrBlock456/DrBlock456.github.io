@@ -68,6 +68,7 @@ button.act{font:700 16px "Noto Sans TC",sans-serif;min-height:46px;border-radius
 .mech .mb{font:700 13px "Noto Sans TC",sans-serif;min-height:46px;border-radius:6px;border:1px solid #2b4a6b;background:#13202e;color:#bcd7f5;cursor:pointer;line-height:1.25;padding:4px 2px}
 .mech .mb small{display:block;font-weight:400;font-size:11px;opacity:.8}
 .mech .mb.on{background:linear-gradient(#2563eb,#1e3a8a);color:#fff;border-color:#93c5fd;box-shadow:0 0 10px rgba(96,165,250,.6)}
+.mech .mbtns.sp2{grid-template-columns:repeat(2,1fr)}.combo{display:grid;gap:3px;font-size:12px;color:#7c8aa0;padding:4px 8px;border:1px solid #2b4a6b;border-radius:6px;background:#0f1a26}.combo .nx{color:#fff;text-shadow:0 0 6px rgba(147,197,253,.8)}.combo b{color:#93c5fd}
 .mech .corew{display:none;gap:4px;padding:6px 10px;border:1px solid #2b4a6b;border-radius:6px;background:#0f1a26}.mech .corew.on{display:grid}
 .mech .corew label{display:flex;justify-content:space-between;font-size:14px}.mech .corew b{color:#93c5fd}.mech .corew input{width:100%;accent-color:#60a5fa}
 #dmode{position:absolute;left:50%;top:-40px;transform:translateX(-50%);display:none;padding:6px 12px;border-radius:99px;border:1px solid #93c5fd;background:#1e3a8a;color:#fff;font:700 14px "Noto Sans TC",sans-serif;white-space:nowrap}#dmode.on{display:block}
@@ -209,6 +210,7 @@ button:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
     <div><div class="lbl" style="margin-bottom:6px">Black cards (your upgrades)</div><div class="cards" id="bcards"></div></div>
     <div><div class="lbl" style="margin-bottom:6px">White cards (enemy upgrades)</div><div class="cards" id="wcards"></div></div>
     <div class="mech" id="mech"><div class="mbtns"><button class="mb" data-m="flame">🔥 Flamer<small id="mc_flame"></small></button><button class="mb" data-m="core">⚛ Core<small id="mc_core"></small></button><button class="mb" data-m="missile">🚀 Missiles<small id="mc_missile"></small></button><button class="mb" data-m="blade">⚔ Laser<small id="mc_blade"></small></button></div><div class="corew" id="corew"><label><span>Core cannon angle</span><b id="coreN"></b></label><input type="range" id="coreIn" min="10" max="90" step="5"></div></div>
+    <div class="mech" id="spear"><div class="mbtns sp2"><button class="mb" data-s="thrust">🗡 Thrust<small>Range 4 · Dmg 4 · 10°</small></button><button class="mb" data-s="sweep">🌀 Sweep<small>Range 3 · Dmg 2 · 100°</small></button></div><div class="combo" id="combo"></div></div>
     <button class="act" id="fire">Fire (F)</button>
     <div class="wands" id="wands"></div>
     <div class="tools" id="tools"><button class="act tool" id="gren"></button><button class="act tool" id="dig"></button></div>
@@ -577,6 +579,8 @@ const GUNS = [
   { id: 'zap', i: '⚡', n: 'Stun Gun', d: 'Reserve 5, chamber 2, firepower 1, range 3, damage 3. When it hits an enemy, the current jumps to another enemy within 2 squares and keeps chaining (each enemy is shocked only once). Damage goes 3, 2, 1: every enemy from the third on takes 1.', f: g => { g.res = g.resMax = 5; g.ch = g.chMax = 2; g.pellets = 1; g.range = 3; g.dmg = 3; g.spread = 0; } },
   { id: 'frost', i: '❄', n: 'Frostcrystal Blade', d: 'Reserve 5, chamber 2, firepower 1. Every attack swings the blade and fires a sword wave: the blade has range 2, damage 2, angle 35°; the wave has range 5, damage 2, angle 5° and pierces every enemy in its path (it can also hit the same one as the blade).', f: g => { g.res = g.resMax = 5; g.ch = g.chMax = 2; g.pellets = 1; g.range = 5; g.dmg = 1; g.spread = 5; } },
   { id: 'scythe', i: '☾', n: 'Blood Scythe', d: 'Reserve 5, chamber 1, firepower 2. Every attack sweeps the scythe around you (all 8 surrounding squares, damage 2) and fires blood waves (range 3, damage 1, angle = 10° × firepower, piercing every enemy). A scythe kill refills 1 shell and lets you blink to any square within two rings, then stay hidden for one turn. With no shells you can still swing, just without blood waves.', f: g => { g.res = g.resMax = 5; g.ch = g.chMax = 1; g.pellets = 2; g.range = 3; g.dmg = 1; g.spread = 0; } },
+  { id: 'glaive', i: '🌙', n: 'Ghost Dragon Moon Glaive', d: 'Demon Guan Yu’s weapon. Melee: no reserve, no chamber, swing forever. Range 4, damage 3, full 360° sweep: every white piece within 4 squares is hit.', f: g => { g.res = g.resMax = 0; g.ch = g.chMax = 0; g.pellets = 1; g.range = 4; g.dmg = 3; g.spread = 360; } },
+  { id: 'spear', i: '🐉', n: 'Dragon-Heart Silver Spear', d: 'Divine Zhao Yun’s weapon. Melee, no ammo. Two moves: Thrust (range 4, dmg 4, 10°) and Sweep (range 3, dmg 2, 100°); every two moves automatically unleash a combo.', f: g => { g.res = g.resMax = 0; g.ch = g.chMax = 0; g.mode = 'thrust'; g.combo = []; g.qiang = 0; Object.assign(g, { range: 4, dmg: 4, spread: 10, pellets: 1 }); } },
   { id: 'mech', i: '🤖', n: 'Mech', d: 'Four armaments; use one at a time and switch freely (no turn spent). All share 20 reserve and fire straight from it — no chamber. Flamethrower: like Dragon’s Breath, costs 2. Core cannon: range 5, damage 5, adjustable angle (up to 90°), costs angle ÷ 10 (at least 3). Missiles: whole-board homing, damage 1, firepower 4, costs firepower ÷ 2. Laser blade: range 2, damage 2, angle 90°, costs nothing.', f: g => { g.res = g.resMax = 20; g.ch = g.chMax = 0; g.mode = 'flame'; g.coreDeg = Math.max(10, Math.min(90, +(localStorage.getItem('gk_core') || 30))); Object.assign(g, { range: 4, dmg: 1, spread: 45, pellets: 3 }); } },
   { id: 'random', i: '?', n: 'Random Gun', d: 'Reserve 6, chamber 2. Range, damage, firepower and spread are rolled at random on every shot; you won’t know until you fire.', f: g => {} },
 ];
@@ -589,6 +593,8 @@ const GUN_INFO = {                       // 選武器畫面：一句話介紹、
   frost: { tag: 'Cleave up close, strike from afar', acc: '165,225,255', sp: ['Every attack swings the blade and fires a sword wave', 'Blade: range 2, damage 2, angle 35°', 'Wave: range 5, damage 2, angle 5°; pierces every enemy in its path (and can hit the same one as the blade)'] },
   scythe: { tag: 'Reap the ring, then vanish', acc: '225,29,72', sp: ['Scythe: sweeps all 8 surrounding squares, damage 2', 'Blood wave: range 3, damage 1, angle 10° × firepower, pierces every enemy', 'Scythe kill: +1 shell, blink to any square within two rings and hide for one turn', 'Can swing with no shells (no blood waves)'] },
   mech: { tag: 'Four armaments, switch anytime', acc: '96,165,250', sp: ['Shared reserve 20, fires straight from reserve (no chamber)', '🔥 Flamethrower: like Dragon’s Breath, costs 2', '⚛ Core cannon: range 5, damage 5, adjustable angle (max 90°), costs angle ÷ 10 (min 3)', '🚀 Missiles: whole-board homing, damage 1, firepower 4, costs firepower ÷ 2', '⚔ Laser blade: range 2, damage 2, angle 90°, free', 'Switching is free (buttons or keys 1–4)'] },
+  glaive: { tag: 'Crescent ghost blade, sweeps all sides', acc: '134,239,172', sp: ['Melee: no ammo, swing forever', '360° full circle: hits every white piece within 4 squares', 'Range 4, damage 3'] },
+  spear: { tag: 'Thrust-sweep combos, eight dragons', acc: '147,197,253', sp: ['🗡 Thrust: range 4, damage 4, 10°', '🌀 Sweep: range 3, damage 2, 100°', 'Thrust+Thrust “Dragon Pierces the Sky”: infinite range, damage 8, 20°', 'Thrust+Sweep “Spear Will”: gain 5 Spear Will, randomly dealt to enemies hit by your next attack', 'Sweep+Thrust “Hundred Birds”: 8 spear shadows, range 4, damage 1, 90°', 'Sweep+Sweep “Eight Dragons”: range 3, damage 5, 360°'] },
   rifle: { tag: 'Lots of pellets, and it pushes back', acc: '217,119,6', sp: ['Hits that don’t kill: 50% chance to knock back one square', 'Always knocks back with the black card “Proper Curtsy”'] },
   zap: { tag: 'One shot shocks a whole chain', acc: '56,189,248', sp: ['The current jumps to the next enemy within 2 squares', 'Damage goes 3, 2, 1 and keeps chaining'] },
   random: { tag: 'Every shot is a surprise', acc: '232,121,249', sp: ['Range, damage, firepower and spread are rolled on every shot'] },
@@ -612,13 +618,17 @@ function gunCard(g, i) {                 // 一張武器卡：槍的造型、名
 }
 const MODES = [[0, 'Normal', 'Fight from floor 1 all the way to floor 12'], [99, 'Hero Mode', 'Difficulty 5 and up; play multi-weapon heroes like the Mech for 12 floors'], [4, 'Boss: Toxic Dragon', 'Pick cards 3 times, then face the floor 4 Toxic Dragon'], [8, 'Boss: Sky Mech', 'Pick cards 7 times, then face the floor 8 Sky Mech'], [12, 'Boss: White Sovereign', 'Pick cards 10 times, then face the floor 12 White Sovereign']];
 const MODES_ALL = () => MODES.concat([[13, 'Boss: OHIO Chess GM', '']]);   // 隱藏魔王不在選單裡，只能靠禮包碼或一般模式第 13 層
-const JUNK = { vip666: 'Demon Guan Yu', vip777: 'Divine Zhao Yun', vip888: 'Red General Pick-a-Hero Gift Box', svip666: '100,000 Gold', svip777: '1,000,000 Ingots' };
+const TRIAL = { vip666: 'guanyu', vip777: 'zhao' };   // 隱藏角色的試用禮包碼
+const JUNK = { vip888: 'Red General Pick-a-Hero Gift Box', svip666: '100,000 Gold', svip777: '1,000,000 Ingots' };
 let direct666 = false, bonusLives = 0;   // bonusLives：禮包碼 wwssadadbaba，下一場額外 30 條命                 // 禮包碼 666：跳過選牌，直接打隱藏魔王
 /* ---------- 角色模式：強力武器只給角色用，每個角色另有被動技能 ---------- */
-const HERO_ONLY = new Set(['mech']);   // 角色＝有多種武裝、可以切換的機體；一般模式不能選
+const HERO_ONLY = new Set(['mech', 'glaive', 'spear']);   // 角色＝有多種武裝、可以切換的機體；一般模式不能選
 const HEROES = [
   { id: 'mech', n: 'Mech', gun: 'mech', tag: 'Four armaments, switch anytime', sp: () => GUN_INFO.mech.sp },
+  { id: 'guanyu', n: 'Demon Guan Yu', gun: 'glaive', tag: 'Hidden character · 1 trial run', hidden: true, sp: () => ['🐎 Nightmare Red Hare: can move like a knight (L-shape)', '🐎 Survives one death per floor; recharges on the next floor', '🗡 Ghost Dragon Moon Glaive: range 4, damage 3, 360°, no ammo'] },
+  { id: 'zhao', n: 'Divine Zhao Yun', gun: 'spear', tag: 'Hidden character · 1 trial run', hidden: true, sp: () => ['⚔ Last Stand: survive death once; each floor starts next to a random enemy', '⚔ Once the save is used: two actions per turn, +1 range, firepower, move range and damage', '🗡 Thrust: range 4, dmg 4, 10°　🌀 Sweep: range 3, dmg 2, 100°', 'Two moves in a row trigger a combo (TT · TS · ST · SS)'] },
 ];
+const trialOK = id => { try { return localStorage.getItem('gk_trial_' + id) === '1'; } catch (e) { return false; } };   // 隱藏角色：禮包碼換到的試用次數
 const hero = id => G && G.hero === id;
 function heroCard(h, j) {                // 角色卡：武器外觀、名字、被動技能、使用的武器
   const g = GUNS.find(q => q.id === h.gun), inf = GUN_INFO[h.gun] || { acc: '201,162,74' };
@@ -642,6 +652,11 @@ function pickGun() {
     if (code === '666' || code === 'wwssadadbaba') {
       if (code === '666') direct666 = true; else bonusLives = 30;
       sfx('win'); const r = $('rkIn').value; pickGun(); $('rkIn').value = r; $('rkIn').oninput();
+    } else if (TRIAL[code]) {                         // 隱藏角色：試用一局
+      const hid = TRIAL[code], hn = HEROES.find(h => h.id === hid).n;
+      try { localStorage.setItem('gk_trial_' + hid, '1'); } catch (e) { /* 無法儲存 */ }
+      sfx('win'); const hr = document.querySelector('input[name="gkm"][value="99"]'); if (hr) hr.checked = true; renderPicks();
+      $('giftMsg').textContent = `🎉 Unlocked hidden character “${hn}” for 1 trial run! Switched to Character mode.`; $('giftMsg').className = '';
     } else if (JUNK[code]) {                          // 這些獎品沒有任何作用
       sfx('win'); $('giftMsg').textContent = `🎉 Congratulations! You got 【${JUNK[code]}】!`; $('giftMsg').className = '';
     } else { $('giftMsg').textContent = code ? 'Invalid gift code.' : 'Please enter a gift code first.'; $('giftMsg').className = 'bad'; }
@@ -650,7 +665,7 @@ function pickGun() {
   const heroSel = () => +(document.querySelector('input[name="gkm"]:checked')?.value || 0) === 99;
   const renderPicks = () => {                    // 一般／Boss 模式列出普通武器；角色模式列出角色
     const hm = heroSel();
-    $('gpairs').innerHTML = hm ? HEROES.map(heroCard).join('') : GUNS.map((g, i) => HERO_ONLY.has(g.id) ? '' : gunCard(g, i)).join('');
+    $('gpairs').innerHTML = hm ? HEROES.map((h, j) => h.hidden && !trialOK(h.id) ? '' : heroCard(h, j)).join('') : GUNS.map((g, i) => HERO_ONLY.has(g.id) ? '' : gunCard(g, i)).join('');
     $('pickTip').textContent = hm ? 'Hero Mode: difficulty 5 minimum. Pick a hero for 12 floors.' : 'This gun stays with you for all 12 floors.';
     $('rkIn').min = hm ? 5 : 1; if (hm && +$('rkIn').value < 5) $('rkIn').value = 5; $('rkIn').oninput();
     $('ovIn').querySelectorAll('#gpairs .pair').forEach(btn => btn.onclick = () => startRun(btn));
@@ -663,6 +678,8 @@ function pickGun() {
     const d666 = direct666; direct666 = false; G.lives = bonusLives; bonusLives = 0;
     const sel = +(document.querySelector('input[name="gkm"]:checked')?.value || 0), md = d666 ? 13 : sel === 99 ? 0 : sel;
     G.hero = h ? h.id : null;
+    if (h && h.id === 'zhao') { G.jue = 1; G.rage = false; G.act2 = false; }   // 絕境：整局免死一次
+    if (h && h.hidden) try { localStorage.removeItem('gk_trial_' + h.id); } catch (e) { /* 無法儲存 */ }   // 試用一局：開打就用掉
     if (h) {                                          // 角色的開場被動
       if (h.id === 'slayer') { G.lives++; G.range = Math.min(3, G.range + 1); }
       if (h.id === 'knight') G.range++;
@@ -687,21 +704,27 @@ function pickGun() {
 /* ---------- 機甲：四種武裝 ---------- */
 const MECH = { flame: { n: 'Flamethrower', ic: '🔥', range: 4, dmg: 1, spread: 45, pellets: 3 }, core: { n: 'Core cannon', ic: '⚛', range: 5, dmg: 5, spread: 30, pellets: 1 },
   missile: { n: 'Missiles', ic: '🚀', range: 12, dmg: 1, spread: 0, pellets: 4 }, blade: { n: 'Laser blade', ic: '⚔', range: 2, dmg: 2, spread: 90, pellets: 1 } };
+const SPEAR = { thrust: { n: 'Thrust', ic: '🗡', range: 4, dmg: 4, spread: 10, pellets: 1 }, sweep: { n: 'Sweep', ic: '🌀', range: 3, dmg: 2, spread: 100, pellets: 1 } };
+const COMBO = { thrustthrust: ['Dragon Pierces the Sky', 'infinite range, damage 8, 20°'], thrustsweep: ['Spear Will', 'gain 5 Spear Will, randomly dealt to enemies hit next attack'], sweepthrust: ['Hundred Birds', '8 spear shadows, range 4, damage 1, 90°'], sweepsweep: ['Eight Dragons', 'range 3, damage 5, 360°'] };
+const spear = () => G.gun === 'spear';
+const modeTab = () => G.gun === 'mech' ? MECH : G.gun === 'spear' ? SPEAR : null;   // 有多種招式／武裝的武器
 const mech = () => G.gun === 'mech';
 const mmode = m => G.gun === 'mech' && G.mode === m;
 const mechCost = () => !mech() ? 0 : G.mode === 'flame' ? 2 : G.mode === 'core' ? Math.max(3, Math.ceil(G.coreDeg / 10)) : G.mode === 'missile' ? Math.ceil(firepower() / 2) : 0;
 function setMode(m) {                    // 切換武裝：不花回合；卡牌加成（射程、傷害、散射、火力的增減）跟著帶過去
-  if (!G || !mech() || busy || G.over || G.blink || G.mode === m || !MECH[m]) return;
-  const A = MECH[G.mode], B = MECH[m];
+  const TB = G && modeTab();
+  if (!TB || busy || G.over || G.blink || G.mode === m || !TB[m]) return;
+  const A = TB[G.mode], B = TB[m];
   for (const k of ['range', 'dmg', 'spread', 'pellets']) G[k] = B[k] + (G[k] - A[k]);
-  G.mode = m; sfx('tick'); log(`Mech switched: ${B.ic} ${B.n}.`); ui();
+  G.mode = m; sfx('tick'); log(mech() ? `Mech switched: ${B.ic} ${B.n}.` : `Switched to ${B.ic} ${B.n}.`); ui();
 }
 function missileTargets(a, n) {          // 導彈：依序鎖定最接近瞄準方向的敵人（不限距離、飛過石柱），不夠就重複鎖定
   const L = G.foes.filter(e => e.hp > 0).map(e => { let d = Math.atan2(e.r - G.p.r, e.c - G.p.c) - a; d = Math.abs(Math.atan2(Math.sin(d), Math.cos(d))); return { e, k: d + 0.03 * Math.hypot(e.r - G.p.r, e.c - G.p.c) }; }).sort((x, y) => x.k - y.k).map(q => q.e);
   return Array.from({ length: n }, (_, i) => L.length ? L[i % L.length] : null);
 }
 const dragonGun = () => G.gun === 'dragon' || mmode('flame');
-const melee = () => G.gun === 'machete' || mmode('blade');
+const melee = () => G.gun === 'machete' || G.gun === 'glaive' || G.gun === 'spear' || mmode('blade');
+const noAmmo = () => G.gun === 'machete' || G.gun === 'glaive' || G.gun === 'spear';   // 不用子彈的近戰武器
 const rgun = () => G.gun === 'random';
 const air = () => G.gun === 'air';
 /* ---------- 電擊槍專屬瞄準：劈啪作響的電弧、射程電圈、目標鎖定環、連鎖預覽 ---------- */
@@ -827,6 +850,10 @@ function drawGunBase(c, id, t, s) {
     trigger();
   } else if (id === 'machete') {                         // 屠龍刀：跟遊戲裡揮舞的是同一把
     c.save(); c.translate(-24 * s, 0); drawCleaver(c, 45 * s, 112 * s, t, 0.15); c.restore();
+  } else if (id === 'spear') {                           // 龍膽亮銀槍：跟遊戲裡出招的是同一把
+    c.save(); c.translate(-26 * s, 0); drawSpear(c, 34 * s, 116 * s, t); c.restore();
+  } else if (id === 'glaive') {                          // 鬼龍斬月刀：跟遊戲裡揮舞的是同一把
+    c.save(); c.translate(-26 * s, 0); drawGlaive(c, 30 * s, 114 * s, t); c.restore();
   } else if (id === 'air') {                             // 空襲：軍綠色雷射標定器，天線、綠色螢幕、紅色標定光
     R(-14, -2, 8, 12, 2, '#3f4a2a', ink);                                    // 握把
     R(-16, -9, 40, 11, 3, lg(-9, 2, [[0, '#6b7a45'], [1, '#2f3820']]), ink);
@@ -951,7 +978,7 @@ function drawGunBase(c, id, t, s) {
 let gunOff = null;
 function drawGunArt(c, id, t, s) {       // 包一層：加粗造型、沿著槍身輪廓發出代表色的光、一道反光慢慢掃過
   const m = c.getTransform(), k = Math.hypot(m.a, m.b) || 1, [x0, x1] = GUN_SPAN[id] || [-36, 80], th = 1.22;
-  const W = Math.ceil((x1 - x0 + 16) * s * k), H = Math.ceil((id === 'scythe' ? 104 : 52) * s * th * k);   // 血鐮刀的刃往上長，離屏畫布要高一點
+  const W = Math.ceil((x1 - x0 + 16) * s * k), H = Math.ceil((id === 'scythe' || id === 'glaive' ? 104 : 52) * s * th * k);   // 血鐮刀的刃往上長，離屏畫布要高一點
   if (W < 2 || H < 2) return;
   if (!gunOff) gunOff = document.createElement('canvas');
   if (gunOff.width < W || gunOff.height < H) { gunOff.width = Math.max(gunOff.width, W); gunOff.height = Math.max(gunOff.height, H); }
@@ -988,14 +1015,14 @@ function drawGunArt(c, id, t, s) {       // 包一層：加粗造型、沿著槍
   c.fillStyle = mg; c.beginPath(); c.arc(mxp, -2 * s, 9 * s * fl, 0, 7); c.fill();
   c.restore();
 }
-const GUN_SPAN = { mech: [-36, 54], scythe: [-32, 84], frost: [-32, 110], std: [-36, 72], machete: [-28, 90], hunter: [-38, 88], air: [-22, 92], dragon: [-38, 96], rifle: [-38, 78], zap: [-28, 60], random: [-32, 70] };   // 造型的左右範圍（畫在卡片上時用來置中）
+const GUN_SPAN = { spear: [-30, 92], glaive: [-30, 92], mech: [-36, 54], scythe: [-32, 84], frost: [-32, 110], std: [-36, 72], machete: [-28, 90], hunter: [-38, 88], air: [-22, 92], dragon: [-38, 96], rifle: [-38, 78], zap: [-28, 60], random: [-32, 70] };   // 造型的左右範圍（畫在卡片上時用來置中）
 function gunArtLoop() {                  // 選武器畫面：每張卡片上的槍會一直動（發光、火焰、電流）
   const cs = document.querySelectorAll('canvas.gunart'); if (!cs.length) { gunArtLoop.on = false; return; }
   const t = now();
   for (const cv of cs) {
     const d = window.devicePixelRatio || 1, W = cv.clientWidth || 96, H = cv.clientHeight || 48;
     if (cv.width !== Math.round(W * d)) { cv.width = Math.round(W * d); cv.height = Math.round(H * d); }
-    const c = cv.getContext('2d'), [x0, x1] = GUN_SPAN[cv.dataset.g] || [-36, 80], tall = cv.dataset.g === 'scythe', s = Math.min((W - 10) / (x1 - x0), (H - 6) / (tall ? 66 : 40));
+    const c = cv.getContext('2d'), [x0, x1] = GUN_SPAN[cv.dataset.g] || [-36, 80], tall = cv.dataset.g === 'scythe' || cv.dataset.g === 'glaive', s = Math.min((W - 10) / (x1 - x0), (H - 6) / (tall ? 66 : 40));
     c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, W, H);
     const acc = (GUN_INFO[cv.dataset.g] || {}).acc || '201,162,74';
     c.save(); c.translate(W / 2, H / 2); c.globalCompositeOperation = 'lighter';     // 卡片背景：緩緩轉動的光芒
@@ -1006,6 +1033,162 @@ function gunArtLoop() {                  // 選武器畫面：每張卡片上的
     c.translate((W - (x1 - x0) * s) / 2 - x0 * s, H / 2 + 1 + (tall ? 17 * s : 0) + Math.sin(t / 700 + x0) * 2.5); c.rotate(Math.sin(t / 900 + x1) * 0.03); drawGunArt(c, cv.dataset.g, t, s);
   }
   requestAnimationFrame(gunArtLoop);
+}
+function drawSpear(c, u, L, t, glowB = 0.4) {   // 龍膽亮銀槍：沿 +x 方向，槍尾在原點，槍尖在 L；銀白槍身、金色龍首吞口、紅纓、柳葉槍頭
+  const pu = 0.6 + 0.4 * Math.sin(t / 240), H = L - u * 0.62;   // H＝槍頭根部
+  const lgx = (x0, y0, x1, y1, st) => { const g = c.createLinearGradient(x0, y0, x1, y1); st.forEach(([k, col]) => g.addColorStop(k, col)); return g; };
+  c.save();
+  c.save(); c.globalCompositeOperation = 'lighter';                                                   // 槍頭的銀藍光
+  const hg = c.createRadialGradient(L - u * 0.3, 0, 0, L - u * 0.3, 0, u * 0.8);
+  hg.addColorStop(0, `rgba(200,230,255,${0.45 * pu * glowB / 0.4})`); hg.addColorStop(1, 'rgba(120,170,255,0)');
+  c.fillStyle = hg; c.beginPath(); c.arc(L - u * 0.3, 0, u * 0.8, 0, 7); c.fill(); c.restore();
+  c.fillStyle = lgx(0, -u * 0.06, 0, u * 0.06, [[0, '#fff7cc'], [0.5, '#ca8a04'], [1, '#422006']]);   // 槍鐏
+  c.beginPath(); c.moveTo(-u * 0.18, 0); c.lineTo(u * 0.04, -u * 0.06); c.lineTo(u * 0.04, u * 0.06); c.closePath(); c.fill();
+  c.fillStyle = lgx(0, -u * 0.045, 0, u * 0.045, [[0, '#ffffff'], [0.35, '#cbd5e1'], [0.7, '#64748b'], [1, '#1e293b']]);   // 亮銀槍桿
+  c.fillRect(u * 0.04, -u * 0.04, H - u * 0.04, u * 0.08);
+  c.strokeStyle = 'rgba(30,58,138,0.85)'; c.lineWidth = u * 0.016;                                     // 藍色纏帶
+  for (let x = u * 0.12; x < u * 0.7; x += u * 0.07) { c.beginPath(); c.moveTo(x, -u * 0.04); c.lineTo(x + u * 0.04, u * 0.04); c.stroke(); }
+  c.fillStyle = '#ca8a04'; for (const x of [u * 0.06, u * 0.72, H * 0.6]) c.fillRect(x, -u * 0.055, u * 0.04, u * 0.11);
+  c.fillStyle = 'rgba(220,38,38,0.92)';                                                                // 紅纓
+  for (let i = 0; i < 6; i++) { const w = Math.sin(t / 150 + i * 1.3) * u * 0.05; c.beginPath(); c.moveTo(H - u * 0.05, 0);
+    c.quadraticCurveTo(H - u * 0.2 + w, (i - 2.5) * u * 0.06, H - u * 0.36 + w * 1.5, (i - 2.5) * u * 0.09); c.lineTo(H - u * 0.02, u * 0.02); c.fill(); }
+  c.fillStyle = lgx(0, -u * 0.14, 0, u * 0.14, [[0, '#fef08a'], [0.5, '#b45309'], [1, '#451a03']]);   // 金色龍首吞口
+  c.beginPath(); c.moveTo(H - u * 0.08, -u * 0.06); c.quadraticCurveTo(H, -u * 0.17, H + u * 0.12, -u * 0.1); c.lineTo(H + u * 0.08, 0);
+  c.lineTo(H + u * 0.12, u * 0.1); c.quadraticCurveTo(H, u * 0.17, H - u * 0.08, u * 0.06); c.closePath(); c.fill();
+  c.fillStyle = `rgba(147,197,253,${pu})`; c.beginPath(); c.arc(H + u * 0.01, -u * 0.07, u * 0.022, 0, 7); c.fill();
+  c.shadowColor = 'rgba(190,220,255,0.95)'; c.shadowBlur = u * glowB * 0.5;                           // 柳葉槍頭
+  c.fillStyle = lgx(H, -u * 0.13, H, u * 0.13, [[0, '#ffffff'], [0.45, '#e2e8f0'], [0.55, '#94a3b8'], [1, '#334155']]);
+  c.beginPath(); c.moveTo(H + u * 0.08, 0); c.quadraticCurveTo(H + u * 0.28, -u * 0.16, L, 0); c.quadraticCurveTo(H + u * 0.28, u * 0.16, H + u * 0.08, 0); c.fill();
+  c.shadowBlur = 0; c.strokeStyle = 'rgba(255,255,255,0.9)'; c.lineWidth = u * 0.012; c.beginPath(); c.moveTo(H + u * 0.14, 0); c.lineTo(L - u * 0.03, 0); c.stroke();   // 血槽
+  c.restore();
+}
+function drawWhiteDragon(c, x, y, ang, len, w, t, al, seed = 0) {   // 白龍：龍頭在 (x,y) 朝 ang，身體往後拖 len，蜿蜒擺動（精細版：鱗片、腹甲、背鰭、龍爪、鬃毛、尾鰭）
+  if (al <= 0.01 || len < w) return;
+  const N = 44, ca = Math.cos(ang), sa = Math.sin(ang), sp = [];
+  w /= 1.0;
+  for (let i = 0; i <= N; i++) {
+    const q = i / N, s = w * 0.3 + q * len, off = Math.sin(q * Math.PI * 2.6 - t / 90 + seed) * w * 1.05 * Math.min(1, q * 2.5);
+    sp.push([x - ca * s - sa * off, y - sa * s + ca * off]);
+  }
+  const nrm = sp.map((p, i) => { const a = sp[Math.max(0, i - 1)], b = sp[Math.min(N, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy) || 1; return [-dy / d, dx / d]; });
+  const wid = q => w * (q < 0.12 ? 0.62 + 0.38 * q / 0.12 : 1 - 0.86 * Math.pow((q - 0.12) / 0.88, 1.3)) * 0.5;   // 半寬：頸部略細、胸口最粗、往尾巴收尖
+  const edge = (sgn, k = 1) => sp.map((p, i) => [p[0] + nrm[i][0] * wid(i / N) * sgn * k, p[1] + nrm[i][1] * wid(i / N) * sgn * k]);
+  const L = edge(1), R = edge(-1), path = (pts, go) => pts.forEach(([px, py], i) => i || go ? c.lineTo(px, py) : c.moveTo(px, py));
+  c.save(); c.globalAlpha = al; c.lineJoin = 'round'; c.lineCap = 'round';
+  const leg = (i, sgn, ph) => {                                                       // 龍爪：大腿、小腿、三爪
+    const [px, py] = sp[i], [nx, ny] = nrm[i], tx = -ny * sgn, ty = nx * sgn, sw = Math.sin(t / 120 + ph) * 0.35;
+    const kx = px + nx * sgn * w * 0.75 - tx * w * (0.2 + sw * 0.3), ky = py + ny * sgn * w * 0.75 - ty * w * (0.2 + sw * 0.3);
+    const fx2 = kx + nx * sgn * w * 0.35 + tx * w * 0.35, fy2 = ky + ny * sgn * w * 0.35 + ty * w * 0.35;
+    c.strokeStyle = '#475569'; c.lineWidth = w * 0.34; c.beginPath(); c.moveTo(px, py); c.lineTo(kx, ky); c.lineTo(fx2, fy2); c.stroke();
+    c.strokeStyle = '#f1f5f9'; c.lineWidth = w * 0.26; c.beginPath(); c.moveTo(px, py); c.lineTo(kx, ky); c.lineTo(fx2, fy2); c.stroke();
+    c.strokeStyle = '#334155'; c.lineWidth = w * 0.05;
+    for (const k of [-0.5, 0, 0.5]) { c.beginPath(); c.moveTo(fx2, fy2); c.quadraticCurveTo(fx2 + (nx * sgn + tx * k) * w * 0.18, fy2 + (ny * sgn + ty * k) * w * 0.18, fx2 + (nx * sgn * 0.6 + tx * (k + 0.6)) * w * 0.24, fy2 + (ny * sgn * 0.6 + ty * (k + 0.6)) * w * 0.24); c.stroke(); }
+  };
+  const legI = [Math.round(N * 0.2), Math.round(N * 0.55)].filter(i => i * len / N < len);
+  for (const i of legI) leg(i, -1, i);                                               // 遠側的腳先畫（在身體後面）
+  const ti = N, [tx0, ty0] = sp[ti], [tnx, tny] = nrm[ti];                           // 尾鰭：幾片飄動的鰭條
+  c.fillStyle = '#bfdbfe'; c.strokeStyle = '#64748b'; c.lineWidth = w * 0.03;
+  for (const k of [-1, -0.4, 0.3, 1]) { const bx = tx0 - (sp[N - 1][0] - tx0) * 3, by = ty0 - (sp[N - 1][1] - ty0) * 3;
+    c.beginPath(); c.moveTo(tx0, ty0); c.quadraticCurveTo(tx0 + tnx * k * w * 0.6, ty0 + tny * k * w * 0.6, bx + tnx * k * w * (0.9 + 0.2 * Math.sin(t / 100 + k)), by + tny * k * w * (0.9 + 0.2 * Math.sin(t / 100 + k))); c.quadraticCurveTo(tx0 + tnx * k * w * 0.2, ty0 + tny * k * w * 0.2, tx0, ty0); c.fill(); c.stroke(); }
+  for (let i = 1; i < N - 2; i += 2) {                                                // 背鰭：沿背脊一排尖刺
+    const q = i / N, h = wid(q) * 0.6 + w * 0.06, [ax, ay] = L[i], [bx, by] = L[i + 2], [nx, ny] = nrm[i + 1];
+    c.fillStyle = '#93c5fd'; c.strokeStyle = '#1e3a8a'; c.lineWidth = w * 0.025;
+    c.beginPath(); c.moveTo(ax, ay); c.lineTo((ax + bx) / 2 + nx * h - (bx - ax) * 0.6, (ay + by) / 2 + ny * h - (by - ay) * 0.6); c.lineTo(bx, by); c.closePath(); c.fill(); c.stroke();
+  }
+  const bg = c.createLinearGradient(sp[0][0], sp[0][1], sp[N][0], sp[N][1]); bg.addColorStop(0, '#ffffff'); bg.addColorStop(1, '#dbe4ee');   // 身體
+  c.fillStyle = bg; c.beginPath(); path(L); path(R.slice().reverse(), 1); c.closePath(); c.fill();
+  c.strokeStyle = '#475569'; c.lineWidth = w * 0.045; c.stroke();
+  const B = edge(-1, 0.25);                                                           // 腹甲：一段一段的橫紋
+  c.fillStyle = '#fef9e7'; c.beginPath(); path(B); path(R.slice().reverse(), 1); c.closePath(); c.fill();
+  c.strokeStyle = 'rgba(161,135,80,0.75)'; c.lineWidth = w * 0.03;
+  for (let i = 2; i < N - 3; i += 2) { c.beginPath(); c.moveTo(B[i][0], B[i][1]); c.lineTo(R[i][0], R[i][1]); c.stroke(); }
+  c.strokeStyle = 'rgba(100,116,139,0.8)'; c.lineWidth = w * 0.035;                  // 鱗片：交錯的弧形
+  for (let i = 2; i < N - 4; i += 2) for (const k of [0.75, 0.15, -0.0]) {
+    if (k === -0.0 && i % 4) continue;
+    const q = i / N, r = wid(q) * 0.32, [px, py] = sp[i + (k === 0.15 ? 1 : 0)], [nx, ny] = nrm[i], cx = px + nx * wid(q) * k, cy = py + ny * wid(q) * k;
+    const dir = Math.atan2(sp[i + 1][1] - sp[i][1], sp[i + 1][0] - sp[i][0]);
+    c.beginPath(); c.arc(cx, cy, r, dir - Math.PI / 2, dir + Math.PI / 2); c.stroke();
+  }
+  c.strokeStyle = 'rgba(56,189,248,0.55)'; c.lineWidth = w * 0.05; c.beginPath(); path(edge(1, 0.55).slice(1, N - 2)); c.stroke();   // 背脊淡藍紋
+  for (const i of legI) leg(i, 1, i + 2);                                            // 近側的腳
+  c.translate(x, y); c.rotate(ang); c.scale(1.3, 1.3);                               // 龍頭（朝 +x）
+  c.strokeStyle = '#e2e8f0'; c.lineWidth = w * 0.07;                                 // 鬃毛：往後飄
+  for (let k = 0; k < 7; k++) { const yy = (k - 3) * w * 0.12, wv = Math.sin(t / 110 + k) * w * 0.18;
+    c.beginPath(); c.moveTo(-w * 0.1, yy); c.bezierCurveTo(-w * 0.6, yy * 1.6 + wv, -w * 1.0, yy * 2 - wv, -w * 1.45, yy * 2.4 + wv); c.stroke(); }
+  c.strokeStyle = '#64748b'; c.lineWidth = w * 0.02;
+  for (let k = 0; k < 7; k += 2) { const yy = (k - 3) * w * 0.12; c.beginPath(); c.moveTo(-w * 0.1, yy); c.bezierCurveTo(-w * 0.6, yy * 1.6, -w * 1.0, yy * 2, -w * 1.4, yy * 2.4); c.stroke(); }
+  for (const s of [-1, 1]) {                                                         // 鹿角：主幹加分叉
+    c.strokeStyle = '#78716c'; c.lineWidth = w * 0.1; c.beginPath(); c.moveTo(w * 0.05, s * w * 0.22); c.quadraticCurveTo(-w * 0.35, s * w * 0.55, -w * 0.95, s * w * 0.62); c.stroke();
+    c.lineWidth = w * 0.06; c.beginPath(); c.moveTo(-w * 0.3, s * w * 0.45); c.lineTo(-w * 0.32, s * w * 0.72); c.moveTo(-w * 0.62, s * w * 0.58); c.lineTo(-w * 0.7, s * w * 0.85); c.stroke();
+    c.strokeStyle = '#d6d3d1'; c.lineWidth = w * 0.035; c.beginPath(); c.moveTo(w * 0.05, s * w * 0.22); c.quadraticCurveTo(-w * 0.35, s * w * 0.55, -w * 0.95, s * w * 0.62); c.stroke();
+  }
+  const op = 0.12 + 0.06 * Math.sin(t / 150 + seed);                                // 張嘴的開合
+  c.fillStyle = '#9f1239'; c.beginPath(); c.moveTo(w * 0.35, 0); c.lineTo(w * 1.15, -w * op * 1.6); c.lineTo(w * 1.15, w * (0.1 + op * 1.6)); c.closePath(); c.fill();   // 口腔
+  c.fillStyle = '#f8fafc'; c.strokeStyle = '#475569'; c.lineWidth = w * 0.035;
+  c.beginPath(); c.moveTo(w * 0.25, w * 0.12); c.lineTo(w * 1.05, w * (0.1 + op * 1.5)); c.quadraticCurveTo(w * 1.12, w * (0.22 + op * 1.5), w * 0.95, w * (0.26 + op * 1.2)); c.quadraticCurveTo(w * 0.45, w * 0.36, w * 0.05, w * 0.26); c.closePath(); c.fill(); c.stroke();   // 下顎
+  const hg = c.createLinearGradient(0, -w * 0.45, 0, w * 0.2); hg.addColorStop(0, '#ffffff'); hg.addColorStop(1, '#cbd5e1');
+  c.fillStyle = hg; c.beginPath();                                                   // 上顎與頭顱
+  c.moveTo(-w * 0.15, -w * 0.32); c.quadraticCurveTo(w * 0.25, -w * 0.5, w * 0.6, -w * 0.3); c.quadraticCurveTo(w * 0.95, -w * 0.28, w * 1.25, -w * (0.12 + op)); c.quadraticCurveTo(w * 1.32, -w * op * 0.4, w * 1.2, w * 0.02 - w * op);
+  c.lineTo(w * 0.4, w * 0.04); c.quadraticCurveTo(w * 0.05, w * 0.28, -w * 0.15, w * 0.22); c.closePath(); c.fill(); c.stroke();
+  c.fillStyle = '#ffffff'; for (let k = 0; k < 4; k++) {                             // 牙齒
+    const tx = w * (0.55 + k * 0.17); c.beginPath(); c.moveTo(tx, w * 0.03 - w * op * (k / 3)); c.lineTo(tx + w * 0.05, w * 0.13 - w * op * (k / 3)); c.lineTo(tx + w * 0.1, w * 0.02 - w * op * (k / 3)); c.fill();
+    c.beginPath(); c.moveTo(tx, w * (0.12 + op * 1.3 * (k / 3))); c.lineTo(tx + w * 0.05, w * (0.03 + op * 1.3 * (k / 3))); c.lineTo(tx + w * 0.1, w * (0.12 + op * 1.3 * (k / 3))); c.fill(); }
+  c.strokeStyle = '#64748b'; c.lineWidth = w * 0.03;                                 // 眉骨、鼻孔
+  c.beginPath(); c.moveTo(w * 0.15, -w * 0.38); c.quadraticCurveTo(w * 0.4, -w * 0.5, w * 0.62, -w * 0.33); c.stroke();
+  c.fillStyle = '#475569'; c.beginPath(); c.ellipse(w * 1.12, -w * (0.1 + op * 0.8), w * 0.04, w * 0.025, 0.3, 0, 7); c.fill();
+  c.fillStyle = '#facc15'; c.beginPath(); c.ellipse(w * 0.38, -w * 0.27, w * 0.1, w * 0.065, 0.15, 0, 7); c.fill();   // 金色龍眼
+  c.fillStyle = '#0f172a'; c.beginPath(); c.ellipse(w * 0.4, -w * 0.27, w * 0.025, w * 0.055, 0, 0, 7); c.fill();
+  c.fillStyle = '#fff'; c.beginPath(); c.arc(w * 0.36, -w * 0.3, w * 0.018, 0, 7); c.fill();
+  c.strokeStyle = 'rgba(241,245,249,0.95)'; c.lineWidth = w * 0.035;                 // 龍鬚：長長往後飄
+  for (const s of [-1, 1]) { c.beginPath(); c.moveTo(w * 1.05, s < 0 ? -w * 0.2 : w * 0.15); c.bezierCurveTo(w * 0.7, s * w * 0.9, -w * 0.2, s * w * (0.7 + 0.35 * Math.sin(t / 95 + s + seed)), -w * 1.3, s * w * (1.0 + 0.3 * Math.sin(t / 130 + s))); c.stroke(); }
+  c.restore();
+}
+function drawGlaive(c, u, L, t, glowB = 0.4) {   // 鬼龍斬月刀：沿 +x 方向，柄尾在原點，刀尖約在 L；偃月刀刃往 −y 彎起，鬼火綠紫
+  const pu = 0.6 + 0.4 * Math.sin(t / 230), B = L - u * 1.15;    // B＝吞口（刀刃根部）位置
+  const lgx = (x0, y0, x1, y1, st) => { const g = c.createLinearGradient(x0, y0, x1, y1); st.forEach(([k, col]) => g.addColorStop(k, col)); return g; };
+  c.save();
+  c.save(); c.globalCompositeOperation = 'lighter';                                              // 鬼火：刀刃周圍的綠紫光
+  const hg = c.createRadialGradient(L - u * 0.55, -u * 0.35, 0, L - u * 0.55, -u * 0.35, u * 1.1);
+  hg.addColorStop(0, `rgba(120,255,190,${0.32 * pu * glowB / 0.4})`); hg.addColorStop(0.5, `rgba(140,60,255,${0.18 * glowB / 0.4})`); hg.addColorStop(1, 'rgba(80,0,160,0)');
+  c.fillStyle = hg; c.beginPath(); c.arc(L - u * 0.55, -u * 0.35, u * 1.1, 0, 7); c.fill(); c.restore();
+  // 刀鐏：柄尾的三棱尖
+  c.fillStyle = lgx(0, -u * 0.06, 0, u * 0.06, [[0, '#e9d5ff'], [0.5, '#6d28d9'], [1, '#1e0b3a']]);
+  c.beginPath(); c.moveTo(-u * 0.3, 0); c.lineTo(u * 0.05, -u * 0.07); c.lineTo(u * 0.05, u * 0.07); c.closePath(); c.fill();
+  // 長柄：黑鐵杆，纏著綠色鬼紋
+  c.fillStyle = lgx(0, -u * 0.05, 0, u * 0.05, [[0, '#4b5563'], [0.4, '#111827'], [1, '#030712']]);
+  c.fillRect(u * 0.05, -u * 0.045, B - u * 0.05, u * 0.09);
+  c.strokeStyle = `rgba(110,255,180,${0.55 + 0.35 * pu})`; c.lineWidth = u * 0.018;
+  for (let x = u * 0.15; x < B - u * 0.1; x += u * 0.16) { c.beginPath(); c.moveTo(x, -u * 0.045); c.lineTo(x + u * 0.08, u * 0.045); c.stroke(); }
+  c.fillStyle = '#a16207'; for (const x of [u * 0.08, B * 0.5, B - u * 0.12]) c.fillRect(x, -u * 0.06, u * 0.05, u * 0.12);   // 金箍
+  // 紅纓：刀頭下方飄著的赤紅穗子
+  c.fillStyle = 'rgba(190,18,60,0.9)';
+  for (let i = 0; i < 5; i++) { const w = Math.sin(t / 160 + i) * u * 0.05; c.beginPath(); c.moveTo(B - u * 0.06, u * 0.03); c.quadraticCurveTo(B - u * 0.2 + w, u * 0.12 + i * u * 0.02, B - u * 0.32 + w * 1.6, u * 0.22 + i * u * 0.025); c.lineTo(B - u * 0.03, u * 0.05); c.fill(); }
+  // 刀身：偃月巨刃，背面直、刃口大弧，尖端往上翹
+  const bg = lgx(B, u * 0.1, B + u * 0.4, -u * 0.8, [[0, '#0f172a'], [0.35, '#334155'], [0.62, '#cbd5e1'], [0.8, '#ecfeff'], [1, '#a7f3d0']]);
+  c.shadowColor = 'rgba(120,255,190,0.9)'; c.shadowBlur = u * glowB * 0.5;
+  c.fillStyle = bg; c.beginPath();
+  c.moveTo(B, -u * 0.08);                                                       // 刀背（靠柄）
+  c.quadraticCurveTo(B + u * 0.55, -u * 0.12, L - u * 0.12, -u * 0.62);        // 刀背往上翹到刀尖
+  c.lineTo(L + u * 0.02, -u * 0.92);                                           // 刀尖
+  c.quadraticCurveTo(L + u * 0.2, -u * 0.3, L - u * 0.25, u * 0.12);           // 刃口：大弧
+  c.quadraticCurveTo(B + u * 0.45, u * 0.2, B, u * 0.08); c.closePath(); c.fill();
+  c.shadowBlur = 0;
+  c.strokeStyle = `rgba(190,255,225,${0.8 + 0.2 * pu})`; c.lineWidth = u * 0.03;     // 亮白刃口
+  c.beginPath(); c.moveTo(L + u * 0.02, -u * 0.92); c.quadraticCurveTo(L + u * 0.2, -u * 0.3, L - u * 0.25, u * 0.12); c.stroke();
+  c.strokeStyle = '#facc15'; c.lineWidth = u * 0.015; c.beginPath(); c.moveTo(B, -u * 0.08); c.quadraticCurveTo(B + u * 0.55, -u * 0.12, L - u * 0.12, -u * 0.62); c.stroke();
+  // 刀背的倒鉤（鬼牙）
+  c.fillStyle = '#1e293b'; c.strokeStyle = '#facc15'; c.lineWidth = u * 0.012;
+  for (const q of [0.32, 0.58]) { const x = B + (L - B) * q, y = -u * (0.1 + 0.42 * q * q); c.beginPath(); c.moveTo(x - u * 0.06, y); c.lineTo(x - u * 0.02, y - u * 0.17); c.lineTo(x + u * 0.07, y - u * 0.02); c.closePath(); c.fill(); c.stroke(); }
+  // 刀身上的龍紋：發光的紫色鬼龍
+  c.strokeStyle = `rgba(196,140,255,${0.6 + 0.4 * pu})`; c.lineWidth = u * 0.03; c.lineCap = 'round';
+  c.beginPath(); c.moveTo(B + u * 0.2, 0); c.bezierCurveTo(B + u * 0.45, -u * 0.25, B + u * 0.55, u * 0.05, B + u * 0.78, -u * 0.25); c.bezierCurveTo(B + u * 0.9, -u * 0.4, L - u * 0.15, -u * 0.35, L - u * 0.1, -u * 0.55); c.stroke();
+  c.fillStyle = `rgba(120,255,190,${0.8 + 0.2 * pu})`; c.beginPath(); c.arc(L - u * 0.1, -u * 0.55, u * 0.035, 0, 7); c.fill();   // 龍眼
+  // 吞口：龍首咬住刀身
+  c.fillStyle = lgx(0, -u * 0.17, 0, u * 0.17, [[0, '#fde68a'], [0.5, '#a16207'], [1, '#422006']]);
+  c.beginPath(); c.moveTo(B - u * 0.14, -u * 0.07); c.quadraticCurveTo(B - u * 0.02, -u * 0.22, B + u * 0.12, -u * 0.13); c.lineTo(B + u * 0.06, -u * 0.04);
+  c.lineTo(B + u * 0.12, u * 0.12); c.quadraticCurveTo(B - u * 0.02, u * 0.18, B - u * 0.14, u * 0.07); c.closePath(); c.fill();
+  c.fillStyle = `rgba(120,255,190,${pu})`; c.beginPath(); c.arc(B - u * 0.03, -u * 0.08, u * 0.028, 0, 7); c.fill();
+  c.restore();
 }
 function drawCleaver(c, u, L, t, glowB = 0.35) {   // 屠龍刀本體：沿 +x 方向，柄頭在原點；u＝尺寸單位，L＝刀尖位置（遊戲揮刀與武器卡共用）
   c.save();
@@ -1150,6 +1333,32 @@ function breathTargets(a) {            // 龍息：扇形範圍內所有白棋�
     return true;
   });
 }
+function spearCombo(key, a, hits, prim, x0, y0) {   // 組合技：回傳命中結算要延後多久
+  const S0 = SPEAR[G.mode], dB = G.dmg - S0.dmg, rB = G.range - S0.range, [nm, ds] = COMBO[key];   // dB、rB：卡牌與絕境的加成
+  const add = (e, v) => { hits.set(e, (hits.get(e) || 0) + v / G.dmg); prim.add(e); };
+  fxp({ k: 'num', x: x0, y: y0 - C * 0.6, s: nm, t0: now() + 60, d: 1300, col: '#e0f2fe' });
+  log(`Combo “${nm}”: ${ds}.`); sfx('win');
+  if (key === 'thrustthrust') {
+    fxp({ k: 'lance', x: x0, y: y0, a, half: 20 * Math.PI / 360, t0: now() + 80, d: 900 }); shake = 12;
+    for (const e of sweepTargets(a, 99, 20)) add(e, 8 + dB);
+    return 420;
+  }
+  if (key === 'sweepthrust') {
+    const n = 8 + Math.max(0, firepower() - 1), R0 = G.range; G.range = Math.max(1, 4 + rB);
+    for (let i = 0; i < n; i++) {
+      const ang = a + (-45 + 90 * (i + 0.5) / n) * Math.PI / 180, h = trace(ang, 0);
+      fxp({ k: 'sqi', x0: x0 + Math.cos(ang) * C * 0.4, y0: y0 + Math.sin(ang) * C * 0.4, x1: h.x * C, y1: h.y * C, a: ang, t0: now() + 80 + i * 25, d: 460 });
+      if (h.hit) add(h.hit, 1 + dB);
+    }
+    G.range = R0; return 360;
+  }
+  if (key === 'sweepsweep') {
+    fxp({ k: 'dragons', x: x0, y: y0, a, R: (3 + rB + 0.6) * C, t0: now() + 80, d: 1100 }); shake = 14;
+    for (const e of sweepTargets(a, 3 + rB, 360)) add(e, 5 + dB);
+    return 480;
+  }
+  return 0;
+}
 function sweepTargets(a, RR = G.range, deg = spreadNow()) {   // 屠龍刀／霜晶聖劍：射程內、揮砍扇形內的所有白棋
   const half = Math.min(360, deg) * Math.PI / 360 + 1e-6;
   return G.foes.filter(e => {
@@ -1160,7 +1369,7 @@ function sweepTargets(a, RR = G.range, deg = spreadNow()) {   // 屠龍刀／霜
     return Math.abs(d) <= half;
   });
 }
-const spreadNow = () => mmode('core') ? G.coreDeg : Math.max(rk(12) ? 5 : 0, G.spread + (G.gun === 'hunter' ? 15 * Math.max(0, firepower() - 1) : 0) + (G.gun === 'scythe' ? 10 * firepower() : 0) - (rk(12) ? 15 : 0));   // 難度 12：散射 −15°   // 獵人之眼：火力每多 1，散射 +15°
+const spreadNow = () => mmode('core') ? G.coreDeg : G.gun === 'glaive' ? 360 : spear() ? G.spread : Math.max(rk(12) ? 5 : 0, G.spread + (G.gun === 'hunter' ? 15 * Math.max(0, firepower() - 1) : 0) + (G.gun === 'scythe' ? 10 * firepower() : 0) - (rk(12) ? 15 : 0));   // 難度 12：散射 −15°   // 獵人之眼：火力每多 1，散射 +15°
 function roster(f) {                  // 依樓層決定白棋陣容
   const L = [];
   const n = (t, k) => { for (let i = 0; i < k; i++) L.push(t); };
@@ -1183,7 +1392,7 @@ function roster(f) {                  // 依樓層決定白棋陣容
 function setupFloor() {
   const f = G.floor, boss = f === 12;
   G.p = { r: 7, c: 4, fr: 7, fc: 4, t0: 0 };
-  G.foes = []; G.rocks = new Set(); G.flags = new Set(); G.holes = new Set(); G.gren = grenMax(); G.allies = []; G.wandUsed = {}; wmode = null; G.digs = 2 * has('b', 'shovel'); gmode = false; G.free = false; G.stealth = 0; G.jumps = jumpMax(); G.slashes = has('b', 'bushido'); G.mist = has('b', 'mist');
+  G.foes = []; G.rocks = new Set(); G.flags = new Set(); G.holes = new Set(); G.gren = grenMax(); G.allies = []; G.wandUsed = {}; wmode = null; G.digs = 2 * has('b', 'shovel'); gmode = false; G.free = false; G.stealth = 0; G.jumps = jumpMax(); G.slashes = has('b', 'bushido'); G.mist = has('b', 'mist'); G.hare = hero('guanyu') ? 1 : 0;
   G.flip = {}; G.rt = 0; G.emergDone = false; G.heirs = has('w', 'heir'); G.sched = buildSched();
   const hpUp = has('w', 'hp');
   const add = (t, r, c) => {
@@ -1242,6 +1451,16 @@ function setupFloor() {
     G.foes = []; G.sched = [];
     const mc = 3 + Math.floor(Math.random() * 2); G.rocks.delete(mc);
     const m = add('M', 0, mc); m.ab = { laser: 2, raid: 3, barrage: 5 }; m.cd = cdOf('M');
+  }
+  if (hero('zhao')) {                               // 絕境：每層開場突入隨機一個敵人身邊
+    const fs = G.foes.filter(e => e.hp > 0).sort(() => Math.random() - 0.5);
+    for (const e of fs) {
+      const opts = K8.map(([a, b]) => [e.r + a, e.c + b]).filter(([r, c]) => inB(r, c) && !blocked(r, c) && !G.holes.has(r * 8 + c));
+      if (!opts.length) continue;
+      const [r, c] = opts[Math.floor(Math.random() * opts.length)]; G.p = { r, c, fr: r, fc: c, t0: 0 }; G.act2 = false;
+      fxp({ k: 'ring', x: (c + 0.5) * C, y: (r + 0.5) * C, t0: now(), d: 700 });
+      log(`Last Stand: Zhao Yun charges in beside the ${T[e.t].n}!`); break;
+    }
   }
   busy = false; lock = null; G.over = false;
   checkFlips();
@@ -1310,10 +1529,10 @@ function unsafe(r, c) { [r, c] = pulledTo(r, c); return G.foes.some(e => willAct
 function playerMoves() {
   if (G.blink) return G.blink.cells.map(([r, c]) => ({ r, c, bad: unsafe(r, c), blink: true }));   // 猩紅瞬步：可瞬移的格子
   const out = [];
-  const R = 1 + has('b', 'sprint'), seen = new Set();
+  const R = 1 + has('b', 'sprint') + (hero('zhao') && G.rage ? 1 : 0), seen = new Set();
   const add = (r, c, extra) => { if (inB(r, c) && !blocked(r, c) && !(r === G.p.r && c === G.p.c) && !seen.has(r * 8 + c)) { seen.add(r * 8 + c); out.push({ r, c, bad: unsafe(r, c), ...extra }); } };
   for (let a = -R; a <= R; a++) for (let b = -R; b <= R; b++) add(G.p.r + a, G.p.c + b);   // 衝刺：移動範圍變大
-  if (has('b', 'jump')) for (const [a, b] of KN) add(G.p.r + a, G.p.c + b);
+  if (has('b', 'jump') || hero('guanyu')) for (const [a, b] of KN) add(G.p.r + a, G.p.c + b);
   for (const k of G.flags) add(Math.floor(k / 8), k % 8, { tele: 'Slab' });               // 古老石板：隨時傳送
   if ([...G.holes].some(k => Math.max(Math.abs(Math.floor(k / 8) - G.p.r), Math.abs(k % 8 - G.p.c)) <= 1))
     for (const k of G.holes) add(Math.floor(k / 8), k % 8, { tele: 'Hole' });              // 鏟子：洞穴之間傳送
@@ -1345,7 +1564,7 @@ function doMove(r, c, jump, tele) {
   if (tele) { msg = `The Black King teleports to a ${tele}.`; fxp({ k: 'ring', x: (c + 0.5) * C, y: (r + 0.5) * C, t0: now(), d: 500 }); }
   const load = Math.min(G.reload, G.chMax - G.ch, G.res);
   if (load > 0) { G.ch += load; G.res -= load; msg += `Loaded ${load} shell(s). `; }
-  if (G.gun !== 'machete' && (mech() ? G.res < 2 : G.res <= 0) && load <= 0) {    // 沒有備彈時，走一步撿到 2 發備彈（這一步不裝填，留在備彈裡）
+  if (!noAmmo() && (mech() ? G.res < 2 : G.res <= 0) && load <= 0) {    // 沒有備彈時，走一步撿到 2 發備彈（這一步不裝填，留在備彈裡）
     const got = Math.min(2, G.resMax); G.res += got; msg += `Out of reserve, picked up ${got} shell(s). `;
     fxp({ k: 'num', x: (c + 0.5) * C, y: (r - 0.05) * C, s: `Reserve +${got}`, t0: now() + 150, d: 900, col: '#fde68a', sm: 1 });
   }
@@ -1434,7 +1653,7 @@ function shoot() {
     log('Random gun rolled: ' + txt + '.');
   }
   const nPel2 = kept ? pelletAngles(a, false) : nPel;   // 龍息、屠龍刀沒有彈丸
-  if (melee()) fxp({ k: mech() ? 'lswing' : 'swing', x: x0, y: y0, a, half: Math.min(360, spreadNow()) * Math.PI / 360, R: (G.range + 0.45) * C, t0: now(), d: 420 });
+  if (melee()) fxp(spear() && G.mode === 'thrust' ? { k: 'thrust', x: x0, y: y0, a, half: spreadNow() * Math.PI / 360, R: (G.range + 0.45) * C, t0: now(), d: 380 } : { k: mech() ? 'lswing' : 'swing', gl: G.gun === 'glaive', sp: spear(), x: x0, y: y0, a, half: Math.min(360, spreadNow()) * Math.PI / 360, R: (G.range + 0.45) * C, t0: now(), d: 420 });
   else if (air()) {
     const sc = strikeCell();
     fxp({ k: 'bomb', x: (sc.c + 0.5) * C, y: (sc.r + 0.5) * C, t0: now(), d: 380 });
@@ -1466,6 +1685,18 @@ function shoot() {
   }
   if (melee()) swingSfx(sweepTargets(a).length > 0);
   if (melee()) for (const e of sweepTargets(a)) { hits.set(e, 1); prim.add(e); sparks((e.c + 0.5) * C, (e.r + 0.5) * C, Math.atan2(e.r - G.p.r, e.c - G.p.c), 20, '255,200,90'); }
+  let late = 0;
+  if (spear()) {                                 // 龍膽亮銀槍：連出兩招自動放組合技
+    G.combo.push(G.mode); let ck = null;
+    if (G.combo.length >= 2) { ck = G.combo.join(''); G.combo = []; late = spearCombo(ck, a, hits, prim, x0, y0); }
+    if (G.qiang > 0 && hits.size) {              // 槍意：這次攻擊把槍意點數隨機分給命中的敵人
+      const L = [...hits.keys()], got = new Map();
+      for (let i = 0; i < G.qiang; i++) { const e = L[Math.floor(Math.random() * L.length)]; got.set(e, (got.get(e) || 0) + 1); }
+      for (const [e, d] of got) { hits.set(e, hits.get(e) + d / G.dmg); fxp({ k: 'num', x: (e.c + 0.5) * C, y: (e.r + 0.85) * C, s: `Spear Will +${d}`, t0: now() + 160, d: 1000, col: '#bfdbfe', sm: 1 }); }
+      log(`Spear Will bursts: ${G.qiang} damage split randomly among ${got.size} white piece(s). `); G.qiang = 0;
+    }
+    if (ck === 'thrustsweep') { G.qiang += 5; fxp({ k: 'ring', x: x0, y: y0, t0: now() + 100, d: 700 }); }
+  }
   const frost = G.gun === 'frost', cut = frost ? new Set(sweepTargets(a, 2, 35)) : null;
   if (frost) {                                   // 霜晶聖劍：先揮劍（射程 2、35°、傷害 2）
     fxp({ k: 'fswing', x: x0, y: y0, a, half: 35 * Math.PI / 360, R: 2.5 * C, t0: now(), d: 380 });
@@ -1545,7 +1776,7 @@ function shoot() {
     if (air()) log(hits.size ? `Air strike hit ${hits.size} white pieces` + (kills ? `, killing ${kills}.` : '.') : 'The air strike hit nothing.');
     else if (dag) log(hits.size ? `Blood Scythe hit ${hits.size} white pieces` + (kills ? `, killing ${kills}.` : '.') : 'Swung at air.');
     else if (mech()) log(`${MECH[G.mode].n}・` + (hits.size ? `Hit ${hits.size} white pieces` + (kills ? `, killing ${kills}` : '') : 'Missed everything') + (mc ? ` (reserve −${mc}).` : '.'));
-    else if (melee()) log(hits.size ? `Dragonslayer hit ${hits.size} white pieces` + (kills ? `, killing ${kills}.` : '.') : 'Swung at air.');
+    else if (melee()) log(hits.size ? `${GUNS.find(g => g.id === G.gun)?.n || 'Laser blade'} hit ${hits.size} white pieces` + (kills ? `, killing ${kills}.` : '.') : 'Swung at air.');
     else if (kept) log(`Random gun (${$('log').textContent.replace(/^Random gun rolled: |\.$/g, '')}): ` + (hits.size ? `Hit ${[...hits.values()].reduce((s, v) => s + v, 0)} pellets` + (kills ? `, killing ${kills} white piece(s). ` : '.') : 'Missed everything.'));
     else log(hits.size ? `Hit ${[...hits.values()].reduce((s, v) => s + v, 0)} pellets` + (kills ? `, killing ${kills} white piece(s). ` : '.') : 'Missed everything.');
     if (king) { kingDown(); return; }
@@ -1559,7 +1790,7 @@ function shoot() {
     };
     if (dag && [...stab].some(e => e.hp <= 0)) { startBlink(finish); return; }   // 鐮刀殺敵：補彈＋瞬步
     finish();
-  }, air() ? 300 : mmode('missile') ? Math.min(700, 340 + 70 * (firepower() - 1)) : melee() ? 110 : 60);   // 命中結算的前搖（縮短，手感更順）
+  }, late || (air() ? 300 : mmode('missile') ? Math.min(700, 340 + 70 * (firepower() - 1)) : melee() ? 110 : 60));   // 命中結算的前搖（縮短，手感更順）
   ui();
 }
 const stabTargets = () => G.foes.filter(e => e.hp > 0 && Math.max(Math.abs(e.r - G.p.r), Math.abs(e.c - G.p.c)) === 1);   // 血鐮刀：自身一圈（周圍 8 格）
@@ -1613,8 +1844,8 @@ function hurt(e, dmg, col) {          // 先扣白王護盾，再扣血
 /* ---------- 第 4 層：毒龍 ---------- */
 function hitPlayer(src) {              // 黑王受到傷害：先用護盾／黑霧擋，否則倒下；回傳是否倒下
   const P = G.p, at = { x: (P.c + 0.5) * C, y: (P.r + 0.5) * C };
-  if (G.shield > 0 || G.mist > 0) {
-    const w = G.shield > 0 ? (G.shield--, 'Shield') : (G.mist--, 'Black Mist');
+  if (G.hare > 0 || G.jue > 0 || G.shield > 0 || G.mist > 0) {
+    const w = G.hare > 0 ? (G.hare--, 'Red Hare') : G.jue > 0 ? (G.jue--, rage(), 'Last Stand') : G.shield > 0 ? (G.shield--, 'Shield') : (G.mist--, 'Black Mist');
     fxp({ k: 'ring', x: at.x, y: at.y, t0: now(), d: 600 });
     fxp({ k: 'num', x: at.x, y: at.y - C * 0.3, s: `${w}Blocked${src}`, t0: now(), d: 1000, col: '#9fd8ff', sm: 1 });
     log(`${w} blocked ${src}.`); return false;
@@ -2108,8 +2339,8 @@ function throwGrenade(r, c) {
     const self = Math.max(Math.abs(G.p.r - r), Math.abs(G.p.c - c)) <= 1 && !has('b', 'light');
     if (self) {                                  // 炸到自己：等同致命傷，先用護盾／黑霧擋
       const P = G.p, at = { x: (P.c + 0.5) * C, y: (P.r + 0.5) * C };
-      if (G.shield > 0 || G.mist > 0) {
-        const w = G.shield > 0 ? (G.shield--, 'Shield') : (G.mist--, 'Black Mist');
+      if (G.hare > 0 || G.jue > 0 || G.shield > 0 || G.mist > 0) {
+        const w = G.hare > 0 ? (G.hare--, 'Red Hare') : G.jue > 0 ? (G.jue--, rage(), 'Last Stand') : G.shield > 0 ? (G.shield--, 'Shield') : (G.mist--, 'Black Mist');
         fxp({ k: 'ring', x: at.x, y: at.y, t0: now(), d: 600 });
         fxp({ k: 'num', x: at.x, y: at.y - C * 0.3, s: `${w}Blast blocked`, t0: now(), d: 1000, col: '#9fd8ff', sm: 1 });
         log(`${w} blocked your own grenade.`);
@@ -2240,6 +2471,11 @@ function boltFx(x, y) {                // 閃電：從棋盤上方折線劈到�
   for (let i = 2; i < n - 1; i += 3) { const [bx, by] = pts[i], a = Math.PI / 2 + (Math.random() < 0.5 ? -1 : 1) * (0.5 + Math.random() * 0.5); br.push([[bx, by], [bx + Math.cos(a) * C * 0.5, by + Math.sin(a) * C * 0.5], [bx + Math.cos(a) * C * 0.9 + (Math.random() - 0.5) * C * 0.3, by + Math.sin(a) * C * 0.9]]); }
   return { k: 'bolt', pts, br, x, y, t0: now(), d: 420 };
 }
+function rage() {                          // 絕境爆發：每回合行動兩次，射程、火力、移動範圍、傷害 +1
+  G.rage = true; G.range++; G.dmg++; G.pellets++;
+  fxp({ k: 'num', x: (G.p.c + 0.5) * C, y: (G.p.r - 0.2) * C, s: 'Last Stand!', t0: now() + 200, d: 1600, col: '#fca5a5' });
+  log('Last Stand unleashed: two actions per turn, +1 range, firepower, move range and damage.');
+}
 function endPlayer(delay) {
   busy = true;
   G.turns++; G.rt++;
@@ -2249,6 +2485,11 @@ function endPlayer(delay) {
   }
   ui();
   if ((G.floor === 4 || G.floor === 8 || G.floor === 12 || G.floor === 13) && !G.foes.some(e => e.hp > 0) && !G.clearing) { G.clearing = true; setTimeout(kingDown, delay); return; }
+  if (hero('zhao') && G.rage && !G.act2 && G.foes.some(e => e.hp > 0)) {   // 絕境爆發：再行動一次
+    G.act2 = true; fxp({ k: 'num', x: (G.p.c + 0.5) * C, y: (G.p.r + 0.1) * C, s: 'Again', t0: now() + delay, d: 700, col: '#fca5a5', sm: 1 });
+    setTimeout(() => { if (G.over) return; busy = false; ui(); }, delay); return;
+  }
+  G.act2 = false;
   setTimeout(enemyTurn, delay);
 }
 
@@ -2337,6 +2578,14 @@ function enemyTurn() {
     if (!m.cap && has('b', 'caltrop') && Math.random() < 0.15) {   // 鐵蒺藜：踩到就開始流血
       bleed(e);
       fxp({ k: 'num', x: (e.c + 0.5) * C, y: (e.r + 0.75) * C, s: 'Caltrops!', t0: now() + 150, d: 800, col: '#e11d48', sm: 1 });
+    }
+    if (m.cap && (G.hare > 0 || G.jue > 0)) {  // 夢魘赤兔馬／絕境：免死，攻擊者被彈回原位
+      const zy = !(G.hare > 0); if (zy) { G.jue--; rage(); } else G.hare--; shake = 8;
+      e.r = e.fr; e.c = e.fc; e.fr = P.r; e.fc = P.c; e.t0 = now() + 120;
+      fxp({ k: 'ring', x: (P.c + 0.5) * C, y: (P.r + 0.5) * C, t0: now() + 100, d: 600 });
+      fxp({ k: 'num', x: (P.c + 0.5) * C, y: (P.r + 0.2) * C, s: zy ? 'Last Stand saved you' : 'Red Hare blocked', t0: now() + 100, d: 1000, col: zy ? '#93c5fd' : '#86efac', sm: 1 });
+      log(zy ? `Last Stand! Zhao Yun blocked ${T[e.t].n}’s attack.` : `Nightmare Red Hare blocked the attack of ${T[e.t].n} (this floor’s death save is used up).`);
+      ui(); setTimeout(step, 420); return;
     }
     if (m.cap && G.shield > 0) {               // 護盾擋下致命一擊，攻擊者被彈回原位
       G.shield--; shake = 8;
@@ -2478,15 +2727,22 @@ function ui() {
   if ((G.floor === 4 || G.floor === 8 || G.floor === 12 || G.floor === 13) && !G.foes.some(e => e.hp > 0) && !busy && !G.over && !G.clearing && !$('ov').classList.contains('on')) { G.clearing = true; setTimeout(kingDown, 300); }
   if (rk(20) && G.chMax > 1) { G.chMax = 1; G.ch = Math.min(G.ch, 1); }   // 難度 20：彈匣上限永遠是 1
   $('floor').textContent = G.floor; $('floorMax').textContent = G.floor > 12 ? ' / ??' : ' / 12';
-  $('chTxt').textContent = G.gun === 'machete' ? 'None' : mech() ? '— (uses reserve)' : `${G.ch} / ${G.chMax}`;
+  $('chTxt').textContent = noAmmo() ? 'None' : mech() ? '— (uses reserve)' : `${G.ch} / ${G.chMax}`;
   $('shells').innerHTML = Array.from({ length: G.chMax }, (_, i) => `<div class="shell ${i < G.ch ? 'full' : ''}"></div>`).join('');
-  $('resTxt').textContent = G.gun === 'machete' ? 'None' : `${G.res} / ${G.resMax}`;
+  $('resTxt').textContent = noAmmo() ? 'None' : `${G.res} / ${G.resMax}`;
   $('res').innerHTML = Array.from({ length: G.resMax }, (_, i) => `<i class="${i < G.res ? 'f' : ''}"></i>`).join('');
-  $('stats').innerHTML = `${G.hero ? `<span>Hero <b style="color:#fde68a">${HEROES.find(h => h.id === G.hero).n}</b></span>` : ''}${G.crazy ? '<span><b style="color:#ff5a4a">🔥 Insane</b></span>' : ''}${(G.rank || 1) > 1 ? `<span>Difficulty <b style="color:#ff8a7a">${G.rank}</b></span>` : ''}${G.gun === 'dragon' ? '<span>Gun <b style="color:#ff8a3a">Dragon’s Breath · Burn</b></span>' : ''}${mech() ? `<span>Mech <b style="color:#93c5fd">${MECH[G.mode].ic} ${MECH[G.mode].n}</b></span>` : ''}${G.gun === 'hunter' ? '<span>Gun <b style="color:#ffe08a">Hunter’s Eye · single ×1.5 · kill refunds</b></span>' : ''}${G.gun === 'rifle' ? `<span>Gun <b style="color:#c9a24a">Rifle · knockback ${has('b', 'curtsy') ? 100 : 50}%</b></span>` : ''}${G.gun === 'frost' ? '<span>Weapon <b style="color:#a5e1ff">Frostcrystal Blade · blade 2 sq, 2 dmg + wave 5 sq, 2 dmg</b></span>' : ''}${G.gun === 'scythe' ? '<span>Weapon <b style="color:#ff6b81">Blood Scythe · scythe 1 ring, 2 dmg + blood wave 3 sq, 1 dmg</b></span>' : ''}${G.gun === 'zap' ? '<span>Gun <b style="color:#7dd3fc">Shock · chains 2 sq</b></span>' : ''}${melee() ? '<span>Weapon <b style="color:#f5c542">Dragonslayer · Melee</b></span>' : ''}${rgun() ? '<span>Gun <b style="color:#fde68a">Random Gun</b></span><span>Firepower <b>?</b></span><span>Range <b>?</b></span><span>Spread <b>?</b></span><span>Damage <b>?</b></span>' : `${air() ? `<span>Firepower <b>${airRad()} ring</b></span>` : dragonGun() ? '<span>Firepower <b>Area</b></span>' : `<span>Firepower <b>${firepower()}${shells() > 1 ? ` (${shells()}×${perShell()})` : ''}</b></span>`}<span>Range <b>${G.range} sq</b></span>${air() ? '' : `<span>Spread <b>${spreadNow()}°</b></span>`}<span>Damage <b>${G.dmg}</b></span>`}${G.lives ? `<span>Lives <b style="color:#86efac">${G.lives}</b></span>` : ''}<span>Shield <b>${G.shield}</b></span>${has('b', 'mist') ? `<span>Mist <b>${G.mist}</b></span>` : ''}${jumpMax() ? `<span>Jumps <b>${G.jumps}</b></span>` : ''}${G.blade ? `<span>Blades <b>${G.blade}</b></span>` : ''}${has('b', 'bushido') ? `<span>Executions <b>${G.slashes}</b></span>` : ''}${G.stealth ? `<span>Stealth <b>${G.stealth} turns</b></span>` : ''}`;
+  $('stats').innerHTML = `${G.hero ? `<span>Hero <b style="color:#fde68a">${HEROES.find(h => h.id === G.hero).n}</b></span>` : ''}${hero('zhao') ? `<span>Last Stand <b style="color:${G.rage ? '#fca5a5' : '#93c5fd'}">${G.rage ? 'unleashed · 2 actions/turn' : 'save ready'}</b></span>` : ''}${spear() ? `<span>Combo <b style="color:#bfdbfe">${G.combo.map(m => SPEAR[m].n).join('+') || '—'}</b>${G.qiang ? ` · Spear Will <b style="color:#bfdbfe">${G.qiang}</b>` : ''}</span>` : ''}${hero('guanyu') ? `<span>Red Hare save <b style="color:${G.hare > 0 ? '#86efac' : '#94a3b8'}">${G.hare > 0 ? 'ready' : 'used'}</b></span>` : ''}${G.crazy ? '<span><b style="color:#ff5a4a">🔥 Insane</b></span>' : ''}${(G.rank || 1) > 1 ? `<span>Difficulty <b style="color:#ff8a7a">${G.rank}</b></span>` : ''}${G.gun === 'dragon' ? '<span>Gun <b style="color:#ff8a3a">Dragon’s Breath · Burn</b></span>' : ''}${mech() ? `<span>Mech <b style="color:#93c5fd">${MECH[G.mode].ic} ${MECH[G.mode].n}</b></span>` : ''}${G.gun === 'hunter' ? '<span>Gun <b style="color:#ffe08a">Hunter’s Eye · single ×1.5 · kill refunds</b></span>' : ''}${G.gun === 'rifle' ? `<span>Gun <b style="color:#c9a24a">Rifle · knockback ${has('b', 'curtsy') ? 100 : 50}%</b></span>` : ''}${G.gun === 'frost' ? '<span>Weapon <b style="color:#a5e1ff">Frostcrystal Blade · blade 2 sq, 2 dmg + wave 5 sq, 2 dmg</b></span>' : ''}${G.gun === 'scythe' ? '<span>Weapon <b style="color:#ff6b81">Blood Scythe · scythe 1 ring, 2 dmg + blood wave 3 sq, 1 dmg</b></span>' : ''}${G.gun === 'zap' ? '<span>Gun <b style="color:#7dd3fc">Shock · chains 2 sq</b></span>' : ''}${G.gun === 'machete' ? '<span>Weapon <b style="color:#f5c542">Dragonslayer · Melee</b></span>' : ''}${G.gun === 'glaive' ? '<span>Weapon <b style="color:#86efac">Moon Glaive · 360° melee</b></span>' : ''}${rgun() ? '<span>Gun <b style="color:#fde68a">Random Gun</b></span><span>Firepower <b>?</b></span><span>Range <b>?</b></span><span>Spread <b>?</b></span><span>Damage <b>?</b></span>' : `${air() ? `<span>Firepower <b>${airRad()} ring</b></span>` : dragonGun() ? '<span>Firepower <b>Area</b></span>' : `<span>Firepower <b>${firepower()}${shells() > 1 ? ` (${shells()}×${perShell()})` : ''}</b></span>`}<span>Range <b>${G.range} sq</b></span>${air() ? '' : `<span>Spread <b>${spreadNow()}°</b></span>`}<span>Damage <b>${G.dmg}</b></span>`}${G.lives ? `<span>Lives <b style="color:#86efac">${G.lives}</b></span>` : ''}<span>Shield <b>${G.shield}</b></span>${has('b', 'mist') ? `<span>Mist <b>${G.mist}</b></span>` : ''}${jumpMax() ? `<span>Jumps <b>${G.jumps}</b></span>` : ''}${G.blade ? `<span>Blades <b>${G.blade}</b></span>` : ''}${has('b', 'bushido') ? `<span>Executions <b>${G.slashes}</b></span>` : ''}${G.stealth ? `<span>Stealth <b>${G.stealth} turns</b></span>` : ''}`;
   $('fire').disabled = busy || G.over || !canAtk() || G.free;
-  $('fire').textContent = G.free ? 'Take your free move' : mmode('blade') ? 'Laser blade (F)' : mech() ? `${MECH[G.mode].n} (F) · cost ${mechCost()}` : melee() ? 'Swing (F)' : 'Fire (F)';
-  $('dfire').textContent = mmode('blade') ? 'Swing' : mech() ? 'Fire' : melee() ? 'Swing' : 'Fire';
-  $('mech').classList.toggle('on', mech()); $('dmode').classList.toggle('on', mech());
+  $('fire').textContent = G.free ? 'Take your free move' : spear() ? `${SPEAR[G.mode].ic} ${SPEAR[G.mode].n} (F)` : mmode('blade') ? 'Laser blade (F)' : mech() ? `${MECH[G.mode].n} (F) · cost ${mechCost()}` : melee() ? 'Swing (F)' : 'Fire (F)';
+  $('dfire').textContent = spear() ? SPEAR[G.mode].n : mmode('blade') ? 'Swing' : mech() ? 'Fire' : melee() ? 'Swing' : 'Fire';
+  $('mech').classList.toggle('on', mech()); $('dmode').classList.toggle('on', mech() || spear()); $('spear').classList.toggle('on', spear());
+  if (spear()) {                                 // 龍膽亮銀槍面板：目前招式、組合技提示
+    for (const b of $('spear').querySelectorAll('.mb')) b.classList.toggle('on', b.dataset.s === G.mode);
+    const nx = G.combo[0];
+    $('combo').innerHTML = (nx ? `<div>Used: <b>${SPEAR[nx].n}</b>, next move picks the combo</div>` : '<div>Two moves in a row unleash a combo</div>') +
+      Object.entries(COMBO).map(([k, [nm, ds]]) => `<div class="${nx && k.startsWith(nx) ? 'nx' : ''}">${SPEAR[k.startsWith('thrust') ? 'thrust' : 'sweep'].n}+${SPEAR[k.endsWith('thrust') ? 'thrust' : 'sweep'].n} “${nm}” ${ds}</div>`).join('');
+    $('dmode').textContent = `${SPEAR[G.mode].ic} ${SPEAR[G.mode].n} ⇄`;
+  }
   if (mech()) {                                  // 機甲面板：目前武裝、各武裝耗彈、核心砲角度
     for (const b of $('mech').querySelectorAll('.mb')) b.classList.toggle('on', b.dataset.m === G.mode);
     const fp = Math.max(1, firepower() + MECH.missile.pellets - MECH[G.mode].pellets);   // 切到導彈時的火力（卡牌加成照算）
@@ -3222,7 +3478,7 @@ function draw(t) {
     ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(p.x, p.gy, C * 0.55, 0, 7); ctx.fill();
     if (G.stealth > 0) ctx.globalAlpha = 0.4;
     squashAt(p, () => glyph('♚', p.x, p.y, '#141010', '#d9b26a', C * 0.72));
-    if (G.gun && !((G.gun === 'machete' || G.gun === 'scythe') && fx.some(f => (f.k === 'swing' || (f.k === 'dstab' && t - f.t0 < f.d * 0.5)) && t >= f.t0 - 20 && t - f.t0 < f.d))) {   // 黑王手上的槍：朝瞄準方向，開槍時往後座（屠龍刀揮出去時手上就沒有刀）
+    if (G.gun && !((noAmmo() || G.gun === 'scythe') && fx.some(f => (f.k === 'swing' || f.k === 'thrust' || (f.k === 'dstab' && t - f.t0 < f.d * 0.5)) && t >= f.t0 - 20 && t - f.t0 < f.d))) {   // 黑王手上的槍：朝瞄準方向，開槍時往後座（屠龍刀揮出去時手上就沒有刀）
       const am = aimAngle(); if (am !== null) G.p.gunA = am; const ga = G.p.gunA ?? -Math.PI / 2;
       const kk = G.p.kickT && t - G.p.kickT < 260 ? 1 - (t - G.p.kickT) / 260 : 0, back = C * 0.12 * kk * kk;
       ctx.save(); ctx.translate(p.x + Math.cos(ga) * C * 0.16, p.y + C * 0.08 + Math.sin(ga) * C * 0.12); ctx.rotate(ga - (melee() ? 0 : 0.18 * kk));
@@ -3523,17 +3779,47 @@ function draw(t) {
       ctx.save(); ctx.translate(f.x, f.y);
       ctx.globalCompositeOperation = 'lighter';
       const g = ctx.createRadialGradient(0, 0, C * 0.3, 0, 0, f.R * 1.05);                           // 刀光殘影
-      g.addColorStop(0, 'rgba(255,80,20,0)'); g.addColorStop(0.55, `rgba(255,90,30,${0.25 * fade})`); g.addColorStop(0.85, `rgba(255,190,60,${0.5 * fade})`); g.addColorStop(1, `rgba(255,250,220,${0.8 * fade})`);
+      const gl = f.gl, c1 = gl ? '140,60,255' : f.sp ? '90,140,255' : '255,90,30', c2 = gl ? '120,255,190' : f.sp ? '200,225,255' : '255,190,60', c3 = gl ? '235,255,245' : f.sp ? '255,255,255' : '255,250,220';
+      g.addColorStop(0, `rgba(${c1},0)`); g.addColorStop(0.55, `rgba(${c1},${0.25 * fade})`); g.addColorStop(0.85, `rgba(${c2},${0.5 * fade})`); g.addColorStop(1, `rgba(${c3},${0.8 * fade})`);
       ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, f.R * 1.05, tail, cur); ctx.closePath(); ctx.fill();
-      ctx.strokeStyle = `rgba(255,245,210,${0.95 * fade})`; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(0, 0, f.R * 1.03, Math.max(tail, cur - 0.9), cur); ctx.stroke();
-      ctx.strokeStyle = `rgba(255,120,40,${0.6 * fade})`; ctx.lineWidth = 10; ctx.beginPath(); ctx.arc(0, 0, f.R * 0.98, Math.max(tail, cur - 0.6), cur); ctx.stroke();
+      ctx.strokeStyle = `rgba(${c3},${0.95 * fade})`; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(0, 0, f.R * 1.03, Math.max(tail, cur - 0.9), cur); ctx.stroke();
+      ctx.strokeStyle = gl ? `rgba(160,90,255,${0.6 * fade})` : f.sp ? `rgba(150,190,255,${0.6 * fade})` : `rgba(255,120,40,${0.6 * fade})`; ctx.lineWidth = 10; ctx.beginPath(); ctx.arc(0, 0, f.R * 0.98, Math.max(tail, cur - 0.6), cur); ctx.stroke();
       if (k > 0.72) {                                                                                 // 收刀時的衝擊波
-        const q = (k - 0.72) / 0.28; ctx.strokeStyle = `rgba(255,200,90,${0.7 * (1 - q)})`; ctx.lineWidth = 6 * (1 - q) + 1;
+        const q = (k - 0.72) / 0.28; ctx.strokeStyle = `rgba(${c2},${0.7 * (1 - q)})`; ctx.lineWidth = 6 * (1 - q) + 1;
         ctx.beginPath(); ctx.arc(0, 0, f.R * (1 + 0.35 * q), a0, a0 + 2 * f.half); ctx.stroke();
       }
       ctx.globalCompositeOperation = 'source-over';
       ctx.rotate(cur); ctx.globalAlpha = fade;
-      drawCleaver(ctx, C, f.R * 1.02, t);
+      if (gl) drawGlaive(ctx, C * 0.95, f.R * 1.02, t); else if (f.sp) drawSpear(ctx, C * 0.9, f.R * 1.02, t); else drawCleaver(ctx, C, f.R * 1.02, t);
+      ctx.restore();
+    } else if (f.k === 'thrust') {                 // 龍膽亮銀槍・刺：槍往前一突，銀白槍芒直衝射程
+      const go = k < 0.3 ? 1 - Math.pow(1 - k / 0.3, 3) : k < 0.6 ? 1 : 1 - (k - 0.6) / 0.4, fade = k < 0.6 ? 1 : (1 - k) / 0.4;
+      ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.a);
+      ctx.globalCompositeOperation = 'lighter';
+      const g = ctx.createLinearGradient(0, 0, f.R, 0); g.addColorStop(0, 'rgba(120,170,255,0)'); g.addColorStop(0.7, `rgba(190,220,255,${0.55 * fade})`); g.addColorStop(1, `rgba(255,255,255,${0.95 * fade})`);
+      const hw = Math.max(C * 0.08, Math.tan(f.half) * f.R);
+      ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(C * 0.3, -C * 0.05); ctx.lineTo(f.R * go, -hw * go); ctx.lineTo(f.R * go + C * 0.25, 0); ctx.lineTo(f.R * go, hw * go); ctx.lineTo(C * 0.3, C * 0.05); ctx.closePath(); ctx.fill();
+      if (k > 0.2 && k < 0.7) { const q = (k - 0.2) / 0.5; ctx.strokeStyle = `rgba(255,255,255,${0.9 * (1 - q)})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(f.R + C * 0.1, 0, C * (0.2 + 0.5 * q), 0, 7); ctx.stroke(); }
+      ctx.restore();
+      if (go > 0) { ctx.save(); ctx.translate(f.x + Math.cos(f.a) * (f.R - C * 1.6) * go, f.y + Math.sin(f.a) * (f.R - C * 1.6) * go); ctx.rotate(f.a); ctx.globalAlpha = 0.85 * fade; drawSpear(ctx, C * 0.9, C * 1.7, t); ctx.restore(); }
+    } else if (f.k === 'lance') {                  // 刺＋刺：一條白龍沿著槍芒貫穿全場
+      const fade = k < 0.75 ? 1 : (1 - k) / 0.25, L = C * 13, hd = Math.min(1, k * 1.6) * L;
+      ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.a); ctx.globalCompositeOperation = 'lighter';
+      const hw = Math.tan(f.half) * L, g = ctx.createLinearGradient(0, 0, L, 0); g.addColorStop(0, `rgba(255,255,255,${0.6 * fade})`); g.addColorStop(1, `rgba(160,200,255,${0.25 * fade})`);
+      ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(hd, -hw * hd / L); ctx.lineTo(hd, hw * hd / L); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = `rgba(255,255,255,${fade})`; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(C * 0.3, 0); ctx.lineTo(hd, 0); ctx.stroke();
+      ctx.restore();
+      drawWhiteDragon(ctx, f.x + Math.cos(f.a) * hd, f.y + Math.sin(f.a) * hd, f.a, Math.min(hd, C * 3.2), C * 0.36, t, fade, 1);
+    } else if (f.k === 'dragons') {                // 掃＋掃：八頭白龍往八方飛出
+      const fade = k < 0.7 ? 1 : (1 - k) / 0.3, dist = (1 - Math.pow(1 - Math.min(1, k * 1.25), 2)) * f.R;
+      for (let i = 0; i < 8; i++) { const an = f.a + i * Math.PI / 4 + Math.sin(k * 3 + i) * 0.12;
+        drawWhiteDragon(ctx, f.x + Math.cos(an) * (C * 0.4 + dist), f.y + Math.sin(an) * (C * 0.4 + dist), an, Math.min(C * 2.6, C * 0.3 + dist), C * 0.3, t, fade, i * 1.7); }
+    } else if (f.k === 'sqi') {                    // 掃＋刺：銀色槍影
+      const q = Math.min(1, k * 2.2), fade = k < 0.5 ? 1 : (1 - k) / 0.5, hx = f.x0 + (f.x1 - f.x0) * q, hy = f.y0 + (f.y1 - f.y0) * q;
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
+      const g = ctx.createLinearGradient(f.x0, f.y0, hx, hy); g.addColorStop(0, 'rgba(150,190,255,0)'); g.addColorStop(1, `rgba(240,248,255,${0.95 * fade})`);
+      ctx.strokeStyle = g; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(f.x0, f.y0); ctx.lineTo(hx, hy); ctx.stroke();
+      ctx.translate(hx, hy); ctx.rotate(f.a); ctx.fillStyle = `rgba(255,255,255,${fade})`; ctx.beginPath(); ctx.moveTo(C * 0.22, 0); ctx.lineTo(-C * 0.05, -C * 0.07); ctx.lineTo(-C * 0.05, C * 0.07); ctx.closePath(); ctx.fill();
       ctx.restore();
     } else if (f.k === 'slash') {
       ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.a);
@@ -3643,12 +3929,13 @@ dcv.addEventListener('pointerup', () => { dialOn = false; });
 dcv.addEventListener('pointercancel', () => { dialOn = false; });
 $('dfire').onclick = shoot;
 $('mech').querySelectorAll('.mb').forEach(b => b.onclick = () => setMode(b.dataset.m));
-$('dmode').onclick = () => { if (!G || !mech()) return; const ks = Object.keys(MECH); setMode(ks[(ks.indexOf(G.mode) + 1) % ks.length]); };
+$('spear').querySelectorAll('.mb').forEach(b => b.onclick = () => setMode(b.dataset.s));
+$('dmode').onclick = () => { if (!G || !modeTab()) return; const ks = Object.keys(modeTab()); setMode(ks[(ks.indexOf(G.mode) + 1) % ks.length]); };
 $('coreIn').oninput = () => { if (!G || !mech()) return; G.coreDeg = +$('coreIn').value; try { localStorage.setItem('gk_core', G.coreDeg); } catch (e) { /* 無法儲存 */ } ui(); };
 $('coreIn').onchange = () => $('coreIn').blur();
 addEventListener('keydown', ev => {               // 機甲：數字鍵 1～4 切換武裝
   if (!G || !mech() || $('ov').classList.contains('on') || (ev.target && /INPUT|TEXTAREA/.test(ev.target.tagName))) return;
-  const i = ['Digit1', 'Digit2', 'Digit3', 'Digit4'].indexOf(ev.code); if (i >= 0) { ev.preventDefault(); setMode(Object.keys(MECH)[i]); }
+  const i = ['Digit1', 'Digit2', 'Digit3', 'Digit4'].indexOf(ev.code); if (i >= 0) { ev.preventDefault(); if (G && modeTab()) setMode(Object.keys(modeTab())[i]); }
 });
 function drawDial() {
   const b = dcv.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1), W = Math.round(b.width * dpr);

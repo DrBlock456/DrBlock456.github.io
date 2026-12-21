@@ -50,6 +50,28 @@ body.fs #fsbar{display:flex;flex-direction:column;align-items:flex-start;gap:8px
 #fstip{display:none;position:absolute;left:50%;bottom:max(40px,calc(env(safe-area-inset-bottom) + 30px));transform:translateX(-50%);max-width:min(640px,86%);padding:8px 16px;border-radius:10px;background:rgba(18,12,8,.86);border:1px solid #5a4430;color:var(--ink);font-size:14px;text-align:center;pointer-events:none;z-index:3;transition:opacity .4s;opacity:0}
 body.fs #fstip{display:block}
 #fstip.on{opacity:1}
+#ammo{display:none;position:absolute;right:max(14px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));z-index:3;pointer-events:none;padding:8px 14px 9px;border-radius:12px;background:linear-gradient(135deg,rgba(18,12,8,.84),rgba(34,23,14,.72));border:1px solid rgba(201,162,74,.55);box-shadow:0 6px 18px rgba(0,0,0,.55);color:var(--ink);font-family:"Noto Sans TC",sans-serif;min-width:128px;transform:scale(var(--ams,1));transform-origin:100% 100%}
+body.fs #ammo,body.fp #ammo{display:block}
+body.fp #ammo{bottom:max(34px,calc(env(safe-area-inset-bottom) + 24px))}
+.ov.on~#ammo{display:none!important}
+#ammo .amt{display:flex;align-items:flex-end;justify-content:flex-end;gap:10px}
+#ammo .amsh{display:flex;gap:4px;padding-bottom:3px}
+#ammo .amsh i{width:10px;height:24px;border-radius:3px 3px 2px 2px;border:1.5px solid #6b5436}
+#ammo .amsh i.f{background:linear-gradient(#e0423f 0 62%,#c9a24a 62% 100%);border-color:#8a6a2e;box-shadow:0 0 7px rgba(215,38,61,.55)}
+#ammo .amn{text-align:right}
+#ammo .aml{font-size:11px;color:#b9a586;letter-spacing:.08em;line-height:1.2}
+#ammo .amb{font:900 34px/1 "Noto Sans TC",sans-serif;color:#fff4dc;text-shadow:0 2px 6px #000;display:inline-block}
+#ammo .ams{font-size:16px;font-weight:700;color:#b9a586;margin-left:3px}
+#ammo .amr{margin-top:6px;display:flex;align-items:center;justify-content:flex-end;gap:8px;font-size:14px}
+#ammo .amr b{color:#f5d27a;font-weight:800}
+#ammo .ambar{width:64px;height:5px;background:#3a2c1e;border-radius:3px;overflow:hidden}
+#ammo .ambar i{display:block;height:100%;background:linear-gradient(90deg,#a8822f,#f5d27a);transition:width .25s}
+#ammo.empty .amb{color:#ff6a5a;animation:ampulse 1s infinite}
+#ammo.rlow .amr b{color:#ff8a7a}
+#ammo .amb.bump{animation:ambump .32s}
+@keyframes ambump{0%{transform:scale(1.45);color:#ffd27a}100%{transform:scale(1)}}
+@keyframes ampulse{50%{opacity:.45}}
+@media(max-aspect-ratio:1/1){body.fs #fstip{bottom:max(110px,calc(env(safe-area-inset-bottom) + 100px))}}
 #fsbar button{font:700 14px "Noto Sans TC",sans-serif;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid #5a4430;background:rgba(29,21,16,.82);color:var(--ink);cursor:pointer}
 #fsbar button:hover,#fsbar button:focus-visible{border-color:var(--brass);outline:none}
 #fsbar #fsFire{background:rgba(160,30,40,.85);border-color:#d7263d}
@@ -178,6 +200,11 @@ button:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
 .arcset b{color:var(--brass)}
 .arcset input{width:100%;accent-color:#d7263d}
 .arcset .lbl{font-size:12px}
+#setDlg{display:none;position:fixed;inset:0;z-index:60;background:rgba(5,3,2,.7);place-items:center;padding:16px}
+#setDlg.on{display:grid}
+#setDlg .setin{width:min(420px,100%);max-height:90dvh;overflow:auto;display:grid;gap:14px;padding:18px 20px;border-radius:12px;background:#17110c;border:1px solid #5a4430;box-shadow:0 20px 50px rgba(0,0,0,.7)}
+#setDlg h3{margin:0;font:900 22px "Noto Serif TC",serif;color:var(--ink)}
+#setDlg .setsec{display:grid;gap:8px}
 .volset{display:grid;gap:6px;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:#1d1510}
 .volset label{display:grid;grid-template-columns:auto 1fr 3em;align-items:center;gap:8px;font-size:14px}
 .volset input{width:100%;accent-color:#c9a24a}
@@ -211,8 +238,9 @@ button:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
   <div class="stage">
     <canvas id="cv" aria-label="Chessboard"></canvas>
     <div class="ov" id="ov"><div id="ovIn"></div></div>
-    <div id="fsbar"><div class="fsb"><button id="fsX">✕ Exit fullscreen</button><button id="fsV">👁 Switch view</button><button id="fsFire">Fire</button></div><div class="fsw" id="fsw"></div></div>
+    <div id="fsbar"><div class="fsb"><button id="fsX">✕ Exit fullscreen</button><button id="fsV">👁 Switch view</button><button id="fsFire">Fire</button><button id="fsSet" aria-label="Settings">⚙</button></div><div class="fsw" id="fsw"></div></div>
     <div id="fstip" aria-live="polite"></div>
+    <div id="ammo" aria-label="Ammo and reserve"><div class="amt"><div class="amsh" id="amSh"></div><div class="amn"><div class="aml" id="amL">Ammo</div><b class="amb" id="amB">0</b><span class="ams" id="amS"></span></div></div><div class="amr" id="amR"><span class="aml">Reserve</span><div class="ambar"><i id="amBar"></i></div><b id="amRes">0</b></div></div>
   </div>
   </div>
   <div id="dial" aria-label="Aim dial"><canvas id="dcv"></canvas><button id="dfire">Fire</button><button id="dmode"></button></div>
@@ -241,12 +269,16 @@ button:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
     <button class="act" id="fsB">⛶ Fullscreen</button>
     <button class="act" id="aimB"></button>
     <div class="arcset" id="arcSet"><label><span>Arc distance</span><b id="arcN"></b></label><input type="range" id="arcIn" min="0" max="8" step="any"><span class="lbl">You can also scroll the mouse wheel over the board; far left = follow the cursor</span></div>
-    <button class="act" id="snd"></button>
-    <button class="act" id="bgm"></button>
-    <div class="volset"><label><span>🎵 Music volume</span><input type="range" id="volM" min="0" max="100" step="1"><b id="volMN"></b></label><label><span>🔊 Sound volume</span><input type="range" id="volS" min="0" max="100" step="1"><b id="volSN"></b></label></div>
+    <button class="act" id="setB">⚙ Settings (sound, shake)</button>
     <button class="act" id="restart">Restart</button>
   </aside>
 </main>
+<div id="setDlg" role="dialog" aria-modal="true" aria-labelledby="setH"><div class="setin">
+  <h3 id="setH">⚙ Settings</h3>
+  <div class="setsec"><div class="lbl">Sound</div><button class="act" id="snd"></button><button class="act" id="bgm"></button><div class="volset"><label><span>🎵 Music volume</span><input type="range" id="volM" min="0" max="100" step="1"><b id="volMN"></b></label><label><span>🔊 Sound volume</span><input type="range" id="volS" min="0" max="100" step="1"><b id="volSN"></b></label></div></div>
+  <div class="setsec"><div class="lbl">Display</div><button class="act" id="shk"></button></div>
+  <button class="act" id="setX">Done</button>
+</div></div>
 <script>
 {
 const T = { A: { n: 'Assassin', g: '🥷', hp: 2, cd: 2 }, P: { n: 'Pawn', g: '♟', hp: 1, cd: 2 }, N: { n: 'Knight', g: '♞', hp: 3, cd: 3 }, B: { n: 'Bishop', g: '♝', hp: 3, cd: 3 },
@@ -456,6 +488,11 @@ function noise(ft, f0, f1, dur, vol, at, q = 1) {
   n.connect(f); f.connect(g); g.connect(SG); n.start(at, Math.random() * 0.5); n.stop(at + dur + 0.02);
 }
 const SFX = {
+  thump: a => { tone(95, 30, 0.45, 'sine', 1, a); noise('lowpass', 1100, 140, 0.6, 0.55, a); noise('bandpass', 2200, 600, 0.16, 0.3, a + 0.01, 1); },   // 第一人稱：開槍的低頻重擊
+  hthump: a => { tone(75, 24, 0.7, 'sine', 1, a); tone(150, 45, 0.35, 'triangle', 0.35, a); noise('lowpass', 700, 60, 0.95, 0.7, a); },     // 第一人稱：重武器（龍息、核心砲、獵槍）
+  zthump: a => { tone(85, 32, 0.35, 'sine', 0.8, a); tone(60, 50, 0.3, 'sawtooth', 0.1, a); noise('highpass', 4000, 1500, 0.2, 0.25, a); },  // 第一人稱：電擊槍
+  whoomp: a => { noise('bandpass', 260, 1100, 0.28, 0.75, a, 1.3); tone(120, 42, 0.32, 'sine', 0.75, a + 0.07); },                         // 第一人稱：近戰揮砍的風壓
+  thud: a => { tone(170, 55, 0.14, 'sine', 0.55, a); noise('lowpass', 1400, 250, 0.12, 0.45, a); },                                        // 第一人稱：打中的悶響
   pump: a => { noise('bandpass', 2400, 1700, 0.05, 0.35, a, 3); noise('bandpass', 1500, 1300, 0.07, 0.45, a + 0.13, 3); },   // 第一人稱：上膛
   hitm: a => { tone(2600, 2400, 0.045, 'square', 0.05, a); },                     // 第一人稱：命中提示
   shot: a => { noise('lowpass', 4000, 250, 0.28, 0.9, a); tone(140, 40, 0.2, 'sine', 0.8, a); noise('highpass', 3000, 3000, 0.03, 0.4, a); },
@@ -581,6 +618,7 @@ function fxp(...a) { for (const f of a) sfxFx(f); return fx.push(...a); }
 ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'mousedown', 'click', 'keydown'].forEach(ev => addEventListener(ev, audioInit, { capture: true, passive: true }));
 document.addEventListener('visibilitychange', () => { if (!document.hidden && AC && AC.state !== 'running') AC.resume().catch(() => {}); });
 let VW = 600, VH = 600, wmode = null, gmode = false, G, S = 600, C = 75, hover = null, lock = null, busy = false, fx = [], shake = 0;
+let shakeOn = (() => { try { return localStorage.getItem('gk_shake') !== '0'; } catch (e) { return true; } })();   // 螢幕震動開關（關掉時：不震、第一人稱鏡頭不傾斜、近戰不甩鏡頭）
 const inB = (r, c) => r >= 0 && r < 8 && c >= 0 && c < 8;
 const foeAt = (r, c) => G.foes.find(e => e.r === r && e.c === c);
 const rock = (r, c) => G.rocks.has(r * 8 + c);
@@ -1733,8 +1771,11 @@ function shoot() {
     fxp({ k: 'dstab', x: x0, y: y0, a, t0: now(), d: 520 });
     for (const e of stab) { hits.set(e, (hits.get(e) || 0) + 2); prim.add(e); sparks((e.c + 0.5) * C, (e.r + 0.5) * C, Math.atan2(e.r - G.p.r, e.c - G.p.c), 18, '225,29,72'); }
   }
+  const zmiss = [];                             // 電擊槍沒打中時：電流照樣射到射程盡頭
   for (const ang of nPel2) {
-    const h = trace(ang, frost || dag ? 1 : has('b', 'pierce') ? 0.3 : 0);   // 霜晶聖劍的劍氣：穿過所有敵人，飛完整個射程
+    const h = trace(ang, frost || dag ? 1 : has('b', 'pierce') ? 0.3 : 0);
+    if (G.gun === 'zap' && !h.hit) zmiss.push([ang, h]);   // 霜晶聖劍的劍氣：穿過所有敵人，飛完整個射程
+    if (fpv && !dragonGun() && !frost && !dag) fimp.push({ x: h.x, y: h.y, t0: now() + 110, hit: !!h.hit, s: Math.random() * 1000 });   // 第一人稱：彈著點的塵土與碎屑
     if (h.hit) prim.add(h.hit);
     if (!dragonGun() && !h.hit) fxp({ k: 'hole', x: h.x * C, y: h.y * C, t0: now() + 90, d: 1600 });
     if (dag) fxp({ k: 'bqi', x0: x0 + Math.cos(ang) * C * 0.4, y0: y0 + Math.sin(ang) * C * 0.4, x1: h.x * C, y1: h.y * C, a: ang, t0: now() + 60, d: 520 });
@@ -1748,6 +1789,7 @@ function shoot() {
   }
   const zl = zapChain(hits);
   zl.forEach(([a1, b1], i) => fxp({ k: 'zap', x0: (a1.c + 0.5) * C, y0: (a1.r + 0.5) * C, x1: (b1.c + 0.5) * C, y1: (b1.r + 0.5) * C, t0: now() + 90 + i * 90, d: 380 }));
+  for (const [ang, h] of zmiss) fxp({ k: 'zap', x0: x0 + Math.cos(ang) * C * 0.4, y0: y0 + Math.sin(ang) * C * 0.4, x1: h.x * C, y1: h.y * C, t0: now(), d: 320 });
   if (G.gun === 'zap') for (const e of prim) fxp({ k: 'zap', x0: x0 + Math.cos(a) * C * 0.4, y0: y0 + Math.sin(a) * C * 0.4, x1: (e.c + 0.5) * C, y1: (e.r + 0.5) * C, t0: now(), d: 320 });
   if (zl.length) fxp({ k: 'num', x: (zl[zl.length - 1][1].c + 0.5) * C, y: (zl[zl.length - 1][1].r + 0.05) * C, s: `Chain ×${zl.length}`, t0: now() + 90 + zl.length * 90, d: 900, col: '#7dd3fc', sm: 1 });
   setTimeout(() => {
@@ -1803,6 +1845,7 @@ function shoot() {
     else if (mech()) log(`${MECH[G.mode].n}・` + (hits.size ? `Hit ${hits.size} white pieces` + (kills ? `, killing ${kills}` : '') : 'Missed everything') + (mc ? ` (reserve −${mc}).` : '.'));
     else if (melee()) log(hits.size ? `${GUNS.find(g => g.id === G.gun)?.n || 'Laser blade'} hit ${hits.size} white pieces` + (kills ? `, killing ${kills}.` : '.') : 'Swung at air.');
     else if (kept) log(`Random gun (${$('log').textContent.replace(/^Random gun rolled: |\.$/g, '')}): ` + (hits.size ? `Hit ${[...hits.values()].reduce((s, v) => s + v, 0)} pellets` + (kills ? `, killing ${kills} white piece(s). ` : '.') : 'Missed everything.'));
+    else if (G.gun === 'zap') log(hits.size ? `The current hit ${hits.size} white pieces` + (kills ? `, killing ${kills}.` : '.') : 'Missed everything.');   // 電擊槍的連鎖傷害是小數，不能算成彈丸數
     else log(hits.size ? `Hit ${[...hits.values()].reduce((s, v) => s + v, 0)} pellets` + (kills ? `, killing ${kills} white piece(s). ` : '.') : 'Missed everything.');
     if (king) { kingDown(); return; }
     const finish = () => {
@@ -1847,6 +1890,7 @@ function bleed(e) {                    // 流血 2 回合；有鐵蒺藜時，�
 }
 function hurt(e, dmg, col) {          // 先扣白王護盾，再扣血
   e.hitT = now(); sfx('hit', 0.02);
+  if (fpv) { sfx('thud', 0.02); shake = Math.max(shake, 5); }   // 第一人稱：打中時悶響＋震一下
   if (e.t === 'K' && has('w', 'emerg') && !G.emergDone) {   // 緊急召集
     G.emergDone = true;
     const pawn = G.foes.filter(x => x.t === 'P' && x.hp > 0).sort((a, b) => Math.hypot(a.r - e.r, a.c - e.c) - Math.hypot(b.r - e.r, b.c - e.c))[0];
@@ -2750,6 +2794,24 @@ function bossBar() {
       items.map(i => `<div class="s ${i.cd <= 1 ? 'now' : ''} ${i.mv ? 'mv' : ''}"><div class="n"><span>${i.n}</span><span class="t">${when(i.cd)}</span></div>${i.d}</div>`).join('') + '</div>';
   }).join('<div style="height:8px"></div>');
 }
+let amLast = null;
+function ammoUI() {                                                                 // 全螢幕／第一人稱：右下角的子彈與備彈
+  const el = $('ammo'); if (!el) return;
+  const na = noAmmo(), mc = mech(), shells = !na && !mc, big = na ? '∞' : mc ? G.res : G.ch;
+  $('amL').textContent = na ? 'Melee weapon' : mc ? 'Reserve' : 'Ammo';
+  $('amS').textContent = shells ? `/ ${G.chMax}` : mc ? `/ ${G.resMax}` : '';
+  $('amSh').innerHTML = shells ? Array.from({ length: G.chMax }, (_, i) => `<i class="${i < G.ch ? 'f' : ''}"></i>`).join('') : '';
+  const b = $('amB'); b.textContent = big;
+  if (amLast !== null && amLast !== big) { b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump'); }
+  amLast = big;
+  $('amR').style.display = na ? 'none' : '';
+  $('amR').firstElementChild.textContent = mc ? `${MECH[G.mode].n} · cost per shot` : 'Reserve';
+  $('amRes').textContent = mc ? mechCost() : `${G.res} / ${G.resMax}`;
+  $('amBar').parentElement.style.display = mc ? 'none' : '';
+  $('amBar').style.width = (G.resMax ? 100 * G.res / G.resMax : 0) + '%';
+  el.classList.toggle('empty', !na && (mc ? G.res < mechCost() : G.ch <= 0));
+  el.classList.toggle('rlow', !na && !mc && G.res <= 0);
+}
 function ui() {
   bossBar(); if (typeof arcUI === 'function') arcUI();
   if ((G.floor === 4 || G.floor === 8 || G.floor === 12 || G.floor === 13) && !G.foes.some(e => e.hp > 0) && !busy && !G.over && !G.clearing && !$('ov').classList.contains('on')) { G.clearing = true; setTimeout(kingDown, 300); }
@@ -2759,6 +2821,7 @@ function ui() {
   $('shells').innerHTML = Array.from({ length: G.chMax }, (_, i) => `<div class="shell ${i < G.ch ? 'full' : ''}"></div>`).join('');
   $('resTxt').textContent = noAmmo() ? 'None' : `${G.res} / ${G.resMax}`;
   $('res').innerHTML = Array.from({ length: G.resMax }, (_, i) => `<i class="${i < G.res ? 'f' : ''}"></i>`).join('');
+  ammoUI();
   $('stats').innerHTML = `${G.hero ? `<span>Hero <b style="color:#fde68a">${HEROES.find(h => h.id === G.hero).n}</b></span>` : ''}${hero('zhao') ? `<span>Last Stand <b style="color:${G.rage ? '#fca5a5' : '#93c5fd'}">${G.rage ? 'unleashed · 2 actions/turn' : 'save ready'}</b></span>` : ''}${spear() ? `<span>Combo <b style="color:#bfdbfe">${G.combo.map(m => SPEAR[m].n).join('+') || '—'}</b>${G.qiang ? ` · Spear Will <b style="color:#bfdbfe">${G.qiang}</b>` : ''}</span>` : ''}${hero('guanyu') ? `<span>Red Hare save <b style="color:${G.hare > 0 ? '#86efac' : '#94a3b8'}">${G.hare > 0 ? 'ready' : 'used'}</b></span>` : ''}${G.crazy ? '<span><b style="color:#ff5a4a">🔥 Insane</b></span>' : ''}${(G.rank || 1) > 1 ? `<span>Difficulty <b style="color:#ff8a7a">${G.rank}</b></span>` : ''}${G.gun === 'dragon' ? '<span>Gun <b style="color:#ff8a3a">Dragon’s Breath · Burn</b></span>' : ''}${mech() ? `<span>Mech <b style="color:#93c5fd">${MECH[G.mode].ic} ${MECH[G.mode].n}</b></span>` : ''}${G.gun === 'hunter' ? '<span>Gun <b style="color:#ffe08a">Hunter’s Eye · single ×1.5 · kill refunds</b></span>' : ''}${G.gun === 'rifle' ? `<span>Gun <b style="color:#c9a24a">Rifle · knockback ${has('b', 'curtsy') ? 100 : 50}%</b></span>` : ''}${G.gun === 'frost' ? '<span>Weapon <b style="color:#a5e1ff">Frostcrystal Blade · blade 2 sq, 2 dmg + wave 5 sq, 2 dmg</b></span>' : ''}${G.gun === 'scythe' ? '<span>Weapon <b style="color:#ff6b81">Blood Scythe · scythe 1 ring, 2 dmg + blood wave 3 sq, 1 dmg</b></span>' : ''}${G.gun === 'zap' ? '<span>Gun <b style="color:#7dd3fc">Shock · chains 2 sq</b></span>' : ''}${G.gun === 'machete' ? '<span>Weapon <b style="color:#f5c542">Dragonslayer · Melee</b></span>' : ''}${G.gun === 'glaive' ? '<span>Weapon <b style="color:#86efac">Moon Glaive · 360° melee</b></span>' : ''}${rgun() ? '<span>Gun <b style="color:#fde68a">Random Gun</b></span><span>Firepower <b>?</b></span><span>Range <b>?</b></span><span>Spread <b>?</b></span><span>Damage <b>?</b></span>' : `${air() ? `<span>Firepower <b>${airRad()} ring</b></span>` : dragonGun() ? '<span>Firepower <b>Area</b></span>' : `<span>Firepower <b>${firepower()}${shells() > 1 ? ` (${shells()}×${perShell()})` : ''}</b></span>`}<span>Range <b>${G.range} sq</b></span>${air() ? '' : `<span>Spread <b>${spreadNow()}°</b></span>`}<span>Damage <b>${G.dmg}</b></span>`}${G.lives ? `<span>Lives <b style="color:#86efac">${G.lives}</b></span>` : ''}<span>Shield <b>${G.shield}</b></span>${has('b', 'mist') ? `<span>Mist <b>${G.mist}</b></span>` : ''}${jumpMax() ? `<span>Jumps <b>${G.jumps}</b></span>` : ''}${G.blade ? `<span>Blades <b>${G.blade}</b></span>` : ''}${has('b', 'bushido') ? `<span>Executions <b>${G.slashes}</b></span>` : ''}${G.stealth ? `<span>Stealth <b>${G.stealth} turns</b></span>` : ''}`;
   $('fire').disabled = busy || G.over || !canAtk() || G.free;
   $('fire').textContent = G.free ? 'Take your free move' : spear() ? `${SPEAR[G.mode].ic} ${SPEAR[G.mode].n} (F)` : mmode('blade') ? 'Laser blade (F)' : mech() ? `${MECH[G.mode].n} (F) · cost ${mechCost()}` : melee() ? 'Swing (F)' : 'Fire (F)';
@@ -3138,6 +3201,7 @@ function resize() {
   VW = r.width; VH = r.height; S = Math.min(VW, VH); C = S / 8;   // 全螢幕＋第一人稱時畫布不是正方形：棋盤用短邊
   cv.width = Math.round(VW * dpr); cv.height = Math.round(VH * dpr);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const am = $('ammo'), sr = cv.parentElement.getBoundingClientRect(); if (am) am.style.setProperty('--ams', Math.max(0.72, Math.min(1, Math.min(sr.width, sr.height) / 560)).toFixed(3));   // 子彈面板跟著畫面大小縮放
 }
 new ResizeObserver(resize).observe(cv);
 const lerpPos = (o, t) => {            // 棋子移動：跳過去（拋物線＋伸縮＋落地揚塵）
@@ -3193,7 +3257,7 @@ function rushTick(t) {                 // 急速模式：只在玩家可以操�
 function draw(t) {
   rushTick(t);
   ctx.save();
-  if (shake > 0.2) { ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake); shake *= 0.85; }
+  if (shake > 0.2) { if (shakeOn) ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake); shake *= 0.85; }
   if (kick) { const k = (t - kick.t0) / 170; if (k >= 1 || k < 0) { if (k >= 1) kick = null; } else { const q = (1 - k) * (1 - k) * kick.p; ctx.translate(-Math.cos(kick.a) * q, -Math.sin(kick.a) * q); } }
   for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
     ctx.fillStyle = (r + c) % 2 ? '#3d2c1f' : '#6b5038';
@@ -3752,7 +3816,7 @@ function draw(t) {
     } else if (f.k === 'zap') {                    // 電擊槍：鋸齒狀的藍白電弧
       const a2 = 1 - k, L = Math.hypot(f.x1 - f.x0, f.y1 - f.y0), nx = -(f.y1 - f.y0) / (L || 1), ny = (f.x1 - f.x0) / (L || 1), seg = Math.max(4, Math.round(L / (C * 0.18)));
       ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineJoin = 'round';
-      for (const [w, col] of [[C * 0.12, `rgba(80,170,255,${0.35 * a2})`], [C * 0.05, `rgba(170,225,255,${0.9 * a2})`], [C * 0.018, `rgba(255,255,255,${a2})`]]) {
+      for (const [w, col] of [[C * 0.24, `rgba(80,170,255,${0.3 * a2})`], [C * 0.1, `rgba(170,225,255,${0.85 * a2})`], [C * 0.04, `rgba(255,255,255,${a2})`]]) {
         ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(f.x0, f.y0);
         for (let i = 1; i < seg; i++) { const q = i / seg, j = Math.sin(i * 12.9898 + Math.floor(t / 45) * 78.233) * C * 0.16; ctx.lineTo(f.x0 + (f.x1 - f.x0) * q + nx * j, f.y0 + (f.y1 - f.y0) * q + ny * j); }
         ctx.lineTo(f.x1, f.y1); ctx.stroke(); }
@@ -4077,11 +4141,12 @@ const sunRays3 = (ms, c, perp, R, n, t, col) => { for (let i = 0; i < n; i++) { 
 const crescent3 = (ms, c, perp, R, col) => { const pts = Array.from({ length: 11 }, (_, i) => { const a = Math.PI * (0.6 + 0.8 * i / 10); return [c[0] + perp[0] * Math.cos(a) * R, c[1] + perp[1] * Math.cos(a) * R, c[2] + Math.sin(a) * R]; }); ms.tube(pts, i => R * (0.06 + 0.34 * Math.sin(Math.PI * i / 10)), 6, col, { em: 1 }); };
 function piece3D(e, X, Y, lift, t, K, o = {}) {  // 一般棋子：放到棋盤上、朝向黑王、受擊時往後仰、跳躍時伸縮
   const f = K.tc(X, Y, 0)[0], n = f > 4.2 ? 10 : 16, ty = e.t, base = Math.atan2(K.cam[1] - Y, K.cam[0] - X), yaw = base + (ty === 'N' ? 1.15 : 0);   // 騎士側過來，看得到馬頭的輪廓
-  const hk = e.hitT && t - e.hitT < 200 ? 1 - (t - e.hitT) / 200 : 0, ms = new Mesh3(); let M;
+  const hel = e.hitT ? t - e.hitT : 1e9, hk = hel < 200 ? 1 - hel / 200 : 0, ms = new Mesh3(); let M;
   if (ty === 'K' && e.hp <= 0 && !o.ally) M = m3(M3.T(X, Y, 0.2), M3.Rz(base + 0.8), M3.Ry(1.5), M3.T(0, 0, -0.42));   // 白國王倒下：整顆躺在地上
   else {
-    M = M3.T(X, Y, lift);
-    if (hk && e.hitDir != null) M = m3(M, M3.Rz(e.hitDir), M3.Ry(0.35 * hk * hk), M3.Rz(-e.hitDir));
+    const kb = hel < 450 && e.hitDir != null ? hel : -1, push = kb >= 0 ? 0.09 * Math.sin(Math.min(1, kb / 50) * Math.PI / 2) * Math.exp(-kb / 180) : 0;   // 受擊：被打得往後仰、往後滑，再晃回來
+    M = M3.T(X + (push ? Math.cos(e.hitDir) * push : 0), Y + (push ? Math.sin(e.hitDir) * push : 0), lift);
+    if (kb >= 0) M = m3(M, M3.Rz(e.hitDir), M3.Ry(0.5 * Math.min(1, kb / 40) * Math.exp(-kb / 120) * Math.cos(kb / 75)), M3.Rz(-e.hitDir));
     M = m3(M, M3.Rz(yaw), M3.S(o.sx || 1, o.sx || 1, o.sy || 1));
     if (ty === 'S') { const sq = 1 + 0.1 * Math.sin(t / 160 + e.r * 1.7 + e.c); M = m3(M, M3.S(sq, sq, 1 / sq)); }
   }
@@ -4271,7 +4336,7 @@ function boss3D(e, X, Y, lift, t, K) {
   } });
 }
 /* ---------- 第一人稱模式：從黑王眼睛看出去的 3D 視角，右上角小地圖照樣能點 ---------- */
-let fcam = null, frec = null, fhm = null, fcas = [], fsmk = [];   // 第一人稱的後座力、命中標記、彈殼、槍口煙
+let fcam = null, frec = null, fhm = null, fcas = [], fsmk = [], fspk = [], fimp = [];   // 第一人稱的後座力、命中標記、彈殼、槍口煙
 let hoverPx = null, fpv = (() => { try { return localStorage.getItem('gk_fpv') === '1'; } catch (e) { return false; } })(), fyaw = -Math.PI / 2, fyawT = -Math.PI / 2, fpit = 0, fpitT = 0, plFail = false, fdrag = null;   // fpit：上下看的角度（正＝往上）
 const PIT_MAX = 1.45;                                            // 上下最多看約 83°
 const pitAdd = d => { fpit = fpitT = Math.max(-PIT_MAX, Math.min(PIT_MAX, fpit + d)); };
@@ -4283,7 +4348,7 @@ function setFpv(on) {
   fpv = on; try { localStorage.setItem('gk_fpv', on ? '1' : '0'); } catch (e) { /* 無法儲存 */ }
   if (on && G) { const a = aimAngle(); fyaw = fyawT = a ?? -Math.PI / 2; }
   if (!on) { lock = null; cv.style.cursor = ''; if (document.pointerLockElement === cv) document.exitPointerLock(); }
-  if (G) log(on ? 'First-person mode: click a square on screen to walk there, click a white piece to attack it; drag or move the cursor to the left/right edge to turn, drag up/down to look up or down (PgUp/PgDn also work, Home re-centers); WASD to walk, Q/E to turn 45°, F to attack at the crosshair, right-click to execute; L locks the mouse, V switches back.' : 'Back to top-down view.');
+  if (G) log(on ? 'First-person mode: on a computer, click the view once to lock the mouse and the camera follows it (up and down too); left-click acts at the crosshair (white piece = attack, floor square = walk there); Esc releases. On a phone, drag to turn, tap squares to walk, tap white pieces to attack. WASD walks, Q/E turn 45°, PgUp/PgDn look up/down, Home recenters, F attacks, right-click executes, V switches back.' : 'Back to top-down view.');
   fpvBtn();
 }
 function fpvBtn() { document.body.classList.toggle('fp', fpv); const b = $('fpvB'); if (b) { b.textContent = fpv ? '👁 First person: ON (V)' : '👁 First person: OFF (V)'; b.classList.toggle('on', fpv); } }
@@ -4316,7 +4381,8 @@ function fpvPtr(ev, type) {                    // 第一人稱的滑鼠／觸控
   const rr = cv.getBoundingClientRect(), px = ev.clientX - rr.left, py = ev.clientY - rr.top;
   if (type === 'move') {
     if (ev.pointerType === 'mouse') hoverPx = { x: px, y: py };
-    if (locked) { fyaw += (ev.movementX || 0) * 0.0045; fyawT = fyaw; pitAdd(-(ev.movementY || 0) * 0.0045); }
+    if (!locked && !fdrag && plFail && ev.pointerType === 'mouse') { fyaw += (ev.movementX || 0) * 0.0045; fyawT = fyaw; pitAdd(-(ev.movementY || 0) * 0.0045); }   // 不能鎖滑鼠時：鏡頭直接跟著游標移動
+    if (locked && Math.abs(ev.movementX || 0) < 200 && Math.abs(ev.movementY || 0) < 200) { fyaw += (ev.movementX || 0) * 0.0045; fyawT = fyaw; pitAdd(-(ev.movementY || 0) * 0.0045); }
     else if (fdrag) {                            // 按住拖曳＝轉向（拖超過幾像素就不算點擊）
       const dx = ev.clientX - fdrag.x, dy = ev.clientY - fdrag.y; fdrag.moved += Math.abs(dx) + Math.abs(dy); fdrag.x = ev.clientX; fdrag.y = ev.clientY;
       if (fdrag.moved > 6) { const k = ev.pointerType === 'mouse' ? 0.006 : 0.009; fyaw += dx * k; fyawT = fyaw; pitAdd(-dy * k); }   // 上下拖曳＝抬頭、低頭
@@ -4327,9 +4393,10 @@ function fpvPtr(ev, type) {                    // 第一人稱的滑鼠／觸控
     if (locked) {                                // 鎖定滑鼠時：左鍵朝準星攻擊、右鍵處決前方
       if (busy || G.over) return true;
       if (ev.button === 2) { const t2 = fpvFront(); if (t2 && canSlash(t2)) slash(t2); return true; }
-      if (ev.button === 0) { if (G.blink) { blinkTo(null); return true; } if (wmode || gmode) return true; fpvAim(); shoot(); }
+      if (ev.button === 0 && fcam) fpvClick(fcam.W / 2, fcam.cy0, true);   // 左鍵＝點準星那一點：白棋就攻擊、地上的格子就走過去、其他地方就開槍
       return true;
     }
+    if (ev.pointerType === 'mouse' && ev.button === 0 && !plFail && cv.requestPointerLock && !wmode && !gmode && !G.blink) { fpvLock(); return true; }   // （選法杖目標、丟手榴彈、瞬步時照舊直接點）   // 電腦：點一下畫面就鎖定滑鼠，之後鏡頭跟著滑鼠走
     if (ev.button === 2) { if (!busy && !G.over) { const pk = fpvPick(px, py), t2 = pk && pk.e ? pk.e : fpvFront(); if (t2 && canSlash(t2)) slash(t2); } return true; }
     fdrag = { x: ev.clientX, y: ev.clientY, moved: 0 }; try { cv.setPointerCapture(ev.pointerId); } catch (e) { /* 不支援 */ }
     return true;
@@ -4342,6 +4409,11 @@ function fpvPtr(ev, type) {                    // 第一人稱的滑鼠／觸控
   }
   return true;
 }
+function fpvLock() {                          // 鎖定滑鼠（鏡頭跟著滑鼠轉）；這裡不能鎖的話，改成游標直接帶動鏡頭
+  const fail = () => { if (plFail) return; plFail = true; log('The mouse can’t be locked here, so instead the camera turns as you move the mouse; click squares to walk and white pieces to attack.'); };
+  try { const pr = cv.requestPointerLock(); if (pr && pr.catch) pr.catch(fail); } catch (e) { fail(); }
+}
+document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement === cv && fpv) log('Mouse locked: the camera follows the mouse. Left-click acts at the crosshair (white piece = attack, floor square = walk there), right-click executes, Esc or L releases the mouse.'); });
 function fpvPick(px, py) {                     // 第一人稱：螢幕上的一點對到哪一格（先看棋子，再看地板）
   if (!fcam) return null;
   for (const b of fcam.boxes) if (px >= b.x0 && px <= b.x1 && py >= b.y0 && py <= b.y1) return { r: b.e.r, c: b.e.c, e: b.e };
@@ -4364,14 +4436,22 @@ function fpvClick(px, py, mouse) {             // 第一人稱：點畫面上的
   if (m) { doMove(pk.r, pk.c, m.jump, m.tele); return; }
   if (mouse) { fpvAim(); shoot(); }             // 點到其他地方：朝準星攻擊
 }
-document.addEventListener('pointerlockerror', () => { plFail = true; });
-function fpvFire() {                           // 第一人稱開火：鏡頭上揚、武器後座、彈殼拋出、槍口冒煙、上膛
-  const shotty = ['std', 'hunter', 'rifle', 'random'].includes(G.gun), heavy = dragonGun() || mmode('core') ? 1.5 : G.gun === 'rifle' ? 1.25 : mmode('missile') || air() ? 0.6 : G.gun === 'zap' ? 0.55 : melee() || G.gun === 'frost' || G.gun === 'scythe' ? 0.3 : 1;
-  frec = { t0: now(), p: heavy, yj: (Math.random() - 0.5) * 0.05 * heavy, pump: shotty };
+document.addEventListener('pointerlockerror', () => { if (!plFail) { plFail = true; log('The mouse can’t be locked here, so instead the camera turns as you move the mouse; click squares to walk and white pieces to attack.'); } });
+function fpvFire() {                           // 第一人稱開火：鏡頭上揚＋翻滾、武器重重後座、彈殼拋出、槍口火星與濃煙、低頻重擊聲
+  const shotty = ['std', 'hunter', 'rifle', 'random'].includes(G.gun), mel = melee() || G.gun === 'frost' || G.gun === 'scythe';
+  const heavy = dragonGun() || mmode('core') ? 1.6 : G.gun === 'rifle' ? 1.35 : mmode('missile') || air() ? 0.8 : G.gun === 'zap' ? 0.75 : mel ? 0.45 : 1.15;
+  frec = { t0: now(), p: heavy, yj: (Math.random() - 0.5) * 0.06 * heavy, rl: (Math.random() < 0.5 ? -1 : 1) * (0.03 + Math.random() * 0.02) * heavy, pump: shotty, mel };
   if (shotty) { for (let i = 0; i < shells(); i++) fcas.push({ t0: now() + 260 + i * 60, vx: 0.55 + Math.random() * 0.25, vy: -(0.9 + Math.random() * 0.3), vr: 14 + Math.random() * 8 }); sfx('pump', 0.2); }
-  if (!melee() && G.gun !== 'frost' && G.gun !== 'scythe') for (let i = 0; i < 6; i++) fsmk.push({ t0: now() + i * 25, dx: (Math.random() - 0.5) * 0.04, dy: -(0.05 + Math.random() * 0.05), r: 0.02 + Math.random() * 0.02 });
+  sfx(mel ? 'whoomp' : dragonGun() || mmode('core') || G.gun === 'rifle' ? 'hthump' : G.gun === 'zap' ? 'zthump' : 'thump');
+  if (!mel && !air()) {
+    const n = Math.round(10 * Math.min(1.6, heavy)); for (let i = 0; i < n; i++) fsmk.push({ t0: now() + i * 30, dx: (Math.random() - 0.5) * 0.05, dy: -(0.04 + Math.random() * 0.05), r: 0.025 + Math.random() * 0.03 });
+    for (let i = 0; i < 14; i++) fspk.push({ t0: now(), a: (Math.random() - 0.5) * 0.9, v: 0.6 + Math.random() * 1.1, d: 140 + Math.random() * 160 });
+  }
+  shake = Math.max(shake, mel ? 6 : 6 + 4 * heavy);
 }
-const recEnv = t => { if (!frec) return 0; const el = t - frec.t0; return el < 0 ? 0 : el < 45 ? el / 45 : Math.exp(-(el - 45) / 130); };   // 後座力曲線：瞬間頂上去，慢慢回正
+const recEnv = t => { if (!frec) return 0; const el = t - frec.t0; if (el < 0) return 0; if (el < 38) return Math.sin(el / 38 * Math.PI / 2); const u = el - 38; return Math.exp(-u / 200) * Math.cos(u / 250 * Math.PI / 2); };   // 後座力曲線：瞬間頂上去，帶一點回彈地慢慢回正
+const recEnvG = t => { if (!frec) return 0; const el = t - frec.t0; if (el < 0) return 0; if (el < 50) return Math.sin(el / 50 * Math.PI / 2); return Math.exp(-(el - 50) / 300); };   // 手上武器回位比鏡頭更慢（有重量）
+const meleeTwist = el => el < 0 ? 0 : el < 90 ? -0.6 * Math.sin(el / 90 * Math.PI / 2) : el < 230 ? -0.6 + 1.6 * (1 - Math.pow(1 - (el - 90) / 140, 3)) : Math.exp(-(el - 230) / 160);   // 近戰：先往反方向蓄力，再跟著刀勢甩過去
 function fpvAim() {                            // 瞄準點＝面向的方向
   if (!G || !fpv || dialOn) return;
   const d = G.gun === 'air' ? G.range : 3;
@@ -4391,9 +4471,10 @@ function drawFPV(t) {
   fpit += (fpitT - fpit) * 0.25; if (Math.abs(fpitT - fpit) < 1e-3) fpit = fpitT;
   fpvAim();
   const kp = kingLerp(G.p, t), cx = kp.x / C, cy = kp.gy / C, ch = 0.62 + kp.lift / C;
-  const rv = recEnv(t), rp = frec ? frec.p : 0, vy = fyaw + (frec ? frec.yj * rv : 0);   // 後座力：鏡頭往上踢、微微偏一邊、視野縮一下
-  const co = Math.cos(vy), si = Math.sin(vy), F = U / 2 / Math.tan(0.62) * (1 + 0.035 * rv * rp), NEAR = 0.06;
-  const pt = Math.max(-1.5, Math.min(1.5, fpit + rv * rp * 0.11)), cpt = Math.cos(pt), spt = Math.sin(pt), cy0 = H * 0.5, hz = cy0 + F * Math.tan(pt);   // 抬頭／低頭（後座力也是往上踢）；hz＝地平線在畫面上的高度
+  const rv = recEnv(t), rp = frec ? frec.p : 0, fm = frec && frec.mel, mel_el = frec ? t - frec.t0 : 1e9, tw = fm && shakeOn ? meleeTwist(mel_el) : 0, vy = fyaw + (frec ? frec.yj * rv : 0) + tw * 0.07;
+  const lunge = fm && shakeOn ? Math.max(0, Math.sin(Math.min(1, mel_el / 420) * Math.PI)) * 0.06 : 0, roll = !shakeOn ? 0 : (frec ? (fm ? tw * 0.05 : frec.rl * rv) : 0) + (shake > 0.2 ? Math.sin(t * 0.047 + 3) * Math.min(shake, 16) * 0.0022 : 0);   // 近戰往前衝、鏡頭翻滾   // 後座力：鏡頭往上踢、微微偏一邊、視野縮一下
+  const co = Math.cos(vy), si = Math.sin(vy), F = U / 2 / Math.tan(0.62) * (1 + 0.05 * rv * rp + lunge), NEAR = 0.06;
+  const pt = Math.max(-1.5, Math.min(1.5, fpit + rv * rp * (fm ? 0.04 : 0.16))), cpt = Math.cos(pt), spt = Math.sin(pt), cy0 = H * 0.5, hz = cy0 + F * Math.tan(pt);   // 抬頭／低頭（後座力也是往上踢）；hz＝地平線在畫面上的高度
   const tc = (X, Y, Z) => { const dx = X - cx, dy = Y - cy, f = dx * co + dy * si, u = Z - ch; return [f * cpt + u * spt, -dx * si + dy * co, -f * spt + u * cpt, f]; };   // [深度, 左右, 上下, 水平距離（算霧用）]
   const pj = q => [W / 2 + q[1] / q[0] * F, cy0 - q[2] / q[0] * F];
   const clip = P => { const o = []; for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length], ia = a[0] >= NEAR, ib = b[0] >= NEAR; if (ia) o.push(a); if (ia !== ib) { const k = (NEAR - a[0]) / (b[0] - a[0]); o.push([NEAR, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k]); } } return o; };
@@ -4402,9 +4483,10 @@ function drawFPV(t) {
   const fog = f => Math.min(0.75, Math.max(0, f - 1.5) * 0.075);
   fcam = { cx, cy, ch, co, si, F, hz, cy0, pt, W, boxes: [] };   // 給點擊用：螢幕座標換回棋盤格
   ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  if (shake > 0.2) ctx.translate((Math.random() - 0.5) * shake * 0.8, (Math.random() - 0.5) * shake * 0.8);   // 畫面震動
+  if (shake > 0.2 && shakeOn) { const sa = Math.min(shake, 16) * U / 560; ctx.translate((Math.sin(t * 0.063) + 0.6 * Math.sin(t * 0.141 + 2)) * sa, (Math.sin(t * 0.079 + 1) + 0.6 * Math.sin(t * 0.123 + 4)) * sa); }   // 畫面震動：平滑的大幅晃動，比隨機抖動更有重量
+  const PD = Math.max(W, H) * 0.2; ctx.save(); if (roll) { ctx.translate(W / 2, cy0); ctx.rotate(roll); ctx.translate(-W / 2, -cy0); }   // 鏡頭翻滾（只轉場景，不轉介面）；PD＝轉動時邊角要多畫的範圍
   const sky = ctx.createLinearGradient(0, hz - F * 1.6, 0, hz); sky.addColorStop(0, '#040306'); sky.addColorStop(0.6, '#0d0a0c'); sky.addColorStop(1, '#2a1d14');   // 天空：昏暗的地城穹頂（越往上越黑）
-  ctx.fillStyle = sky; ctx.fillRect(0, 0, W, Math.max(0, Math.min(H, hz + 1)));
+  ctx.fillStyle = sky; ctx.fillRect(-PD, -PD, W + 2 * PD, Math.max(0, Math.min(H + PD, hz + 1) + PD));
   if (hz > 0) {                                                                   // 穹頂上的星光（抬頭才看得到；跟著轉頭移動）
     if (!STAR3) { STAR3 = []; let sd = 7; const rn = () => (sd = (sd * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 140; i++) { const a = rn() * 6.283, z = 0.08 + Math.pow(rn(), 0.7) * 0.92, rr = Math.sqrt(1 - z * z); STAR3.push([Math.cos(a) * rr, Math.sin(a) * rr, z, 0.5 + rn() * 1.3, rn() * 6.283, rn() < 0.12]); } }
     for (const [dx, dy, dz, sz, ph, warm] of STAR3) {
@@ -4415,7 +4497,7 @@ function drawFPV(t) {
       if (sz > 1.55) { ctx.fillStyle = `rgba(255,240,210,${a * 0.25})`; ctx.fillRect(x - r * 3, y - r * 0.4, r * 6, r * 0.8); ctx.fillRect(x - r * 0.4, y - r * 3, r * 0.8, r * 6); }
     }
   }
-  if (hz < H) { ctx.fillStyle = '#120c08'; ctx.fillRect(0, Math.max(0, hz), W, H - Math.max(0, hz)); }
+  if (hz < H + PD) { ctx.fillStyle = '#120c08'; ctx.fillRect(-PD, Math.max(-PD, hz), W + 2 * PD, H + PD - Math.max(-PD, hz)); }
   poly([[-30, -30, 0], [38, -30, 0], [38, 38, 0], [-30, 38, 0]], '#160f0a');          // 棋盤外的地面
   const tiles = [];
   for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) tiles.push([r, c, tc(c + 0.5, r + 0.5, 0)[3]]);
@@ -4542,8 +4624,8 @@ function drawFPV(t) {
     ctx.strokeStyle = '#e9d8b0'; ctx.lineWidth = 1; ctx.stroke(); ctx.fillStyle = '#fff'; ctx.font = `700 ${br * 1.3}px "Noto Sans TC"`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(e.cd, sx + bw / 2 + br, top + bh / 2 + 0.5);
   }
   const gunT = () => {                                                             // 手上武器的位置（畫武器、算槍口共用）
-    const el = frec ? t - frec.t0 : 1e9, pq = frec && frec.pump && el > 170 && el < 520 ? Math.sin((el - 170) / 350 * Math.PI) : 0;   // 上膛：槍身往下一沉再回來
-    return { x: W - U * 0.2 + rv * rp * U * 0.045 - pq * U * 0.015, y: H - U * 0.07 + rv * rp * U * 0.05 + pq * U * 0.05 + Math.sin(t / 380) * U * 0.004, rot: 0.38 + rv * rp * 0.32 - pq * 0.22, s: U * 0.0042 };
+    const el = frec ? t - frec.t0 : 1e9, pq = frec && frec.pump && el > 170 && el < 520 ? Math.sin((el - 170) / 350 * Math.PI) : 0, ge = recEnvG(t) * rp * (fm ? 0.25 : 1);   // 上膛：槍身往下一沉再回來；ge＝武器後座
+    return { x: W - U * 0.2 + ge * U * 0.06 - pq * U * 0.015, y: H - U * 0.07 + ge * U * 0.08 + pq * U * 0.05 + Math.sin(t / 380) * U * 0.004, rot: 0.38 + ge * 0.45 - pq * 0.22, s: U * 0.0042 };
   };
   const gt = gunT(), mzl = (() => { const lx = -((GUN_SPAN[G.gun] || [0, 72])[1] - 4) * gt.s, ly = -2.5 * gt.s, c0 = Math.cos(gt.rot), s0 = Math.sin(gt.rot); return [gt.x + lx * c0 - ly * s0, gt.y + lx * s0 + ly * c0]; })();   // 槍口在螢幕上的位置
   const P3 = (X, Y, Z) => { const q = tc(X, Y, Z); return q[0] < NEAR ? null : { p: pj(q), f: q[0] }; };
@@ -4579,22 +4661,39 @@ function drawFPV(t) {
     const len = Math.hypot(f.x1 - f.x0, f.y1 - f.y0) / C || 0.01;
     const isQi = f.k === 'qi' || f.k === 'bqi' || f.k === 'sqi';
     const col = { trail: '255,200,120', qi: '165,225,255', bqi: '244,63,94', sqi: '224,242,254', zap: '125,211,252' }[f.k] || '255,220,160';
-    if (f.k === 'zap') {                                                           // 電弧：鋸齒狀，閃爍
-      const n = 8, pts = []; for (let i = 0; i <= n; i++) { const u = i / n, j = i && i < n ? (Math.sin(i * 12.9 + Math.floor(t / 40)) * 0.18) : 0; pts.push(P3(f.x0 / C + (f.x1 - f.x0) / C * u - (f.y1 - f.y0) / C / len * j, f.y0 / C + (f.y1 - f.y0) / C * u + (f.x1 - f.x0) / C / len * j, 0.5 + j * 0.5)); }
-      ctx.strokeStyle = `rgba(${col},${1 - k})`; ctx.lineWidth = 3; ctx.beginPath(); let st = false; for (const q of pts) { if (!q) { st = false; continue; } st ? ctx.lineTo(...q.p) : ctx.moveTo(...q.p); st = true; } ctx.stroke();
+    if (f.k === 'zap') {                                                           // 電弧：粗、鋸齒狀、會閃，還有分岔；近的地方粗、遠的地方細
+      const hs = v => { const x = Math.sin(v * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); };
+      const n = 12, fromMe = Math.hypot(f.x0 / C - cx, f.y0 / C - cy) < 0.7, fl = Math.floor(t / 40), nx = -(f.y1 - f.y0) / C / len, ny = (f.x1 - f.x0) / C / len, pts = [];
+      for (let i = 0; i <= n; i++) {
+        const u = i / n, mid = i && i < n, j = mid ? Math.sin(i * 12.9 + fl * 7.1) * 0.22 : 0, q = P3(f.x0 / C + (f.x1 - f.x0) / C * u + nx * j, f.y0 / C + (f.y1 - f.y0) / C * u + ny * j, 0.5 + (mid ? Math.cos(i * 7.3 + fl * 3.3) * 0.12 : 0));
+        if (!q) { pts.push(null); continue; } const b = fromMe ? Math.min(1, u * len / 1.6) : 1; pts.push([mzl[0] + (q.p[0] - mzl[0]) * b, mzl[1] + (q.p[1] - mzl[1]) * b, q.f]);   // 從自己射出的：前段併到槍口
+      }
+      const a = (1 - k) * (0.75 + 0.25 * Math.sin(t / 23));
+      const arc = (P, sc) => { ctx.lineCap = 'round'; for (const [w, c2, al] of [[0.26, col, 0.2], [0.11, col, 0.6], [0.05, '210,240,255', 0.9], [0.02, '255,255,255', 1]]) { ctx.strokeStyle = `rgba(${c2},${al * a})`;
+        for (let i0 = 0; i0 < P.length - 1; i0 += 4) { const ch = P.slice(i0, i0 + 5).filter(Boolean); if (ch.length < 2) continue;   // 每 4 段畫成一筆（接縫少，不會一顆一顆的）
+          ctx.lineWidth = Math.max(1.5, Math.min(U * 0.09, F / (ch.reduce((s2, p2) => s2 + p2[2], 0) / ch.length) * w * sc)); ctx.lineJoin = 'round'; ctx.beginPath(); ch.forEach((p2, i) => i ? ctx.lineTo(p2[0], p2[1]) : ctx.moveTo(p2[0], p2[1])); ctx.stroke(); } } };
+      arc(pts, 1);
+      for (let bI = 0; bI < 3; bI++) {                                             // 分岔的小電弧，每一瞬間換位置
+        const s0 = pts[2 + ((fl * 3 + bI * 4) % (n - 3))]; if (!s0) continue; const P = [s0], L = Math.min(U * 0.08, F / s0[2] * 0.22); let x = s0[0], y = s0[1], an = hs(fl + bI * 17) * 6.283;
+        for (let m = 0; m < 3; m++) { an += (hs(fl * 7 + bI * 3 + m) - 0.5) * 1.6; x += Math.cos(an) * L; y += Math.sin(an) * L; P.push([x, y, s0[2]]); }
+        arc(P, 0.45);
+      }
+      const eq = pts[n]; if (eq) glowDot(eq[0], eq[1], Math.min(U * 0.16, F / eq[2] * 0.5), col, 1 - k);
+      if (fromMe && k < 0.25) glowDot(mzl[0], mzl[1], U * 0.09, col, 1 - k / 0.25);   // 槍口放電
       continue;
     }
     const fly = isQi ? 0.55 : 0.5, q = Math.min(1, k / fly), tailL = isQi ? 1.6 : 1.1, qt = Math.max(0, q - tailL / len);   // 飛行進度、拖尾長度
     const at = u => [(f.x0 + (f.x1 - f.x0) * u) / C, (f.y0 + (f.y1 - f.y0) * u) / C, 0.5 - 0.06 * u];
     if (q < 1) {
       const bl = u => Math.min(1, u * len / 1.6);                                  // 前 1.6 格從槍口漸漸併入真正的彈道，看起來是從槍口射出
-      tracer(at(qt), at(q), isQi ? 0.09 : 0.022, col, 1, bl(qt), bl(q));
+      tracer(at(qt), at(q), isQi ? 0.11 : 0.036, col, 1, bl(qt), bl(q));
+      if (!isQi) seg(at(0.08), at(q), `rgba(255,225,190,${0.16 * (1 - k)})`, 1.2);   // 彈道留下的淡淡煙線
     } else {                                                                       // 命中：火花往外濺
       const e2 = (k - fly) / (1 - fly), h = P3(...at(1)); if (!h) continue;
-      const R = Math.min(U * 0.08, F / h.f * (0.06 + 0.22 * e2)), a = 1 - e2;
-      glowDot(h.p[0], h.p[1], R * 0.8, col, a * 0.8);
-      ctx.strokeStyle = `rgba(${col},${a})`; ctx.lineWidth = Math.max(1, Math.min(2.5, F / h.f * 0.01)); ctx.lineCap = 'round';
-      for (let i = 0; i < 6; i++) { const b = i * 0.9 + (f.t0 % 7); ctx.beginPath(); ctx.moveTo(h.p[0] + Math.cos(b) * R * 0.4, h.p[1] + Math.sin(b) * R * 0.4); ctx.lineTo(h.p[0] + Math.cos(b) * R, h.p[1] + Math.sin(b) * R + R * 0.3 * e2); ctx.stroke(); }
+      const R = Math.min(U * 0.12, F / h.f * (0.09 + 0.3 * e2)), a = 1 - e2;
+      glowDot(h.p[0], h.p[1], R * 0.8, col, a * 0.8); if (e2 < 0.25) glowDot(h.p[0], h.p[1], R * 1.6, '255,255,255', 1 - e2 / 0.25);   // 命中瞬間的白光
+      ctx.strokeStyle = `rgba(${col},${a})`; ctx.lineWidth = Math.max(1, Math.min(3.5, F / h.f * 0.014)); ctx.lineCap = 'round';
+      for (let i = 0; i < 9; i++) { const b = i * 0.9 + (f.t0 % 7); ctx.beginPath(); ctx.moveTo(h.p[0] + Math.cos(b) * R * 0.4, h.p[1] + Math.sin(b) * R * 0.4); ctx.lineTo(h.p[0] + Math.cos(b) * R, h.p[1] + Math.sin(b) * R + R * 0.3 * e2); ctx.stroke(); }
     }
   }
   ctx.restore();
@@ -4651,10 +4750,16 @@ function drawFPV(t) {
   // 不發光的立體物：煙、手榴彈、砲彈、碎片、死亡的棋子
   for (const f of live3) {
     const k = (t - f.t0) / f.d, s = (t - f.t0) / 1000;
+    if (f.k === 'boom' && f.x != null) for (let i = 0; i < 10; i++) {              // 爆炸炸飛的碎塊
+      const b = rnd(f.t0 + i * 11) * 6.28, v = 1.2 + rnd(f.t0 + i * 13) * 2.4, Z = 0.2 + (2.6 + rnd(f.t0 + i) * 1.5) * s - 4.9 * s * s; if (Z < 0) continue;
+      const q = P3(f.x / C + Math.cos(b) * v * s, f.y / C + Math.sin(b) * v * s, Z); if (!q) continue; const r = Math.max(1.5, Math.min(9, F / q.f * 0.045));
+      ctx.save(); ctx.translate(...q.p); ctx.rotate(s * (6 + i)); ctx.fillStyle = i % 2 ? '#2a1d14' : '#4a3626'; ctx.fillRect(-r, -r * 0.6, r * 2, r * 1.2); ctx.restore();
+    }
     if (f.k === 'boom' && f.x != null && k > 0.2) {                                // 爆炸後的黑煙往上冒
       for (let i = 0; i < 5; i++) { const b = rnd(f.t0 + i) * 6.28, q = P3(f.x / C + Math.cos(b) * 0.3 * k, f.y / C + Math.sin(b) * 0.3 * k, 0.5 + k * (0.8 + rnd(i + f.t0) * 0.6)); if (!q) continue;
         const r = F / q.f * (0.25 + 0.4 * k), g = ctx.createRadialGradient(q.p[0], q.p[1], 0, q.p[0], q.p[1], r); g.addColorStop(0, `rgba(45,38,32,${0.45 * (1 - k)})`); g.addColorStop(1, 'rgba(45,38,32,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(q.p[0], q.p[1], r, 0, 7); ctx.fill(); }
     } else if (f.k === 'smk' && f.x != null) {
+      if (Math.hypot(f.x / C - cx, f.y / C - cy) < 0.8) continue;                   // 自己槍口的煙改用畫面上的煙（不然貼著鏡頭會變成一大片灰圓）
       const q = P3((f.x + f.vx * k) / C, (f.y + f.vy * k) / C, 0.45 + 0.3 * k); if (!q) continue; const r = F / q.f * (f.r || C * 0.1) / C * (1 + k * 1.5);
       ctx.fillStyle = `rgba(60,50,45,${0.35 * Math.sin(Math.PI * k)})`; ctx.beginPath(); ctx.arc(q.p[0], q.p[1], r, 0, 7); ctx.fill();
     } else if ((f.k === 'nade' || f.k === 'glob') && f.x0 != null) {               // 拋物線飛行物
@@ -4677,6 +4782,15 @@ function drawFPV(t) {
       ctx.globalAlpha = 1 - k; glyph(T[f.e.t].g, q.p[0], q.p[1], '#f3ead8', '#7a1020', sz); ctx.globalAlpha = 1;
     } else if (f.k === 'pull' && f.x0 != null) { seg([f.x0 / C, f.y0 / C, 0.5], [f.x1 / C, f.y1 / C, 0.5], `rgba(160,160,170,${1 - k})`, 3); }
   }
+  fimp = fimp.filter(p => t - p.t0 < 900);
+  for (const p of fimp) {                                                          // 彈著點：揚起的塵土、往外噴的碎屑（打中棋子是白色碎片）
+    if (t < p.t0) continue; const k = (t - p.t0) / 900, s = (t - p.t0) / 1000, Z0 = p.hit ? 0.45 : 0.02;
+    for (let i = 0; i < 3; i++) { const q = P3(p.x + (rnd(p.s + i) - 0.5) * 0.25 * k, p.y + (rnd(p.s + i * 5) - 0.5) * 0.25 * k, Z0 + 0.1 + k * (0.25 + i * 0.12)); if (!q) continue;
+      const r = Math.min(U * 0.15, F / q.f * (0.06 + 0.16 * k)), c0 = p.hit ? '215,205,185' : '105,82,60', g = ctx.createRadialGradient(q.p[0], q.p[1], 0, q.p[0], q.p[1], r);
+      g.addColorStop(0, `rgba(${c0},${(p.hit ? 0.2 : 0.3) * (1 - k)})`); g.addColorStop(1, `rgba(${c0},0)`); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(q.p[0], q.p[1], r, 0, 7); ctx.fill(); }
+    for (let i = 0; i < 6; i++) { const b = rnd(p.s + i * 3) * 6.28, v = 0.6 + rnd(p.s + i * 7) * 1.4, Z = Z0 + 1.6 * s * (0.6 + rnd(p.s + i)) - 4.9 * s * s; if (Z < 0) continue;
+      const q = P3(p.x + Math.cos(b) * v * s, p.y + Math.sin(b) * v * s, Z); if (!q) continue; const r = Math.max(1, Math.min(6, F / q.f * 0.025)); ctx.fillStyle = p.hit ? '#e8dcc4' : '#3a2a1c'; ctx.fillRect(q.p[0] - r, q.p[1] - r, r * 2, r * 2); }
+  }
   ctx.save(); ctx.globalCompositeOperation = 'lighter';                          // 發光的特效
   for (const f of live3) {
     const k = (t - f.t0) / f.d, s = (t - f.t0) / 1000;
@@ -4691,12 +4805,13 @@ function drawFPV(t) {
       g.addColorStop(0, `rgba(${c0},${0.85 * (1 - k)})`); g.addColorStop(0.5, `rgba(${pal[1]},${0.4 * (1 - k)})`); g.addColorStop(1, `rgba(${pal[2]},0)`); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(q.p[0], q.p[1], r, 0, 7); ctx.fill();
     } else if (f.k === 'boom' && f.x != null) {                                    // 爆炸：火球＋衝擊波＋飛散的火星＋照亮畫面
       const q = P3(f.x / C, f.y / C, 0.35 + 0.35 * k); if (!q) continue;
-      const e = 1 - Math.pow(1 - Math.min(1, k * 1.8), 2), R = Math.min(U * 0.45, F / q.f * (0.3 + 0.75 * e)), g = ctx.createRadialGradient(q.p[0], q.p[1], 0, q.p[0], q.p[1], R);
+      const e = 1 - Math.pow(1 - Math.min(1, k * 1.8), 2), R = Math.min(U * 0.6, F / q.f * (0.4 + 1.05 * e)), g = ctx.createRadialGradient(q.p[0], q.p[1], 0, q.p[0], q.p[1], R);
       g.addColorStop(0, `rgba(255,250,220,${1 - k})`); g.addColorStop(0.3, `rgba(255,200,90,${0.9 * (1 - k)})`); g.addColorStop(0.65, `rgba(255,90,30,${0.6 * (1 - k)})`); g.addColorStop(1, 'rgba(120,20,0,0)');
       ctx.fillStyle = g; ctx.beginPath(); ctx.arc(q.p[0], q.p[1], R, 0, 7); ctx.fill();
-      floorCircle(f.x / C, f.y / C, 0.3 + 1.6 * e, null, `rgba(255,200,120,${0.8 * (1 - e)})`, 3);
+      floorCircle(f.x / C, f.y / C, 0.3 + 1.6 * e, null, `rgba(255,200,120,${0.8 * (1 - e)})`, 3); floorCircle(f.x / C, f.y / C, 0.3 + 2.6 * e, null, `rgba(255,235,190,${0.45 * (1 - e)})`, 6);
+      if (k < 0.08) shake = Math.max(shake, Math.min(14, 16 / Math.max(1, q.f)));   // 爆炸越近震越大
       for (let i = 0; i < 12; i++) { const b = rnd(f.t0 + i * 3) * 6.28, v = 1.5 + rnd(f.t0 + i) * 2.5, Z = 0.3 + 3 * s - 6 * s * s; if (Z < 0) continue; const d2 = P3(f.x / C + Math.cos(b) * v * s, f.y / C + Math.sin(b) * v * s, Z); if (d2) glowDot(d2.p[0], d2.p[1], Math.max(2, F / d2.f * 0.05), '255,170,60', 1 - k); }
-      flashA = Math.max(flashA, (1 - k) * Math.min(0.3, 0.9 / q.f));
+      flashA = Math.max(flashA, (1 - k) * Math.min(0.45, 1.2 / q.f));
     } else if (f.k === 'bolt' && f.x != null) {                                    // 閃電：從天上劈下來的鋸齒光
       const X = f.x / C, Y = f.y / C, sd = f.t0 + Math.floor(t / 55), pts = [];
       for (let i = 0; i <= 10; i++) { const u = i / 10, j = i && i < 10 ? 0.45 : 0; pts.push(P3(X + (rnd(f.t0) - 0.5) * 1.2 * (1 - u) + (rnd(sd + i) - 0.5) * j, Y + (rnd(sd + i * 3) - 0.5) * j, 7 * (1 - u))); }
@@ -4720,10 +4835,12 @@ function drawFPV(t) {
     else if (/^(swing|fswing|lswing)$/.test(f.k)) {                                // 近戰：立體刀光帶繞著黑王掃過去
       const e3 = 1 - Math.pow(1 - Math.min(1, k * 1.35), 3), a0 = f.a - f.half, cur = a0 + 2 * f.half * e3, fade = k < 0.7 ? 1 : (1 - k) / 0.3, tail = Math.max(a0, cur - 1.7);
       const col = f.k === 'fswing' ? '165,225,255' : f.k === 'lswing' ? '120,200,255' : f.gl ? '120,255,190' : f.sp ? '200,225,255' : '255,180,70', R = Math.max(1.1, f.R / C * 0.8);
-      sweep(f.x / C, f.y / C, 0.45, R, tail, cur, 0.32, col, 0, 0.5 * fade);
+      sweep(f.x / C, f.y / C, 0.45, R, tail, cur, 0.32, col, 0, 0.62 * fade); sweep(f.x / C, f.y / C, 0.5, R * 0.96, Math.max(a0, cur - 0.9), cur, 0.46, col, 0, 0.35 * fade);   // 兩層刀光，比較厚
+      if (k < 0.14) { flashA = Math.max(flashA, 0.12 * (1 - k / 0.14)); flashC = col; }
     } else if (f.k === 'dstab') {                                                  // 血鐮刀：一整圈血色刀光
       const e3 = 1 - Math.pow(1 - Math.min(1, k * 1.6), 3), fade = k < 0.6 ? 1 : (1 - k) / 0.4, R = 1.15 + 0.3 * k;
-      sweep(f.x / C, f.y / C, 0.4, R, f.a, f.a + 6.2832 * e3, 0.34, '225,29,72', 0.08, 0.6 * fade);
+      sweep(f.x / C, f.y / C, 0.4, R, f.a, f.a + 6.2832 * e3, 0.34, '225,29,72', 0.08, 0.75 * fade); sweep(f.x / C, f.y / C, 0.45, R * 0.95, f.a + 6.2832 * e3 - 1, f.a + 6.2832 * e3, 0.48, '255,90,120', 0, 0.35 * fade);
+      if (k < 0.14) { flashA = Math.max(flashA, 0.12 * (1 - k / 0.14)); flashC = '225,29,72'; }
     } else if (f.k === 'thrust') {                                                 // 突刺：往前直衝的槍芒
       const go = Math.min(1, k / 0.3), fade = k < 0.6 ? 1 : (1 - k) / 0.4, X = f.x / C, Y = f.y / C, L = f.R / C;
       beam([X + Math.cos(f.a) * 0.5, Y + Math.sin(f.a) * 0.5, 0.5], [X + Math.cos(f.a) * L * go, Y + Math.sin(f.a) * L * go, 0.5], 0.08, '200,225,255', fade, 10);
@@ -4748,6 +4865,7 @@ function drawFPV(t) {
     if (f.k === 'dragons') { const fade = k < 0.7 ? 1 : (1 - k) / 0.3, dist = (1 - Math.pow(1 - Math.min(1, k * 1.25), 2)) * f.R / C;
       for (let i = 0; i < 8; i++) { const an = f.a + i * Math.PI / 4; dragon3(f.x / C + Math.cos(an) * (0.6 + dist), f.y / C + Math.sin(an) * (0.6 + dist), 0.3 + 0.08 * Math.sin(k * 6 + i), an, 0.26, fade, i * 1.7); } }
   }
+  ctx.restore();                                                                   // 結束鏡頭翻滾
   if (flashA > 0.01) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = `rgba(${flashC},${flashA})`; ctx.fillRect(0, 0, W, H); ctx.restore(); }   // 爆炸／閃電照亮整個畫面
   if (vign) { const g = ctx.createRadialGradient(W / 2, H / 2, VR * 0.3, W / 2, H / 2, VR * 0.75); g.addColorStop(0, `rgba(${vign[0]},0)`); g.addColorStop(1, `rgba(${vign[0]},${vign[1]})`); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }   // 護盾擋下／瞬步：畫面邊緣發光
   if (!G.over && !busy && dangerSet().has(G.p.r * 8 + G.p.c)) {                    // 站在預警範圍裡：畫面邊緣紅色閃爍＋提示
@@ -4782,14 +4900,23 @@ function drawFPV(t) {
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
   const fl = fx.find(f => f.k === 'flash' && t >= f.t0 && t - f.t0 < f.d);        // 槍口火焰：星形火光＋照亮畫面
   if (fl && G.gun) {
-    const k = (t - fl.t0) / fl.d, a = 1 - k, R = U * (fl.big ? 0.13 : 0.08) * (0.6 + 0.6 * (1 - k));
-    const lg = ctx.createRadialGradient(mzl[0], mzl[1], 0, mzl[0], mzl[1], U * 0.6); lg.addColorStop(0, `rgba(255,170,80,${0.22 * a})`); lg.addColorStop(1, 'rgba(255,120,40,0)');
+    const k = (t - fl.t0) / fl.d, a = 1 - k, R = U * (fl.big ? 0.2 : 0.13) * (0.55 + 0.75 * (1 - k));
+    const lg = ctx.createRadialGradient(mzl[0], mzl[1], 0, mzl[0], mzl[1], U * 0.95); lg.addColorStop(0, `rgba(255,175,85,${0.42 * a})`); lg.addColorStop(0.35, `rgba(255,120,40,${0.14 * a})`); lg.addColorStop(1, 'rgba(255,100,30,0)');
     ctx.fillStyle = lg; ctx.fillRect(0, 0, W, H);
-    ctx.save(); ctx.translate(...mzl); ctx.rotate(gt.rot + Math.PI + (fl.t0 % 1));
-    ctx.fillStyle = `rgba(255,220,150,${a})`; ctx.beginPath();
+    if (k < 0.35) { ctx.fillStyle = `rgba(255,236,200,${0.16 * (1 - k / 0.35)})`; ctx.fillRect(0, 0, W, H); }   // 開火瞬間整個畫面一亮
+    ctx.save(); ctx.translate(...mzl); ctx.rotate(gt.rot + Math.PI);
+    const jet = (ang, L, w, al) => { ctx.save(); ctx.rotate(ang); const g = ctx.createLinearGradient(0, 0, L, 0); g.addColorStop(0, `rgba(255,255,235,${al})`); g.addColorStop(0.35, `rgba(255,200,110,${al * 0.85})`); g.addColorStop(1, 'rgba(255,110,30,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(0, -w * 0.5); ctx.quadraticCurveTo(L * 0.35, -w, L, 0); ctx.quadraticCurveTo(L * 0.35, w, 0, w * 0.5); ctx.closePath(); ctx.fill(); ctx.restore(); };
+    jet(0, R * 2.6, R * 0.62, a); jet(Math.PI / 2, R * 0.95, R * 0.34, a * 0.8); jet(-Math.PI / 2, R * 0.95, R * 0.34, a * 0.8);   // 往前噴的長火舌＋兩側的側焰
+    ctx.rotate(fl.t0 % 1); ctx.fillStyle = `rgba(255,220,150,${a})`; ctx.beginPath();
     for (let i = 0; i < 16; i++) { const rr = i % 2 ? R * 0.3 : R * (i % 4 ? 0.7 : 1); ctx.lineTo(Math.cos(i / 16 * 6.2832) * rr, Math.sin(i / 16 * 6.2832) * rr * 0.75); }
     ctx.closePath(); ctx.fill(); ctx.restore();
-    glowDot(mzl[0], mzl[1], R * 0.6, '255,200,120', a);
+    glowDot(mzl[0], mzl[1], R * 0.9, '255,200,120', a);
+  }
+  fspk = fspk.filter(p => t - p.t0 < p.d);
+  for (const p of fspk) {                                                          // 槍口噴出的火星
+    const k = (t - p.t0) / p.d, an = gt.rot + Math.PI + p.a, L = p.v * U * 0.5 * Math.pow(k, 0.6), x = mzl[0] + Math.cos(an) * L, y = mzl[1] + Math.sin(an) * L + k * k * U * 0.06;
+    ctx.strokeStyle = `rgba(255,${190 + 50 * (1 - k) | 0},110,${1 - k})`; ctx.lineWidth = Math.max(1, U * 0.003); ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - Math.cos(an) * U * 0.03 * (1 - k), y - Math.sin(an) * U * 0.03 * (1 - k)); ctx.stroke();
   }
   ctx.restore();
   const sw = fx.find(f => /swing|thrust|dstab|fswing|lance|dragons|core/.test(f.k) && t >= f.t0 && t - f.t0 < f.d);   // 近戰／大招：畫面上的刀光
@@ -4802,14 +4929,22 @@ function drawFPV(t) {
   const vg = ctx.createRadialGradient(W / 2, H / 2, VR * 0.35, W / 2, H / 2, VR * 0.75); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.55)');   // 暗角
   ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
   if (G.gun) {                                                                     // 手上的武器（右下角）
-    const swing = sw && /swing|dstab|fswing/.test(sw.k) ? Math.sin(Math.min(1, (t - sw.t0) / sw.d) * Math.PI) : 0;
-    ctx.save(); ctx.translate(gt.x, gt.y); ctx.rotate(gt.rot - swing * 0.9); ctx.scale(-1, 1);
-    drawGunArt(ctx, G.gun, t, gt.s); ctx.restore();
+    const sp = sw ? Math.min(1, (t - sw.t0) / sw.d) : 1, isSw = sw && /swing|dstab|fswing/.test(sw.k), isTh = sw && sw.k === 'thrust', ez = x => x * x * (3 - 2 * x);
+    const pose = p => {                                                            // [dx, dy, 轉角, 縮放]
+      if (isTh) { const j = p < 0.12 ? -0.4 * p / 0.12 : p < 0.3 ? -0.4 + 1.4 * (1 - Math.pow(1 - (p - 0.12) / 0.18, 3)) : Math.max(0, 1 - (p - 0.3) / 0.7); return [-j * U * 0.12, -j * U * 0.07, 0, 1 + 0.14 * j]; }
+      if (!isSw) return [0, 0, 0, 1];
+      if (p < 0.16) { const w = ez(p / 0.16); return [U * 0.04 * w, U * 0.02 * w, 0.55 * w, 1]; }                                       // 蓄力：刀往後上方拉
+      if (p < 0.36) { const k2 = 1 - Math.pow(1 - (p - 0.16) / 0.2, 3); return [U * (0.04 - 0.22 * k2), U * (0.02 - 0.05 * k2), 0.55 - 1.85 * k2, 1 + 0.05 * k2]; }   // 砍下：又快又狠
+      const r = ez(Math.min(1, (p - 0.36) / 0.64)); return [-U * 0.18 * (1 - r), -U * 0.03 * (1 - r), -1.3 * (1 - r), 1 + 0.05 * (1 - r)];   // 收招：慢慢回來
+    };
+    const drawW = (p, al) => { const [dx, dy, dr, sc] = pose(p); ctx.save(); ctx.globalAlpha = al; ctx.translate(gt.x + dx, gt.y + dy); ctx.rotate(gt.rot + dr); ctx.scale(-sc, sc); drawGunArt(ctx, G.gun, t, gt.s); ctx.restore(); };
+    if ((isSw || isTh) && sp > 0.16 && sp < 0.42) for (const [lag, al] of [[0.07, 0.16], [0.035, 0.3]]) drawW(sp - lag, al);   // 揮最快的那一下：殘影
+    drawW(sp, 1);
   }
-  fsmk = fsmk.filter(p => t - p.t0 < 900); fcas = fcas.filter(p => t - p.t0 < 800);
-  for (const p of fsmk) { const k = (t - p.t0) / 900; if (k < 0) continue;           // 槍口的煙
-    const x = mzl[0] + (p.dx * k - 0.02 * k) * U, y = mzl[1] + p.dy * k * W, r = (p.r + 0.05 * k) * U;
-    const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(200,195,190,${0.28 * (1 - k)})`); g.addColorStop(1, 'rgba(200,195,190,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); }
+  fsmk = fsmk.filter(p => t - p.t0 < 1500); fcas = fcas.filter(p => t - p.t0 < 800);
+  for (const p of fsmk) { const k = (t - p.t0) / 1500; if (k < 0) continue;          // 槍口的煙：濃、慢慢散開往上飄
+    const e = 1 - (1 - k) * (1 - k), x = mzl[0] + (p.dx * e - 0.03 * e) * U, y = mzl[1] + p.dy * e * U * 1.3, r = (p.r + 0.11 * e) * U;
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(180,174,168,${0.34 * Math.pow(1 - k, 1.3)})`); g.addColorStop(1, 'rgba(200,195,190,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); }
   for (const p of fcas) { const k = (t - p.t0) / 800; if (k < 0) continue;            // 拋出的霰彈殼：往右上飛、旋轉、掉下去
     const s0 = (t - p.t0) / 1000, x = gt.x - U * 0.1 + p.vx * s0 * U * 0.5, y = gt.y - U * 0.12 + (p.vy * s0 + 2.2 * s0 * s0) * U * 0.5, L = U * 0.05;
     ctx.save(); ctx.translate(x, y); ctx.rotate(p.vr * s0); ctx.globalAlpha = Math.min(1, 3 * (1 - k));
@@ -4831,7 +4966,7 @@ function drawFPV(t) {
   const kx = mx + cx / 8 * mw, ky = my + cy / 8 * mw;                              // 小地圖上的視野
   ctx.fillStyle = 'rgba(255,240,200,0.18)'; ctx.beginPath(); ctx.moveTo(kx, ky); ctx.arc(kx, ky, mw * 0.3, fyaw - 0.62, fyaw + 0.62); ctx.closePath(); ctx.fill();
   ctx.fillStyle = 'rgba(239,228,208,0.75)'; ctx.font = `${Math.max(10, U * 0.017)}px "Noto Sans TC"`; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
-  ctx.fillText(matchMedia('(pointer: coarse)').matches ? 'Drag to look around (up/down too) • Tap a square to move • Tap a piece to attack • The dial works too' : document.pointerLockElement === cv ? 'Mouse to look (up/down too) • WASD to walk • Left-click to attack • Esc or L to free the mouse • V to toggle' : 'Click a square to move • Click a piece to attack • Drag to look (up/down too) • WASD/Q/E • PgUp/PgDn to look up/down • L to lock the mouse • V to toggle', 8, H - 6);
+  ctx.fillText(matchMedia('(pointer: coarse)').matches ? 'Drag to look around (up/down too) • Tap a square to move • Tap a piece to attack • The dial works too' : document.pointerLockElement === cv ? 'Camera follows mouse · Left-click acts at crosshair (piece = attack, square = walk) · Right-click executes · WASD walk · Esc releases · V switch' : plFail ? 'Move mouse to turn (up/down too) · Click squares to walk · Click pieces to attack · WASD/Q/E · V switch' : 'Click the view: camera follows the mouse · WASD/Q/E · PgUp/PgDn look up/down · V switch', 8, H - 6);
   ctx.restore();
 }
 
@@ -4972,6 +5107,14 @@ $('restart').onclick = newGame;
 const sndUI = () => { $('snd').textContent = sndOn ? '🔊 Sound: On (M)' : '🔇 Sound: Off (M)'; };
 const sndToggle = () => { sndOn = !sndOn; try { localStorage.setItem('gk_snd', sndOn ? '1' : '0'); } catch (e) { /* 無法儲存 */ } audioInit(); sndUI(); if (sndOn) sfx('ring'); };
 $('snd').onclick = sndToggle; sndUI();
+const setOpen = on => { $('setDlg').classList.toggle('on', on); if (on) { if (document.pointerLockElement) document.exitPointerLock(); $('setX').focus(); } };   // 設定視窗：聲音、音量、螢幕震動
+$('setB').onclick = () => setOpen(true); $('fsSet').onclick = () => setOpen(true); $('setX').onclick = () => setOpen(false);
+$('setDlg').addEventListener('pointerdown', ev => { if (ev.target === $('setDlg')) setOpen(false); });
+addEventListener('keydown', ev => { if (!$('setDlg').classList.contains('on')) return; if (ev.code === 'Escape') { ev.stopImmediatePropagation(); setOpen(false); } else if (!['KeyM', 'KeyB', 'KeyZ', 'Tab'].includes(ev.code)) ev.stopImmediatePropagation(); }, true);   // 設定開著時不會誤觸開槍、走路
+const shkUI = () => { $('shk').textContent = shakeOn ? '📳 Screen shake: on (Z)' : '📴 Screen shake: off (Z)'; $('shk').classList.toggle('on', shakeOn); };
+const shkToggle = () => { shakeOn = !shakeOn; try { localStorage.setItem('gk_shake', shakeOn ? '1' : '0'); } catch (e) { /* 無法儲存 */ } shkUI(); if (G) log(shakeOn ? 'Screen shake on.' : 'Screen shake off (first-person camera tilt and melee camera swings are off too).'); };
+$('shk').onclick = shkToggle; shkUI();
+addEventListener('keydown', ev => { if (ev.code === 'KeyZ' && !ev.repeat && !(ev.target && /INPUT|TEXTAREA/.test(ev.target.tagName))) shkToggle(); });
 $('bgm').onclick = bgmToggle; bgmUI();
 for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(ev, e => e.preventDefault(), { passive: false });   // iPhone：擋掉雙指縮放
 document.addEventListener('dblclick', e => e.preventDefault(), { passive: false });
@@ -5030,7 +5173,7 @@ addEventListener('keydown', ev => {
   }
 });
 
-window.__gk = { SFX, get AC() { return AC; }, kingLerp: (t) => kingLerp(G.p, t), get kc() { return kc; }, pelletAngles, trace, predLabel, hurt, reap, checkFlips, spawn, reinforce, kingDown, useWand, wandClick, hypMoves, get wmode() { return wmode; }, throwGrenade, dig, slash, canSlash, moves, BC, WC, floorClear, setupFloor, get G() { return G; }, get busy() { return busy; }, get lock() { return lock; }, playerMoves, doMove, shoot, setLock: (x, y) => { lock = { x, y }; }, setFpv, get fpv() { return fpv; }, setYaw: a => { fyaw = fyawT = a; }, setPitch: a => { fpit = fpitT = a; }, get fpit() { return fpit; } };
+window.__gk = { SFX, get AC() { return AC; }, get fx() { return fx; }, kingLerp: (t) => kingLerp(G.p, t), get kc() { return kc; }, pelletAngles, trace, predLabel, hurt, reap, checkFlips, spawn, reinforce, kingDown, useWand, wandClick, hypMoves, get wmode() { return wmode; }, throwGrenade, dig, slash, canSlash, moves, BC, WC, floorClear, setupFloor, get G() { return G; }, get busy() { return busy; }, get lock() { return lock; }, playerMoves, doMove, shoot, setLock: (x, y) => { lock = { x, y }; }, setFpv, get fpv() { return fpv; }, setYaw: a => { fyaw = fyawT = a; }, setPitch: a => { fpit = fpitT = a; }, get fpit() { return fpit; }, get fyaw() { return fyaw; } };
 newGame();
 resize();
 requestAnimationFrame(draw);

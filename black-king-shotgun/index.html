@@ -36,6 +36,24 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:22px;padding:10p
 body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 input,textarea{-webkit-user-select:text;user-select:text}
 #cv{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:crosshair;touch-action:none;border-radius:4px}
+body.fs{overflow:hidden}
+body.fs .stage{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;max-width:none!important;justify-self:stretch;align-self:stretch;aspect-ratio:auto;z-index:15;border-radius:0;box-shadow:none;background:#07050a;margin:0}
+body.fs:not(.fp) #cv{inset:auto;left:50%;top:50%;width:min(100vw,100dvh);height:min(100vw,100dvh);transform:translate(-50%,-50%);border-radius:0}
+body.fs .ov{border-radius:0}
+#fsbar{display:none;position:absolute;left:max(10px,env(safe-area-inset-left));top:max(10px,env(safe-area-inset-top));gap:8px;z-index:3}
+body.fs #fsbar{display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+.fsb{display:flex;gap:8px}
+.fsw{display:flex;flex-wrap:wrap;gap:6px;max-width:min(520px,60vw)}.fsw:empty{display:none}
+.fsw .wand{min-height:38px;padding:4px 12px;border-radius:999px;background:rgba(42,31,58,.88)}
+.fsw .wand.on{background:#5b3d91}
+.fsw .wand.gr{border-color:#a8742e;background:rgba(58,38,18,.9);color:#ffe2b0}.fsw .wand.gr.on{background:#9a5a16;border-color:#fbbf24}
+#fstip{display:none;position:absolute;left:50%;bottom:max(40px,calc(env(safe-area-inset-bottom) + 30px));transform:translateX(-50%);max-width:min(640px,86%);padding:8px 16px;border-radius:10px;background:rgba(18,12,8,.86);border:1px solid #5a4430;color:var(--ink);font-size:14px;text-align:center;pointer-events:none;z-index:3;transition:opacity .4s;opacity:0}
+body.fs #fstip{display:block}
+#fstip.on{opacity:1}
+#fsbar button{font:700 14px "Noto Sans TC",sans-serif;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid #5a4430;background:rgba(29,21,16,.82);color:var(--ink);cursor:pointer}
+#fsbar button:hover,#fsbar button:focus-visible{border-color:var(--brass);outline:none}
+#fsbar #fsFire{background:rgba(160,30,40,.85);border-color:#d7263d}
+@media(max-aspect-ratio:1/1){.fsb{flex-direction:column;align-items:flex-start}#fsbar button{font-size:13px;min-height:36px;padding:0 12px}.fsw{max-width:46vw}}
 .ov{position:absolute;inset:0;display:none;place-items:center;overflow:auto;background:rgba(10,6,4,.8);border-radius:4px;padding:16px;text-align:center}
 .ov.on{display:grid}
 .ov h2{font:900 34px/1.1 "Noto Serif TC",serif;margin:0 0 6px}
@@ -193,6 +211,8 @@ button:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
   <div class="stage">
     <canvas id="cv" aria-label="棋盤"></canvas>
     <div class="ov" id="ov"><div id="ovIn"></div></div>
+    <div id="fsbar"><div class="fsb"><button id="fsX">✕ 離開全螢幕</button><button id="fsV">👁 切換視角</button><button id="fsFire">開槍</button></div><div class="fsw" id="fsw"></div></div>
+    <div id="fstip" aria-live="polite"></div>
   </div>
   </div>
   <div id="dial" aria-label="瞄準輪盤"><canvas id="dcv"></canvas><button id="dfire">開槍</button><button id="dmode"></button></div>
@@ -218,6 +238,7 @@ button:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
     <div><div class="lbl" style="margin-bottom:6px">白棋</div><div class="foes" id="foes"></div></div>
     <div class="log" id="log"></div>
     <button class="act" id="fpvB"></button>
+    <button class="act" id="fsB">⛶ 全螢幕</button>
     <button class="act" id="aimB"></button>
     <div class="arcset" id="arcSet"><label><span>弧的距離</span><b id="arcN"></b></label><input type="range" id="arcIn" min="0" max="8" step="any"><span class="lbl">在棋盤上滾動滑鼠滾輪也能調整；拉到最左＝跟著游標</span></div>
     <button class="act" id="snd"></button>
@@ -559,7 +580,7 @@ function sfxFx(f) {                    // 依特效種類自動配音
 function fxp(...a) { for (const f of a) sfxFx(f); return fx.push(...a); }
 ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'mousedown', 'click', 'keydown'].forEach(ev => addEventListener(ev, audioInit, { capture: true, passive: true }));
 document.addEventListener('visibilitychange', () => { if (!document.hidden && AC && AC.state !== 'running') AC.resume().catch(() => {}); });
-let wmode = null, gmode = false, G, S = 600, C = 75, hover = null, lock = null, busy = false, fx = [], shake = 0;
+let VW = 600, VH = 600, wmode = null, gmode = false, G, S = 600, C = 75, hover = null, lock = null, busy = false, fx = [], shake = 0;
 const inB = (r, c) => r >= 0 && r < 8 && c >= 0 && c < 8;
 const foeAt = (r, c) => G.foes.find(e => e.r === r && e.c === c);
 const rock = (r, c) => G.rocks.has(r * 8 + c);
@@ -2689,7 +2710,9 @@ function revive() {                     // 額外的命：原地復活，把剛�
 function overlay(html) { $('ovIn').innerHTML = html; $('ov').classList.add('on'); }
 
 /* ---------- 介面 ---------- */
-function log(s) { $('log').textContent = s; }
+let fsTipT = 0;
+function log(s) { $('log').textContent = s;                                         // 全螢幕看不到側欄：訊息也浮在畫面下方
+  const tp = document.getElementById('fstip'); if (tp && document.body.classList.contains('fs')) { tp.textContent = s; tp.classList.add('on'); clearTimeout(fsTipT); fsTipT = setTimeout(() => tp.classList.remove('on'), 4500); } }
 const BOSS_SK = {
   D: { name: '毒龍', list: e => [
     ['breath', '毒吐息', '朝隨機方向噴出三條相鄰直線的毒霧（前一回合綠格預警），命中即受傷；毒格保留一回合'],
@@ -2758,11 +2781,14 @@ function ui() {
   }
   const gb = $('gren'), db = $('dig');
   gb.hidden = !grenMax(); db.hidden = !has('b', 'shovel');
+  db.textContent = `挖洞 ×${G.digs}`; db.disabled = busy || G.over || G.digs <= 0 || G.holes.has(G.p.r * 8 + G.p.c);
   gb.textContent = gmode ? '取消投擲' : `手榴彈 ×${G.gren}`; gb.classList.toggle('on', gmode);
   gb.disabled = !gmode && (busy || G.over || G.free || G.gren <= 0);
   $('wands').innerHTML = WANDS().map(c => `<button class="wand ${wmode && wmode.id === c.id ? 'on' : ''}" data-w="${c.id}" title="${c.d}" ${G.wandUsed[c.id] || busy || G.over ? 'disabled' : ''}>${c.n}${G.wandUsed[c.id] ? '（已用）' : ''}</button>`).join('');
   $('wands').querySelectorAll('.wand').forEach(b => b.onclick = () => useWand(b.dataset.w));
-  db.textContent = `挖洞 ×${G.digs}`; db.disabled = busy || G.over || G.digs <= 0 || G.holes.has(G.p.r * 8 + G.p.c);
+  $('fsw').innerHTML = (gb.hidden ? '' : `<button class="wand gr ${gmode ? 'on' : ''}" data-t="gren" ${gb.disabled ? 'disabled' : ''}>💣 ${gb.textContent}</button>`)   // 全螢幕：手榴彈、法杖按鈕浮在畫面左上
+    + (db.hidden ? '' : `<button class="wand gr" data-t="dig" ${busy || G.over || G.digs <= 0 || G.holes.has(G.p.r * 8 + G.p.c) ? 'disabled' : ''}>⛏ 挖洞 ×${G.digs}</button>`) + $('wands').innerHTML;
+  $('fsw').querySelectorAll('.wand').forEach(b => b.onclick = () => b.dataset.t ? $(b.dataset.t).click() : useWand(b.dataset.w));
   const chips = (L, side) => L.filter(c => has(side, c.id)).map(c => `<button class="card ${side} ${side === 'w' && G.flip && G.flip[c.id] ? 'flip' : ''}" aria-label="${c.n}：${c.d}">${c.i}${has(side, c.id) > 1 ? `<sup>×${has(side, c.id)}</sup>` : ''}<span class="tip"><b>${c.n}${has(side, c.id) > 1 ? ` ×${has(side, c.id)}` : ''}${side === 'w' && G.flip && G.flip[c.id] ? '（已翻面）' : ''}</b>${c.d}</span></button>`).join('');
   $('bcards').innerHTML = chips(BC, 'b') || '<span class="empty">尚未取得</span>';
   $('wcards').innerHTML = chips(WC, 'w') || '<span class="empty">尚未取得</span>';
@@ -3109,8 +3135,8 @@ function swingSfx(hit) {               // 屠龍刀：破風聲＋金屬鳴響�
 /* ---------- 繪製 ---------- */
 function resize() {
   const r = cv.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
-  S = r.width; C = S / 8;
-  cv.width = Math.round(S * dpr); cv.height = Math.round(S * dpr);
+  VW = r.width; VH = r.height; S = Math.min(VW, VH); C = S / 8;   // 全螢幕＋第一人稱時畫布不是正方形：棋盤用短邊
+  cv.width = Math.round(VW * dpr); cv.height = Math.round(VH * dpr);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
 new ResizeObserver(resize).observe(cv);
@@ -3865,20 +3891,402 @@ function draw(t) {
   requestAnimationFrame(draw);
 }
 
+/* ---------- 第一人稱：立體棋子與 Boss（小型 3D 引擎：網格、光影、高光、深度排序） ---------- */
+const M3 = {                                    // 3×4 矩陣 [a b c tx; d e f ty; g h i tz]
+  I: () => [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0],
+  mul: (A, B) => [A[0] * B[0] + A[1] * B[4] + A[2] * B[8], A[0] * B[1] + A[1] * B[5] + A[2] * B[9], A[0] * B[2] + A[1] * B[6] + A[2] * B[10], A[0] * B[3] + A[1] * B[7] + A[2] * B[11] + A[3],
+    A[4] * B[0] + A[5] * B[4] + A[6] * B[8], A[4] * B[1] + A[5] * B[5] + A[6] * B[9], A[4] * B[2] + A[5] * B[6] + A[6] * B[10], A[4] * B[3] + A[5] * B[7] + A[6] * B[11] + A[7],
+    A[8] * B[0] + A[9] * B[4] + A[10] * B[8], A[8] * B[1] + A[9] * B[5] + A[10] * B[9], A[8] * B[2] + A[9] * B[6] + A[10] * B[10], A[8] * B[3] + A[9] * B[7] + A[10] * B[11] + A[11]],
+  T: (x, y, z) => [1, 0, 0, x, 0, 1, 0, y, 0, 0, 1, z],
+  S: (x, y, z) => [x, 0, 0, 0, 0, y, 0, 0, 0, 0, z, 0],
+  Rz: a => { const c = Math.cos(a), s = Math.sin(a); return [c, -s, 0, 0, s, c, 0, 0, 0, 0, 1, 0]; },
+  Ry: a => { const c = Math.cos(a), s = Math.sin(a); return [c, 0, s, 0, 0, 1, 0, 0, -s, 0, c, 0]; },
+  Rx: a => { const c = Math.cos(a), s = Math.sin(a); return [1, 0, 0, 0, 0, c, -s, 0, 0, s, c, 0]; },
+  ap: (M, v) => [M[0] * v[0] + M[1] * v[1] + M[2] * v[2] + M[3], M[4] * v[0] + M[5] * v[1] + M[6] * v[2] + M[7], M[8] * v[0] + M[9] * v[1] + M[10] * v[2] + M[11]],
+};
+const m3 = (...Ms) => Ms.reduce((A, B) => M3.mul(A, B));
+const hex3 = h => { h = h.replace('#', ''); if (h.length === 3) h = h.split('').map(x => x + x).join(''); return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)]; };
+const nrm3 = v => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
+const lerp3 = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+const add3 = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
+const arc3 = (cz, r, a0, a1, n) => Array.from({ length: n + 1 }, (_, i) => { const a = (a0 + (a1 - a0) * i / n) * Math.PI / 180, x = r * Math.cos(a); return [x < 1e-4 ? 0 : x, cz + r * Math.sin(a)]; });   // 旋轉體輪廓上的一段圓弧
+const LIGHT3 = nrm3([-0.35, -0.45, 0.82]);
+class Mesh3 {                                   // 收集面：每個面＝世界座標頂點＋顏色（可自發光、雙面、透明、高光強度）
+  constructor() { this.f = []; }
+  face(v, col, o = {}) { this.f.push({ v, col: typeof col === 'string' ? hex3(col) : col, em: o.em, ds: o.ds, a: o.a ?? 1, sp: o.sp ?? 0.3 }); }
+  faceH(v, h, col, o) {                         // 依提示的方向決定面朝哪邊
+    let nx = 0, ny = 0, nz = 0; for (let i = 0; i < v.length; i++) { const a = v[i], b = v[(i + 1) % v.length]; nx += (a[1] - b[1]) * (a[2] + b[2]); ny += (a[2] - b[2]) * (a[0] + b[0]); nz += (a[0] - b[0]) * (a[1] + b[1]); }
+    this.face(nx * h[0] + ny * h[1] + nz * h[2] < 0 ? v.slice().reverse() : v, col, o);
+  }
+  box(M, col, o) { const P = [[-.5, -.5, -.5], [.5, -.5, -.5], [.5, .5, -.5], [-.5, .5, -.5], [-.5, -.5, .5], [.5, -.5, .5], [.5, .5, .5], [-.5, .5, .5]].map(p => M3.ap(M, p));
+    for (const q of [[0, 3, 2, 1], [4, 5, 6, 7], [0, 1, 5, 4], [2, 3, 7, 6], [1, 2, 6, 5], [3, 0, 4, 7]]) this.face(q.map(i => P[i]), col, o); }
+  lathe(M, prof, n, col, o = {}) {              // 旋轉體：prof＝[[半徑, 高度]...]（沿 z 軸）；col 可以是函式（第幾圈, 第幾片, 這圈的兩個輪廓點）
+    const r0 = o.rot || 0, R = prof.map(([r, z]) => Array.from({ length: n }, (_, i) => M3.ap(M, [Math.cos(r0 + i / n * 6.2832) * r, Math.sin(r0 + i / n * 6.2832) * r, z])));
+    const cf = (j, i) => typeof col === 'function' ? col(j, i, prof[j], prof[j + 1]) : col;
+    for (let j = 0; j < prof.length - 1; j++) for (let i = 0; i < n; i++) { const i2 = (i + 1) % n, c = cf(j, i);
+      if (prof[j][0] < 1e-4) { if (prof[j + 1][0] >= 1e-4) this.face([R[j][i], R[j + 1][i2], R[j + 1][i]], c, o); }
+      else if (prof[j + 1][0] < 1e-4) this.face([R[j][i], R[j][i2], R[j + 1][i]], c, o);
+      else this.face([R[j][i], R[j][i2], R[j + 1][i2], R[j + 1][i]], c, o); }
+    if (o.cap && prof[0][0] > 1e-4) this.face(R[0].slice().reverse(), cf(0, 0), o);
+    if (o.cap && prof[prof.length - 1][0] > 1e-4) this.face(R[prof.length - 1], cf(prof.length - 2, 0), o);
+  }
+  ball(M, n, col, o) { this.lathe(M, arc3(0, 1, -90, 90, n), n * 2, col, o); }
+  tube(pts, rad, n, col, o) {                   // 沿著一串點的管子（脖子、尾巴、骨頭、角）
+    const rings = pts.map((p, i) => {
+      const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], w = nrm3([b[0] - a[0], b[1] - a[1], b[2] - a[2]]);
+      const u = Math.abs(w[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0], e1 = nrm3([w[1] * u[2] - w[2] * u[1], w[2] * u[0] - w[0] * u[2], w[0] * u[1] - w[1] * u[0]]);
+      const e2 = [w[1] * e1[2] - w[2] * e1[1], w[2] * e1[0] - w[0] * e1[2], w[0] * e1[1] - w[1] * e1[0]], r = typeof rad === 'function' ? rad(i) : rad;
+      return Array.from({ length: n }, (_, k) => { const c = Math.cos(k / n * 6.2832) * r, s = Math.sin(k / n * 6.2832) * r; return [p[0] + e1[0] * c + e2[0] * s, p[1] + e1[1] * c + e2[1] * s, p[2] + e1[2] * c + e2[2] * s]; });
+    });
+    for (let j = 0; j < rings.length - 1; j++) for (let k = 0; k < n; k++) { const k2 = (k + 1) % n; this.face([rings[j][k], rings[j][k2], rings[j + 1][k2], rings[j + 1][k]], typeof col === 'function' ? col(j, k) : col, o); }
+  }
+  ext(M, P, th, col, o = {}) {                  // 把 xz 平面上的輪廓往 y 方向擠出厚度，邊緣倒角（騎士的馬頭）
+    const n = P.length, d = o.bv ?? 0.022, ar = P.reduce((s, p, i) => { const q = P[(i + 1) % n]; return s + p[0] * q[1] - q[0] * p[1]; }, 0) > 0 ? 1 : -1;
+    const ln = (a, b) => { const ex = b[0] - a[0], ez = b[1] - a[1], l = Math.hypot(ex, ez) || 1; return [-ez / l * ar, ex / l * ar]; };   // 指向內側的法線
+    const ins = P.map((p, i) => { const n1 = ln(P[(i + n - 1) % n], p), n2 = ln(p, P[(i + 1) % n]); let nx = n1[0] + n2[0], nz = n1[1] + n2[1]; const l = Math.hypot(nx, nz) || 1; nx /= l; nz /= l; const k = d / Math.max(0.45, nx * n1[0] + nz * n1[1]); return [p[0] + nx * k, p[1] + nz * k]; });
+    const V = (q, y) => M3.ap(M, [q[0], y, q[1]]), O = M3.ap(M, [0, 0, 0]), dir = h => { const p = M3.ap(M, h); return [p[0] - O[0], p[1] - O[1], p[2] - O[2]]; };
+    const yo = th * 0.55, cf = i => typeof col === 'function' ? col(i) : col;
+    for (let i = 0; i < n; i++) { const j = (i + 1) % n, nn = ln(P[i], P[j]), out = [-nn[0], 0, -nn[1]];
+      this.faceH([V(P[i], -yo), V(P[j], -yo), V(P[j], yo), V(P[i], yo)], dir(out), cf(i), o);
+      this.faceH([V(P[i], yo), V(P[j], yo), V(ins[j], th), V(ins[i], th)], dir([out[0], 1, out[2]]), cf(i), o);
+      this.faceH([V(P[i], -yo), V(P[j], -yo), V(ins[j], -th), V(ins[i], -th)], dir([out[0], -1, out[2]]), cf(i), o);
+    }
+    this.faceH(ins.map(q => V(q, th)), dir([0, 1, 0]), o.cap || cf(0), o);
+    this.faceH(ins.map(q => V(q, -th)), dir([0, -1, 0]), o.cap || cf(0), o);
+  }
+  add(src, M) { for (const fc of src.f) this.f.push({ v: fc.v.map(p => M3.ap(M, p)), col: fc.col, em: fc.em, ds: fc.ds, a: fc.a, sp: fc.sp }); }   // 放一份快取好的模型
+}
+function render3(mesh, K, o = {}) {             // 畫出網格：背面剔除、漫射光＋正面補光＋高光＋邊緣光、接地陰影、霧、受擊變白，由遠到近
+  const hitK = o.hit || 0, cam = K.cam, L = LIGHT3, gz = o.gz || 0, rimK = o.rim || 0, rimC = o.rimC || [255, 255, 255], out = [];
+  for (const fc of mesh.f) {
+    const v = fc.v, m = v.length; let nx = 0, ny = 0, nz = 0, gx = 0, gy = 0, gc = 0;
+    for (let i = 0; i < m; i++) { const a = v[i], b = v[(i + 1) % m]; nx += (a[1] - b[1]) * (a[2] + b[2]); ny += (a[2] - b[2]) * (a[0] + b[0]); nz += (a[0] - b[0]) * (a[1] + b[1]); gx += a[0]; gy += a[1]; gc += a[2]; }
+    const nl = Math.hypot(nx, ny, nz); if (nl < 1e-12) continue; nx /= nl; ny /= nl; nz /= nl; gx /= m; gy /= m; gc /= m;
+    let vx = cam[0] - gx, vy = cam[1] - gy, vz = cam[2] - gc; const vl = Math.hypot(vx, vy, vz) || 1; vx /= vl; vy /= vl; vz /= vl;
+    let dv = nx * vx + ny * vy + nz * vz;
+    if (dv < 0) { if (!fc.ds) continue; nx = -nx; ny = -ny; nz = -nz; dv = -dv; }
+    const q = new Array(m); let d = 0, mx = -1e9;
+    for (let i = 0; i < m; i++) { const p = K.tc(v[i][0], v[i][1], v[i][2]); q[i] = p; d += p[0]; if (p[0] > mx) mx = p[0]; }
+    if (mx < K.NEAR) continue; d /= m;
+    const c = fc.col; let r, g, b;
+    if (fc.em) { r = c[0]; g = c[1]; b = c[2]; }
+    else {
+      const lam = Math.max(0, nx * L[0] + ny * L[1] + nz * L[2]), hx = L[0] + vx, hy = L[1] + vy, hz = L[2] + vz, hl = Math.hypot(hx, hy, hz) || 1;
+      const sp = fc.sp ? Math.pow(Math.max(0, (nx * hx + ny * hy + nz * hz) / hl), 28) * fc.sp * 255 : 0;
+      const ao = 0.66 + 0.34 * Math.min(1, Math.max(0, (gc - gz) / 0.3)), sh = (0.36 + 0.5 * lam + 0.3 * dv) * ao;
+      r = c[0] * sh + sp; g = c[1] * sh + sp; b = c[2] * sh + sp;
+      if (rimK) { const rm = Math.pow(1 - dv, 2.4) * rimK; r += rimC[0] * rm; g += rimC[1] * rm; b += rimC[2] * rm; }
+    }
+    if (hitK > 0) { r += (255 - r) * hitK; g += (255 - g) * hitK; b += (255 - b) * hitK; }
+    const fg = K.fog(d) * (fc.em ? 0.3 : 1); r += (8 - r) * fg; g += (5 - g) * fg; b += (3 - b) * fg;
+    out.push({ q, d, col: `rgba(${Math.min(255, r) | 0},${Math.min(255, g) | 0},${Math.min(255, b) | 0},${fc.a})`, ns: fc.a < 1 });
+  }
+  if (o.before) o.before();
+  out.sort((x, y) => y.d - x.d);
+  const cx = K.ctx;
+  for (const f of out) {
+    const q = K.clip(f.q); if (q.length < 3) continue;
+    cx.beginPath(); for (let i = 0; i < q.length; i++) { const s = K.pj(q[i]); i ? cx.lineTo(s[0], s[1]) : cx.moveTo(s[0], s[1]); } cx.closePath();
+    cx.fillStyle = f.col; cx.fill(); if (!f.ns) { cx.strokeStyle = f.col; cx.lineWidth = 0.75; cx.stroke(); }   // 同色描邊：蓋掉面與面之間的細縫
+  }
+  if (o.after) o.after();
+}
+/* 地面與空中的小工具：圓盤、陰影、光環、光點、推進火焰 */
+function disc3(K, X, Y, R, col, a, z = 0.004, n = 30) {
+  const pts = []; for (let i = 0; i < n; i++) { const an = i / n * 6.2832; pts.push(K.tc(X + Math.cos(an) * R, Y + Math.sin(an) * R, z)); }
+  const q = K.clip(pts); if (q.length < 3) return; const c = K.ctx; c.beginPath(); q.forEach((p, i) => { const s = K.pj(p); i ? c.lineTo(s[0], s[1]) : c.moveTo(s[0], s[1]); }); c.closePath(); c.fillStyle = `rgba(${col},${a})`; c.fill();
+}
+function shadow3(K, X, Y, R, a) { disc3(K, X, Y, R, '0,0,0', a * 0.22); disc3(K, X, Y, R * 0.72, '0,0,0', a * 0.26); disc3(K, X, Y, R * 0.45, '0,0,0', a * 0.32); }   // 三層疊出柔和的影子
+function ring3(K, C0, u, v, R, col, a, lw, part, n = 56, dash) {   // 立體的圓環；part＝'back'／'front' 只畫後半或前半圈（才能被身體擋住）
+  const c = K.ctx, d0 = K.tc(C0[0], C0[1], C0[2])[0]; c.strokeStyle = `rgba(${col},${a})`; c.lineWidth = lw; c.beginPath(); let st = false;
+  for (let i = 0; i <= n; i++) { const th = i / n * 6.2832, P = [C0[0] + R * (Math.cos(th) * u[0] + Math.sin(th) * v[0]), C0[1] + R * (Math.cos(th) * u[1] + Math.sin(th) * v[1]), C0[2] + R * (Math.cos(th) * u[2] + Math.sin(th) * v[2])];
+    const q = K.tc(P[0], P[1], P[2]), front = q[0] < d0, skip = q[0] < K.NEAR || (part === 'back' && front) || (part === 'front' && !front) || (dash && (i + dash) % 4 === 0);
+    if (skip) { st = false; continue; } const s = K.pj(q); st ? c.lineTo(s[0], s[1]) : c.moveTo(s[0], s[1]); st = true; }
+  c.stroke();
+}
+function motes3(K, X, Y, R, Hh, n, col, t, sz, spd = 2600) {   // 從地上冒起來的光點（不用存狀態：由時間算出位置）
+  const c = K.ctx; c.save(); c.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < n; i++) { const ph = (t / spd + i * 0.618) % 1, a = i * 2.399 + Math.sin(t / 1700 + i) * 0.4, rr = R * (0.35 + 0.65 * ((i * 0.37) % 1)), q = K.P3(X + Math.cos(a) * rr, Y + Math.sin(a) * rr, ph * Hh); if (!q) continue;
+    const r = Math.max(1.5, K.F / q.f * sz), al = Math.sin(Math.PI * ph) * 0.8; c.fillStyle = `rgba(${col},${al * 0.25})`; c.beginPath(); c.arc(q.p[0], q.p[1], r, 0, 7); c.fill(); c.fillStyle = `rgba(255,255,255,${al * 0.7})`; c.beginPath(); c.arc(q.p[0], q.p[1], r * 0.3, 0, 7); c.fill(); }   // 不用漸層：便宜很多
+  c.restore();
+}
+function flame3(K, A, B, w, col) {               // 推進器的火焰：從噴口往外變細、變透明
+  const a = K.P3(A[0], A[1], A[2]), b = K.P3(B[0], B[1], B[2]); if (!a || !b) return; const c = K.ctx, wa = K.F / a.f * w, L = Math.hypot(b.p[0] - a.p[0], b.p[1] - a.p[1]) || 1, nx = -(b.p[1] - a.p[1]) / L, ny = (b.p[0] - a.p[0]) / L;
+  const g = c.createLinearGradient(a.p[0], a.p[1], b.p[0], b.p[1]); g.addColorStop(0, 'rgba(255,255,255,0.95)'); g.addColorStop(0.25, `rgba(${col},0.8)`); g.addColorStop(1, `rgba(${col},0)`);
+  c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = g; c.beginPath(); c.moveTo(a.p[0] + nx * wa, a.p[1] + ny * wa); c.quadraticCurveTo((a.p[0] + b.p[0]) / 2 + nx * wa * 0.7, (a.p[1] + b.p[1]) / 2 + ny * wa * 0.7, b.p[0], b.p[1]);
+  c.quadraticCurveTo((a.p[0] + b.p[0]) / 2 - nx * wa * 0.7, (a.p[1] + b.p[1]) / 2 - ny * wa * 0.7, a.p[0] - nx * wa, a.p[1] - ny * wa); c.closePath(); c.fill(); c.restore();
+}
+/* ---------- 棋子模型（只建一次，之後每格重複使用） ---------- */
+const PAL3 = { w: { b: '#efe4cd', d: '#cdbb9a', a: '#c9a24a', k: '#2a1d12', sp: 0.32 }, k: { b: '#35271c', d: '#1d150f', a: '#c9a24a', k: '#e9d58a', sp: 0.6 } };   // 白棋（象牙）、盟友（烏木＋金）
+const PH3 = { P: 0.56, N: 0.74, B: 0.8, R: 0.62, Q: 0.86, K: 0.98, A: 0.66, S: 0.34, U: 0.66, L: 0.66 };   // 棋子高度：血條、點擊範圍用
+const BASE3 = [[0, 0], [0.27, 0], [0.278, 0.02], [0.27, 0.045], [0.24, 0.058], [0.236, 0.074], [0.2, 0.086], [0.19, 0.1]];   // 共用的底座輪廓
+const KN3 = [[-0.17, 0.12], [0.15, 0.12], [0.13, 0.18], [0.08, 0.26], [0.05, 0.32], [0.1, 0.37], [0.18, 0.42], [0.25, 0.45], [0.28, 0.49], [0.27, 0.53], [0.22, 0.56], [0.14, 0.6], [0.09, 0.65], [0.06, 0.72], [0.03, 0.67], [-0.01, 0.73], [-0.04, 0.66], [-0.1, 0.62], [-0.15, 0.54], [-0.18, 0.44], [-0.19, 0.32], [-0.19, 0.2]];   // 馬頭側面輪廓（朝 +x）
+const PC3 = {};
+function piece3(t, pal, n) {
+  const key = t + pal + n; if (PC3[key]) return PC3[key];
+  const P = PAL3[pal], ms = new Mesh3(), I = M3.I(), o = { sp: P.sp };
+  const zc = (dz, az) => (j, i, a, b) => { const in_ = zs => zs.some(([z0, z1]) => Math.min(a[1], b[1]) >= z0 - 1e-6 && Math.max(a[1], b[1]) <= z1 + 1e-6); return in_(az || []) ? P.a : in_([[0.045, 0.074], ...(dz || [])]) ? P.d : P.b; };
+  const lat = (prof, dz, az) => ms.lathe(I, prof, n, zc(dz, az), o);
+  if (t === 'P') lat([...BASE3, [0.15, 0.12], [0.1, 0.2], [0.075, 0.29], [0.13, 0.3], [0.135, 0.315], [0.12, 0.33], [0.07, 0.34], ...arc3(0.43, 0.105, -60, 90, 8)], [[0.29, 0.34]]);
+  else if (t === 'R') {
+    lat([...BASE3, [0.18, 0.12], [0.16, 0.2], [0.15, 0.38], [0.18, 0.4], [0.2, 0.43], [0.2, 0.52], [0.13, 0.52], [0.13, 0.49], [0, 0.49]], [[0.38, 0.43]]);
+    for (let i = 0; i < 6; i++) ms.box(m3(M3.Rz(i / 6 * 6.2832 + Math.PI / 6), M3.T(0.165, 0, 0.565), M3.S(0.07, 0.1, 0.09)), P.b, o);   // 城垛
+  } else if (t === 'B') {
+    lat([...BASE3, [0.15, 0.12], [0.09, 0.24], [0.068, 0.4], [0.13, 0.42], [0.135, 0.435], [0.095, 0.45], [0.12, 0.46], [0.11, 0.475], [0.07, 0.48], [0.1, 0.5], [0.125, 0.54], [0.13, 0.58], [0.12, 0.62], [0.095, 0.66], [0.06, 0.69], [0.03, 0.71], ...arc3(0.74, 0.035, -55, 90, 5)], [[0.4, 0.48]]);
+    ms.box(m3(M3.T(0.105, 0.02, 0.61), M3.Rx(0.55), M3.S(0.05, 0.018, 0.11)), P.k, o);   // 主教帽上的斜切口
+  } else if (t === 'Q') {
+    lat([...BASE3, [0.155, 0.12], [0.095, 0.26], [0.066, 0.46], [0.135, 0.48], [0.14, 0.5], [0.095, 0.515], [0.12, 0.53], [0.08, 0.55], [0.1, 0.6], [0.145, 0.67], [0.155, 0.69], [0.12, 0.695], [0.1, 0.72], [0.075, 0.75], ...arc3(0.79, 0.045, -55, 90, 6)], [[0.46, 0.55]], [[0.67, 0.695]]);
+    for (let i = 0; i < 9; i++) { const a = i / 9 * 6.2832; ms.ball(m3(M3.T(Math.cos(a) * 0.145, Math.sin(a) * 0.145, 0.712), M3.S(0.028, 0.028, 0.028)), 3, pal === 'w' ? P.b : P.a, o); }   // 后冠上的珠子
+  } else if (t === 'K') {
+    lat([...BASE3, [0.16, 0.12], [0.1, 0.28], [0.07, 0.5], [0.14, 0.52], [0.145, 0.54], [0.095, 0.555], [0.125, 0.57], [0.085, 0.6], [0.1, 0.66], [0.14, 0.73], [0.148, 0.75], [0.135, 0.765], [0.1, 0.79], [0.05, 0.81], [0, 0.815]], [[0.5, 0.6]], [[0.73, 0.765]]);
+    ms.box(m3(M3.T(0, 0, 0.885), M3.S(0.04, 0.04, 0.15)), P.a, { sp: 0.7 }); ms.box(m3(M3.T(0, 0, 0.9), M3.S(0.04, 0.13, 0.04)), P.a, { sp: 0.7 });   // 金色十字
+  } else if (t === 'N') {
+    lat([...BASE3, [0.19, 0.12], [0.17, 0.14], [0, 0.14]]);
+    ms.ext(I, KN3, 0.085, i => i >= 15 && i <= 19 ? P.d : P.b, o);                     // 馬頭（後頸那幾段顏色深一點，像鬃毛）
+    for (let i = 0; i < 5; i++) ms.box(m3(M3.T(-0.17 + i * 0.03, 0, 0.34 + i * 0.065), M3.Ry(-0.5), M3.S(0.05, 0.05, 0.07)), P.d, o);   // 鬃毛
+    for (const sd of [-1, 1]) { ms.box(m3(M3.T(0.13, sd * 0.075, 0.55), M3.S(0.035, 0.03, 0.025)), P.k, o); ms.box(m3(M3.T(0.265, sd * 0.035, 0.5), M3.S(0.025, 0.02, 0.018)), P.k, o); }   // 眼睛、鼻孔
+  } else if (t === 'A') {                       // 殺手：白色斗篷＋紅腰帶，兜帽裡兩點紅眼，兩把短刀
+    ms.lathe(I, [[0, 0], [0.24, 0], [0.25, 0.025], [0.22, 0.08], [0.18, 0.2], [0.15, 0.29], [0.142, 0.335], [0.12, 0.4], [0.105, 0.45], ...arc3(0.53, 0.115, -45, 90, 7)], n, (j, i, a, b) => a[1] >= 0.29 - 1e-6 && b[1] <= 0.335 + 1e-6 ? '#8b1d2c' : P.b, o);
+    ms.ball(m3(M3.T(0.095, 0, 0.525), M3.S(0.035, 0.068, 0.062)), 4, '#140909', { sp: 0 });
+    for (const sd of [-1, 1]) {
+      ms.ball(m3(M3.T(0.125, sd * 0.026, 0.535), M3.S(0.012, 0.012, 0.01)), 2, '#ff3b3b', { em: 1 });
+      const D = m3(M3.T(0.07, sd * 0.2, 0.24), M3.Rx(sd * 0.35));
+      ms.box(m3(D, M3.T(0, 0, 0.1), M3.S(0.012, 0.034, 0.2)), '#dfe4ea', { sp: 0.9 }); ms.box(m3(D, M3.S(0.03, 0.08, 0.02)), '#c9a24a', { sp: 0.8 }); ms.box(m3(D, M3.T(0, 0, -0.05), M3.S(0.025, 0.025, 0.08)), '#8b1d2c', o);
+    }
+  } else if (t === 'S') {                       // 毒史萊姆：亮晶晶的綠色黏液
+    ms.lathe(I, [[0, 0], [0.22, 0], [0.27, 0.035], [0.285, 0.09], [0.26, 0.17], [0.2, 0.24], [0.11, 0.285], [0, 0.3]], n, j => ['#2f7a2c', '#3f9a38', '#55b84a', '#6fd25a', '#8ee86e', '#a8f48a', '#c8ff9a'][j] || '#c8ff9a', { sp: 0.9 });
+    for (const sd of [-1, 1]) ms.ball(m3(M3.T(0.238, sd * 0.075, 0.17), M3.S(0.028, 0.028, 0.034)), 3, '#0f2b12', { sp: 0.9 });
+  } else if (t === 'U' || t === 'L') lat([...BASE3, [0.15, 0.12], [0.09, 0.22], [0.08, 0.3], [0.13, 0.32], [0.14, 0.34], [0, 0.34]], [[0.3, 0.34]]);   // 太陽棋、月亮棋的台座
+  return PC3[key] = ms;
+}
+function rock3() {                               // 石柱：七角形，每一面顏色略有不同
+  if (PC3.rock) return PC3.rock; const ms = new Mesh3();
+  ms.lathe(M3.I(), [[0, 0], [0.32, 0], [0.33, 0.05], [0.28, 0.09], [0.265, 0.45], [0.255, 0.8], [0.3, 0.83], [0.31, 0.9], [0, 0.9]], 7, (j, i) => ['#6b655d', '#77716a', '#837c73', '#9a9288', '#8a8379', '#a59d92', '#b1a99d'][(j * 2 + i * 3) % 7], { sp: 0.08, rot: 0.3 });
+  return PC3.rock = ms;
+}
+function lamp3(X, Y, t, K) {                     // 棋盤正上方吊著的燈：燈罩、燈泡、電線、暖光（抬頭才看得到）
+  const Z = 3.6, ms = new Mesh3(), M = m3(M3.T(X, Y, Z), M3.Rz(t / 9000)), c = K.ctx;
+  const a = K.tc(X, Y, Z + 0.37), b = K.tc(4, 4, 14);
+  if (a[0] > K.NEAR || b[0] > K.NEAR) { let p = a, q = b; if (p[0] < K.NEAR) { const k = (K.NEAR - p[0]) / (q[0] - p[0]); p = [K.NEAR, p[1] + (q[1] - p[1]) * k, p[2] + (q[2] - p[2]) * k]; } if (q[0] < K.NEAR) { const k = (K.NEAR - q[0]) / (p[0] - q[0]); q = [K.NEAR, q[1] + (p[1] - q[1]) * k, q[2] + (p[2] - q[2]) * k]; }
+    const s0 = K.pj(p), s1 = K.pj(q); c.strokeStyle = '#1a120c'; c.lineWidth = Math.max(1, K.F / Math.max(0.5, a[0]) * 0.012); c.beginPath(); c.moveTo(...s0); c.lineTo(...s1); c.stroke(); }   // 電線
+  ms.lathe(M, [[0.34, 0], [0.33, 0.025], [0.2, 0.14], [0.09, 0.24], [0.05, 0.3], [0.05, 0.36], [0, 0.37]], 14, j => j < 1 ? '#c9a24a' : '#3a2a1c', { sp: 0.6, ds: 1 });
+  ms.ball(m3(M, M3.T(0, 0, 0.08), M3.S(0.075, 0.075, 0.09)), 4, '#fff3c4', { em: 1 });
+  render3(ms, K, { gz: Z - 3, rim: 0.25, rimC: [255, 210, 140], after: () => { const q = K.P3(X, Y, Z + 0.06); if (!q) return; c.save(); c.globalCompositeOperation = 'lighter'; K.glow(q.p[0], q.p[1], Math.min(K.W, K.F / q.f * 1.1), '255,190,110', 0.5 + 0.04 * Math.sin(t / 90)); c.restore(); } });
+}
+const sunRays3 = (ms, c, perp, R, n, t, col) => { for (let i = 0; i < n; i++) { const a = t / 900 + i / n * 6.2832, d = [perp[0] * Math.cos(a), perp[1] * Math.cos(a), Math.sin(a)], L = R * (1.55 + 0.18 * Math.sin(t / 160 + i * 2)); ms.tube([add3(c, d, R * 1.02), add3(c, d, L)], k => k ? R * 0.03 : R * 0.22, 4, col, { em: 1 }); } };
+const crescent3 = (ms, c, perp, R, col) => { const pts = Array.from({ length: 11 }, (_, i) => { const a = Math.PI * (0.6 + 0.8 * i / 10); return [c[0] + perp[0] * Math.cos(a) * R, c[1] + perp[1] * Math.cos(a) * R, c[2] + Math.sin(a) * R]; }); ms.tube(pts, i => R * (0.06 + 0.34 * Math.sin(Math.PI * i / 10)), 6, col, { em: 1 }); };
+function piece3D(e, X, Y, lift, t, K, o = {}) {  // 一般棋子：放到棋盤上、朝向黑王、受擊時往後仰、跳躍時伸縮
+  const f = K.tc(X, Y, 0)[0], n = f > 4.2 ? 10 : 16, ty = e.t, base = Math.atan2(K.cam[1] - Y, K.cam[0] - X), yaw = base + (ty === 'N' ? 1.15 : 0);   // 騎士側過來，看得到馬頭的輪廓
+  const hk = e.hitT && t - e.hitT < 200 ? 1 - (t - e.hitT) / 200 : 0, ms = new Mesh3(); let M;
+  if (ty === 'K' && e.hp <= 0 && !o.ally) M = m3(M3.T(X, Y, 0.2), M3.Rz(base + 0.8), M3.Ry(1.5), M3.T(0, 0, -0.42));   // 白國王倒下：整顆躺在地上
+  else {
+    M = M3.T(X, Y, lift);
+    if (hk && e.hitDir != null) M = m3(M, M3.Rz(e.hitDir), M3.Ry(0.35 * hk * hk), M3.Rz(-e.hitDir));
+    M = m3(M, M3.Rz(yaw), M3.S(o.sx || 1, o.sx || 1, o.sy || 1));
+    if (ty === 'S') { const sq = 1 + 0.1 * Math.sin(t / 160 + e.r * 1.7 + e.c); M = m3(M, M3.S(sq, sq, 1 / sq)); }
+  }
+  ms.add(piece3(PH3[ty] ? ty : 'P', o.ally ? 'k' : 'w', n), M);
+  const glows = [];
+  if (ty === 'U' || ty === 'L') {               // 台座上的太陽／月亮
+    const c = M3.ap(M, [0, 0, 0.5 + 0.03 * Math.sin(t / 400)]), perp = [-Math.sin(base), Math.cos(base), 0];
+    if (ty === 'U') { ms.ball(m3(M3.T(...c), M3.S(0.1, 0.1, 0.1)), 5, '#fcd34d', { em: 1 }); sunRays3(ms, c, perp, 0.1, 10, t, '#f59e0b'); glows.push([c, 0.32, '255,180,50', 0.8]); }
+    else { crescent3(ms, c, perp, 0.12, '#e0e7ff'); glows.push([c, 0.28, '190,205,255', 0.6]); }
+  }
+  render3(ms, K, { hit: hk, gz: lift, rim: o.ally ? 0.55 : 0.16, rimC: o.ally ? [230, 180, 80] : [150, 165, 195], after: () => { if (!glows.length) return; K.ctx.save(); K.ctx.globalCompositeOperation = 'lighter'; for (const [p, r, col, a] of glows) { const q = K.P3(...p); if (q) K.glow(q.p[0], q.p[1], Math.min(K.W * 0.4, K.F / q.f * r), col, a); } K.ctx.restore(); } });
+}
+/* ---------- Boss：放大、更多細節、地面陰影與光、會轉頭盯著黑王 ---------- */
+const BOSS3 = { D: { h: 2.05, w: 1.1 }, M: { h: 2.25, w: 1.0 }, W: { h: 2.75, w: 0.8 }, O: { h: 2.95, w: 1.05 } };   // 立體 Boss 的大小：點擊範圍用
+function bossYaw(e, X, Y, K) { const tg = Math.atan2(K.cam[1] - Y, K.cam[0] - X); if (e._fy == null) e._fy = tg; const d = Math.atan2(Math.sin(tg - e._fy), Math.cos(tg - e._fy)); e._fy += d * 0.06; return e._fy; }
+function bossFloor(e, X, Y, t, K) {            // Boss 腳下：大片陰影＋顏色光暈＋魔法陣（先畫在地上，其他棋子會擋住它）
+  const c = K.ctx;
+  if (e.t === 'D') { shadow3(K, X, Y, 1.35, 1); c.save(); c.globalCompositeOperation = 'lighter'; disc3(K, X, Y, 1.6, '70,200,60', 0.05); disc3(K, X, Y, 1.0, '90,220,70', 0.06); c.restore(); }
+  else if (e.t === 'M') { const rage = e.hp <= e.max / 2, gl = rage ? '255,70,50' : '90,200,255'; shadow3(K, X, Y, 0.95, 0.7);
+    c.save(); c.globalCompositeOperation = 'lighter'; disc3(K, X, Y, 0.9, gl, 0.07); for (let i = 0; i < 3; i++) { const k = (t / 900 + i / 3) % 1; ring3(K, [X, Y, 0.01], [1, 0, 0], [0, 1, 0], 0.3 + 1.1 * k, gl, 0.5 * (1 - k), 2); } c.restore(); }
+  else if (e.t === 'W') { shadow3(K, X, Y, 1.05, 0.6); const p0 = K.P3(X, Y, 0), p1 = K.P3(X, Y, 5);
+    c.save(); c.globalCompositeOperation = 'lighter';
+    if (p0 && p1) { const w = K.F / p0.f * 0.75, g = c.createLinearGradient(0, p0.p[1], 0, p1.p[1]); g.addColorStop(0, 'rgba(255,225,150,0.22)'); g.addColorStop(0.6, 'rgba(255,225,150,0.08)'); g.addColorStop(1, 'rgba(255,225,150,0)'); c.fillStyle = g; c.beginPath(); c.moveTo(p0.p[0] - w, p0.p[1]); c.lineTo(p1.p[0] - w * 0.6, p1.p[1]); c.lineTo(p1.p[0] + w * 0.6, p1.p[1]); c.lineTo(p0.p[0] + w, p0.p[1]); c.closePath(); c.fill(); }   // 從天而降的光柱
+    disc3(K, X, Y, 1.4, '255,210,120', 0.05);
+    for (const [R, a] of [[1.25, 0.55], [1.12, 0.35], [0.62, 0.4]]) ring3(K, [X, Y, 0.012], [1, 0, 0], [0, 1, 0], R, '255,215,120', a, 1.5, null, 64);
+    for (const s of [0, Math.PI / 4]) { const r = t / 5000 + s, P = [0, 1, 2, 3].map(i => K.tc(X + Math.cos(r + i * Math.PI / 2) * 1.1, Y + Math.sin(r + i * Math.PI / 2) * 1.1, 0.012)), q = K.clip(P); if (q.length > 2) { c.strokeStyle = 'rgba(255,215,120,0.35)'; c.lineWidth = 1.5; c.beginPath(); q.forEach((p, i) => { const s2 = K.pj(p); i ? c.lineTo(...s2) : c.moveTo(...s2); }); c.closePath(); c.stroke(); } }   // 魔法陣裡旋轉的方框
+    c.restore(); }
+  else if (e.t === 'O') { shadow3(K, X, Y, 1.6, 1.1); c.save(); c.globalCompositeOperation = 'lighter'; disc3(K, X, Y, 1.7, e.ph === 4 ? '120,30,200' : '190,20,40', 0.07); for (let i = 0; i < 2; i++) { const k = (t / 1600 + i / 2) % 1; ring3(K, [X, Y, 0.01], [1, 0, 0], [0, 1, 0], 1.9 - 1.4 * k, e.ph === 4 ? '170,90,255' : '220,40,60', 0.4 * k, 2); } c.restore(); }   // 紅色威壓往內收
+}
+function boss3D(e, X, Y, lift, t, K) {
+  const ms = new Mesh3(), yaw = bossYaw(e, X, Y, K), hitK = e.hitT && t - e.hitT < 220 ? 1 - (t - e.hitT) / 220 : 0, br = 1 + 0.018 * Math.sin(t / 650);
+  const an = e.anim && t - e.anim.t0 < 900 ? e.anim : null, ak = an ? (t - an.t0) / 900 : 0, aw = an ? Math.sin(Math.PI * Math.min(1, ak * 1.6)) : 0;
+  const glows = [], pre = [], post = [], perp = [-Math.sin(yaw), Math.cos(yaw), 0], fwd = [Math.cos(yaw), Math.sin(yaw), 0];
+  let rim = 0.3, rimC = [255, 255, 255];
+  if (e.t === 'D') {                            // ===== 毒龍：鱗片、腹甲、彎角、獠牙、四指翼膜、尾刺 =====
+    const SC = 1.45, B = m3(M3.T(X, Y, lift), M3.Rz(yaw), M3.S(SC, SC, SC * br)), sk = '#2f7d32', sk2 = '#286b2b', dk = '#1b4720', belly = '#c8e86a', belly2 = '#a7cc52', horn = '#e9d58a', o = { sp: 0.4 };
+    rim = 0.45; rimC = [120, 255, 90];
+    const brA = an && an.kind === 'breath' ? aw : 0, rear = an && an.kind !== 'breath' ? aw : 0, flap = Math.sin(t / 420) * 0.3 + 0.12 + rear * 0.45 * Math.sin(t / 80), sway = Math.sin(t / 700);
+    ms.lathe(m3(B, M3.T(0, 0, 0.62), M3.Ry(Math.PI / 2), M3.S(0.85, 1, 1)), [[0, -0.6], [0.1, -0.55], [0.2, -0.42], [0.27, -0.25], [0.3, -0.05], [0.29, 0.15], [0.25, 0.32], [0.18, 0.45], [0.1, 0.53], [0, 0.56]], 16,
+      (j, i) => Math.cos((i + 0.5) / 16 * 6.2832) > 0.45 ? (j % 2 ? belly : belly2) : ((i + j) % 2 ? sk : sk2), o);   // 身體：朝下那幾片是腹甲
+    for (let i = 0; i < 7; i++) { const x = 0.38 - i * 0.13, z = 0.62 + 0.255 * Math.sqrt(Math.max(0, 1 - (x / 0.6) ** 2)); ms.face([[x + 0.05, 0, z - 0.02], [x - 0.05, 0, z - 0.02], [x - 0.08, 0, z + 0.12 - i * 0.008]].map(p => M3.ap(B, p)), dk, { ds: 1, sp: 0.2 }); }   // 背棘
+    for (const [lx, ly, fr] of [[0.3, 0.2, 1], [0.3, -0.2, 1], [-0.32, 0.22, 0], [-0.32, -0.22, 0]]) {   // 四條腿：大腿、小腿、腳掌、三根爪
+      const hip = M3.ap(B, [lx, ly, 0.6]), knee = M3.ap(B, [lx + (fr ? 0.1 : -0.08), ly * 1.35, 0.33]), ank = M3.ap(B, [lx + 0.03, ly * 1.42, 0.08]), toe = M3.ap(B, [lx + 0.12, ly * 1.42, 0.03]);
+      ms.tube([hip, knee], i => (0.11 - i * 0.03) * SC, 7, sk, o); ms.tube([knee, ank], i => (0.075 - i * 0.03) * SC, 6, dk, o); ms.tube([ank, toe], 0.04 * SC, 5, dk, o);
+      for (const k of [-1, 0, 1]) ms.tube([toe, M3.ap(B, [lx + 0.21, ly * 1.42 + k * 0.06, 0.0])], i => (0.024 - i * 0.022) * SC, 4, horn, { sp: 0.7 });
+    }
+    const lun = 0.28 * brA, NL = [[0.42, 0, 0.78], [0.55, 0, 0.92], [0.62 + lun * 0.3, 0, 1.06 + rear * 0.15], [0.68 + lun * 0.6, 0, 1.18 + rear * 0.15], [0.76 + lun, 0, 1.26 + rear * 0.15]], NP = NL.map(p => M3.ap(B, p));
+    ms.tube(NP, i => (0.17 - i * 0.022) * SC, 10, j => j % 2 ? sk : sk2, o);   // 脖子
+    for (let i = 0; i < 4; i++) { const p = lerp3(NL[i], NL[i + 1], 0.5), r = 0.15 - i * 0.022; ms.face([[p[0] + 0.04, 0, p[2] + r * 0.8], [p[0] - 0.04, 0, p[2] + r * 0.8], [p[0] - 0.09, 0, p[2] + r * 0.8 + 0.1]].map(q => M3.ap(B, q)), dk, { ds: 1, sp: 0.2 }); }
+    const H = m3(B, M3.T(0.82 + lun, 0, 1.28 + rear * 0.15), M3.Ry(0.28 + brA * 0.2 - rear * 0.7));   // 頭：微微往下盯著黑王
+    ms.ball(m3(H, M3.S(0.16, 0.13, 0.11)), 5, sk, o);
+    ms.lathe(m3(H, M3.T(0.06, 0, 0), M3.Ry(Math.PI / 2), M3.S(0.75, 1, 1)), [[0.1, 0], [0.095, 0.1], [0.08, 0.2], [0.055, 0.28], [0, 0.3]], 10, (j, i) => Math.cos((i + 0.5) / 10 * 6.2832) > 0.5 ? dk : sk, o);   // 吻部
+    for (const sd of [-1, 1]) {
+      ms.box(m3(H, M3.T(0.07, sd * 0.08, 0.085), M3.Rz(sd * 0.3), M3.Ry(-0.25), M3.S(0.15, 0.05, 0.04)), dk, o);   // 眉骨
+      ms.ball(m3(H, M3.T(0.1, sd * 0.098, 0.045), M3.S(0.036, 0.02, 0.025)), 3, '#e6ff4a', { em: 1 });
+      ms.box(m3(H, M3.T(0.12, sd * 0.112, 0.045), M3.S(0.008, 0.006, 0.04)), '#101010', { em: 1 });   // 豎瞳
+      glows.push([M3.ap(H, [0.12, sd * 0.1, 0.045]), 0.07 * SC, '217,255,80', 0.8]);
+      ms.tube([[-0.05, sd * 0.07, 0.07], [-0.17, sd * 0.12, 0.17], [-0.3, sd * 0.13, 0.18], [-0.4, sd * 0.1, 0.12]].map(p => M3.ap(H, p)), i => (0.046 - i * 0.013) * SC + 0.003, 6, horn, { sp: 0.7 });   // 大角
+      ms.tube([[-0.02, sd * 0.11, 0.02], [-0.12, sd * 0.19, 0.05], [-0.21, sd * 0.21, 0.01]].map(p => M3.ap(H, p)), i => (0.026 - i * 0.011) * SC + 0.002, 5, horn, { sp: 0.7 });   // 小角
+      ms.box(m3(H, M3.T(0.35, sd * 0.03, 0.04), M3.S(0.03, 0.016, 0.016)), '#0d1f10', o);   // 鼻孔
+    }
+    const jaw = 0.1 + brA * 0.75 + 0.1 * Math.max(0, Math.sin(t / 1300)) ** 6, J = m3(H, M3.T(0.02, 0, -0.06), M3.Ry(jaw));
+    ms.box(m3(H, M3.T(0.17, 0, -0.06), M3.S(0.26, 0.1, 0.05)), '#4a0d12', { sp: 0 });   // 嘴裡
+    ms.lathe(m3(J, M3.Ry(Math.PI / 2), M3.S(0.5, 1, 1)), [[0.09, 0], [0.085, 0.12], [0.065, 0.24], [0.04, 0.3], [0, 0.31]], 8, dk, o);   // 下顎
+    for (let i = 0; i < 5; i++) for (const sd of [-1, 1]) { const x = 0.12 + i * 0.045, w = sd * (0.065 - i * 0.008);
+      ms.face([[x, w, -0.04], [x + 0.03, w, -0.04], [x + 0.015, w, -0.085]].map(p => M3.ap(H, p)), '#f4efe0', { ds: 1, sp: 0.6 });   // 上排獠牙
+      ms.face([[x - 0.1, w * 0.85, 0.03], [x - 0.07, w * 0.85, 0.03], [x - 0.085, w * 0.85, 0.07]].map(p => M3.ap(J, p)), '#f4efe0', { ds: 1, sp: 0.6 }); }   // 下排
+    for (let k = 0; k < 3; k++) { const ph = (t / 1100 + k / 3) % 1, p = M3.ap(J, [0.22 + k * 0.02, (k - 1) * 0.03, -0.02]); glows.push([[p[0], p[1], p[2] - ph * 0.3 * SC], 0.035 * SC, '140,255,80', 0.9 * (1 - ph)]); }   // 滴下的毒涎
+    if (brA > 0.15) glows.push([M3.ap(H, [0.42, 0, -0.05]), 0.5 * brA * SC, '150,255,80', brA]);
+    for (const sd of [-1, 1]) {                 // 翅膀：手臂骨、四根指骨、扇形翼膜（邊緣往內凹）
+      const W0 = m3(B, M3.T(0.12, sd * 0.2, 0.86), M3.Rx(sd * (flap - 0.15))), sh = M3.ap(W0, [0, 0, 0]), el = M3.ap(W0, [-0.1, sd * 0.55, 0.42]), wr = M3.ap(W0, [-0.05, sd * 1.05, 0.62]);
+      ms.tube([sh, el, wr], i => (0.07 - i * 0.02) * SC, 6, dk, o);
+      ms.tube([wr, M3.ap(W0, [0.06, sd * 1.1, 0.74])], i => (0.022 - i * 0.02) * SC, 4, horn, { sp: 0.7 });   // 翼爪
+      const fing = [[-0.45, 1.5, 0.35], [-0.72, 1.25, 0.05], [-0.82, 0.9, -0.2], [-0.72, 0.5, -0.32]].map(([x, y, z]) => M3.ap(W0, [x, sd * y, z + Math.sin(t / 420 + x * 3) * 0.03]));
+      for (const tip of fing) ms.tube([wr, tip], i => (0.028 - i * 0.022) * SC, 4, dk, o);
+      const chain = [...fing, M3.ap(W0, [-0.55, sd * 0.12, -0.15])];
+      for (let i = 0; i < chain.length - 1; i++) { const mid = lerp3(lerp3(chain[i], chain[i + 1], 0.5), wr, 0.24); ms.face([wr, chain[i], mid, chain[i + 1]], i % 2 ? '#2c4a35' : '#36573f', { ds: 1, a: 0.95, sp: 0.15 }); }
+      ms.face([sh, wr, chain[chain.length - 1]], '#2f4f39', { ds: 1, a: 0.95, sp: 0.1 });
+    }
+    const TL = Array.from({ length: 11 }, (_, i) => { const u = i / 10; return M3.ap(B, [-0.5 - u * 1.15, Math.sin(u * 3.2 - t / 520) * 0.3 * u + sway * 0.12 * u, 0.55 - u * 0.48 + Math.sin(u * 2) * 0.05]); });
+    ms.tube(TL, i => (0.17 * (1 - i / 10.5) + 0.012) * SC, 8, j => j % 2 ? sk : sk2, o);   // 尾巴
+    for (let i = 1; i < 9; i++) { const d = nrm3(TL[i + 1].map((v, k) => v - TL[i - 1][k])), h = 0.1 * SC * (1 - i / 10); ms.face([add3(TL[i], d, 0.04 * SC), add3(TL[i], d, -0.04 * SC), add3(add3(TL[i], d, -0.06 * SC), [0, 0, 1], 0.17 * SC * (1 - i / 10.5) + h)], dk, { ds: 1, sp: 0.2 }); }
+    { const te = TL[10], d = nrm3(te.map((v, k) => v - TL[9][k])), sd = nrm3([-d[1], d[0], 0]); ms.face([te, add3(add3(te, sd, 0.1 * SC), d, 0.07 * SC), add3(te, d, 0.22 * SC), add3(add3(te, sd, -0.1 * SC), d, 0.07 * SC)], dk, { ds: 1, sp: 0.3 }); }   // 菱形尾刺
+    post.push(() => motes3(K, X, Y, 1.3, 1.6, 14, '120,240,80', t, 0.03));
+  } else if (e.t === 'M') {                     // ===== 飛天機甲：裝甲板、發光接縫、加特林與雷射砲、背包與腳底推進器 =====
+    const SC = 1.45, rage = e.hp <= e.max / 2, hov = lift + 0.3 + Math.sin(t / 420) * 0.07, B = m3(M3.T(X, Y, hov), M3.Rz(yaw), M3.Ry(Math.sin(t / 900) * 0.05), M3.S(SC, SC, SC));
+    const c0 = rage ? '#5a1616' : '#1d2635', c1 = rage ? '#b42323' : '#3e4c61', c2 = rage ? '#f2a5a5' : '#c5ced9', c3 = rage ? '#2a0b0b' : '#0f151f', gl = rage ? '255,70,50' : '90,200,255', glh = rage ? '#ff6a50' : '#7dd3fc', o = { sp: 0.6 };
+    rim = 0.4; rimC = rage ? [255, 90, 70] : [110, 200, 255];
+    const fire = an ? aw : 0, flames = [], bflames = [];   // bflames：背包的火焰在身體後面，先畫
+    ms.box(m3(B, M3.T(0, 0, 0.27), M3.S(0.26, 0.34, 0.13)), c0, o);   // 骨盆
+    for (let i = 0; i < 3; i++) ms.box(m3(B, M3.T(0.01, 0, 0.36 + i * 0.06), M3.S(0.24 - i * 0.01, 0.3 + i * 0.05, 0.05)), i % 2 ? c1 : c0, o);   // 分節的腹部
+    ms.box(m3(B, M3.T(0, 0, 0.64), M3.S(0.4, 0.56, 0.3)), c1, o);   // 胸部
+    for (const sd of [-1, 1]) { ms.box(m3(B, M3.T(0.17, sd * 0.15, 0.67), M3.Rz(sd * -0.35), M3.S(0.1, 0.26, 0.26)), c2, o); ms.box(m3(B, M3.T(0.205, sd * 0.25, 0.64), M3.S(0.012, 0.016, 0.22)), glh, { em: 1 }); }   // 胸甲＋接縫
+    ms.lathe(m3(B, M3.T(0.205, 0, 0.6), M3.Ry(Math.PI / 2)), [[0.135, 0], [0.135, 0.035], [0.1, 0.04]], 14, c3, o);
+    ms.lathe(m3(B, M3.T(0.215, 0, 0.6), M3.Ry(Math.PI / 2)), [[0.1, 0], [0.1, 0.03], [0.06, 0.04], [0, 0.045]], 14, glh, { em: 1 });   // 反應爐
+    glows.push([M3.ap(B, [0.27, 0, 0.6]), 0.2 * SC, gl, 0.6 + 0.25 * Math.sin(t / 110)]);
+    const Hd = m3(B, M3.T(0.03, 0, 0.9), M3.Rz(Math.sin(t / 1100) * 0.22));   // 頭：左右掃視
+    ms.box(m3(Hd, M3.S(0.2, 0.2, 0.15)), c1, o); ms.box(m3(Hd, M3.T(0.1, 0, -0.025), M3.Ry(0.35), M3.S(0.06, 0.18, 0.1)), c2, o);
+    ms.box(m3(Hd, M3.T(0.103, 0, 0.035), M3.S(0.02, 0.17, 0.028)), glh, { em: 1 }); glows.push([M3.ap(Hd, [0.13, 0, 0.035]), 0.1 * SC, gl, 0.85]);   // 護目鏡
+    for (const sd of [-1, 1]) ms.box(m3(Hd, M3.T(-0.03, sd * 0.11, 0.07), M3.Rx(sd * -0.5), M3.S(0.13, 0.02, 0.17)), c2, o);   // 頭側鰭
+    ms.box(m3(B, M3.T(-0.27, 0, 0.67), M3.S(0.16, 0.42, 0.34)), c0, o);   // 背包
+    for (const sd of [-1, 1]) {
+      ms.lathe(m3(B, M3.T(-0.33, sd * 0.13, 0.5), M3.Ry(Math.PI * 0.82)), [[0.06, 0], [0.09, 0.12], [0.08, 0.14]], 10, c3, { sp: 0.6 });
+      bflames.push([M3.ap(B, [-0.39, sd * 0.13, 0.42]), M3.ap(B, [-0.6, sd * 0.13, 0.08 + 0.03 * Math.sin(t / 30 + sd)]), 0.07 * SC]);
+      ms.box(m3(B, M3.T(-0.36, sd * 0.24, 0.92), M3.Rx(sd * 0.5), M3.Ry(-0.4), M3.S(0.05, 0.08, 0.38)), c1, o);   // 背鰭
+      const Pd = m3(B, M3.T(-0.12, sd * 0.42, 0.99)); ms.box(m3(Pd, M3.S(0.22, 0.16, 0.12)), c0, o);   // 導彈莢艙
+      for (let i = 0; i < 3; i++) ms.box(m3(Pd, M3.T(0.115, (i - 1) * 0.045, 0), M3.S(0.01, 0.03, 0.05)), '#ef4444', { em: 1 });
+      ms.box(m3(B, M3.T(0, sd * 0.4, 0.81), M3.Rx(sd * 0.25), M3.S(0.33, 0.22, 0.16)), c1, o); ms.box(m3(B, M3.T(0, sd * 0.47, 0.73), M3.Rx(sd * 0.25), M3.S(0.31, 0.06, 0.2)), c2, o);   // 肩甲
+      ms.box(m3(B, M3.T(0.168, sd * 0.4, 0.81), M3.Rx(sd * 0.25), M3.S(0.01, 0.16, 0.025)), glh, { em: 1 });
+      const A = m3(B, M3.T(0, sd * 0.42, 0.63), M3.Ry(-0.25 - fire * 0.6));   // 手臂
+      ms.box(m3(A, M3.T(0, 0, -0.1), M3.S(0.13, 0.13, 0.22)), c0, o); ms.ball(m3(A, M3.T(0, 0, -0.24), M3.S(0.075, 0.075, 0.075)), 3, c3, o);
+      const Fa = m3(A, M3.T(0, 0, -0.24), M3.Ry(-1.1)); ms.box(m3(Fa, M3.T(0, 0, -0.15), M3.S(0.17, 0.17, 0.28)), c1, o);
+      if (sd > 0) {                             // 右手：六管加特林（開火時轉很快）
+        const sp = t / (fire ? 25 : 500); ms.lathe(m3(Fa, M3.T(0, 0, -0.29), M3.Rx(Math.PI)), [[0.08, 0], [0.08, 0.05], [0.04, 0.06], [0, 0.06]], 10, c3, o);
+        for (let k = 0; k < 6; k++) { const a = sp + k / 6 * 6.2832, off = [Math.cos(a) * 0.045, Math.sin(a) * 0.045]; ms.tube([M3.ap(Fa, [off[0], off[1], -0.33]), M3.ap(Fa, [off[0], off[1], -0.68])], 0.016 * SC, 5, c2, { sp: 0.8 }); }
+        if (fire > 0.1) glows.push([M3.ap(Fa, [0, 0, -0.72]), 0.25 * fire * SC, '255,200,120', fire]);
+      } else {                                  // 左手：雷射砲（三圈發光線圈）
+        ms.lathe(m3(Fa, M3.T(0, 0, -0.29), M3.Rx(Math.PI)), [[0.085, 0], [0.085, 0.24], [0.065, 0.26], [0.065, 0.36], [0.045, 0.36], [0.045, 0.32], [0, 0.32]], 10, c2, { sp: 0.7 });
+        for (let k = 0; k < 3; k++) ms.lathe(m3(Fa, M3.T(0, 0, -0.33 - k * 0.06), M3.Rx(Math.PI)), [[0.09, 0], [0.09, 0.02]], 10, glh, { em: 1 });
+        glows.push([M3.ap(Fa, [0, 0, -0.66]), (0.08 + 0.2 * fire) * SC, gl, 0.6 + 0.4 * fire]);
+      }
+      const Lg = m3(B, M3.T(0, sd * 0.15, 0.22), M3.Ry(0.5));   // 腿＋腳底推進器
+      ms.box(m3(Lg, M3.T(0, 0, -0.12), M3.S(0.12, 0.12, 0.24)), c1, o); ms.ball(m3(Lg, M3.T(0, 0, -0.24), M3.S(0.07, 0.07, 0.07)), 3, c3, o);
+      const Sh = m3(Lg, M3.T(0, 0, -0.24), M3.Ry(-0.9)); ms.box(m3(Sh, M3.T(0, 0, -0.13), M3.S(0.14, 0.15, 0.26)), c0, o); ms.box(m3(Sh, M3.T(0.075, 0, -0.1), M3.S(0.02, 0.1, 0.16)), c2, o);
+      ms.lathe(m3(Sh, M3.T(0, 0, -0.26), M3.Rx(Math.PI)), [[0.05, 0], [0.085, 0.09], [0.08, 0.1]], 10, c3, { sp: 0.6 });
+      const fp = M3.ap(Sh, [0, 0, -0.35]); flames.push([fp, [fp[0], fp[1], fp[2] - (0.3 + 0.05 * Math.sin(t / 40 + sd)) * SC], 0.06 * SC]);
+    }
+    const backF = K.tc(...M3.ap(B, [-0.4, 0, 0.4]))[0] > K.tc(...M3.ap(B, [0.2, 0, 0.4]))[0];   // 背包在後面（背對黑王時就改成最後畫）
+    pre.push(() => { if (backF) for (const [A, B2, w] of bflames) flame3(K, A, B2, w, gl); });
+    post.push(() => { for (const [A, B2, w] of backF ? flames : [...flames, ...bflames]) flame3(K, A, B2, w, gl); });
+    post.push(() => motes3(K, X, Y, 0.9, 0.6, 10, gl, t, 0.022, 1200));
+  } else if (e.t === 'W') {                     // ===== 白色君王：巨大大理石國王，金色拱冠＋寶石＋三圈立體光環＋環繞的金色碎片 =====
+    const SC = 1.95, act = an ? aw : 0, hov = lift + 0.18 + Math.sin(t / 650) * 0.07 + act * 0.15, B = m3(M3.T(X, Y, hov), M3.Rz(yaw + Math.sin(t / 3000) * 0.3), M3.S(SC, SC, SC * br)), gold = '#d4a017', o = { sp: 0.55 };
+    rim = 0.4; rimC = [255, 220, 150];
+    const prof = [[0, 0], [0.34, 0], [0.35, 0.03], [0.33, 0.06], [0.29, 0.075], [0.28, 0.1], [0.24, 0.12], [0.2, 0.2], [0.16, 0.32], [0.13, 0.48], [0.12, 0.56], [0.2, 0.58], [0.215, 0.61], [0.15, 0.63], [0.18, 0.65], [0.13, 0.68], [0.15, 0.76], [0.2, 0.86], [0.23, 0.92], [0.235, 0.95], [0.2, 0.965], [0.15, 0.99], [0.08, 1.01], [0, 1.015]];
+    ms.lathe(B, prof, 20, (j, i, a, b) => { const z0 = Math.min(a[1], b[1]), z1 = Math.max(a[1], b[1]); return (z0 >= 0.559 && z1 <= 0.681) || (z0 >= 0.919 && z1 <= 0.966) || (z0 >= 0.029 && z1 <= 0.076) ? gold : (i * 7 + j * 3) % 11 === 0 ? '#d8d2c8' : j % 2 ? '#f4f0e8' : '#ebe5da'; }, o);   // 大理石＋金帶
+    for (let i = 0; i < 4; i++) { const a = i / 4 * 6.2832 + Math.PI / 4; ms.tube([[0.22 * Math.cos(a), 0.22 * Math.sin(a), 0.95], [0.17 * Math.cos(a), 0.17 * Math.sin(a), 1.08], [0.05 * Math.cos(a), 0.05 * Math.sin(a), 1.13]].map(p => M3.ap(B, p)), 0.018 * SC, 5, gold, { sp: 0.9 }); }   // 王冠拱架
+    for (let i = 0; i < 8; i++) { const a = i / 8 * 6.2832; ms.lathe(m3(B, M3.T(Math.cos(a) * 0.225, Math.sin(a) * 0.225, 0.955)), [[0.03, 0], [0, 0.085]], 4, '#f1c232', { sp: 0.9 }); }   // 王冠尖刺
+    for (let i = 0; i < 4; i++) { const a = i / 4 * 6.2832; ms.ball(m3(B, M3.T(Math.cos(a) * 0.238, Math.sin(a) * 0.238, 0.94), M3.S(0.022, 0.022, 0.022)), 3, i % 2 ? '#3b82f6' : '#ef4444', { em: 1 }); }   // 寶石
+    ms.ball(m3(B, M3.T(0, 0, 1.15), M3.S(0.045, 0.045, 0.045)), 4, '#e8b923', { sp: 0.9 });
+    ms.box(m3(B, M3.T(0, 0, 1.28), M3.S(0.045, 0.045, 0.21)), gold, { sp: 0.9 }); ms.box(m3(B, M3.T(0, 0, 1.31), M3.S(0.045, 0.17, 0.045)), gold, { sp: 0.9 });   // 十字架
+    glows.push([M3.ap(B, [0, 0, 1.3]), 0.35 * SC, '255,215,120', 0.5 + 0.25 * Math.sin(t / 300) + act * 0.4]);
+    for (let i = 0; i < 7; i++) { const a = t / 1400 * (1 + act * 2) + i / 7 * 6.2832, R = 0.8 * SC, P = [X + Math.cos(a) * R, Y + Math.sin(a) * R, hov + (0.55 + 0.25 * Math.sin(t / 700 + i)) * SC];   // 環繞的金色碎片
+      ms.lathe(m3(M3.T(...P), M3.Rz(a * 2 + i), M3.S(0.05 * SC, 0.05 * SC, 0.09 * SC)), [[0, -1], [1, 0], [0, 1]], 4, '#f5c542', { sp: 1 }); if (i % 2) glows.push([P, 0.08 * SC, '255,215,120', 0.45]); }
+    const hc = M3.ap(B, [0, 0, 0.95]), tl = 0.5, u = perp, v = [-fwd[0] * Math.sin(tl), -fwd[1] * Math.sin(tl), Math.cos(tl)];   // 光環：背後那半圈先畫，前面那半圈最後畫
+    const halo = part => { for (let i = 0; i < 3; i++) { const R = (0.5 + i * 0.13) * SC, rot = t / (1600 - i * 400) * (1 + act * 3), uu = add3(u.map(x => x * Math.cos(rot)), v, Math.sin(rot)), vv = add3(v.map(x => x * Math.cos(rot)), u, -Math.sin(rot)); ring3(K, add3(hc, [0, 0, 1], i * 0.05 * SC), uu, vv, R, '255,215,120', 0.55 - i * 0.12, Math.max(1.5, K.F / Math.max(0.3, K.tc(...hc)[0]) * 0.02), part, 64, i === 1 ? Math.floor(t / 90) : 0); } };
+    pre.push(() => { K.ctx.save(); K.ctx.globalCompositeOperation = 'lighter'; halo('back'); K.ctx.restore(); });
+    post.push(() => { K.ctx.save(); K.ctx.globalCompositeOperation = 'lighter'; halo('front'); K.ctx.restore(); }, () => motes3(K, X, Y, 1.2, 2.6, 18, '255,215,120', t, 0.025, 3400));
+  } else if (e.t === 'O') {                     // ===== OHIO Chess GM：城堡腿、騎士肩甲、棋子手臂、太陽與新月、黑洞頭與吸積盤、環繞的小棋子 =====
+    const ph = e.ph || 1, act = an ? aw : 0, SC = 2.25 * (1 + 0.012 * Math.sin(t / 420)), B = m3(M3.T(X, Y, lift + Math.sin(t / 700) * 0.04), M3.Rz(yaw), M3.S(SC, SC, SC));
+    const ivory = '#f3ead8', ebony = '#2a1d12', red = ph === 4 ? '#a855f7' : '#e11d2e', gold = '#c9a24a', o = { sp: 0.5 };
+    rim = 0.5; rimC = ph === 4 ? [170, 90, 255] : [255, 60, 70];
+    for (const sd of [-1, 1]) { ms.lathe(m3(B, M3.T(0, sd * 0.12, 0)), [[0, 0], [0.14, 0], [0.145, 0.02], [0.12, 0.04], [0.1, 0.06], [0.085, 0.2], [0.11, 0.22], [0.115, 0.27], [0, 0.27]], 12, sd < 0 ? ivory : ebony, o);   // 腿：城堡
+      for (let i = 0; i < 4; i++) ms.box(m3(B, M3.T(0, sd * 0.12, 0), M3.Rz(i * Math.PI / 2 + 0.4), M3.T(0.09, 0, 0.29), M3.S(0.04, 0.06, 0.05)), sd < 0 ? ivory : ebony, o); }
+    ms.lathe(m3(B, M3.T(0, 0, 0.26)), [[0.17, 0], [0.19, 0.03], [0.17, 0.06], [0, 0.06]], 16, gold, { sp: 0.9 });   // 金色腰帶
+    ms.lathe(m3(B, M3.T(0, 0, 0.3)), [[0.15, 0], [0.13, 0.08], [0.15, 0.2], [0.2, 0.3], [0.22, 0.34], [0.2, 0.37], [0, 0.37]], 16, j => j === 4 ? gold : ebony, o);   // 軀幹
+    ms.lathe(m3(B, M3.T(0, 0, 0.39)), [[0.138, 0], [0.144, 0.025], [0.14, 0.05]], 16, red, { em: 1 });   // 胸口的裂光
+    glows.push([M3.ap(B, [0.15, 0, 0.415]), 0.25 * SC, ph === 4 ? '170,90,255' : '255,40,60', 0.45 + 0.2 * Math.sin(t / 200)]);
+    for (const sd of [-1, 1]) ms.ext(m3(B, M3.T(0.0, sd * 0.235, 0.5), M3.Rz(sd * Math.PI / 2), M3.S(0.48, 0.48, 0.48), M3.T(0, 0, -0.12)), KN3, 0.085, sd < 0 ? ivory : ebony, o);   // 肩甲：朝外的騎士
+    const hand = sd => M3.ap(B, [0.16 + 0.08 * act, sd * 0.46, 0.48 + 0.14 * act + Math.sin(t / 500 + sd) * 0.03]);
+    for (const sd of [-1, 1]) { const s0 = M3.ap(B, [0, sd * 0.25, 0.62]), h = hand(sd);   // 手臂：一串交錯的棋珠
+      for (let i = 0; i < 5; i++) { const u2 = i / 4, p = lerp3(s0, h, u2); p[2] += Math.sin(u2 * Math.PI) * 0.05 * SC; ms.ball(m3(M3.T(...p), M3.S(0.05 * SC * (1 - u2 * 0.25), 0.05 * SC * (1 - u2 * 0.25), 0.05 * SC * (1 - u2 * 0.25))), 4, i % 2 ? ivory : ebony, o); } }
+    const sun = hand(1), moon = hand(-1), sunR = (ph === 2 ? 0.15 : 0.1) * SC, moonR = (ph === 3 ? 0.15 : 0.1) * SC;
+    ms.ball(m3(M3.T(...sun), M3.S(sunR, sunR, sunR)), 6, '#fbbf24', { em: 1 }); sunRays3(ms, sun, perp, sunR, 12, t, '#f59e0b');   // 太陽
+    glows.push([sun, sunR * 3.2, '255,170,40', 0.95]);
+    crescent3(ms, moon, perp, moonR, '#e0e7ff'); glows.push([moon, moonR * 2.6, '200,215,255', 0.65]);   // 新月
+    const hd = M3.ap(B, [0, 0, 0.92]), hr = 0.15 * SC * (ph === 4 ? 1.25 : 1);
+    ms.ball(m3(M3.T(...hd), M3.S(hr, hr, hr)), 8, '#040207', { sp: 0 });   // 頭：黑洞
+    for (const sd of [-1, 1]) { const ep = add3(add3(hd, fwd, hr * 0.92), perp, sd * hr * 0.34); ep[2] += hr * 0.1; ms.ball(m3(M3.T(...ep), M3.S(0.025 * SC, 0.025 * SC, 0.018 * SC)), 3, '#ff2a2a', { em: 1 }); glows.push([ep, 0.07 * SC, '255,40,40', 1]); }
+    ms.lathe(m3(M3.T(...hd), M3.T(0, 0, hr * 0.62)), [[hr * 0.82, 0], [hr * 0.86, hr * 0.1], [hr * 0.78, hr * 0.16]], 14, gold, { sp: 0.9 });   // 王冠的環
+    for (let i = 0; i < 7; i++) { const a = i / 7 * 6.2832 + t / 2400; ms.lathe(m3(M3.T(hd[0] + Math.cos(a) * hr * 0.78, hd[1] + Math.sin(a) * hr * 0.78, hd[2] + hr * 0.72)), [[0.03 * SC, 0], [0, (i % 2 ? 0.1 : 0.15) * SC]], 4, i % 2 ? ebony : gold, { sp: 0.8 }); }
+    for (let k = 0; k < 5; k++) { const s0 = -0.24 + k * 0.096, s1 = s0 + 0.096, w = Math.sin(t / 380 + k) * 0.04;   // 披風：分成幾條，各自飄動
+      ms.face([M3.ap(B, [-0.12, s0, 0.66]), M3.ap(B, [-0.12, s1, 0.66]), M3.ap(B, [-0.3 + w, s1 * 1.5, 0.02]), M3.ap(B, [-0.3 + w, s0 * 1.5, 0.02])], k % 2 ? '#6b0f1f' : '#7d1426', { ds: 1, sp: 0.15 }); }
+    for (let i = 0; i < 4; i++) { const a = t / 1800 + i / 4 * 6.2832, R = 0.75 * SC, P = [X + Math.cos(a) * R, Y + Math.sin(a) * R, lift + (0.3 + 0.08 * Math.sin(t / 600 + i)) * SC];   // 環繞的小棋子
+      ms.add(piece3(i % 2 ? 'N' : 'P', i % 2 ? 'w' : 'k', 7), m3(M3.T(...P), M3.Rz(a * 1.5), M3.S(0.42, 0.42, 0.42))); }
+    const tl = 0.3, u = perp, v = [fwd[0] * Math.cos(tl), fwd[1] * Math.cos(tl), Math.sin(tl)], spin = t / 500;   // 吸積盤：幾乎水平、微微朝黑王傾斜
+    const disk = part => { for (let i = 0; i < 4; i++) { const R = hr * (1.35 + i * 0.38), uu = add3(u.map(x => x * Math.cos(spin)), v, Math.sin(spin)), vv = add3(v.map(x => x * Math.cos(spin)), u, -Math.sin(spin));
+      ring3(K, hd, uu, vv, R, ['255,240,210', '255,190,110', '255,120,60', '200,40,40'][i], [0.9, 0.7, 0.5, 0.3][i], Math.max(1.5, K.F / Math.max(0.3, K.tc(...hd)[0]) * (0.035 - i * 0.006) * SC), part, 72); } };
+    pre.push(() => { K.ctx.save(); K.ctx.globalCompositeOperation = 'lighter'; disk('back'); K.ctx.restore(); });
+    post.push(() => { K.ctx.save(); K.ctx.globalCompositeOperation = 'lighter'; disk('front'); const q = K.P3(...hd); if (q) { const r = K.F / q.f * hr * 1.06; K.ctx.strokeStyle = 'rgba(255,225,190,0.7)'; K.ctx.lineWidth = Math.max(1, r * 0.06); K.ctx.beginPath(); K.ctx.arc(q.p[0], q.p[1], r, 0, 7); K.ctx.stroke(); } K.ctx.restore(); },   // 光子環
+      () => motes3(K, X, Y, 1.0, 1.4, 22, ph === 4 ? '170,90,255' : '255,60,40', t, 0.035, 1500));   // 腳下的暗紅火焰
+  }
+  render3(ms, K, { hit: hitK, gz: lift, rim, rimC, before: () => pre.forEach(f => f()), after: () => {
+    K.ctx.save(); K.ctx.globalCompositeOperation = 'lighter';
+    for (const [p, r, col, a] of glows) { const q = K.P3(...p); if (!q || a <= 0) continue; K.glow(q.p[0], q.p[1], Math.min(K.W * 0.5, K.F / q.f * r), col, Math.min(1, a)); }
+    K.ctx.restore(); post.forEach(f => f());
+  } });
+}
 /* ---------- 第一人稱模式：從黑王眼睛看出去的 3D 視角，右上角小地圖照樣能點 ---------- */
 let fcam = null, frec = null, fhm = null, fcas = [], fsmk = [];   // 第一人稱的後座力、命中標記、彈殼、槍口煙
-let hoverPx = null, fpv = (() => { try { return localStorage.getItem('gk_fpv') === '1'; } catch (e) { return false; } })(), fyaw = -Math.PI / 2, fyawT = -Math.PI / 2, plFail = false, fdrag = null;
+let hoverPx = null, fpv = (() => { try { return localStorage.getItem('gk_fpv') === '1'; } catch (e) { return false; } })(), fyaw = -Math.PI / 2, fyawT = -Math.PI / 2, fpit = 0, fpitT = 0, plFail = false, fdrag = null;   // fpit：上下看的角度（正＝往上）
+const PIT_MAX = 1.45;                                            // 上下最多看約 83°
+const pitAdd = d => { fpit = fpitT = Math.max(-PIT_MAX, Math.min(PIT_MAX, fpit + d)); };
 const MMF = { x: 0.675, y: 0.015, w: 0.31 };                 // 小地圖位置（佔畫面比例）
 let fpvMini = null;
-const inMini = ev => { const r = cv.getBoundingClientRect(), px = (ev.clientX - r.left) / r.width, py = (ev.clientY - r.top) / r.height; return px >= MMF.x && px <= MMF.x + MMF.w && py >= MMF.y && py <= MMF.y + MMF.w; };
+const miniR = () => { const U = Math.min(VW, VH), w = MMF.w * U; return { x: VW - w - (1 - MMF.x - MMF.w) * U, y: MMF.y * U, w }; };   // 第一人稱小地圖的位置（CSS 像素）
+const inMini = ev => { const r = cv.getBoundingClientRect(), m = miniR(), px = ev.clientX - r.left, py = ev.clientY - r.top; return px >= m.x && px <= m.x + m.w && py >= m.y && py <= m.y + m.w; };
 function setFpv(on) {
   fpv = on; try { localStorage.setItem('gk_fpv', on ? '1' : '0'); } catch (e) { /* 無法儲存 */ }
   if (on && G) { const a = aimAngle(); fyaw = fyawT = a ?? -Math.PI / 2; }
   if (!on) { lock = null; cv.style.cursor = ''; if (document.pointerLockElement === cv) document.exitPointerLock(); }
-  if (G) log(on ? '第一人稱模式：直接點畫面上的格子走過去、點白棋攻擊它；按住拖曳或把游標移到左右邊緣轉向；WASD 走、Q／E 轉 45°、F 朝準星攻擊、右鍵處決；按 L 鎖定滑鼠、V 切回。' : '回到俯視模式。');
+  if (G) log(on ? '第一人稱模式：直接點畫面上的格子走過去、點白棋攻擊它；按住拖曳或把游標移到左右邊緣轉向，上下拖曳可以抬頭、低頭（PgUp／PgDn 也可以，Home 回正）；WASD 走、Q／E 轉 45°、F 朝準星攻擊、右鍵處決；按 L 鎖定滑鼠、V 切回。' : '回到俯視模式。');
   fpvBtn();
 }
-function fpvBtn() { const b = $('fpvB'); if (b) { b.textContent = fpv ? '👁 第一人稱：開（V）' : '👁 第一人稱：關（V）'; b.classList.toggle('on', fpv); } }
+function fpvBtn() { document.body.classList.toggle('fp', fpv); const b = $('fpvB'); if (b) { b.textContent = fpv ? '👁 第一人稱：開（V）' : '👁 第一人稱：關（V）'; b.classList.toggle('on', fpv); } }
 function fpvStep(kind) {                       // 依面向的方向（吸附到 8 方位）走一格
   if (busy || G.over) return;
   const d = Math.round(fyaw / (Math.PI / 4)) + { W: 0, S: 4, A: -2, D: 2 }[kind];
@@ -3908,10 +4316,10 @@ function fpvPtr(ev, type) {                    // 第一人稱的滑鼠／觸控
   const rr = cv.getBoundingClientRect(), px = ev.clientX - rr.left, py = ev.clientY - rr.top;
   if (type === 'move') {
     if (ev.pointerType === 'mouse') hoverPx = { x: px, y: py };
-    if (locked) { fyaw += (ev.movementX || 0) * 0.0045; fyawT = fyaw; }
+    if (locked) { fyaw += (ev.movementX || 0) * 0.0045; fyawT = fyaw; pitAdd(-(ev.movementY || 0) * 0.0045); }
     else if (fdrag) {                            // 按住拖曳＝轉向（拖超過幾像素就不算點擊）
-      const dx = ev.clientX - fdrag.x; fdrag.moved += Math.abs(dx); fdrag.x = ev.clientX;
-      if (fdrag.moved > 6) { fyaw += dx * (ev.pointerType === 'mouse' ? 0.006 : 0.009); fyawT = fyaw; }
+      const dx = ev.clientX - fdrag.x, dy = ev.clientY - fdrag.y; fdrag.moved += Math.abs(dx) + Math.abs(dy); fdrag.x = ev.clientX; fdrag.y = ev.clientY;
+      if (fdrag.moved > 6) { const k = ev.pointerType === 'mouse' ? 0.006 : 0.009; fyaw += dx * k; fyawT = fyaw; pitAdd(-dy * k); }   // 上下拖曳＝抬頭、低頭
     }
     return true;
   }
@@ -3923,7 +4331,7 @@ function fpvPtr(ev, type) {                    // 第一人稱的滑鼠／觸控
       return true;
     }
     if (ev.button === 2) { if (!busy && !G.over) { const pk = fpvPick(px, py), t2 = pk && pk.e ? pk.e : fpvFront(); if (t2 && canSlash(t2)) slash(t2); } return true; }
-    fdrag = { x: ev.clientX, moved: 0 }; try { cv.setPointerCapture(ev.pointerId); } catch (e) { /* 不支援 */ }
+    fdrag = { x: ev.clientX, y: ev.clientY, moved: 0 }; try { cv.setPointerCapture(ev.pointerId); } catch (e) { /* 不支援 */ }
     return true;
   }
   if (type === 'up') {
@@ -3937,8 +4345,9 @@ function fpvPtr(ev, type) {                    // 第一人稱的滑鼠／觸控
 function fpvPick(px, py) {                     // 第一人稱：螢幕上的一點對到哪一格（先看棋子，再看地板）
   if (!fcam) return null;
   for (const b of fcam.boxes) if (px >= b.x0 && px <= b.x1 && py >= b.y0 && py <= b.y1) return { r: b.e.r, c: b.e.c, e: b.e };
-  if (py <= fcam.hz + 2) return null;
-  const f = fcam.ch * fcam.F / (py - fcam.hz), sd = (px - fcam.W / 2) * f / fcam.F;
+  const a = (fcam.cy0 - py) / fcam.F, b = (px - fcam.W / 2) / fcam.F, cp = Math.cos(fcam.pt), sp = Math.sin(fcam.pt), fw = cp - a * sp, up = sp + a * cp;   // 視線轉回水平座標（扣掉抬頭／低頭）
+  if (up > -1e-3) return null;
+  const k = fcam.ch / -up, f = fw * k, sd = b * k;
   const X = fcam.cx + f * fcam.co - sd * fcam.si, Y = fcam.cy + f * fcam.si + sd * fcam.co, r = Math.floor(Y), c = Math.floor(X);
   return inB(r, c) ? { r, c, e: null } : null;
 }
@@ -3968,35 +4377,48 @@ function fpvAim() {                            // 瞄準點＝面向的方向
   const d = G.gun === 'air' ? G.range : 3;
   lock = { x: G.p.c + 0.5 + Math.cos(fyaw) * d, y: G.p.r + 0.5 + Math.sin(fyaw) * d };
 }
+let STAR3 = null;
 function drawFPV(t) {
-  const W = S, H = S, dpr = cv.width / S;
+  const W = VW, H = VH, U = Math.min(W, H), VR = Math.hypot(W, H) / Math.SQRT2, dpr = cv.width / VW;   // U＝短邊（大小用），VR＝暗角半徑
   if (document.pointerLockElement === cv && $('ov').classList.contains('on')) document.exitPointerLock();   // 跳出選牌等畫面時放開滑鼠
   if (!fpvMini) fpvMini = document.createElement('canvas');
   if (fpvMini.width !== cv.width || fpvMini.height !== cv.height) { fpvMini.width = cv.width; fpvMini.height = cv.height; }
   const mc = fpvMini.getContext('2d'); mc.setTransform(1, 0, 0, 1, 0, 0); mc.drawImage(cv, 0, 0);   // 先把俯視畫面存成小地圖
   if (!document.pointerLockElement && hoverPx && !fdrag) {   // 不能鎖滑鼠時：游標靠近左右邊緣會持續轉
-    const e = hoverPx.x / W; if (e < 0.12) fyawT -= 0.035 * (1 - e / 0.12); else if (e > 0.88 && !(hoverPx.y / H < MMF.y + MMF.w && e > MMF.x)) fyawT += 0.035 * ((e - 0.88) / 0.12);
+    const e = hoverPx.x / W, mr = miniR(); if (e < 0.12) fyawT -= 0.035 * (1 - e / 0.12); else if (e > 0.88 && !(hoverPx.y < mr.y + mr.w && hoverPx.x > mr.x)) fyawT += 0.035 * ((e - 0.88) / 0.12);
   }
   fyaw += (fyawT - fyaw) * 0.25; if (Math.abs(fyawT - fyaw) < 1e-3) fyaw = fyawT;
+  fpit += (fpitT - fpit) * 0.25; if (Math.abs(fpitT - fpit) < 1e-3) fpit = fpitT;
   fpvAim();
   const kp = kingLerp(G.p, t), cx = kp.x / C, cy = kp.gy / C, ch = 0.62 + kp.lift / C;
   const rv = recEnv(t), rp = frec ? frec.p : 0, vy = fyaw + (frec ? frec.yj * rv : 0);   // 後座力：鏡頭往上踢、微微偏一邊、視野縮一下
-  const co = Math.cos(vy), si = Math.sin(vy), F = W / 2 / Math.tan(0.62) * (1 + 0.035 * rv * rp), hz = H * 0.5 + rv * rp * H * 0.07, NEAR = 0.06;
-  const tc = (X, Y, Z) => { const dx = X - cx, dy = Y - cy; return [dx * co + dy * si, -dx * si + dy * co, Z - ch]; };
-  const pj = q => [W / 2 + q[1] / q[0] * F, hz - q[2] / q[0] * F];
+  const co = Math.cos(vy), si = Math.sin(vy), F = U / 2 / Math.tan(0.62) * (1 + 0.035 * rv * rp), NEAR = 0.06;
+  const pt = Math.max(-1.5, Math.min(1.5, fpit + rv * rp * 0.11)), cpt = Math.cos(pt), spt = Math.sin(pt), cy0 = H * 0.5, hz = cy0 + F * Math.tan(pt);   // 抬頭／低頭（後座力也是往上踢）；hz＝地平線在畫面上的高度
+  const tc = (X, Y, Z) => { const dx = X - cx, dy = Y - cy, f = dx * co + dy * si, u = Z - ch; return [f * cpt + u * spt, -dx * si + dy * co, -f * spt + u * cpt, f]; };   // [深度, 左右, 上下, 水平距離（算霧用）]
+  const pj = q => [W / 2 + q[1] / q[0] * F, cy0 - q[2] / q[0] * F];
   const clip = P => { const o = []; for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length], ia = a[0] >= NEAR, ib = b[0] >= NEAR; if (ia) o.push(a); if (ia !== ib) { const k = (NEAR - a[0]) / (b[0] - a[0]); o.push([NEAR, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k]); } } return o; };
   const poly = (pts, fill, stroke, lw) => { const q = clip(pts.map(p => tc(p[0], p[1], p[2]))); if (q.length < 3) return false; ctx.beginPath(); q.forEach((p, i) => { const [x, y] = pj(p); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.closePath(); if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw || 1; ctx.stroke(); } return true; };
   const seg = (a, b, col, lw) => { let p = tc(...a), q = tc(...b); if (p[0] < NEAR && q[0] < NEAR) return; if (p[0] < NEAR || q[0] < NEAR) { const k = (NEAR - p[0]) / (q[0] - p[0]), m = [NEAR, p[1] + (q[1] - p[1]) * k, p[2] + (q[2] - p[2]) * k]; if (p[0] < NEAR) p = m; else q = m; } const [x0, y0] = pj(p), [x1, y1] = pj(q); ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); };
   const fog = f => Math.min(0.75, Math.max(0, f - 1.5) * 0.075);
-  fcam = { cx, cy, ch, co, si, F, hz, W, boxes: [] };   // 給點擊用：螢幕座標換回棋盤格
+  fcam = { cx, cy, ch, co, si, F, hz, cy0, pt, W, boxes: [] };   // 給點擊用：螢幕座標換回棋盤格
   ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   if (shake > 0.2) ctx.translate((Math.random() - 0.5) * shake * 0.8, (Math.random() - 0.5) * shake * 0.8);   // 畫面震動
-  const sky = ctx.createLinearGradient(0, 0, 0, hz); sky.addColorStop(0, '#07050a'); sky.addColorStop(1, '#2a1d14');   // 天空：昏暗的地城穹頂
-  ctx.fillStyle = sky; ctx.fillRect(0, 0, W, hz + 1);
-  ctx.fillStyle = '#120c08'; ctx.fillRect(0, hz, W, H - hz);
+  const sky = ctx.createLinearGradient(0, hz - F * 1.6, 0, hz); sky.addColorStop(0, '#040306'); sky.addColorStop(0.6, '#0d0a0c'); sky.addColorStop(1, '#2a1d14');   // 天空：昏暗的地城穹頂（越往上越黑）
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, W, Math.max(0, Math.min(H, hz + 1)));
+  if (hz > 0) {                                                                   // 穹頂上的星光（抬頭才看得到；跟著轉頭移動）
+    if (!STAR3) { STAR3 = []; let sd = 7; const rn = () => (sd = (sd * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 140; i++) { const a = rn() * 6.283, z = 0.08 + Math.pow(rn(), 0.7) * 0.92, rr = Math.sqrt(1 - z * z); STAR3.push([Math.cos(a) * rr, Math.sin(a) * rr, z, 0.5 + rn() * 1.3, rn() * 6.283, rn() < 0.12]); } }
+    for (const [dx, dy, dz, sz, ph, warm] of STAR3) {
+      const f = dx * co + dy * si, dp = f * cpt + dz * spt; if (dp < 0.05) continue;
+      const x = W / 2 + (-dx * si + dy * co) / dp * F, y = cy0 - (-f * spt + dz * cpt) / dp * F; if (x < -4 || x > W + 4 || y < -4 || y > Math.min(H, hz) + 4) continue;
+      const a = (0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t / 600 + ph))) * Math.min(1, dz * 4); const r = sz * U / 900;
+      ctx.fillStyle = warm ? `rgba(253,200,120,${a})` : `rgba(220,215,255,${a * 0.8})`; ctx.fillRect(x - r, y - r, r * 2, r * 2);
+      if (sz > 1.55) { ctx.fillStyle = `rgba(255,240,210,${a * 0.25})`; ctx.fillRect(x - r * 3, y - r * 0.4, r * 6, r * 0.8); ctx.fillRect(x - r * 0.4, y - r * 3, r * 0.8, r * 6); }
+    }
+  }
+  if (hz < H) { ctx.fillStyle = '#120c08'; ctx.fillRect(0, Math.max(0, hz), W, H - Math.max(0, hz)); }
   poly([[-30, -30, 0], [38, -30, 0], [38, 38, 0], [-30, 38, 0]], '#160f0a');          // 棋盤外的地面
   const tiles = [];
-  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) tiles.push([r, c, tc(c + 0.5, r + 0.5, 0)[0]]);
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) tiles.push([r, c, tc(c + 0.5, r + 0.5, 0)[3]]);
   tiles.sort((a, b) => b[2] - a[2]);
   for (const [r, c, f] of tiles) {                                                // 棋盤格（越遠越暗）
     const P = [[c, r, 0], [c + 1, r, 0], [c + 1, r + 1, 0], [c, r + 1, 0]];
@@ -4007,7 +4429,40 @@ function drawFPV(t) {
     const fg = fog(f); if (fg > 0) poly(P.map(p => [p[0], p[1], 0.003]), `rgba(8,5,3,${fg})`);
   }
   ctx.globalAlpha = 0.5; for (let i = 0; i <= 8; i++) { seg([i, 0, 0.004], [i, 8, 0.004], 'rgba(0,0,0,0.45)', 1); seg([0, i, 0.004], [8, i, 0.004], 'rgba(0,0,0,0.45)', 1); } ctx.globalAlpha = 1;
+
+  const pzw = 0.5 + 0.5 * Math.sin(t / 130), wMarks = [];                           // Boss 技能預警：地上的格子＋立起來的標記
+  const wcell = (r, c, col, dash) => { const z = 0.007, i0 = 0.07, i1 = 0.93;
+    poly([[c, r, z], [c + 1, r, z], [c + 1, r + 1, z], [c, r + 1, z]], `rgba(${col},${0.17 + 0.12 * pzw})`);
+    ctx.setLineDash(dash || [9, 6]); poly([[c + i0, r + i0, z], [c + i1, r + i0, z], [c + i1, r + i1, z], [c + i0, r + i1, z]], null, `rgba(${col},${0.6 + 0.35 * pzw})`, 2); ctx.setLineDash([]); };
+  const wcells = (pl, col, dash) => { if (pl) for (const [r, c] of pl) if (inB(r, c)) wcell(r, c, col, dash); };
+  for (const b of G.foes) if (b.hp > 0) {
+    if (b.t === 'D') { wcells(b.splashPlan, '190,235,60', [4, 6]); wcells(b.breathPlan, '90,225,70'); }
+    if (b.t === 'W') { wcells(b.crossPlan, '255,200,60'); wcells(b.quakePlan, '255,120,40'); }
+    if (b.laserPlan) { wcells(laserCells(b.laserPlan), '255,45,65'); for (const L of b.laserPlan) wMarks.push({ k: 'laser', L }); }
+    if (b.bombPlan) for (const [r, c] of b.bombPlan) {
+      for (let a2 = -1; a2 <= 1; a2++) for (let c2 = -1; c2 <= 1; c2++) if (inB(r + a2, c + c2)) wcell(r + a2, c + c2, '235,45,45', [6, 5]);
+      wMarks.push({ k: 'bomb', r, c });
+    }
+    if (b.t === 'O') {
+      if (b.ph === 4) { const on = !b.pullIn;                                       // 黑洞引力範圍
+        for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) { const d = Math.max(Math.abs(r - b.r), Math.abs(c - b.c)); if (d >= 1 && d <= 2) poly([[c, r, 0.006], [c + 1, r, 0.006], [c + 1, r + 1, 0.006], [c, r + 1, 0.006]], `rgba(60,0,100,${(d === 1 ? 0.45 : 0.28) * (on ? 1 : 0.5)})`); }
+        for (let i = 0; i < 3; i++) { const k = (t / 1500 + i / 3) % 1, R = 0.6 + 2 * k; poly(Array.from({ length: 36 }, (_, j) => [b.c + 0.5 + Math.cos(j / 36 * 6.2832) * R, b.r + 0.5 + Math.sin(j / 36 * 6.2832) * R, 0.008]), null, `rgba(190,130,255,${(on ? 0.7 : 0.35) * (1 - k)})`, 2); }
+      }
+      for (const f of b.phantoms || []) { wcells(f.cells, '190,120,255'); wMarks.push({ k: 'ghost', f }); }
+      wcells(b.diagPlan, '255,170,40'); wcells(b.arcPlan, '170,195,255');
+    }
+  }
   const live = !busy && !G.over;
+  if (live && gmode) {                                                             // 手榴彈：射程範圍＋游標所指的爆炸範圍
+    for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) if (Math.max(Math.abs(r - G.p.r), Math.abs(c - G.p.c)) <= 5) poly([[c, r, 0.006], [c + 1, r, 0.006], [c + 1, r + 1, 0.006], [c, r + 1, 0.006]], 'rgba(255,170,60,0.08)');
+    const pk = hoverPx && !document.pointerLockElement ? fpvPick(hoverPx.x, hoverPx.y) : null;
+    if (pk && Math.max(Math.abs(pk.r - G.p.r), Math.abs(pk.c - G.p.c)) <= 5) { const r0 = Math.max(0, pk.r - 1), r1 = Math.min(8, pk.r + 2), c0 = Math.max(0, pk.c - 1), c1 = Math.min(8, pk.c + 2);
+      poly([[c0, r0, 0.01], [c1, r0, 0.01], [c1, r1, 0.01], [c0, r1, 0.01]], `rgba(255,120,30,${0.25 + 0.1 * Math.sin(t / 150)})`, 'rgba(255,190,90,0.95)', 2.5); }
+  }
+  if (live && wmode) {                                                             // 魔杖可選目標：地上紫色框
+    for (const q of wandTargets()) { const c = q.c, r = q.r; poly([[c, r, 0.009], [c + 1, r, 0.009], [c + 1, r + 1, 0.009], [c, r + 1, 0.009]], `rgba(139,92,246,${0.16 + 0.1 * Math.sin(t / 160)})`, `rgba(196,181,253,${0.6 + 0.3 * Math.sin(t / 160)})`, 3); }
+    if (wmode.sel) { const { r, c } = wmode.sel; poly([[c, r, 0.01], [c + 1, r, 0.01], [c + 1, r + 1, 0.01], [c, r + 1, 0.01]], 'rgba(139,92,246,0.35)'); }
+  }
   if (live && hoverPx && !document.pointerLockElement) {                          // 游標指到的可走格子：整格亮起來
     const pk = fpvPick(hoverPx.x, hoverPx.y), ok = pk && (playerMoves().some(m => m.r === pk.r && m.c === pk.c) || ((wmode || gmode) && inB(pk.r, pk.c)));
     if (ok) poly([[pk.c, pk.r, 0.008], [pk.c + 1, pk.r, 0.008], [pk.c + 1, pk.r + 1, 0.008], [pk.c, pk.r + 1, 0.008]], `rgba(255,215,120,${0.28 + 0.1 * Math.sin(t / 150)})`, 'rgba(255,235,170,0.95)', 2);
@@ -4025,49 +4480,70 @@ function drawFPV(t) {
     else poly(P, 'rgba(255,110,70,0.09)', 'rgba(255,140,90,0.55)', 1.5);
   }
   for (let i = 0; i < 8; i++) for (const [x0, y0, x1, y1] of [[i, 0, i + 1, 0], [8, i, 8, i + 1], [i + 1, 8, i, 8], [0, i + 1, 0, i]]) {   // 四周的石牆
-    const f = tc((x0 + x1) / 2, (y0 + y1) / 2, 0)[0]; if (f < -1) continue;
+    const f = tc((x0 + x1) / 2, (y0 + y1) / 2, 0)[3]; if (f < -1) continue;
     const sh = 1 - fog(f), base = (i % 2 ? 46 : 54) * sh;
     poly([[x0, y0, 0], [x1, y1, 0], [x1, y1, 0.75], [x0, y0, 0.75]], `rgb(${base + 6},${base},${base - 8})`, 'rgba(0,0,0,0.5)', 1);
     seg([x0, y0, 0.75], [x1, y1, 0.75], `rgba(160,140,110,${0.5 * sh})`, 2);
   }
+  const P3w = (X, Y, Z) => { const q = tc(X, Y, Z); return q[0] < NEAR ? null : { p: pj(q), f: q[0] }; };
+  for (const m of wMarks) {                                                        // 立起來的預警：雷射光幕、落點光柱、幻影棋子
+    if (m.k === 'laser') { const { v, at } = m.L, hz2 = 0.32 + 0.06 * pzw;
+      for (const e2 of [at, at + 2]) { const A = v ? [e2, 0] : [0, e2], B = v ? [e2, 8] : [8, e2];
+        poly([[A[0], A[1], 0.01], [B[0], B[1], 0.01], [B[0], B[1], hz2], [A[0], A[1], hz2]], `rgba(255,40,60,${0.1 + 0.07 * pzw})`);
+        seg([A[0], A[1], hz2], [B[0], B[1], hz2], `rgba(255,110,120,${0.55 + 0.35 * pzw})`, 2); }
+    } else if (m.k === 'bomb') { const X = m.c + 0.5, Y = m.r + 0.5, bot = P3w(X, Y, 0.01), top = P3w(X, Y, 1.5); if (!bot || !top) continue;
+      const w = Math.max(2, F / bot.f * 0.09), g = ctx.createLinearGradient(0, bot.p[1], 0, top.p[1]); g.addColorStop(0, `rgba(255,60,50,${0.55 + 0.3 * pzw})`); g.addColorStop(1, 'rgba(255,60,50,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(bot.p[0] - w, bot.p[1]); ctx.lineTo(top.p[0] - w * 0.4, top.p[1]); ctx.lineTo(top.p[0] + w * 0.4, top.p[1]); ctx.lineTo(bot.p[0] + w, bot.p[1]); ctx.closePath(); ctx.fill();
+      const R = 0.25 + 0.08 * pzw; poly(Array.from({ length: 24 }, (_, j) => [X + Math.cos(j / 24 * 6.2832) * R, Y + Math.sin(j / 24 * 6.2832) * R, 0.009]), null, `rgba(255,80,60,${0.7 + 0.3 * pzw})`, 3);
+      const mk = P3w(X, Y, 1.05 + 0.05 * Math.sin(t / 200)); if (mk) { const fs = Math.min(U * 0.08, F / mk.f * 0.35); ctx.fillStyle = `rgba(255,90,70,${0.75 + 0.25 * pzw})`; ctx.strokeStyle = 'rgba(60,0,0,0.9)'; ctx.lineWidth = Math.max(1, fs * 0.1); ctx.font = `900 ${fs}px "Noto Sans TC"`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.strokeText('!', mk.p[0], mk.p[1]); ctx.fillText('!', mk.p[0], mk.p[1]); }
+    } else if (m.k === 'ghost') { const q = P3w(m.f.c + 0.5, m.f.r + 0.5, 0.42 + 0.05 * Math.sin(t / 300)); if (!q) continue; const k = F / q.f;
+      ctx.save(); ctx.globalAlpha = 0.45 + 0.25 * pzw; ctx.shadowColor = 'rgba(190,120,255,1)'; ctx.shadowBlur = k * 0.3; glyph(T[m.f.t].g, q.p[0], q.p[1], '#d8b4fe', '#3b0764', k * 0.8); ctx.restore(); }
+  }
+  if (G.bullets && G.bullets.size) { ctx.save(); ctx.globalCompositeOperation = 'lighter';   // 機甲彈幕的子彈：浮在格子上的光球
+    for (const [k2, v] of G.bullets) { const r = Math.floor(k2 / 8), c = k2 % 8, q = P3w(c + 0.5, r + 0.5, 0.32 + 0.04 * Math.sin(t / 250 + k2)); if (!q) continue;
+      const R = Math.min(U * 0.2, F / q.f * 0.26), g = ctx.createRadialGradient(q.p[0], q.p[1], 0, q.p[0], q.p[1], R); g.addColorStop(0, v > 1 ? 'rgba(255,240,200,1)' : 'rgba(255,240,200,0.6)'); g.addColorStop(0.4, 'rgba(255,90,160,0.8)'); g.addColorStop(1, 'rgba(255,40,120,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(q.p[0], q.p[1], R, 0, 7); ctx.fill(); }
+    ctx.restore(); }
   const spr = [];                                                                  // 立體物件：白棋、石柱、友軍；由遠到近畫
   for (const k of G.rocks) spr.push({ kind: 'rock', X: k % 8 + 0.5, Y: Math.floor(k / 8) + 0.5 });
-  for (const e of G.foes) if (e.hp > 0 || e.t === 'K') { const p = lerpPos(e, t); spr.push({ kind: 'foe', e, X: p.x / C, Y: p.gy / C, lift: p.lift / C }); }
-  for (const s of spr) s.f = tc(s.X, s.Y, 0)[0];
+  for (const e of G.foes) if (e.hp > 0 || e.t === 'K') { const p = lerpPos(e, t); spr.push({ kind: 'foe', e, X: p.x / C, Y: p.gy / C, lift: p.lift / C, sx: p.sx, sy: p.sy }); }
+  for (const a of G.allies || []) { const p = lerpPos(a, t); spr.push({ kind: 'ally', e: a, X: p.x / C, Y: p.gy / C, lift: p.lift / C, sx: p.sx, sy: p.sy }); }
+  spr.push({ kind: 'lamp', X: 4 + 0.06 * Math.sin(t / 2100), Y: 4 + 0.05 * Math.cos(t / 2600) });   // 棋盤正上方吊著的燈：抬頭才看得到
+  for (const s of spr) s.f = tc(s.X, s.Y, 0)[3];
   spr.sort((a, b) => b.f - a.f);
-  for (const s of spr) {
+  const gl3 = (x, y, r, col, a) => { const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(255,255,255,${a})`); g.addColorStop(0.35, `rgba(${col},${a * 0.8})`); g.addColorStop(1, `rgba(${col},0)`); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); };
+  const K3 = { ctx, tc, pj, clip, fog, F, W, NEAR, cam: [cx, cy, ch], glow: gl3, P3: P3w };
+  for (const s of spr) {                                                           // 先畫貼在地上的：影子、Boss 腳下的光與魔法陣
+    if (s.f < 0.1 || s.kind === 'lamp') continue;
+    if (s.kind === 'foe' && BOSS3[s.e.t]) bossFloor(s.e, s.X, s.Y, t, K3);
+    else if (!(s.kind === 'foe' && s.e.t === 'K' && s.e.hp <= 0)) shadow3(K3, s.X, s.Y, s.kind === 'rock' ? 0.38 : 0.3, Math.max(0.3, 0.9 - (s.lift || 0)));
+  }
+  for (const s of spr) {                                                           // 立體的白棋、盟友、石柱、Boss：由遠到近
     if (s.f < 0.18) continue;
-    const [sx, sy] = pj(tc(s.X, s.Y, 0)), k = F / s.f, fg = fog(s.f);
-    if (sx < -k * 2 || sx > W + k * 2) continue;
-    ctx.fillStyle = 'rgba(0,0,0,0.38)'; ctx.beginPath(); ctx.ellipse(sx, sy, k * 0.3, Math.max(1, k * 0.3 * ch / Math.max(0.4, s.f)), 0, 0, 7); ctx.fill();
-    if (s.kind === 'rock') {
-      const w = k * 0.56, h = k * 0.95, g = ctx.createLinearGradient(sx - w / 2, 0, sx + w / 2, 0);
-      g.addColorStop(0, '#4a453f'); g.addColorStop(0.45, '#a59d92'); g.addColorStop(1, '#3d3934');
-      ctx.fillStyle = g; ctx.fillRect(sx - w / 2, sy - h, w, h);
-      ctx.fillStyle = '#b9b1a5'; ctx.fillRect(sx - w * 0.6, sy - h - k * 0.08, w * 1.2, k * 0.1);
-      ctx.fillStyle = '#2b2824'; ctx.fillRect(sx - w * 0.6, sy - k * 0.07, w * 1.2, k * 0.07);
-    } else {
-      const e = s.e, hk = e.hitT && t - e.hitT < 180 ? 1 - (t - e.hitT) / 180 : 0, big = 'DMWO'.includes(e.t), y0 = sy - k * (s.lift || 0);
-      if (e.hp > 0) fcam.boxes.unshift({ e, x0: sx - k * (big ? 0.8 : 0.36), x1: sx + k * (big ? 0.8 : 0.36), y0: y0 - k * (big ? 1.3 : 0.9), y1: sy + k * 0.05 });   // 近的排前面
-      ctx.save(); if (!canHit(e)) ctx.globalAlpha = 0.5;
-      if (big || e.t === 'S' || e.t === 'A') {
-        ctx.translate(sx, y0 - k * (big ? 0.7 : 0.38)); ctx.scale(k / C, k / C);
-        if (e.t === 'D') drawDragon(e, 0, 0, t); else if (e.t === 'M') drawMech(e, 0, 0, t); else if (e.t === 'W') drawSov(e, 0, 0, t); else if (e.t === 'O') drawOhio(e, 0, 0, t);
-        else if (e.t === 'S') drawSlime(e, 0, 0, t);
-        else { ctx.fillStyle = '#f1d4d4'; ctx.strokeStyle = '#8b1d2c'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, C * 0.3, 0, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#8b1d2c'; ctx.font = `900 ${C * 0.32}px "Noto Serif TC", serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(T[e.t].g, 0, 1); }
-      } else glyph(T[e.t].g, sx, y0 - k * 0.42, hk > 0.55 ? '#ffffff' : '#f3ead8', '#2a1d12', k * (e.t === 'K' ? 1.05 : 0.95));
-      ctx.restore();
-      const top = y0 - k * (big ? 1.45 : 0.95), bw = Math.min(W * 0.22, k * (big ? 1 : 0.6)), bh = Math.min(9, Math.max(3, k * 0.06));   // 血條＋冷卻
-      ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(sx - bw / 2, top, bw, bh);
-      ctx.fillStyle = e.hp / e.max > 0.5 ? '#4ade80' : e.hp / e.max > 0.25 ? '#facc15' : '#f87171'; ctx.fillRect(sx - bw / 2, top, bw * Math.max(0, e.hp / e.max), bh);
-      if (e.sh > 0) { ctx.fillStyle = '#9fd8ff'; ctx.fillRect(sx - bw / 2, top - bh * 1.2, bw * Math.min(1, e.sh / e.max), bh * 0.8); }
-      const br = Math.min(13, Math.max(6, k * 0.1)); ctx.fillStyle = e.cd === 0 ? '#ff5a4a' : '#1c1410'; ctx.beginPath(); ctx.arc(sx + bw / 2 + br, top + bh / 2, br, 0, 7); ctx.fill();
-      ctx.strokeStyle = '#e9d8b0'; ctx.lineWidth = 1; ctx.stroke(); ctx.fillStyle = '#fff'; ctx.font = `700 ${br * 1.3}px "Noto Sans TC"`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(e.cd, sx + bw / 2 + br, top + bh / 2 + 0.5);
-    }
+    if (Math.abs(tc(s.X, s.Y, 0)[1]) - 1.6 > s.f * (W / 2 / F) * 1.15) continue;     // 在視野左右外面
+    if (s.kind === 'lamp') { lamp3(s.X, s.Y, t, K3); continue; }
+    if (s.kind === 'rock') { const ms = new Mesh3(); ms.add(rock3(), m3(M3.T(s.X, s.Y, 0), M3.Rz((s.X * 7 + s.Y * 3) % 6.28))); render3(ms, K3, { rim: 0.1, rimC: [200, 190, 170] }); continue; }
+    if (s.kind === 'ally') { piece3D(s.e, s.X, s.Y, s.lift || 0, t, K3, { ally: true, sx: s.sx, sy: s.sy }); continue; }
+    const e = s.e, big = !!BOSS3[e.t], lf = s.lift || 0, ht = big ? BOSS3[e.t].h : PH3[e.t] || 0.7, wd = big ? BOSS3[e.t].w : 0.34;
+    const qb = P3w(s.X, s.Y, 0), qt = P3w(s.X, s.Y, lf + ht), ok2 = qb && qt, k = ok2 ? F / ((qb.f + qt.f) / 2) : 0, sx = ok2 ? qb.p[0] : 0, sy = ok2 ? qb.p[1] : 0;
+    if (e.hp > 0 && ok2) fcam.boxes.unshift({ e, x0: sx - k * wd, x1: sx + k * wd, y0: Math.min(qt.p[1], sy), y1: Math.max(qt.p[1], sy + k * 0.05) });   // 點擊範圍：近的排前面
+    ctx.save(); if (!canHit(e)) ctx.globalAlpha = 0.5;
+    if (big) boss3D(e, s.X, s.Y, s.lift || 0, t, K3);
+    else if (PH3[e.t]) piece3D(e, s.X, s.Y, s.lift || 0, t, K3, { sx: s.sx, sy: s.sy });
+    else if (ok2) glyph(T[e.t].g, sx, (sy + qt.p[1]) / 2, '#f3ead8', '#2a1d12', k * 0.95);
+    ctx.restore();
+    if (big || e.hp <= 0) continue;                                                // Boss 的血條改成畫面上的大血條
+    const qh = P3w(s.X, s.Y, lf + ht + 0.1); if (!qh || !ok2) continue;
+    const top = qh.p[1], bw = Math.min(U * 0.22, k * 0.6), bh = Math.min(9, Math.max(3, k * 0.06));   // 血條＋冷卻
+    ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(sx - bw / 2, top, bw, bh);
+    ctx.fillStyle = e.hp / e.max > 0.5 ? '#4ade80' : e.hp / e.max > 0.25 ? '#facc15' : '#f87171'; ctx.fillRect(sx - bw / 2, top, bw * Math.max(0, e.hp / e.max), bh);
+    if (e.sh > 0) { ctx.fillStyle = '#9fd8ff'; ctx.fillRect(sx - bw / 2, top - bh * 1.2, bw * Math.min(1, e.sh / e.max), bh * 0.8); }
+    const br = Math.min(13, Math.max(6, k * 0.1)); ctx.fillStyle = e.cd === 0 ? '#ff5a4a' : '#1c1410'; ctx.beginPath(); ctx.arc(sx + bw / 2 + br, top + bh / 2, br, 0, 7); ctx.fill();
+    ctx.strokeStyle = '#e9d8b0'; ctx.lineWidth = 1; ctx.stroke(); ctx.fillStyle = '#fff'; ctx.font = `700 ${br * 1.3}px "Noto Sans TC"`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(e.cd, sx + bw / 2 + br, top + bh / 2 + 0.5);
   }
   const gunT = () => {                                                             // 手上武器的位置（畫武器、算槍口共用）
     const el = frec ? t - frec.t0 : 1e9, pq = frec && frec.pump && el > 170 && el < 520 ? Math.sin((el - 170) / 350 * Math.PI) : 0;   // 上膛：槍身往下一沉再回來
-    return { x: W * 0.8 + rv * rp * W * 0.045 - pq * W * 0.015, y: H * 0.93 + rv * rp * W * 0.05 + pq * W * 0.05 + Math.sin(t / 380) * W * 0.004, rot: 0.38 + rv * rp * 0.32 - pq * 0.22, s: W * 0.0042 };
+    return { x: W - U * 0.2 + rv * rp * U * 0.045 - pq * U * 0.015, y: H - U * 0.07 + rv * rp * U * 0.05 + pq * U * 0.05 + Math.sin(t / 380) * U * 0.004, rot: 0.38 + rv * rp * 0.32 - pq * 0.22, s: U * 0.0042 };
   };
   const gt = gunT(), mzl = (() => { const lx = -((GUN_SPAN[G.gun] || [0, 72])[1] - 4) * gt.s, ly = -2.5 * gt.s, c0 = Math.cos(gt.rot), s0 = Math.sin(gt.rot); return [gt.x + lx * c0 - ly * s0, gt.y + lx * s0 + ly * c0]; })();   // 槍口在螢幕上的位置
   const P3 = (X, Y, Z) => { const q = tc(X, Y, Z); return q[0] < NEAR ? null : { p: pj(q), f: q[0] }; };
@@ -4075,7 +4551,7 @@ function drawFPV(t) {
   const tracer = (A, B, wd, col, a, b0 = 1, b1 = 1) => {                           // 有透視粗細的光束：尾端細而透明，頭端亮；b＝離槍口多近（0＝在槍口）
     const pa = P3(...A), pb = P3(...B); if (!pa || !pb) return;
     const mix = (q, b) => [mzl[0] + (q.p[0] - mzl[0]) * b, mzl[1] + (q.p[1] - mzl[1]) * b];
-    const [x0, y0] = mix(pa, b0), [x1, y1] = mix(pb, b1), w0 = Math.max(0.5, Math.min(W * 0.006, F / pa.f * wd * 0.3)), w1 = Math.max(1, Math.min(W * 0.012, F / pb.f * wd)), L = Math.hypot(x1 - x0, y1 - y0) || 1, nx = -(y1 - y0) / L, ny = (x1 - x0) / L;
+    const [x0, y0] = mix(pa, b0), [x1, y1] = mix(pb, b1), w0 = Math.max(0.5, Math.min(U * 0.006, F / pa.f * wd * 0.3)), w1 = Math.max(1, Math.min(U * 0.012, F / pb.f * wd)), L = Math.hypot(x1 - x0, y1 - y0) || 1, nx = -(y1 - y0) / L, ny = (x1 - x0) / L;
     const g = ctx.createLinearGradient(x0, y0, x1, y1); g.addColorStop(0, `rgba(${col},0)`); g.addColorStop(0.7, `rgba(${col},${0.55 * a})`); g.addColorStop(1, `rgba(255,255,255,${a})`);
     ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x0 + nx * w0, y0 + ny * w0); ctx.lineTo(x1 + nx * w1, y1 + ny * w1); ctx.lineTo(x1 - nx * w1, y1 - ny * w1); ctx.lineTo(x0 - nx * w0, y0 - ny * w0); ctx.closePath(); ctx.fill();
     glowDot(x1, y1, w1 * 2.6, col, a);
@@ -4115,7 +4591,7 @@ function drawFPV(t) {
       tracer(at(qt), at(q), isQi ? 0.09 : 0.022, col, 1, bl(qt), bl(q));
     } else {                                                                       // 命中：火花往外濺
       const e2 = (k - fly) / (1 - fly), h = P3(...at(1)); if (!h) continue;
-      const R = Math.min(W * 0.08, F / h.f * (0.06 + 0.22 * e2)), a = 1 - e2;
+      const R = Math.min(U * 0.08, F / h.f * (0.06 + 0.22 * e2)), a = 1 - e2;
       glowDot(h.p[0], h.p[1], R * 0.8, col, a * 0.8);
       ctx.strokeStyle = `rgba(${col},${a})`; ctx.lineWidth = Math.max(1, Math.min(2.5, F / h.f * 0.01)); ctx.lineCap = 'round';
       for (let i = 0; i < 6; i++) { const b = i * 0.9 + (f.t0 % 7); ctx.beginPath(); ctx.moveTo(h.p[0] + Math.cos(b) * R * 0.4, h.p[1] + Math.sin(b) * R * 0.4); ctx.lineTo(h.p[0] + Math.cos(b) * R, h.p[1] + Math.sin(b) * R + R * 0.3 * e2); ctx.stroke(); }
@@ -4126,7 +4602,7 @@ function drawFPV(t) {
   const rnd = s => { const x = Math.sin(s * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); };
   const beam = (A, B, wd, col, a, n = 18) => {                                     // 有透視粗細的光柱（三層：外光、色光、白芯），畫成一整條平滑的多邊形
     const pts = [];
-    for (let i = 0; i <= n; i++) { const u = i / n, q = P3(...A.map((v, j) => v + (B[j] - v) * u)); if (q) pts.push([q.p[0], q.p[1], Math.min(W * 0.3, F / q.f * wd)]); }
+    for (let i = 0; i <= n; i++) { const u = i / n, q = P3(...A.map((v, j) => v + (B[j] - v) * u)); if (q) pts.push([q.p[0], q.p[1], Math.min(U * 0.3, F / q.f * wd)]); }
     if (pts.length < 2) return;
     const side = pts.map((p, i) => { const a2 = pts[Math.max(0, i - 1)], b2 = pts[Math.min(pts.length - 1, i + 1)], dx = b2[0] - a2[0], dy = b2[1] - a2[1], d = Math.hypot(dx, dy) || 1; return [-dy / d, dx / d]; });
     for (const [m, c2, al] of [[2.4, col, 0.25], [1, col, 0.7], [0.32, '255,255,255', 1]]) {
@@ -4158,7 +4634,7 @@ function drawFPV(t) {
   const floorCircle = (X, Y, r, fill, stroke, lw) => poly(Array.from({ length: 20 }, (_, i) => [X + Math.cos(i / 20 * 6.2832) * r, Y + Math.sin(i / 20 * 6.2832) * r, 0.012]), fill, stroke, lw);
   const dragon3 = (X, Y, Z, an, sc, al, seed) => {                                  // 立體白龍：投影龍頭位置與飛行方向，畫成看板
     const h = P3(X, Y, Z), b = P3(X - Math.cos(an) * 0.7, Y - Math.sin(an) * 0.7, Z); if (!h || !b || h.f < 0.45) return;
-    const w = Math.min(W * 0.07, F / h.f * sc); drawWhiteDragon(ctx, h.p[0], h.p[1], Math.atan2(h.p[1] - b.p[1], h.p[0] - b.p[0]), w * 6.5, w, t, al, seed);
+    const w = Math.min(U * 0.07, F / h.f * sc); drawWhiteDragon(ctx, h.p[0], h.p[1], Math.atan2(h.p[1] - b.p[1], h.p[0] - b.p[0]), w * 6.5, w, t, al, seed);
   };
   let flashA = 0, flashC = '255,170,80', vign = null;
   const live3 = fx.filter(f => t >= f.t0 && t - f.t0 < f.d);
@@ -4210,12 +4686,12 @@ function drawFPV(t) {
       ctx.strokeStyle = `rgba(${f.col || '255,200,120'},${1 - k})`; ctx.lineWidth = Math.max(1, Math.min(4, F / b.f * 0.018)); ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(...a.p); ctx.lineTo(...b.p); ctx.stroke();
     } else if (f.k === 'flm' && f.x != null) {                                     // 火焰粒子：龍息、燃燒、空襲的火
       const e2 = 1 - Math.pow(1 - k, 2), up = f.up ? Math.max(0, -f.vy / C) : 0, X = (f.x + f.vx * e2) / C, Y = (f.y + (f.up ? 0 : f.vy * e2)) / C, Z = f.up ? 0.15 + up * e2 * 0.9 : 0.42 - 0.12 * e2 + 0.25 * k * k;   // 燃燒的火往上竄；龍息、空襲的火往外噴
-      const q = P3(X, Y, Z); if (!q) continue; const r = Math.min(W * 0.3, F / q.f * (f.r || C * 0.15) / C * (0.6 + k * 1.6));
+      const q = P3(X, Y, Z); if (!q) continue; const r = Math.min(U * 0.3, F / q.f * (f.r || C * 0.15) / C * (0.6 + k * 1.6));
       const pal = BURN_RGB[f.lv || 1], c0 = k < 0.3 ? pal[0] : k < 0.6 ? pal[1] : pal[2], g = ctx.createRadialGradient(q.p[0], q.p[1], 0, q.p[0], q.p[1], r);
       g.addColorStop(0, `rgba(${c0},${0.85 * (1 - k)})`); g.addColorStop(0.5, `rgba(${pal[1]},${0.4 * (1 - k)})`); g.addColorStop(1, `rgba(${pal[2]},0)`); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(q.p[0], q.p[1], r, 0, 7); ctx.fill();
     } else if (f.k === 'boom' && f.x != null) {                                    // 爆炸：火球＋衝擊波＋飛散的火星＋照亮畫面
       const q = P3(f.x / C, f.y / C, 0.35 + 0.35 * k); if (!q) continue;
-      const e = 1 - Math.pow(1 - Math.min(1, k * 1.8), 2), R = Math.min(W * 0.45, F / q.f * (0.3 + 0.75 * e)), g = ctx.createRadialGradient(q.p[0], q.p[1], 0, q.p[0], q.p[1], R);
+      const e = 1 - Math.pow(1 - Math.min(1, k * 1.8), 2), R = Math.min(U * 0.45, F / q.f * (0.3 + 0.75 * e)), g = ctx.createRadialGradient(q.p[0], q.p[1], 0, q.p[0], q.p[1], R);
       g.addColorStop(0, `rgba(255,250,220,${1 - k})`); g.addColorStop(0.3, `rgba(255,200,90,${0.9 * (1 - k)})`); g.addColorStop(0.65, `rgba(255,90,30,${0.6 * (1 - k)})`); g.addColorStop(1, 'rgba(120,20,0,0)');
       ctx.fillStyle = g; ctx.beginPath(); ctx.arc(q.p[0], q.p[1], R, 0, 7); ctx.fill();
       floorCircle(f.x / C, f.y / C, 0.3 + 1.6 * e, null, `rgba(255,200,120,${0.8 * (1 - e)})`, 3);
@@ -4273,13 +4749,41 @@ function drawFPV(t) {
       for (let i = 0; i < 8; i++) { const an = f.a + i * Math.PI / 4; dragon3(f.x / C + Math.cos(an) * (0.6 + dist), f.y / C + Math.sin(an) * (0.6 + dist), 0.3 + 0.08 * Math.sin(k * 6 + i), an, 0.26, fade, i * 1.7); } }
   }
   if (flashA > 0.01) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = `rgba(${flashC},${flashA})`; ctx.fillRect(0, 0, W, H); ctx.restore(); }   // 爆炸／閃電照亮整個畫面
-  if (vign) { const g = ctx.createRadialGradient(W / 2, H / 2, W * 0.3, W / 2, H / 2, W * 0.75); g.addColorStop(0, `rgba(${vign[0]},0)`); g.addColorStop(1, `rgba(${vign[0]},${vign[1]})`); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }   // 護盾擋下／瞬步：畫面邊緣發光
-  if (G.over) { const g = ctx.createRadialGradient(W / 2, H / 2, W * 0.2, W / 2, H / 2, W * 0.75); g.addColorStop(0, 'rgba(120,0,0,0.15)'); g.addColorStop(1, 'rgba(150,0,0,0.65)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }   // 倒下：紅色暈影
+  if (vign) { const g = ctx.createRadialGradient(W / 2, H / 2, VR * 0.3, W / 2, H / 2, VR * 0.75); g.addColorStop(0, `rgba(${vign[0]},0)`); g.addColorStop(1, `rgba(${vign[0]},${vign[1]})`); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }   // 護盾擋下／瞬步：畫面邊緣發光
+  if (!G.over && !busy && dangerSet().has(G.p.r * 8 + G.p.c)) {                    // 站在預警範圍裡：畫面邊緣紅色閃爍＋提示
+    const a = 0.25 + 0.2 * pzw, g = ctx.createRadialGradient(W / 2, H / 2, VR * 0.32, W / 2, H / 2, VR * 0.75); g.addColorStop(0, 'rgba(255,0,0,0)'); g.addColorStop(1, `rgba(255,30,30,${a})`); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    ctx.font = `800 ${Math.max(12, U * 0.032)}px "Noto Sans TC"`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(40,0,0,0.85)'; ctx.fillStyle = `rgba(255,${120 + 80 * pzw | 0},100,1)`;
+    ctx.strokeText('⚠ 你在攻擊預警範圍內！', W / 2, H * 0.2); ctx.fillText('⚠ 你在攻擊預警範圍內！', W / 2, H * 0.2);
+  }
+  const bossL = G.foes.filter(b => BOSS3[b.t] && b.hp > 0);
+  if (bossL.length && !G.over) {                                                   // Boss 的壓迫感：心跳暗紅暈影、出招震動、畫面上的大血條
+    const near = Math.min(...bossL.map(b => Math.max(Math.abs(b.r - G.p.r), Math.abs(b.c - G.p.c))));
+    const hb = Math.pow(Math.max(0, Math.sin(t * 0.0072)), 14) + 0.6 * Math.pow(Math.max(0, Math.sin(t * 0.0072 - 0.75)), 14), va = (0.16 + 0.22 * hb) * Math.max(0.25, 1 - (near - 1) / 4);
+    const vgb = ctx.createRadialGradient(W / 2, H / 2, VR * 0.3, W / 2, H / 2, VR * 0.78); vgb.addColorStop(0, 'rgba(0,0,0,0)'); vgb.addColorStop(1, `rgba(60,0,8,${va})`); ctx.fillStyle = vgb; ctx.fillRect(0, 0, W, H);
+    for (const b of bossL) if (b.anim && t - b.anim.t0 < 160) shake = Math.max(shake, 5);
+    const mr = miniR(), avail = 2 * (mr.x - W / 2) - 24, fsb = document.body.classList.contains('fs') ? $('fsbar').querySelector('.fsb').getBoundingClientRect() : null, cvr = fsb ? cv.getBoundingClientRect() : null;
+    const left = fsb ? Math.max(U * 0.03, fsb.right - cvr.left + 14) : U * 0.03, mode = avail >= U * 0.5 ? 'top' : mr.x - left - U * 0.03 >= U * 0.3 ? 'tl' : 'side';   // 寬螢幕放正上方；不然放小地圖左邊；太窄就放小地圖下面
+    bossL.forEach((b, bi) => {
+      if (b._tr == null || b._tr < b.hp) b._tr = b.hp; b._tr += (b.hp - b._tr) * 0.05;   // 扣血後的金色殘影慢慢縮
+      const bw = mode === 'top' ? Math.min(avail, U * 0.8) : mode === 'side' ? W * 0.55 : mr.x - left - U * 0.03, bh = Math.max(6, U * 0.013), gap = U * 0.08, fs = Math.max(13, U * 0.03);
+      const bx = mode === 'side' ? W * 0.97 - bw : mode === 'tl' ? left : W / 2 - bw / 2, by = mode === 'side' ? mr.y + mr.w + U * 0.1 + bi * gap : U * 0.075 + bi * gap;
+      ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.95)'; ctx.shadowBlur = 6; ctx.textBaseline = 'bottom';
+      ctx.font = `900 ${fs}px "Noto Serif TC", serif`; ctx.textAlign = 'left'; ctx.fillStyle = '#efe4d0'; ctx.fillText(T[b.t].n, bx, by - 4);
+      const nw = ctx.measureText(T[b.t].n).width; ctx.font = `600 ${fs * 0.55}px "Noto Sans TC"`; ctx.fillStyle = '#b9a586'; ctx.fillText(`${b.hp} / ${b.max}`, bx + nw + 10, by - 5);
+      ctx.textAlign = 'right'; ctx.font = `700 ${fs * 0.62}px "Noto Sans TC"`; ctx.fillStyle = b.cd === 0 ? '#ff6a5a' : '#d9c39b'; ctx.fillText(`⏳ ${b.cd}`, bx + bw, by - 4);
+      ctx.restore();
+      ctx.fillStyle = 'rgba(0,0,0,0.72)'; ctx.fillRect(bx - 2, by - 2, bw + 4, bh + 4); ctx.strokeStyle = 'rgba(201,162,74,0.85)'; ctx.lineWidth = 1; ctx.strokeRect(bx - 2.5, by - 2.5, bw + 5, bh + 5);
+      ctx.fillStyle = 'rgba(245,210,122,0.85)'; ctx.fillRect(bx, by, bw * Math.max(0, Math.min(1, b._tr / b.max)), bh);
+      const hg = ctx.createLinearGradient(0, by, 0, by + bh); hg.addColorStop(0, '#f87171'); hg.addColorStop(0.5, '#dc2626'); hg.addColorStop(1, '#7f1d1d'); ctx.fillStyle = hg; ctx.fillRect(bx, by, bw * Math.max(0, b.hp / b.max), bh);
+      if (b.sh > 0) { ctx.fillStyle = 'rgba(159,216,255,0.9)'; ctx.fillRect(bx, by - bh * 0.5 - 1, bw * Math.min(1, b.sh / b.max), bh * 0.4); }
+    });
+  }
+  if (G.over) { const g = ctx.createRadialGradient(W / 2, H / 2, VR * 0.2, W / 2, H / 2, VR * 0.75); g.addColorStop(0, 'rgba(120,0,0,0.15)'); g.addColorStop(1, 'rgba(150,0,0,0.65)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }   // 倒下：紅色暈影
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
   const fl = fx.find(f => f.k === 'flash' && t >= f.t0 && t - f.t0 < f.d);        // 槍口火焰：星形火光＋照亮畫面
   if (fl && G.gun) {
-    const k = (t - fl.t0) / fl.d, a = 1 - k, R = W * (fl.big ? 0.13 : 0.08) * (0.6 + 0.6 * (1 - k));
-    const lg = ctx.createRadialGradient(mzl[0], mzl[1], 0, mzl[0], mzl[1], W * 0.6); lg.addColorStop(0, `rgba(255,170,80,${0.22 * a})`); lg.addColorStop(1, 'rgba(255,120,40,0)');
+    const k = (t - fl.t0) / fl.d, a = 1 - k, R = U * (fl.big ? 0.13 : 0.08) * (0.6 + 0.6 * (1 - k));
+    const lg = ctx.createRadialGradient(mzl[0], mzl[1], 0, mzl[0], mzl[1], U * 0.6); lg.addColorStop(0, `rgba(255,170,80,${0.22 * a})`); lg.addColorStop(1, 'rgba(255,120,40,0)');
     ctx.fillStyle = lg; ctx.fillRect(0, 0, W, H);
     ctx.save(); ctx.translate(...mzl); ctx.rotate(gt.rot + Math.PI + (fl.t0 % 1));
     ctx.fillStyle = `rgba(255,220,150,${a})`; ctx.beginPath();
@@ -4295,7 +4799,7 @@ function drawFPV(t) {
     ctx.globalAlpha = Math.min(1, 2 * (1 - k)); ctx.font = `900 ${sz}px "Noto Sans TC", sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.lineWidth = sz * 0.18; ctx.strokeStyle = 'rgba(0,0,0,0.8)'; ctx.strokeText(f.s, x, y); ctx.fillStyle = f.col || '#ff6a5a'; ctx.fillText(f.s, x, y); ctx.globalAlpha = 1;
   }
-  const vg = ctx.createRadialGradient(W / 2, H / 2, W * 0.35, W / 2, H / 2, W * 0.75); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.55)');   // 暗角
+  const vg = ctx.createRadialGradient(W / 2, H / 2, VR * 0.35, W / 2, H / 2, VR * 0.75); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.55)');   // 暗角
   ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
   if (G.gun) {                                                                     // 手上的武器（右下角）
     const swing = sw && /swing|dstab|fswing/.test(sw.k) ? Math.sin(Math.min(1, (t - sw.t0) / sw.d) * Math.PI) : 0;
@@ -4304,36 +4808,36 @@ function drawFPV(t) {
   }
   fsmk = fsmk.filter(p => t - p.t0 < 900); fcas = fcas.filter(p => t - p.t0 < 800);
   for (const p of fsmk) { const k = (t - p.t0) / 900; if (k < 0) continue;           // 槍口的煙
-    const x = mzl[0] + (p.dx * k - 0.02 * k) * W, y = mzl[1] + p.dy * k * W, r = (p.r + 0.05 * k) * W;
+    const x = mzl[0] + (p.dx * k - 0.02 * k) * U, y = mzl[1] + p.dy * k * W, r = (p.r + 0.05 * k) * U;
     const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(200,195,190,${0.28 * (1 - k)})`); g.addColorStop(1, 'rgba(200,195,190,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); }
   for (const p of fcas) { const k = (t - p.t0) / 800; if (k < 0) continue;            // 拋出的霰彈殼：往右上飛、旋轉、掉下去
-    const s0 = (t - p.t0) / 1000, x = gt.x - W * 0.1 + p.vx * s0 * W * 0.5, y = gt.y - W * 0.12 + (p.vy * s0 + 2.2 * s0 * s0) * W * 0.5, L = W * 0.05;
+    const s0 = (t - p.t0) / 1000, x = gt.x - U * 0.1 + p.vx * s0 * U * 0.5, y = gt.y - U * 0.12 + (p.vy * s0 + 2.2 * s0 * s0) * U * 0.5, L = U * 0.05;
     ctx.save(); ctx.translate(x, y); ctx.rotate(p.vr * s0); ctx.globalAlpha = Math.min(1, 3 * (1 - k));
     ctx.fillStyle = '#b91c1c'; ctx.fillRect(-L / 2, -L * 0.2, L * 0.7, L * 0.4); ctx.fillStyle = '#d4a017'; ctx.fillRect(L * 0.2, -L * 0.22, L * 0.3, L * 0.44); ctx.restore(); }
   const gap = 8 + rv * rp * 16;                                                    // 準星：開火時張開
   ctx.strokeStyle = 'rgba(255,240,210,0.9)'; ctx.lineWidth = 1.5;
-  ctx.beginPath(); ctx.arc(W / 2, hz, 2, 0, 7); ctx.moveTo(W / 2 - gap - 7, hz); ctx.lineTo(W / 2 - gap, hz); ctx.moveTo(W / 2 + gap, hz); ctx.lineTo(W / 2 + gap + 7, hz); ctx.moveTo(W / 2, hz - gap - 7); ctx.lineTo(W / 2, hz - gap); ctx.moveTo(W / 2, hz + gap); ctx.lineTo(W / 2, hz + gap + 7); ctx.stroke();
+  ctx.beginPath(); ctx.arc(W / 2, cy0, 2, 0, 7); ctx.moveTo(W / 2 - gap - 7, cy0); ctx.lineTo(W / 2 - gap, cy0); ctx.moveTo(W / 2 + gap, cy0); ctx.lineTo(W / 2 + gap + 7, cy0); ctx.moveTo(W / 2, cy0 - gap - 7); ctx.lineTo(W / 2, cy0 - gap); ctx.moveTo(W / 2, cy0 + gap); ctx.lineTo(W / 2, cy0 + gap + 7); ctx.stroke();
   if (fhm && t - fhm.t0 < 320) {                                                    // 命中標記：打中是白色叉，擊殺是紅色大叉
     const k = (t - fhm.t0) / 320, sz = (fhm.kill ? 15 : 11) * (1 + 0.4 * (1 - k) * (1 - k));
     ctx.strokeStyle = fhm.kill ? `rgba(255,70,60,${1 - k})` : `rgba(255,255,255,${1 - k})`; ctx.lineWidth = fhm.kill ? 3 : 2.2; ctx.beginPath();
-    for (const [dx, dy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { ctx.moveTo(W / 2 + dx * sz * 0.4, hz + dy * sz * 0.4); ctx.lineTo(W / 2 + dx * sz, hz + dy * sz); }
+    for (const [dx, dy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { ctx.moveTo(W / 2 + dx * sz * 0.4, cy0 + dy * sz * 0.4); ctx.lineTo(W / 2 + dx * sz, cy0 + dy * sz); }
     ctx.stroke();
   }
-  const fr = fpvFront(); if (fr && canSlash(fr)) { ctx.fillStyle = '#e5e7eb'; ctx.font = `700 ${Math.max(12, W * 0.022)}px "Noto Sans TC"`; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillText('右鍵：處決', W / 2, hz + 20); }
-  const mx = MMF.x * W, my = MMF.y * H, mw = MMF.w * W;                            // 小地圖
+  const fr = fpvFront(); if (fr && canSlash(fr)) { ctx.fillStyle = '#e5e7eb'; ctx.font = `700 ${Math.max(12, U * 0.022)}px "Noto Sans TC"`; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillText('右鍵：處決', W / 2, cy0 + 20); }
+  const { x: mx, y: my, w: mw } = miniR();                            // 小地圖
   ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(mx - 3, my - 3, mw + 6, mw + 6);
-  ctx.drawImage(fpvMini, mx, my, mw, mw);
+  ctx.drawImage(fpvMini, 0, 0, S * dpr, S * dpr, mx, my, mw, mw);
   ctx.strokeStyle = '#c9a24a'; ctx.lineWidth = 1.5; ctx.strokeRect(mx - 1, my - 1, mw + 2, mw + 2);
   const kx = mx + cx / 8 * mw, ky = my + cy / 8 * mw;                              // 小地圖上的視野
   ctx.fillStyle = 'rgba(255,240,200,0.18)'; ctx.beginPath(); ctx.moveTo(kx, ky); ctx.arc(kx, ky, mw * 0.3, fyaw - 0.62, fyaw + 0.62); ctx.closePath(); ctx.fill();
-  ctx.fillStyle = 'rgba(239,228,208,0.75)'; ctx.font = `${Math.max(10, W * 0.017)}px "Noto Sans TC"`; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
-  ctx.fillText(matchMedia('(pointer: coarse)').matches ? '拖曳畫面轉向・點格子走路・點白棋攻擊・也可以用輪盤' : document.pointerLockElement === cv ? '滑鼠轉向・WASD 走・左鍵攻擊・Esc 或 L 放開滑鼠・V 切換' : '點格子走路・點白棋攻擊・按住拖曳或游標到邊緣轉向・WASD／Q／E・L 鎖定滑鼠・V 切換', 8, H - 6);
+  ctx.fillStyle = 'rgba(239,228,208,0.75)'; ctx.font = `${Math.max(10, U * 0.017)}px "Noto Sans TC"`; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
+  ctx.fillText(matchMedia('(pointer: coarse)').matches ? '拖曳畫面轉向（上下也可以）・點格子走路・點白棋攻擊・也可以用輪盤' : document.pointerLockElement === cv ? '滑鼠轉向（可上下看）・WASD 走・左鍵攻擊・Esc 或 L 放開滑鼠・V 切換' : '點格子走路・點白棋攻擊・按住拖曳轉向（可上下看）・WASD／Q／E・PgUp／PgDn 抬頭低頭・L 鎖定滑鼠・V 切換', 8, H - 6);
   ctx.restore();
 }
 
 /* ---------- 輸入 ---------- */
-const cell = ev => { const r = cv.getBoundingClientRect(), px = (ev.clientX - r.left) / r.width, py = (ev.clientY - r.top) / r.height;
-  return fpv ? { x: (px - MMF.x) / MMF.w * 8, y: (py - MMF.y) / MMF.w * 8 } : { x: px * 8, y: py * 8 }; };   // 第一人稱：換算成小地圖上的格子
+const cell = ev => { const r = cv.getBoundingClientRect(), px = ev.clientX - r.left, py = ev.clientY - r.top, m = miniR();
+  return fpv ? { x: (px - m.x) / m.w * 8, y: (py - m.y) / m.w * 8 } : { x: px / r.width * 8, y: py / r.height * 8 }; };   // 第一人稱：換算成小地圖上的格子
 let aiming = false, kc = null, mouseMode = false;          // kc：鍵盤選取的目標格
 cv.addEventListener('pointermove', ev => {
   if (fpvPtr(ev, 'move')) return;
@@ -4382,6 +4886,19 @@ cv.addEventListener('pointerdown', ev => {
 });
 $('fire').onclick = () => { fpvAim(); shoot(); };
 $('fpvB').onclick = () => setFpv(!fpv); fpvBtn();
+let fsReal = false;                                                                 // 全螢幕：畫面鋪滿整個視窗（瀏覽器允許的話也進入真正的全螢幕）
+function setFs(on) {
+  document.body.classList.toggle('fs', on); $('fsB').textContent = on ? '⛶ 離開全螢幕' : '⛶ 全螢幕';
+  if (on) { const el = document.documentElement, rq = el.requestFullscreen || el.webkitRequestFullscreen; if (rq && !document.fullscreenElement) try { const pr = rq.call(el); fsReal = true; if (pr && pr.catch) pr.catch(() => { fsReal = false; }); } catch (e) { fsReal = false; } }
+  else if (document.fullscreenElement) { fsReal = false; (document.exitFullscreen || document.webkitExitFullscreen).call(document).catch?.(() => {}); }
+  requestAnimationFrame(resize);
+}
+$('fsB').onclick = () => setFs(!document.body.classList.contains('fs'));
+$('fsX').onclick = () => setFs(false);
+$('fsV').onclick = () => setFpv(!fpv);
+$('fsFire').onclick = () => $('fire').click();
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && fsReal) { fsReal = false; setFs(false); } });
+addEventListener('keydown', ev => { if (ev.code === 'Escape' && document.body.classList.contains('fs') && !document.fullscreenElement && document.pointerLockElement !== cv) setFs(false); });
 addEventListener('keydown', ev => { if (ev.code === 'KeyL' && fpv && !ev.repeat && cv.requestPointerLock && !(ev.target && /INPUT|TEXTAREA/.test(ev.target.tagName))) { if (document.pointerLockElement === cv) document.exitPointerLock(); else try { const pr = cv.requestPointerLock(); if (pr && pr.catch) pr.catch(() => log('這裡不能鎖定滑鼠。')); } catch (e) { log('這裡不能鎖定滑鼠。'); } } });
 addEventListener('keydown', ev => { if (ev.code === 'KeyV' && !ev.repeat && !(ev.target && /INPUT|TEXTAREA/.test(ev.target.tagName)) && !$('ov').classList.contains('on')) setFpv(!fpv); });
 $('gren').onclick = () => { if (busy || G.over || G.blink) return; gmode = !gmode && G.gren > 0 && !G.free; log(gmode ? `點 5 格內的任一格投擲手榴彈（傷害 ${grenDmg()}，一圈範圍${has('b', 'light') ? '' : '，也會炸到自己'}）。` : '取消投擲。'); ui(); };
@@ -4488,6 +5005,8 @@ addEventListener('keydown', ev => {
     if (st) { ev.preventDefault(); fpvStep(st); }
     else if (code === 'KeyQ' || code === 'KeyE') { ev.preventDefault(); fyawT = Math.round(fyawT / (Math.PI / 4)) * (Math.PI / 4) + (code === 'KeyQ' ? -1 : 1) * Math.PI / 4; }
     else if (code === 'ArrowLeft' || code === 'ArrowRight') { ev.preventDefault(); fyawT += (code === 'ArrowLeft' ? -1 : 1) * Math.PI / 12; }
+    else if (code === 'PageUp' || code === 'PageDown') { ev.preventDefault(); fpitT = Math.max(-PIT_MAX, Math.min(PIT_MAX, fpitT + (code === 'PageUp' ? 1 : -1) * Math.PI / 12)); }   // 抬頭／低頭 15°
+    else if (code === 'Home') { ev.preventDefault(); fpitT = 0; }                    // 視線回正
     return;
   }
   if (KDIR[code]) {
@@ -4511,7 +5030,7 @@ addEventListener('keydown', ev => {
   }
 });
 
-window.__gk = { SFX, get AC() { return AC; }, kingLerp: (t) => kingLerp(G.p, t), get kc() { return kc; }, pelletAngles, trace, predLabel, hurt, reap, checkFlips, spawn, reinforce, kingDown, useWand, wandClick, hypMoves, get wmode() { return wmode; }, throwGrenade, dig, slash, canSlash, moves, BC, WC, floorClear, setupFloor, get G() { return G; }, get busy() { return busy; }, get lock() { return lock; }, playerMoves, doMove, shoot, setLock: (x, y) => { lock = { x, y }; }, setFpv, get fpv() { return fpv; }, setYaw: a => { fyaw = fyawT = a; } };
+window.__gk = { SFX, get AC() { return AC; }, kingLerp: (t) => kingLerp(G.p, t), get kc() { return kc; }, pelletAngles, trace, predLabel, hurt, reap, checkFlips, spawn, reinforce, kingDown, useWand, wandClick, hypMoves, get wmode() { return wmode; }, throwGrenade, dig, slash, canSlash, moves, BC, WC, floorClear, setupFloor, get G() { return G; }, get busy() { return busy; }, get lock() { return lock; }, playerMoves, doMove, shoot, setLock: (x, y) => { lock = { x, y }; }, setFpv, get fpv() { return fpv; }, setYaw: a => { fyaw = fyawT = a; }, setPitch: a => { fpit = fpitT = a; }, get fpit() { return fpit; } };
 newGame();
 resize();
 requestAnimationFrame(draw);

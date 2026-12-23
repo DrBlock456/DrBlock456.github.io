@@ -1,8 +1,8 @@
 // 終焉虛界：漂在虛空裡的碎棋盤。島嶼配置、高度圖、天空、場景物件、跌落
-import * as T from './three.js';
-import { scene, M, W, gm, lam, uniforms as UN, setRealm, defineVoid, floorY, DYN } from './world.js';
-import { G, S, clamp } from './state.js';
-import * as F from './fx.js';
+import * as T from './three.js?v=6060fe65';
+import { scene, M, W, gm, lam, uniforms as UN, setRealm, defineVoid, floorY, DYN } from './world.js?v=6060fe65';
+import { G, S, clamp } from './state.js?v=6060fe65';
+import * as F from './fx.js?v=6060fe65';
 const { R } = F;
 export const VX = 4000, VZ = 0, VH = 20, isV = id => /^void/.test(id || '');
 const rnd = s => { let k = s; return () => (k = (k * 16807) % 2147483647) / 2147483647; };

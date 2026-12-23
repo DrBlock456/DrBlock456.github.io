@@ -1,8 +1,8 @@
 // 魔王：毒龍。場地是 6 公尺一格的棋盤，火焰攻擊會先亮格子
-import * as T from './three.js';
-import { scene, M, W, gm, floorY } from './world.js';
-import { G, S, clamp, damp, angd } from './state.js';
-import * as F from './fx.js'; import { sfx } from './audio.js'; import { olMesh } from './foes.js';
+import * as T from './three.js?v=6060fe65';
+import { scene, M, W, gm, floorY } from './world.js?v=6060fe65';
+import { G, S, clamp, damp, angd } from './state.js?v=6060fe65';
+import * as F from './fx.js?v=6060fe65'; import { sfx } from './audio.js?v=6060fe65'; import { olMesh } from './foes.js?v=6060fe65';
 const { R } = F, V = T.Vector3, SC = 0.036;
 export class Dragon {
   constructor() {

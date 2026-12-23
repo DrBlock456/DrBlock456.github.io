@@ -1,6 +1,6 @@
 // 世界：地形、水、天空、草、樹、石頭、建築、晝夜、碰撞
-import * as T from './three.js';
-import { getJSON, getImg, tex, loadModel, geo } from './model.js';
+import * as T from './three.js?v=6060fe65';
+import { getJSON, getImg, tex, loadModel, geo } from './model.js?v=6060fe65';
 
 export const W = { t: 0, day: 0.30 };          // day：0 午夜、0.5 正午
 export const scene = new T.Scene();

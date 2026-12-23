@@ -1,8 +1,8 @@
 // 最終魔王：白色君王。王座廣場 12×12、5 公尺一格；十字審判、王座震波、騎士步、王車易位、升變、黑白審判、兵線
-import * as T from './three.js';
-import { scene, M, W, gm, lam, floorY } from './world.js';
-import { G, S, clamp, damp, angd } from './state.js';
-import * as F from './fx.js'; import { sfx } from './audio.js'; import { Foe } from './foes.js';
+import * as T from './three.js?v=6060fe65';
+import { scene, M, W, gm, lam, floorY } from './world.js?v=6060fe65';
+import { G, S, clamp, damp, angd } from './state.js?v=6060fe65';
+import * as F from './fx.js?v=6060fe65'; import { sfx } from './audio.js?v=6060fe65'; import { Foe } from './foes.js?v=6060fe65';
 const { R } = F, V = T.Vector3, SC0 = 0.042, C = 5, N = 12, AU = [1, 0.78, 0.30], AD = [1, 0.50, 0.06], WH = [1, 0.97, 0.85], HO = [0.55, 0.72, 1];
 const ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 const L1 = ['cross', 'slash', 'knight', 'summon', 'quake', 'castle', 'cross', 'slash', 'quake'], L2 = ['rank', 'slash', 'castle', 'cross', 'quake', 'summon', 'knight', 'checker', 'slash', 'quake'], L3 = ['checker', 'knight', 'rank', 'quake', 'cross', 'castle', 'slash', 'quake'];

@@ -5716,11 +5716,36 @@ function wgripR(b, x0, z0, x1, z1, R, o = {}) {
   const M2 = m3(M, M3.Rx((o.tw ?? 12) * Math.PI / 180)); let r; o.wx ??= -0.02; if (o.tw3) o.trig = o.tw3.map(p => { const v = [p[0] - M2[3], p[1] - M2[7], p[2] - M2[11]]; return [0, 1, 2].map(k => v[0] * M2[k] + v[1] * M2[4 + k] + v[2] * M2[8 + k]); });   // 扣扳機的食指：給的是槍身座標
   b.at(M2, () => { r = whand(b, R, 1, o); }); return { p: M3.ap(M2, r.w), d: M3.ap(M3.mul([M2[0], M2[1], M2[2], 0, M2[4], M2[5], M2[6], 0, M2[8], M2[9], M2[10], 0], M3.I()), r.dir) };
 }
-// 左手托護木：護木沿 x 軸，中心 (x, z)；手腕在左下方，拇指沿著左側往前伸
+// 左手托護木（槍身座標：x 往前、−y 往左、z 往上）：手掌從左下方托住，四指從底下繞到右側，拇指貼著左側往前伸，手腕順著前臂往後
+const WSH = [0.1, -0.24, -0.42];                     // 左手肘的方向（鏡頭座標）：在畫面左下方
 function wgripL(b, x, z, R, o = {}) {
-  const M = m3(M3.T(x, o.y || 0, z), M3.Ry(o.yaw || 0), M3.Rx((o.a ?? -112) * Math.PI / 180), M3.Rz(o.t ?? 0.1)), d = Math.PI / 180, P = (q, a, r) => [q, r * Math.cos(a * d), r * Math.sin(a * d)]; let r;
-  b.at(M, () => { r = whand(b, R, 1, { wx: -0.045, thumb: [P(0.028, -44, R + 0.028), P(0.046, -58, R + 0.0225), P(0.066, -70, R + 0.0175), P(0.084, -76, R + 0.0145)], ...o }); });
-  return { p: M3.ap(M, r.w), d: M3.ap([M[0], M[1], M[2], 0, M[4], M[5], M[6], 0, M[8], M[9], M[10], 0], r.dir) };
+  const d = Math.PI / 180, p0 = (o.p0 ?? -60) * d, be = (o.be ?? 20) * d, g = 'glove', V = (...L) => [0, 1, 2].map(k => L.reduce((s, [v, q]) => s + v[k] * q, 0));
+  const X = [1, 0, 0], N = [0, -Math.cos(p0), Math.sin(p0)], U = [0, Math.sin(p0), Math.cos(p0)], A = V([X, Math.cos(be)], [U, -Math.sin(be)]), I = V([X, Math.sin(be)], [U, Math.cos(be)]);   // N 手背朝外、A 手腕→指根、I 小指→食指
+  const O = [x, o.y || 0, z], K0 = V([O, 1], [N, R + 0.0165], [X, 0.012], [U, o.u ?? 0.002]), at = (a, i, n) => V([K0, 1], [A, a], [I, i], [N, n]), C = (q, an, r) => [x + q, (o.y || 0) - r * Math.cos(an * d), z + r * Math.sin(an * d)];
+  // 手掌：手腕窄而厚、指根寬而薄
+  b.sw(wcrv([at(-0.108, -0.002, 0.020), at(-0.088, -0.001, 0.016), at(-0.062, 0, 0.010), at(-0.034, 0, 0.005), at(-0.010, 0, 0.002), at(0.006, 0, 0.0005)], 4), u => [0.0205 - 0.0065 * u, 0.0285 + 0.0165 * Math.sin(Math.min(1, u * 1.25) * 1.5708), 2.6], 26, g, { up: I, rb: 0.8 });
+  // 拇指根（魚際）與虎口
+  const T1 = at(-0.030, 0.040, -0.004), T2 = C(0.040, o.t2 ?? 6, R + 0.0165), T3 = C(0.070, o.t3 ?? 26, R + 0.0130), T4 = C(0.092, o.t4 ?? 34, R + 0.0108);
+  b.sw(wcrv([at(-0.092, 0.010, 0.012), at(-0.066, 0.024, 0.005), T1, T2], 6), u => 0.0190 + 0.0035 * Math.sin(u * 3.0) - 0.0052 * u, 18, g, { up: N, ra: 0.7, rb: 0.7 });
+  b.sw(wcrv([at(-0.040, 0.030, 0.002), at(-0.014, 0.040, 0.001), at(0.004, 0.034, 0.001)], 5), () => [0.0125, 0.0150, 2.3], 16, g, { up: N, ra: 0.8, rb: 0.8 });
+  b.sw(wcrv([T1, T2, T3, T4], 7), u => { const r = 0.0152 - 0.0050 * u + 0.0010 * Math.exp(-Math.pow((u - 0.66) / 0.09, 2)) + 0.0008 * Math.exp(-Math.pow((u - 0.33) / 0.1, 2)); return [r * 0.96, r * 1.05, 2.2]; }, 16, g, { up: N, ra: 0.7, rb: 1.0 });
+  const seam = (c, q, r) => { const i = Math.round(q * (c.length - 1)), a = c[Math.max(0, i - 1)], e = c[Math.min(c.length - 1, i + 1)], t = nrm3([e[0] - a[0], e[1] - a[1], e[2] - a[2]]); b.sw([V([c[i], 1], [t, -0.0011]), V([c[i], 1], [t, 0.0011])], () => r, 16, 'gloveD', { up: N }); };
+  seam(wcrv([T1, T2, T3, T4], 7), 0.62, 0.0131);
+  // 四指：從指根順著護木繞過去
+  const ln = [0.088, 0.096, 0.091, 0.076], rf = [0.0112, 0.0116, 0.0110, 0.0098], ka = [0.001, 0.005, 0.001, -0.007];
+  for (let f = 0; f < 4; f++) {
+    const k = at(ka[f], 0.0325 - f * 0.0212, 0.0015), y = k[1] - O[1], h = k[2] - O[2], r0 = Math.hypot(y, h), a0 = Math.atan2(h, -y), r1 = R + rf[f] * 0.97, c = [at(ka[f] - 0.016, 0.0315 - f * 0.0205, 0.0035)]; let an = a0, px = k[0]; const n = 18, st = ln[f] / n;
+    for (let q = 0; q <= n; q++) { const u = q / n, r = r1 + (r0 - r1) * Math.pow(1 - u, 2.2); c.push([px, O[1] - r * Math.cos(an), O[2] + r * Math.sin(an)]); const sl = Math.cos(be) * Math.pow(1 - u, 1.5) * 0.75; px += st * sl; an -= st * Math.sqrt(1 - sl * sl) / r; }
+    const jr = u => { const q = u * 3; return rf[f] * (1.08 - 0.2 * u) * (1 + 0.075 * Math.exp(-Math.pow((q - 1.28) / 0.17, 2)) + 0.06 * Math.exp(-Math.pow((q - 2.15) / 0.15, 2)) - 0.05 * Math.exp(-Math.pow((q - 1.62) / 0.13, 2))); };
+    b.sw(c, u => [jr(u) * 0.98, jr(u), 2.2], 14, g, { up: I, ra: 0.7, rb: 1.05 }); seam(c, 0.86, jr(0.86) * 1.045);
+    const P = at(ka[f] - 0.002, 0.0325 - f * 0.0212, 0.0118), Z = [I[1] * N[2] - I[2] * N[1], I[2] * N[0] - I[0] * N[2], I[0] * N[1] - I[1] * N[0]];   // 指節護甲
+    b.at([I[0], N[0], Z[0], P[0], I[1], N[1], Z[1], P[1], I[2], N[2], Z[2], P[2]], () => b.hull([[-0.0092, 0, 0, 0.0008, 0.0065, 3], [-0.0072, 0, 0, 0.0032, 0.0102, 3], [0, 0, 0, 0.0046, 0.0118, 3], [0.0072, 0, 0, 0.0032, 0.0102, 3], [0.0092, 0, 0, 0.0008, 0.0065, 3]], 14, 'plate', { k: 2 }));
+  }
+  // 手腕：束帶
+  const W = q => at(-0.096 - q, -0.002, 0.018 + q * 0.25);
+  b.sw([W(-0.003), W(0), W(0.018), W(0.021)], (u, i) => i % 3 ? [0.0235, 0.0315, 2.4] : [0.0212, 0.0292, 2.4], 26, 'strap', { up: I });
+  b.sw([W(-0.012), W(0.004), W(0.024), W(0.036)], () => [0.0205, 0.0285, 2.4], 22, 'gloveD', { up: I, rb: 0.8 });
+  return { p: W(0.022), d: V([A, -1]) };
 }
 const WGUN = {};                                   // 每把武器：build(P) 把零件分成 B（本體）、SL（會滑動的部分）、手
 WGUN.std = p => {                                  // 標準霰彈槍：藍鋼機匣、胡桃木、散熱護罩、側掛彈、王冠破門器
@@ -6174,7 +6199,7 @@ function wlist(id, m, M, pq, asp, far = 0.72) {                                 
   const out = e => e[0] < 0.07 || (Math.abs(e[1]) - 0.075) / e[0] > far * asp || (-e[2] - 0.075) / e[0] > far;   // 手臂的尾端要在畫面外
   const put = (h, X, S0, up) => { const q = M3.ap(X, h.p); let e = S0; if (m.tip) { const D = M3.ap(rot, h.d), w = nrm3([S0[0] - q[0], S0[1] - q[1], S0[2] - q[2]]), at = k => { const z = nrm3([0, 1, 2].map(i => D[i] * 0.55 * (1 - k) + w[i] * (0.6 + 0.5 * k))); return [0, 1, 2].map(i => q[i] + z[i] * 0.6); };   // 近戰：手臂順著手腕的方向，但一定要從畫面下方伸進來
       let k = 0; if (!out(at(0))) { let a = 0, b = 1; for (let i = 0; i < 6; i++) { k = (a + b) / 2; if (out(at(k))) b = k; else a = k; } k = b; } e = at(k); } L.push({ m: arm, M: warmM(q, e, up), arm: 1 }); };
-  if (m.hr) put(m.hr, M, m.tip ? [0.08, 0.4, -0.7] : [0.06, 0.4, -0.46], m.tip ? [0, 1, 0] : M3.ap(rot, [0, 0, 1])); if (m.hl) put(m.hl, ML, m.tip ? [0.1, -0.2, -0.7] : [0.1, -0.16, -0.62], m.tip ? [0, 1, 0] : [1, 0, 0]);
+  if (m.hr) put(m.hr, M, m.tip ? [0.08, 0.4, -0.7] : [0.06, 0.4, -0.46], m.tip ? [0, 1, 0] : M3.ap(rot, [0, 0, 1])); if (m.hl) put(m.hl, ML, m.tip ? [0.1, -0.2, -0.7] : WSH, m.tip ? [0, 1, 0] : [0, 0.3, -1]);
   return L;
 }
 function wrect(L, pj, W, H, mg = 0, pts = null) {                                                   // 武器在畫面上佔的範圍（靠近鏡頭的部分先裁掉再投影）

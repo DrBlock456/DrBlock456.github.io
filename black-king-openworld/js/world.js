@@ -10,6 +10,16 @@ const UN = { uT: { value: 0 }, uP: { value: new T.Vector3() }, hT: { value: null
 export const uniforms = UN;
 
 let hs, nx, ny, st, x0, z0, dw, dh, cell, ob, fl;
+// 兩個世界：地面與虛界。切換時換掉高度圖、障礙圖，並藏起另一邊的景物
+let RV = null, RG = null; W.void = false;
+export const defineVoid = o => { RV = { ...o, ob: null, fl: null, dw: 0, dh: 0, cell: 1 }; };
+const VIS = [];
+export function setRealm(v) {
+  v = !!v; if (v === W.void) return; if (!RG) RG = { hs, nx, ny, st, x0, z0, dw, dh, cell, ob, fl, hT: UN.hT.value, dT: UN.dT.value }; if (!RV.hT) { const t = RV.hT = new T.DataTexture(RV.hs, RV.nx, RV.ny, T.RedFormat, T.FloatType); t.minFilter = t.magFilter = T.NearestFilter; t.needsUpdate = true; const d = RV.dT = new T.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); d.needsUpdate = true; RV.ob = RV.fl = new Uint8Array(1); }
+  W.void = v; const r = v ? RV : RG; ({ hs, nx, ny, st, x0, z0, dw, dh, cell, ob, fl } = r); UN.hT.value = r.hT; UN.dT.value = r.dT; UN.uH.value.set(x0, z0, st, 0); UN.uD.value.set(x0, z0, v ? nx * st : dw * cell, v ? ny * st : dh * cell);
+}
+// 景物的顯示切換（一般的暫時查高度不需要）
+export function showRealm() { const v = W.void; for (const o of VIS) o.visible = !v; for (const i of inst) i.im.visible = !v; if (W.vg) W.vg.visible = v; lx = lz = 1e9; }
 export const DYN = [];                          // 會動的障礙：{x,z,r,h,on}
 
 export function groundY(x, z) {
@@ -31,7 +41,7 @@ export function blocked(x, z, r, y = -1e9) {
 // 移動（沿牆滑、不能爬太陡、不能走進深水）
 export function move(p, dx, dz, r, o = {}) {
   const st_ = Math.ceil(Math.hypot(dx, dz) / 0.3) || 1; let hit = false; dx /= st_; dz /= st_;
-  const ok = (x, z) => { if (blocked(x, z, r, o.air ? p.y : -1e9)) return false; const y = floorY(x, z); if (y < -1.0) return false; const c = floorY(p.x, p.z), d = Math.hypot(x - p.x, z - p.z); return o.air ? y < p.y + 0.5 : (y - c) / (d + 1e-4) < (o.steep || 1.25) || y - c < 0.05; };
+  const ok = (x, z) => { if (blocked(x, z, r, o.air ? p.y : -1e9)) return false; const y = floorY(x, z); if (y < -1.0) return W.void && !!o.air && !o.foe; const c = floorY(p.x, p.z), d = Math.hypot(x - p.x, z - p.z); return o.air ? y < p.y + 0.5 : (y - c) / (d + 1e-4) < (o.steep || 1.25) || y - c < 0.05; };
   for (let k = 0; k < st_; k++) {
     if (ok(p.x + dx, p.z + dz)) { p.x += dx; p.z += dz; continue; }
     hit = true; let m = false;
@@ -42,7 +52,7 @@ export function move(p, dx, dz, r, o = {}) {
 }
 // 射線打地形／障礙，回傳距離
 export function ray(o, d, max, step = 0.5) {
-  let s = 0.2; while (s < max) { const x = o.x + d.x * s, y = o.y + d.y * s, z = o.z + d.z * s, g = groundY(x, z); if (y < g || y < 0) break; const b = obst(x, z); if (b > 0.45 && b < 8.6 && y < g + b) break; if (b >= 8.6 && y < g + 7) break; for (const q of DYN) if (q.on && y < q.h && Math.hypot(x - q.x, z - q.z) < q.r) return s; s += Math.max(step, Math.min(3, (y - g) * 0.25)); if (y > g + 60) break; }
+  let s = 0.2; while (s < max) { const x = o.x + d.x * s, y = o.y + d.y * s, z = o.z + d.z * s, g = groundY(x, z); if (y < g || y < 0) break; const b = obst(x, z); if (b > 0.45 && b < 8.6 && y < g + b) break; if (b >= 8.6 && y < g + 7) break; for (const q of DYN) if (q.on && y < q.h && Math.hypot(x - q.x, z - q.z) < q.r) return s; s += Math.max(step, Math.min(3, (y - g) * 0.25)); if (y > g + 60 && !W.void) break; }
   return Math.min(s, max);
 }
 
@@ -74,13 +84,13 @@ const inst = [];                                // 近距離才畫的實例
 const dm = new T.Matrix4(), dq = new T.Quaternion(), dv = new T.Vector3(), ds = new T.Vector3(), UP = new T.Vector3(0, 1, 0);
 
 const SOUTH = ['spr0', 'spr1', 'spr2', 'l1', 'l2', 'l3', 'gate', 'bridge', 'stone', 'fire', 'cage', 'chest', 'banner', 'hero', 'arm1', 'arm2', 'gun1', 'gun2', 'gun3', 'sword', 'pawn', 'pawnB', 'knight', 'knightB', 'bishop', 'bishopB', 'rook', 'queen', 'wking', 'dragon'];
-const NORTH = ['l5', 'l6', 'l7', 'l8', 'l8w', 'port', 'mpawn', 'cannon', 'gun4', 'gun5', 'l12'], PAL = ['l9', 'l10', 'l11', 'guard', 'king'];
+const NORTH = ['l5', 'l6', 'l7', 'l8', 'l8w', 'port', 'mpawn', 'cannon', 'gun4', 'gun5', 'l12'], PAL = ['l9', 'l10', 'l11', 'guard', 'king'], VOID = ['void', 'gm'];
 // 河北岸的模型在標題畫面後才開始下載，過橋前備妥
 W.north = W.pal = false; W.nk = 0;
 const group = (L, fin) => { let q = null; return () => q ??= (async () => { for (const n of L) { for (let t = 0; ; t++) { try { M[n] ??= await loadModel(n); break; } catch (e) { if (t > 3) { q = null; throw e; } await new Promise(r => setTimeout(r, 900 * (t + 1))); } } W.nk++; } props(L); fin(); })(); };
 export const loadNorth = group(NORTH, () => { W.north = true; W.onNorth?.(); });
 // 王宮的模型：機甲戰後或進城前才需要
-const palG = group(PAL, () => { W.pal = true; W.onPal?.(); }); export const loadPalace = async () => { await loadNorth(); await palG(); }; export const NN = NORTH.length + PAL.length;
+const palG = group(PAL, () => { W.pal = true; W.onPal?.(); }); export const loadPalace = async () => { await loadNorth(); await palG(); }; const vG = group(VOID, () => { W.vd = true; W.onVoid?.(); }); export const loadVoid = async () => { await loadPalace(); await vG(); }; W.vd = false; export const NN = [NORTH.length, NORTH.length + PAL.length, NORTH.length + PAL.length + VOID.length];
 export async function loadWorld(on) {
   const names = SOUTH;
   const [w, gi, di, ti, ...ms] = await Promise.all([getJSON('w/world.json', on), getImg('w/ground.webp'), getImg('w/data.png'), getImg('m/trees.webp'), ...names.map(n => loadModel(n, on))]);
@@ -113,7 +123,7 @@ function terrain(gt) {
     for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const a = j * (w + 1) + i, b = a + 1, c = a + w + 1, d = c + 1; I.push(a, c, b, b, c, d); }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(Q, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeBoundingSphere(); const m = new T.Mesh(g, mat); m.receiveShadow = true; m.matrixAutoUpdate = false; grp.add(m);
   }
-  scene.add(grp); W.terr = grp.children;
+  scene.add(grp); W.terr = grp.children; VIS.push(grp);
 }
 
 function water() {
@@ -131,7 +141,7 @@ function water() {
     gl_FragColor=vec4(mix(c*uC,fogColor,fr*.45)+s*uC*.9,smoothstep(-.02,.5,dp)*.90+.05);
     #include <fog_fragment>
     }` }); m.uniforms.uT = UN.uT; m.uniforms.uSun = UN.uSun; for (const k of ['hT', 'dT', 'uH', 'uD']) m.uniforms[k] = UN[k]; W.water = m;
-  const q = new T.Mesh(new T.PlaneGeometry(5200, 4200, 1, 1).rotateX(-Math.PI / 2), m); q.position.y = 0; q.renderOrder = 1; scene.add(q);
+  const q = new T.Mesh(new T.PlaneGeometry(5200, 4200, 1, 1).rotateX(-Math.PI / 2), m); q.position.y = 0; q.renderOrder = 1; scene.add(q); VIS.push(q);
 }
 
 function sky() {
@@ -144,7 +154,7 @@ function sky() {
       vec2 g=v.xz/(1.+v.y)*90.;vec2 id=floor(g);float r=h(id);c+=uN*(1.-k)*step(.955,r)*smoothstep(.16,.02,length(fract(g)-.5))*(.6+.4*sin(uT*2.+r*90.));}
     gl_FragColor=vec4(c,1.);
     #include <colorspace_fragment>
-    }` }); const s = new T.Mesh(new T.SphereGeometry(10, 32, 20), m); s.frustumCulled = false; s.renderOrder = -10; scene.add(s); W.sky = m;
+    }` }); const s = new T.Mesh(new T.SphereGeometry(10, 32, 20), m); s.frustumCulled = false; s.renderOrder = -10; scene.add(s); VIS.push(s); W.sky = m;
 }
 
 function grass() {
@@ -162,7 +172,7 @@ function grass() {
     void main(){gl_FragColor=vec4(vC*uL,1.);
     #include <fog_fragment>
     #include <colorspace_fragment>
-    }` }); for (const k of ['hT', 'dT', 'uH', 'uD', 'gT', 'uT', 'uP']) m.uniforms[k] = UN[k]; W.grass = m; const q = new T.Mesh(g, m); q.frustumCulled = false; scene.add(q); W.grassMesh = q;
+    }` }); for (const k of ['hT', 'dT', 'uH', 'uD', 'gT', 'uT', 'uP']) m.uniforms[k] = UN[k]; W.grass = m; const q = new T.Mesh(g, m); q.frustumCulled = false; scene.add(q); VIS.push(q); W.grassMesh = q;
 }
 
 function trees(ti) {
@@ -179,7 +189,7 @@ function trees(ti) {
     void main(){vec4 c=texture2D(mp,v);if(c.a<.45)discard;gl_FragColor=vec4(c.rgb*uL*n,1.);
     #include <fog_fragment>
     #include <colorspace_fragment>
-    }` }); m.uniforms.mp.value = tt; m.uniforms.uP = UN.uP; W.far = m; const q = new T.Mesh(g, m); q.frustumCulled = false; scene.add(q);
+    }` }); m.uniforms.mp.value = tt; m.uniforms.uP = UN.uP; W.far = m; const q = new T.Mesh(g, m); q.frustumCulled = false; scene.add(q); VIS.push(q);
   // 近：真的模型
   for (let t = 0; t < 12; t++) { const mm = t < 8 ? M.spr1 : M.spr2, list = L.filter(a => a[0] === t).map(a => ({ x: a[1], z: a[2], y: groundY(a[1], a[2]) - 0.15, s: SC * a[3], r: (a[1] * 3.7 + a[2]) % 6.28 })); if (list.length) near(geo(mm, t < 8 ? t : t - 4), mm.map, list, 62, 130, t < 8); }
   for (let t = 0; t < 4; t++) near(geo(M.spr2, t), M.spr2.map, W.rocks.filter(a => a[0] === t).map(a => ({ x: a[1], y: a[2], z: a[3], r: a[4], s: a[5] })), 170, 120, 0);
@@ -216,8 +226,13 @@ export function updateWorld(dt, p, cam) {
   const night = T.MathUtils.smoothstep(Math.abs(d - 0.5), 0.27, 0.36); UN.uNight.value = night; W.night = night;
   const an = (d - 0.25) * Math.PI * 2, v = UN.uSun.value.set(Math.cos(an) * 0.8, Math.max(-0.4, Math.sin(an) * 0.9), 0.42).normalize(), lv = dv.copy(v); if (night > 0.5) lv.set(-v.x, 0.75, 0.5).normalize(); else if (lv.y < 0.25) { lv.y = 0.25; lv.normalize(); }
   const tx = 90 / 1536; sun.target.position.set(Math.round(p.x / tx) * tx, p.y, Math.round(p.z / tx) * tx); sun.position.copy(sun.target.position).addScaledVector(lv, 120); sun.color.copy(cS); sun.intensity = sI * (1 - 0.35 * lairK); hemi.color.copy(cH); hemi.groundColor.copy(cH).multiplyScalar(0.55); hemi.groundColor.r *= 1.12; hemi.intensity = hI;
+  if (W.void) { voidLight(p); return; }
   scene.fog.color.copy(cA); scene.fog.density = 0.0030 + 0.0012 * night + 0.003 * lairK; const s = W.sky.uniforms; s.a.value.copy(cA); s.b.value.copy(cB); s.sC.value.copy(cS).multiplyScalar(1 - night * 0.9);
   const lu = (hI * 0.80 + sI * 0.55) / Math.PI; cT.copy(cH).multiplyScalar(hI * 0.80 / Math.PI).add(dq2(cS, sI * 0.55 / Math.PI)); W.grass.uniforms.uL.value.copy(cT); W.far.uniforms.uL.value.copy(cT).multiplyScalar(1.02); W.water.uniforms.uC.value.copy(cT).multiplyScalar(0.95); W.lum = lu;
   updateNear(p); if ((W.fc = (W.fc || 0) + 1) % 12 === 0) { const on = {}; for (const m of farP) { const d = Math.hypot(m.position.x - p.x, m.position.z - p.z); m.visible = d < Math.min(720, m.userData.R); if (d < m.userData.R + 80) on[m.name] = 1; } for (const n of ['l1', 'l2', 'l3', 'l5', 'l6', 'l7', 'l8', 'l9', 'l10', 'l11']) if (!on[n] && M[n] && inGpu[n]) { M[n].map.dispose(); inGpu[n] = 0; } else if (on[n]) inGpu[n] = 1; for (const c of W.terr) { const s = c.geometry.boundingSphere; c.visible = Math.hypot(s.center.x - p.x, s.center.z - p.z) < 640 + s.radius; } }
+}
+// 虛界的光：左後方一盞冷白的月光，四周是紫色的天光
+function voidLight(p) {
+  const k = W.vk || 0, v = UN.uSun.value.set(-0.45, 0.78, 0.44).normalize(), tx = 90 / 1536; sun.target.position.set(Math.round(p.x / tx) * tx, p.y, Math.round(p.z / tx) * tx); sun.position.copy(sun.target.position).addScaledVector(v, 120); sun.color.setRGB(1, 0.90, 0.84); sun.intensity = 2.5 - k * 0.5; hemi.color.setRGB(0.80, 0.70, 1); hemi.groundColor.setRGB(0.42, 0.24, 0.62); hemi.intensity = 2.0; scene.fog.color.setRGB(0.080, 0.044, 0.150); scene.fog.density = 0.0042; UN.uNight.value = 1; W.night = 1; W.lum = 1; if (W.vsky) W.vsky.uniforms.uK.value += (k - W.vsky.uniforms.uK.value) * 0.03;
 }
 const tc = new T.Color(); const dq2 = (c, k) => tc.copy(c).multiplyScalar(k);

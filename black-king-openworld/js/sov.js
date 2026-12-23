@@ -3,19 +3,19 @@ import * as T from './three.js';
 import { scene, M, W, gm, lam, floorY } from './world.js';
 import { G, S, clamp, damp, angd } from './state.js';
 import * as F from './fx.js'; import { sfx } from './audio.js'; import { Foe } from './foes.js';
-const { R } = F, V = T.Vector3, SC = 0.042, C = 5, N = 12, AU = [1, 0.78, 0.30], AD = [1, 0.50, 0.06], WH = [1, 0.97, 0.85], HO = [0.55, 0.72, 1];
+const { R } = F, V = T.Vector3, SC0 = 0.042, C = 5, N = 12, AU = [1, 0.78, 0.30], AD = [1, 0.50, 0.06], WH = [1, 0.97, 0.85], HO = [0.55, 0.72, 1];
 const ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 const L1 = ['cross', 'slash', 'knight', 'summon', 'quake', 'castle', 'cross', 'slash', 'quake'], L2 = ['rank', 'slash', 'castle', 'cross', 'quake', 'summon', 'knight', 'checker', 'slash', 'quake'], L3 = ['checker', 'knight', 'rank', 'quake', 'cross', 'castle', 'slash', 'quake'];
 export class Sov {
-  constructor(cx, cz) {
-    Object.assign(this, { hx: cx, hz: cz, x: cx, z: cz - 20, y: floorY(cx, cz), ar: 31, r: 2.5, h: 10.3, hp: 8800, mhp: 8800, name: '白色君王', cls: 'sv', dragon: 1, dead: true, on: false, yaw: 0, st: 'sleep', k: 0, air: 0, hit: 0, n: 0, ph: 1, W: [], t: { king: 0, hp: 9999 }, rx: 0, rz: 0, hop: 0, lunge: 0, pw: [] });
-    this.mat = new T.MeshLambertMaterial({ map: M.king.map, side: T.DoubleSide }); const om = new T.MeshBasicMaterial({ color: 0x160d07, side: T.BackSide }); om.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed=position+normal*.7;'); }; om.customProgramCacheKey = () => 'svo';
-    this.g = new T.Group(); this.b = new T.Group(); const m = new T.Mesh(gm('king'), this.mat); m.castShadow = true; m.frustumCulled = false; const o = new T.Mesh(gm('king'), om); o.frustumCulled = false; this.b.add(m, o); this.g.add(this.b); this.g.scale.setScalar(SC); this.g.visible = false; scene.add(this.g); this.li = new T.PointLight(0xffc860, 0, 50, 1.4); scene.add(this.li);
-    this.sp0 = [[0, 172, 4, 20, 1.7], [0, 125, 0, 34, 1], [0, 85, 0, 32, 1], [0, 45, 0, 40, 1], [0, 15, 0, 56, 1], [0, 205, 0, 18, 1.5], [-42, 130, 4, 18, 1], [42, 130, 4, 18, 1]]; this.spheres = this.sp0.map(s => ({ p: new V(), r: s[3] * SC, k: s[4] }));
+  constructor(cx, cz, o = {}) {
+    const SC = o.sc || SC0, mn = o.m || 'king'; this.sc = SC; Object.assign(this, { hx: cx, hz: cz, x: cx, z: cz - 20, y: floorY(cx, cz), ar: 31, r: 2.5, h: 10.3, hp: 8800, mhp: 8800, name: '白色君王', cls: 'sv', dragon: 1, dead: true, on: false, yaw: 0, st: 'sleep', k: 0, air: 0, hit: 0, n: 0, ph: 1, W: [], t: { king: 0, hp: 9999 }, rx: 0, rz: 0, hop: 0, lunge: 0, pw: [] });
+    this.mat = new T.MeshLambertMaterial({ map: M[mn].map, side: T.DoubleSide }); const om = new T.MeshBasicMaterial({ color: 0x160d07, side: T.BackSide }); om.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed=position+normal*.7;'); }; om.customProgramCacheKey = () => 'svo';
+    this.g = new T.Group(); this.b = new T.Group(); const m = new T.Mesh(gm(mn), this.mat); m.castShadow = true; m.frustumCulled = false; const ol = new T.Mesh(gm(mn), om); ol.frustumCulled = false; this.b.add(m, ol); this.g.add(this.b); this.g.scale.setScalar(SC); this.g.visible = false; scene.add(this.g); this.li = new T.PointLight(0xffc860, 0, 50, 1.4); scene.add(this.li);
+    this.sp0 = o.sp || [[0, 172, 4, 20, 1.7], [0, 125, 0, 34, 1], [0, 85, 0, 32, 1], [0, 45, 0, 40, 1], [0, 15, 0, 56, 1], [0, 205, 0, 18, 1.5], [-42, 130, 4, 18, 1], [42, 130, 4, 18, 1]]; this.spheres = this.sp0.map(s => ({ p: new V(), r: s[3] * SC, k: s[4] }));
   }
   at(x, y, z) { return this.b.localToWorld(new V(x, y, z)); } get aim() { return this.at(0, 120, 10); } get eye() { return this.at(0, 171, 17); }
   cx(i) { return this.hx + (i - 5.5) * C; } cz(j) { return this.hz + (j - 5.5) * C; } col(x) { return clamp(Math.floor((x - this.hx) / C + 6), 0, 11); } row(z) { return clamp(Math.floor((z - this.hz) / C + 6), 0, 11); }
-  cell(i, j, t, o = {}) { if (i < 0 || j < 0 || i > 11 || j > 11) return; const c = F.warn({ x: this.cx(i), z: this.cz(j), w: 4.85, t, ...o }); this.W.push(c); this.all.push(c); return c; }
+  cell(i, j, t, o = {}) { const q = this.ring0 || 0; if (i < q || j < q || i > 11 - q || j > 11 - q) return; const c = F.warn({ x: this.cx(i), z: this.cz(j), w: 4.85, t, ...o }); this.W.push(c); this.all.push(c); return c; }
   shot(f) { const me = this, id = this.run; G.shots.push({ up(dt) { if (me.run !== id || me.st === 'dying') { f(0, 1); return false; } return f(dt); } }); }
   start() { this.run = (this.run || 0) + 1; Object.assign(this, { x: this.hx, z: this.hz - 20, st: 'intro', k: 2.6, on: true, dead: false, hp: this.mhp, ph: 1, want2: 0, nx: null, n: -1, W: [], all: [], yaw: 0, want: 0, air: 0, pw: [], tr: 0 }); this.g.visible = true; G.en.push(this); G.boss = this; }
   clean() { F.unwarn(this.all || []); this.W = []; this.all = []; for (const e of this.pw) if (!e.dead) e.gone(); this.pw = []; }

@@ -1,5 +1,5 @@
 // 聲音：全部用 WebAudio 即時合成
-import { OPT, G, S } from './state.js';
+import { OPT, G, S } from './state.js'; import { W } from './world.js';
 let A, out, mus, nb, rev; const now = () => A.currentTime;
 export function initAudio() {
   if (A) { A.resume?.().catch(() => { }); return; } try { A = new (window.AudioContext || window.webkitAudioContext)(); } catch { return; }
@@ -31,7 +31,7 @@ const last = {};
 export function sfx(n, x, z) { if (!A || !OPT.snd || A.state !== 'running') return; const t = performance.now(); if (t - (last[n] || 0) < 45) return; if (x !== undefined && G.p && Math.hypot(x - G.p.x, z - G.p.z) > 55) return; last[n] = t; try { X[n]?.(); } catch { } }
 let wg; function wind() { const s = A.createBufferSource(); s.buffer = nb; s.loop = true; const f = A.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 380; f.Q.value = 0.6; wg = A.createGain(); wg.gain.value = 0.02; s.connect(f); f.connect(wg); wg.connect(out); s.start(); const l = A.createOscillator(), lg = A.createGain(); l.frequency.value = 0.09; lg.gain.value = 200; l.connect(lg); lg.connect(f.frequency); l.start(); }
 // 配樂：多利亞調式的撥弦＋低音；戰鬥時加鼓
-let nt = 0, st = 0, ph = [0, 0, 0, 0, 0, 0, 0, 0]; const SC = [0, 2, 3, 5, 7, 9, 10], hz = n => 146.83 * 2 ** ((SC[((n % 7) + 7) % 7] + 12 * Math.floor(n / 7)) / 12);
+let nt = 0, st = 0, ph = [0, 0, 0, 0, 0, 0, 0, 0]; const SC = [0, 2, 3, 5, 7, 9, 10], SV = [0, 1, 3, 5, 6, 8, 10], hz = n => 146.83 * 2 ** (((W.void ? SV : SC)[((n % 7) + 7) % 7] + 12 * Math.floor(n / 7)) / 12);
 export function music() {
   if (!A || !OPT.mus || A.state !== 'running') return; const T = now(); if (nt < T) nt = T + 0.05; const c = G.combat > 0, boss = G.boss?.on; const step = boss ? 0.155 : c ? 0.18 : 0.30;
   while (nt < T + 0.25) { const t = nt - T, s = st % 32, bar = (st >> 5) % 4, root = [0, 5, 3, 4][bar]; if (st % 32 === 0) ph = ph.map((v, i) => Math.random() < 0.5 ? [0, 2, 4, 7, 9, 4, 6, 1][Math.random() * 8 | 0] : v);

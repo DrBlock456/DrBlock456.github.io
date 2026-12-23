@@ -23,7 +23,7 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 #cstrip span{position:absolute;top:0;left:0;font-size:14px;text-shadow:0 0 5px #000,0 0 3px #000,0 1px 2px #000;white-space:nowrap}#cstrip .m{color:#ffd45e;font-size:15px}
 #comp u{position:absolute;left:50%;bottom:0;width:1px;height:6px;background:#fff}
 #quest{margin-top:4px;font-size:14px;color:#f4e6c0;text-shadow:0 0 4px #000,0 1px 2px #000}
-#boss{margin-top:8px}#boss span{font-size:16px;text-shadow:0 0 4px #000}#boss .bar{height:11px}#boss .bar i{background:linear-gradient(#d24a37,#8f1d18)}#boss.me .bar i{background:linear-gradient(#5fb2ee,#1f5596)}#boss.sv .bar i{background:linear-gradient(#ffdc7a,#a9741c)}#boss.sv .bar b{background:#d24a37}#boss.dr .bar i{background:linear-gradient(#8fb03a,#3f6418)}
+#boss{margin-top:8px}#boss span{font-size:16px;text-shadow:0 0 4px #000}#boss .bar{height:11px}#boss .bar i{background:linear-gradient(#d24a37,#8f1d18)}#boss.me .bar i{background:linear-gradient(#5fb2ee,#1f5596)}#boss.sv .bar i{background:linear-gradient(#ffdc7a,#a9741c)}#boss.sv .bar b{background:#d24a37}#boss.gd .bar i{background:linear-gradient(#c58bff,#5a1fa8)}#boss.gd .bar b{background:#ffb84a}#boss.dr .bar i{background:linear-gradient(#8fb03a,#3f6418)}
 #cross{position:absolute;left:50%;top:50%;width:0;height:0;color:#fff6dc}
 #cross i{position:absolute;background:currentColor;box-shadow:0 0 2px #000}
 #cross i:nth-child(1),#cross i:nth-child(2){width:2px;height:9px;left:-1px}#cross i:nth-child(3),#cross i:nth-child(4){height:2px;width:9px;top:-1px}
@@ -69,3 +69,5 @@ svg{width:55%;fill:none;stroke:#f2e2b6;stroke-width:1.8;stroke-linecap:round;str
 #keys{margin-top:14px;font-size:13px;opacity:.9;max-width:92vw}
 @media(max-height:480px){#title nav{margin-top:10px;gap:6px}#title nav button{min-height:42px}#keys{display:none}#stat{width:26vw}#btnl button{width:42px;height:42px}#talk{padding:10px 22px;font-size:15px}.card{padding:14px 20px}.card button{padding:4px 12px;margin-top:5px}}
 @media(max-aspect-ratio:1/1){#top{top:calc(112px + var(--t));width:80vw}.touch #btnl{flex-direction:column;top:calc(60px + var(--t))}.touch #btnl button[data-k=menu]{order:-1}#stat{width:52vw}}
+
+#map.vd .mw img{display:none}#map.vd #fog{border-radius:6px}#map.vd #pins>*{color:#f1e6ff;text-shadow:0 0 3px #1a0c2c,0 0 3px #1a0c2c,0 0 6px #1a0c2c}#map.vd #pins .q::before{color:#ffcf5a}

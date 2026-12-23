@@ -1,6 +1,6 @@
 export const G = { p: null, en: [], shots: [], inter: [], cam: null, time: 0, slow: 1, shake: 0, mode: 'title', boss: null, combat: 0 };
 export const KEY = 'bk-openworld-1';
-export const newSave = () => ({ v: 1, gold: 0, lv: { hp: 0, atk: 0, st: 0 }, pot: 3, weapons: ['gun1'], sword: false, armor: false, core: false, rose: false, cloak: false, moon: false, crown: false, wreck: null, fires: {}, chests: {}, cages: {}, camps: {}, elites: {}, stage: 0, cp: 'shore', day: 0.35, time: 0, kills: 0, deaths: 0, lost: null, fog: '', talk: {} });
+export const newSave = () => ({ v: 1, gold: 0, lv: { hp: 0, atk: 0, st: 0 }, pot: 3, weapons: ['gun1'], sword: false, armor: false, core: false, rose: false, cloak: false, moon: false, crown: false, revive: false, blaze: false, swift: false, god: false, wreck: null, fires: {}, chests: {}, cages: {}, camps: {}, elites: {}, stage: 0, cp: 'shore', day: 0.35, time: 0, kills: 0, deaths: 0, lost: null, fog: '', talk: {} });
 export let S = newSave();
 export const setSave = s => { S = Object.assign(newSave(), s); };
 export const OPT = { snd: 1, mus: 1, shake: 1, sens: 1, inv: 0, q: 'auto' };

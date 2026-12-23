@@ -1,8 +1,8 @@
 // 主角：黑國王（身體＋雙手反向運動＋披風布料＋黑馬）、武器
-import * as T from './three.js?v=6060fe65';
-import { scene, M, W, gm, lam, floorY, groundY, blocked, move, ray } from './world.js?v=6060fe65';
-import { G, S, OPT, clamp, damp, angd, lerp } from './state.js?v=6060fe65';
-import * as F from './fx.js?v=6060fe65'; import { sfx } from './audio.js?v=6060fe65'; import { cast, olMesh } from './foes.js?v=6060fe65';
+import * as T from './three.js?v=822e7db4';
+import { scene, M, W, gm, lam, floorY, groundY, blocked, move, ray } from './world.js?v=822e7db4';
+import { G, S, OPT, clamp, damp, angd, lerp } from './state.js?v=822e7db4';
+import * as F from './fx.js?v=822e7db4'; import { sfx } from './audio.js?v=822e7db4'; import { cast, olMesh } from './foes.js?v=822e7db4';
 const { R } = F, V = T.Vector3, HS = 0.0095, WS = 0.74, YU = new V(0, 1, 0);
 export const WP = {
   gun1: { n: '黑王霰彈', mag: 4, cd: 0.62, rl: 1.25, range: 32, grip: [0, -14, -23], fore: [0, -5, 24], muz: 72, desc: '八發鉛彈，貼近威力最大' }, gun2: { n: '獵人之眼', mag: 3, cd: 0.95, rl: 1.7, range: 160, grip: [0, -14, -23], fore: [0, -5, 20], muz: 92, zoom: 1, desc: '貫穿一切的狙擊槍，瞄準時放大' }, gun3: { n: '龍息', mag: 60, cd: 0.075, rl: 2.0, range: 12.5, grip: [0, -15, -23], fore: [0, -11, 24], muz: 62, auto: 1, desc: '持續噴火，讓敵人燃燒' },
@@ -121,4 +121,4 @@ export function updateCam(dt, c) {
   let d = cam.d; for (let s = 0.4; s <= cam.d; s += 0.3) { const x = pv.x - f.x * s, y = pv.y - f.y * s, z_ = pv.z - f.z * s, o = obstNT(x, z_); if (y < Math.max(floorY(x, z_), 0.1) + 0.32 || (o > 0.45 && y < groundY(x, z_) + o + 0.2)) { d = Math.max(0.5, s - 0.35); break; } } cam.cd = cam.cd === undefined ? d : d < cam.cd ? damp(cam.cd, d, 30, dt) : damp(cam.cd, d, 5, dt); c.position.copy(pv).addScaledVector(f, -cam.cd); const mn = Math.max(floorY(c.position.x, c.position.z), 0) + 0.28; if (c.position.y < mn) c.position.y = mn;
   const sh = OPT.shake ? G.shake * G.shake * 0.35 : 0; G.shake = Math.max(0, G.shake - dt * 2.2); c.position.x += R(-sh, sh); c.position.y += R(-sh, sh); tv.copy(c.position).add(f); c.up.set(R(-sh, sh) * 0.15, 1, R(-sh, sh) * 0.15); c.lookAt(tv); if (Math.abs(c.fov - cam.fov) > 0.05) { c.fov = cam.fov; c.updateProjectionMatrix(); } c.updateMatrixWorld();
 }
-import { obst } from './world.js?v=6060fe65'; const obstNT = (x, z) => { const o = obst(x, z); return o >= 8.6 ? 0 : o; };
+import { obst } from './world.js?v=822e7db4'; const obstNT = (x, z) => { const o = obst(x, z); return o >= 8.6 ? 0 : o; };

@@ -1,6 +1,6 @@
 // 特效：粒子、曳光、光暈、地面預警格、碎片、傷害數字
-import * as T from './three.js?v=6060fe65';
-import { scene, uniforms, GLSL, floorY, groundY, withU, W } from './world.js?v=6060fe65';
+import * as T from './three.js?v=822e7db4';
+import { scene, uniforms, GLSL, floorY, groundY, withU, W } from './world.js?v=822e7db4';
 const V = T.Vector3, R = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a);
 export { R };
 function sprite() { const c = document.createElement('canvas'); c.width = 256; c.height = 64; const g = c.getContext('2d'); const rg = (x, f) => { const q = g.createRadialGradient(x, 32, 0, x, 32, 31); f(q); g.fillStyle = q; g.fillRect(x - 32, 0, 64, 64); };

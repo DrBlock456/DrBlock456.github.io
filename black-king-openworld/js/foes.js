@@ -1,9 +1,9 @@
 // 白棋：每種棋子用自己的走法攻擊（方向固定在東西南北與斜角，地上會先亮格子）
-import * as T from './three.js?v=6060fe65';
-import { scene, M, W, gm, floorY, blocked, move, ray, DYN } from './world.js?v=6060fe65';
-import { G, S, clamp, damp, angd } from './state.js?v=6060fe65';
-import * as F from './fx.js?v=6060fe65';
-import { sfx } from './audio.js?v=6060fe65';
+import * as T from './three.js?v=822e7db4';
+import { scene, M, W, gm, floorY, blocked, move, ray, DYN } from './world.js?v=822e7db4';
+import { G, S, clamp, damp, angd } from './state.js?v=822e7db4';
+import * as F from './fx.js?v=822e7db4';
+import { sfx } from './audio.js?v=822e7db4';
 const { R } = F, V = T.Vector3, H = Math.PI / 4;
 export const TY = {
   pawn: { n: '白兵', hp: 34, s: 0.0165, r: 0.6, v: 3.6, g: 12, see: 30, dirs: [1, 3, 5, 7] }, knight: { n: '白騎士', hp: 80, s: 0.0185, r: 0.7, v: 4.2, g: 30, see: 36, dirs: [] }, bishop: { n: '白主教', hp: 60, s: 0.0180, r: 0.62, v: 3.8, g: 28, see: 42, dirs: [1, 3, 5, 7] },

@@ -1,5 +1,5 @@
 // 模型載入：m/NAME.json（base64 分段）＋ m/NAME.webp
-import * as T from './three.js?v=6060fe65';
+import * as T from './three.js?v=822e7db4';
 export async function getJSON(u, on) {
   const r = await fetch(u); if (!r.ok) throw new Error(u + ' ' + r.status);
   if (!r.body || !on) return r.json();

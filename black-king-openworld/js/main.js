@@ -1,17 +1,17 @@
 // 主程式：載入、任務、互動、操作、介面、主迴圈
-import * as T from './three.js?v=6060fe65';
-import { loadWorld, loadNorth, loadPalace, loadVoid, NN, setRealm, showRealm, updateWorld, scene, W, M, sun, floorY, groundY, blocked, DYN, gm, lam, uniforms, ray } from './world.js?v=6060fe65';
-import { loadModel } from './model.js?v=6060fe65';
-import { G, S, OPT, setSave, newSave, load, store, hasSave, saveOpt, clamp, angd } from './state.js?v=6060fe65';
-import * as F from './fx.js?v=6060fe65';
-import { Foe, olMesh, TY } from './foes.js?v=6060fe65';
-import { Dragon } from './dragon.js?v=6060fe65';
-import { Mech } from './mech.js?v=6060fe65';
-import { Sov } from './sov.js?v=6060fe65';
-import { God } from './god.js?v=6060fe65';
-import { TILES, PATHS, VX, VZ, VF, ISLE, ARENA, isV, inVoid, buildVoid, updateVoid, mirrorGate, setSafe, vmp, drawMap, SEAL } from './void.js?v=6060fe65';
-import * as H from './hero.js?v=6060fe65';
-import { sfx, initAudio, music, vol } from './audio.js?v=6060fe65';
+import * as T from './three.js?v=822e7db4';
+import { loadWorld, loadNorth, loadPalace, loadVoid, NN, setRealm, showRealm, updateWorld, scene, W, M, sun, floorY, groundY, blocked, DYN, gm, lam, uniforms, ray } from './world.js?v=822e7db4';
+import { loadModel } from './model.js?v=822e7db4';
+import { G, S, OPT, setSave, newSave, load, store, hasSave, saveOpt, clamp, angd } from './state.js?v=822e7db4';
+import * as F from './fx.js?v=822e7db4';
+import { Foe, olMesh, TY } from './foes.js?v=822e7db4';
+import { Dragon } from './dragon.js?v=822e7db4';
+import { Mech } from './mech.js?v=822e7db4';
+import { Sov } from './sov.js?v=822e7db4';
+import { God } from './god.js?v=822e7db4';
+import { TILES, PATHS, VX, VZ, VF, ISLE, ARENA, isV, inVoid, buildVoid, updateVoid, mirrorGate, setSafe, vmp, drawMap, SEAL } from './void.js?v=822e7db4';
+import * as H from './hero.js?v=822e7db4';
+import { sfx, initAudio, music, vol } from './audio.js?v=822e7db4';
 const { P, cam } = H, { R } = F, V = T.Vector3, $ = s => document.querySelector(s), X = x => (x - 1200) * 0.6, Z = y => (y - 1400) * 0.6;
 const FN = { shore: '破船灘', village: '黑兵村', millroad: '風車路口', hills: '石丘山口', canyonmouth: '峽谷入口', river: '河岸廢墟', gateroad: '龍門古道', eastcape: '東岬', northbank: '北岸橋頭', townroad: '城西大道', bordercamp: '邊境營地', labroad: '齒輪小徑', citygate: '王城門前', courtyard: '王城中庭', hallroad: '王宮長廊', moonpath: '月影小徑', thronestep: '王座階前', voidshore: '鏡之岸', voidhub: '碎格渡口', voidheart: '深淵階前' };
 const mx_ = x => (x + VX) / 0.6 + 1200, mz_ = z => (z + VZ) / 0.6 + 1400, vc = k => [mx_(ISLE[k][0]), mz_(ISLE[k][1])];
@@ -235,11 +235,13 @@ const act = (k, dn) => { if (k === 'menu') { if (dn) { if (!el.map.hidden) close
 const wdir = () => { const f = [Math.sin(cam.yaw), Math.cos(cam.yaw)]; return [f[0] * I.my - f[1] * I.mx, f[1] * I.my + f[0] * I.mx]; };
 const KM = { KeyR: 'reload', KeyV: 'melee', KeyC: 'dodge', ControlLeft: 'dodge', Space: 'jump', KeyF: 'drink', KeyH: 'mount', KeyM: 'map', KeyE: 'use', Escape: 'menu', KeyQ: 'swap' };
 addEventListener('keydown', e => { if (e.repeat) { if (e.code === 'Space') e.preventDefault(); return; } if (talkNext && ['Space', 'Enter', 'KeyE'].includes(e.code)) { talkNext(); e.preventDefault(); return; } K[e.code] = 1; if (G.started && KM[e.code]) { act(KM[e.code], true); e.preventDefault(); } if (G.mode === 'play' && /^Digit[1-5]$/.test(e.code)) H.swap('gun' + e.code[5]); });
-addEventListener('keyup', e => { K[e.code] = 0; }); addEventListener('blur', () => { for (const k in K) K[k] = 0; I.fire = I.aim = false; });
+addEventListener('keyup', e => { K[e.code] = 0; }); addEventListener('blur', () => { for (const k in K) K[k] = 0; I.fire = I.aim = false; mb0 = 0; });
 const lock = () => { try { canvas.requestPointerLock?.()?.catch?.(() => { }); } catch { } };
-canvas.addEventListener('pointerdown', e => { initAudio(); if (e.pointerType !== 'mouse') setTouch(true); if (G.mode !== 'play') return; e.preventDefault(); if (e.pointerType === 'mouse') { setTouch(false); if (document.pointerLockElement !== canvas) lock(); if (e.button === 0) act('fire', true); if (e.button === 2) act('aim', true); if (e.button === 1) act('melee', true); look = { id: e.pointerId, x: e.clientX, y: e.clientY, m: 1 }; return; } if (e.clientX < innerWidth * 0.45 && !joy) { joy = { id: e.pointerId, x: e.clientX, y: e.clientY }; const s = $('#stick'); s.style.left = e.clientX + 'px'; s.style.top = e.clientY + 'px'; s.firstElementChild.style.transform = ''; s.classList.add('show'); } else if (!look) look = { id: e.pointerId, x: e.clientX, y: e.clientY }; });
-addEventListener('pointermove', e => { if (G.mode !== 'play') return; if (document.pointerLockElement === canvas) { if (e.pointerType === 'mouse') lookBy(e.movementX, e.movementY, 0.0022); return; } if (joy?.id === e.pointerId) { let dx = e.clientX - joy.x, dy = e.clientY - joy.y; const l = Math.hypot(dx, dy), m = 54; I.run = l > m * 1.12; if (l > m) { dx *= m / l; dy *= m / l; } $('#stick i').style.transform = `translate(${dx}px,${dy}px)`; const u = Math.min(1, l / m); I.mx = u < 0.12 ? 0 : dx / m; I.my = u < 0.12 ? 0 : -dy / m; } else if (look?.id === e.pointerId) { lookBy(e.clientX - look.x, e.clientY - look.y, look.m ? 0.004 : 0.0062); look.x = e.clientX; look.y = e.clientY; } });
-const up = e => { if (joy?.id === e.pointerId) { joy = null; I.mx = I.my = 0; I.run = false; $('#stick').classList.remove('show'); } if (look?.id === e.pointerId) look = null; if (e.pointerType === 'mouse') { if (e.button === 0) I.fire = false; if (e.button === 2) I.aim = false; } }; addEventListener('pointerup', up); addEventListener('pointercancel', e => { up(e); I.fire = false; });
+// 滑鼠：按住一鍵再按另一鍵時瀏覽器只送 pointermove，所以改看 buttons；button 為 -1 的只是移動，不能拿來判斷
+let mb0 = 0; const mbtn = e => { const n = e.type === 'pointercancel' ? 0 : e.buttons, d = n ^ mb0; mb0 = n; if (!d) return; for (const [b, k] of [[1, 'fire'], [2, 'aim'], [4, 'melee']]) if (d & b) { if (n & b) act(k, true); else if (b === 1) I.fire = false; else if (b === 2) I.aim = false; } };
+canvas.addEventListener('pointerdown', e => { initAudio(); if (e.pointerType !== 'mouse') setTouch(true); if (G.mode !== 'play') return; e.preventDefault(); if (e.pointerType === 'mouse') { setTouch(false); if (document.pointerLockElement !== canvas) lock(); mbtn(e); look = { id: e.pointerId, x: e.clientX, y: e.clientY, m: 1 }; return; } if (e.clientX < innerWidth * 0.45 && !joy) { joy = { id: e.pointerId, x: e.clientX, y: e.clientY }; const s = $('#stick'); s.style.left = e.clientX + 'px'; s.style.top = e.clientY + 'px'; s.firstElementChild.style.transform = ''; s.classList.add('show'); } else if (!look) look = { id: e.pointerId, x: e.clientX, y: e.clientY }; });
+addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && e.button >= 0 && (mb0 || e.target === canvas)) mbtn(e); if (G.mode !== 'play') return; if (document.pointerLockElement === canvas) { if (e.pointerType === 'mouse') lookBy(e.movementX, e.movementY, 0.0022); return; } if (joy?.id === e.pointerId) { let dx = e.clientX - joy.x, dy = e.clientY - joy.y; const l = Math.hypot(dx, dy), m = 54; I.run = l > m * 1.12; if (l > m) { dx *= m / l; dy *= m / l; } $('#stick i').style.transform = `translate(${dx}px,${dy}px)`; const u = Math.min(1, l / m); I.mx = u < 0.12 ? 0 : dx / m; I.my = u < 0.12 ? 0 : -dy / m; } else if (look?.id === e.pointerId) { lookBy(e.clientX - look.x, e.clientY - look.y, look.m ? 0.004 : 0.0062); look.x = e.clientX; look.y = e.clientY; } });
+const up = e => { if (joy?.id === e.pointerId) { joy = null; I.mx = I.my = 0; I.run = false; $('#stick').classList.remove('show'); } if (look?.id === e.pointerId) look = null; if (e.pointerType === 'mouse') mbtn(e); }; addEventListener('pointerup', up); addEventListener('pointercancel', e => { up(e); I.fire = false; });
 addEventListener('contextmenu', e => e.preventDefault()); addEventListener('wheel', e => { if (G.mode === 'play' && Math.abs(e.deltaY) > 4 && performance.now() - (I.wt || 0) > 180) { I.wt = performance.now(); H.next(); } }, { passive: true });
 for (const b of document.querySelectorAll('#btns button,#btnl button')) { const k = b.dataset.k; b.addEventListener('pointerdown', e => { e.preventDefault(); initAudio(); if (e.pointerType !== 'mouse') setTouch(true); b.classList.add('on'); act(k, true); if (k === 'fire') { try { b.setPointerCapture(e.pointerId); } catch { } look = { id: e.pointerId, x: e.clientX, y: e.clientY }; } }); const off = e => { b.classList.remove('on'); act(k, false); if (look?.id === e.pointerId) look = null; }; b.addEventListener('pointerup', off); b.addEventListener('pointercancel', off); b.addEventListener('keydown', e => e.preventDefault()); }
 el.use.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); initAudio(); if (G.mode === 'play') usable?.act(); });

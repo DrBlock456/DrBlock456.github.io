@@ -1,8 +1,9 @@
 // 終焉虛界：漂在虛空裡的碎棋盤。島嶼配置、高度圖、天空、場景物件、跌落
-import * as T from './three.js?v=822e7db4';
-import { scene, M, W, gm, lam, uniforms as UN, setRealm, defineVoid, floorY, DYN } from './world.js?v=822e7db4';
-import { G, S, clamp } from './state.js?v=822e7db4';
-import * as F from './fx.js?v=822e7db4';
+import * as T from './three.js?v=00acc06e';
+import { scene, M, W, gm, lam, uniforms as UN, setRealm, defineVoid, floorY, DYN } from './world.js?v=00acc06e';
+import { G, S, clamp } from './state.js?v=00acc06e';
+import * as F from './fx.js?v=00acc06e';
+import { RAW } from './shade.js?v=00acc06e';
 const { R } = F;
 export const VX = 4000, VZ = 0, VH = 20, isV = id => /^void/.test(id || '');
 const rnd = s => { let k = s; return () => (k = (k * 16807) % 2147483647) / 2147483647; };
@@ -46,8 +47,8 @@ function sky() {
   const s = new T.Mesh(new T.SphereGeometry(10, 32, 20), m); s.frustumCulled = false; s.renderOrder = -10; W.vsky = m; return s;
 }
 // 鏡面：漩渦
-export function mirrorDisc(r) { const m = new T.ShaderMaterial({ transparent: true, side: T.DoubleSide, depthWrite: false, uniforms: { uT: UN.uT }, vertexShader: 'varying vec2 u;void main(){u=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: `varying vec2 u;uniform float uT;float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);} float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
-  void main(){vec2 p=u/${r.toFixed(2)};float l=length(p);if(l>1.)discard;float a=2.6*(1.-l)-uT*.35;vec2 q=mat2(cos(a),-sin(a),sin(a),cos(a))*p;float f=n(q*4.+uT*.1)*.6+n(q*9.-uT*.15)*.4;vec3 c=mix(vec3(.05,.02,.12),vec3(.42,.16,.75),smoothstep(.30,.78,f));c+=vec3(.75,.85,1.)*smoothstep(.70,.86,f)*.6;c+=step(.955,h(floor(q*26.)))*smoothstep(.4,.1,length(fract(q*26.)-.5))*.9;c+=vec3(.8,.55,1.)*smoothstep(.82,1.,l)*.8;gl_FragColor=vec4(c,.96);}` }); return new T.Mesh(new T.CircleGeometry(r, 40), m); }
+export function mirrorDisc(r) { const m = new T.ShaderMaterial({ transparent: true, side: T.DoubleSide, depthWrite: false, uniforms: { uT: UN.uT }, vertexShader: 'varying vec2 u;void main(){u=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: `${RAW}varying vec2 u;uniform float uT;float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);} float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+  void main(){vec2 p=u/${r.toFixed(2)};float l=length(p);if(l>1.)discard;float a=2.6*(1.-l)-uT*.35;vec2 q=mat2(cos(a),-sin(a),sin(a),cos(a))*p;float f=n(q*4.+uT*.1)*.6+n(q*9.-uT*.15)*.4;vec3 c=mix(vec3(.05,.02,.12),vec3(.42,.16,.75),smoothstep(.30,.78,f));c+=vec3(.75,.85,1.)*smoothstep(.70,.86,f)*.6;c+=step(.955,h(floor(q*26.)))*smoothstep(.4,.1,length(fract(q*26.)-.5))*.9;c+=vec3(.8,.55,1.)*smoothstep(.82,1.,l)*.8;gl_FragColor=vec4(rawOut(c),.96);}` }); return new T.Mesh(new T.CircleGeometry(r, 40), m); }
 const add = (c, a) => new T.MeshBasicMaterial({ color: c, transparent: true, opacity: a, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, fog: false });
 export const K = 0.14, SEAL = { vsoul: [0.66, 0.36, 1], vsun: [1, 0.66, 0.18], vmoon: [0.50, 0.74, 1] };
 let g = null, orbs = {}, wall, debris;
@@ -68,7 +69,7 @@ export function buildVoid() {
   for (const n in ISLE) { const [x, z, y, ra] = ISLE[n], k = ra * 5 / 34 * 0.98; put(2, VX + x, y - 1.4, VZ + z, k, k * 0.8, r() * 6); } for (const [i, j] of [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, 0]]) { const k = i ? 0.46 : 0.7; put(2, VX + i * 14.5, 24.4, ARENA.z + j * 14.5, k, k * (i ? 0.7 : 0.9), r() * 6); }
   for (const [n, x, z, k, a] of PROPS) put(n, VX + x, inVoid(() => floorY(VX + x, VZ + z)), VZ + z, K * k, K * k, a);
   for (const k in SEAL) { const [x, z, y] = ISLE[k], c = SEAL[k]; const o = put(7, VX + x, y, VZ + z, K * 1.25, K * 1.25, 0); void o; const b = new T.Mesh(new T.IcosahedronGeometry(1.35, 2), new T.MeshBasicMaterial({ color: new T.Color(...c) })); b.position.set(VX + x, y + 5.45, VZ + z); g.add(b); const v = new T.Mesh(new T.CylinderGeometry(0.9, 0.9, 260, 14, 1, true).translate(0, 130, 0), add(new T.Color(...c), 0.20)); v.position.copy(b.position); g.add(v); orbs[k] = { b, v }; }
-  wall = new T.Mesh(new T.CylinderGeometry(6.5, 6.5, 9, 40, 1, true, Math.PI * 0.5, Math.PI), new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, uniforms: { uT: UN.uT }, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec2 u;uniform float uT;void main(){vec2 p=u*vec2(14.,6.);float k=max(smoothstep(.42,.5,abs(fract(p.x)-.5)),smoothstep(.42,.5,abs(fract(p.y)-.5)));float c=mod(floor(p.x)+floor(p.y),2.);gl_FragColor=vec4(vec3(.62,.32,1.),(k*.7+c*.16+.08)*(1.-u.y*.8)*(.8+.2*sin(uT*2.+p.y*2.)));}' })); wall.position.set(VX, 29.6, VZ - 79); g.add(wall);
+  wall = new T.Mesh(new T.CylinderGeometry(6.5, 6.5, 9, 40, 1, true, Math.PI * 0.5, Math.PI), new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, uniforms: { uT: UN.uT }, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: RAW + 'varying vec2 u;uniform float uT;void main(){vec2 p=u*vec2(14.,6.);float k=max(smoothstep(.42,.5,abs(fract(p.x)-.5)),smoothstep(.42,.5,abs(fract(p.y)-.5)));float c=mod(floor(p.x)+floor(p.y),2.);gl_FragColor=vec4(glowOut(vec3(.62,.32,1.)),(k*.7+c*.16+.08)*(1.-u.y*.8)*(.8+.2*sin(uT*2.+p.y*2.)));}' })); wall.position.set(VX, 29.6, VZ - 79); g.add(wall);
   // 遠處漂浮的殘骸
   const N = 90, far = [0, 1, 2].map(n => { const im = new T.InstancedMesh(gm('void', n), L, N); im.count = 0; im.frustumCulled = false; g.add(im); return im; }); for (let i = 0; i < N; i++) { const a = -1.05 + r() * 5.24, d = 170 + r() * 330, n = i % 9 === 2 ? 2 : i % 9 === 5 ? 0 : i % 9 === 8 ? 1 : i % 3, k = n === 2 ? 0.2 + r() * 0.9 : 0.12 + r() * 0.5; far[n].setMatrixAt(far[n].count++, m.compose(p.set(VX + Math.cos(a) * d, -40 + r() * 170, VZ - 10 + Math.sin(a) * d), q.setFromEuler(e.set(r() * 1.2 - 0.6, r() * 6, r() * 1.2 - 0.6)), s.setScalar(k))); }
   // 近處緩緩浮沉的碎格

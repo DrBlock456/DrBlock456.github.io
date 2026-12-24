@@ -1,12 +1,19 @@
 // 世界：地形、水、天空、草、樹、石頭、建築、晝夜、碰撞
-import * as T from './three.js?v=822e7db4';
-import { getJSON, getImg, tex, loadModel, geo } from './model.js?v=822e7db4';
+import { HOLE, holeAt, HH, MOUTHS } from './pit.js?v=00acc06e';
+import * as T from './three.js?v=00acc06e';
+import { getJSON, getImg, tex, loadModel, geo } from './model.js?v=00acc06e';
+import { DECOR, PLANTED, cragGeo, terraceGeo, slabGeo, slabTex } from './nature.js?v=00acc06e';
+import { LITTER, litterMat } from './litter.js?v=00acc06e';
+import { L } from './shade.js?v=00acc06e';
+import { loadLand, landMat, landNormals, initFar, farShadow, landU, LANDU, GROUND_GLSL, ROCK_GLSL, WALL_GLSL, THATCH_GLSL } from './land.js?v=00acc06e';
+import { S as SK, makeSky, makeWater, timeOfDay } from './sky.js?v=00acc06e';
+import { loadLeaf, leafMat, TREE, SZ, PLANT, shootTrees, farMat, makeGrass, updateGrass, trample, growBack, GR } from './flora.js?v=00acc06e';
 
 export const W = { t: 0, day: 0.30 };          // day：0 午夜、0.5 正午
 export const scene = new T.Scene();
 export const sun = new T.DirectionalLight(0xffffff, 2), hemi = new T.HemisphereLight(0xffffff, 0x887755, 2);
 export const M = {};                            // 模型
-const UN = { uT: { value: 0 }, uP: { value: new T.Vector3() }, hT: { value: null }, dT: { value: null }, gT: { value: null }, uH: { value: new T.Vector4() }, uD: { value: new T.Vector4() }, uSun: { value: new T.Vector3(0, 1, 0) }, uFogS: { value: new T.Color() }, uNight: { value: 0 }, uFade: { value: new T.Vector4(0, -999, 0, 0) } };
+const UN = { uT: { value: 0 }, uWin: { value: null }, uP: { value: new T.Vector3() }, hT: { value: null }, dT: { value: null }, gT: { value: null }, uH: { value: new T.Vector4() }, uD: { value: new T.Vector4() }, uSun: { value: new T.Vector3(0, 1, 0) }, uFogS: { value: new T.Color() }, uNight: { value: 0 }, uFade: { value: new T.Vector4(0, -999, 0, 0) } };
 export const uniforms = UN;
 
 let hs, nx, ny, st, x0, z0, dw, dh, cell, ob, fl;
@@ -19,7 +26,8 @@ export function setRealm(v) {
   W.void = v; const r = v ? RV : RG; ({ hs, nx, ny, st, x0, z0, dw, dh, cell, ob, fl } = r); UN.hT.value = r.hT; UN.dT.value = r.dT; UN.uH.value.set(x0, z0, st, 0); UN.uD.value.set(x0, z0, v ? nx * st : dw * cell, v ? ny * st : dh * cell);
 }
 // 景物的顯示切換（一般的暫時查高度不需要）
-export function showRealm() { const v = W.void; for (const o of VIS) o.visible = !v; for (const i of inst) i.im.visible = !v; if (W.vg) W.vg.visible = v; lx = lz = 1e9; }
+export function showRealm() { const v = W.void; for (const o of VIS) o.visible = !v; for (const i of inst) { i.im.visible = !v; if (i.sh) i.sh.visible = !v; } if (W.vg) W.vg.visible = v; lx = lz = 1e9; }
+export const PL = [];                           // 地面上另外擺的平台：{x,z,w,d,y,ramp?}
 export const DYN = [];                          // 會動的障礙：{x,z,r,h,on}
 
 export function groundY(x, z) {
@@ -28,31 +36,48 @@ export function groundY(x, z) {
   return fx + fz < 1 ? a + (b - a) * fx + (c - a) * fz : d + (c - d) * (1 - fx) + (b - d) * (1 - fz);
 }
 function flAt(x, z) { let gx = (x - x0) / cell, gz = (z - z0) / cell; if (gx < 0 || gz < 0 || gx >= dw - 1 || gz >= dh - 1) return 0; const i = gx | 0, j = gz | 0, fx = gx - i, fz = gz - j, k = j * dw + i; return ((fl[k] * (1 - fx) + fl[k + 1] * fx) * (1 - fz) + (fl[k + dw] * (1 - fx) + fl[k + dw + 1] * fx) * fz) * 0.04; }
-export const floorY = (x, z) => groundY(x, z) + flAt(x, z);
-export function obst(x, z) { const i = Math.round((x - x0) / cell), j = Math.round((z - z0) / cell); return i < 0 || j < 0 || i >= dw || j >= dh ? 0 : ob[j * dw + i] * 0.1; }
+const plat = (x, z, h) => { for (const p of PL) if (Math.abs(x - p.x) < p.w / 2 && Math.abs(z - p.z) < p.d / 2) { const y = p.ramp ? p.ramp[2] + (p.ramp[3] - p.ramp[2]) * (z - p.ramp[0]) / (p.ramp[1] - p.ramp[0]) : p.y; if (y > h) h = y; } return h; };
+export const floorY = (x, z) => { if (W.dun) return W.dun.floor(x, z); const h = groundY(x, z) + flAt(x, z); return !W.void && Math.abs(x + 203.4) < 9 && Math.abs(z + 11) < 20 ? plat(x, z, h) : h; };
+export function obst(x, z) { if (W.dun) return 0; const i = Math.round((x - x0) / cell), j = Math.round((z - z0) / cell); return i < 0 || j < 0 || i >= dw || j >= dh ? 0 : ob[j * dw + i] * 0.1; }
 export function normalAt(x, z, o = new T.Vector3()) { const e = 1.2; return o.set(groundY(x - e, z) - groundY(x + e, z), 2 * e, groundY(x, z - e) - groundY(x, z + e)).normalize(); }
 // 半徑 r 的東西站不站得下；y＝腳的高度（跳過矮障礙）
-export function blocked(x, z, r, y = -1e9) {
-  for (const d of DYN) if (d.on && Math.hypot(x - d.x, z - d.z) < d.r + r && (y < -1e8 || y < d.h)) return true;
+const hitD = (d, x, z, r) => { if (!d.hx) return Math.hypot(x - d.x, z - d.z) < d.r + r; return Math.abs(x - d.x) < d.hx + r && Math.abs(z - d.z) < d.hz + r; };
+export const STEP = 0.4;
+// 腳下最高的物體頂端（石頭、牆頭、屋頂…），只算腳踩得到的；沒有就傳回 -1e9
+export function topY(x, z, r, y) {
+  let t = -1e9; if (W.dun || W.void) return t;
+  for (const d of DYN) if (d.on && d.h < 98 && d.h > t && d.h <= y + STEP && hitD(d, x, z, r)) t = d.h;
   const n = Math.max(1, Math.ceil(r / cell));
-  for (let j = -n; j <= n; j++) for (let i = -n; i <= n; i++) { const a = i * r / n, b = j * r / n; if (a * a + b * b > r * r * 1.05) continue; const o = obst(x + a, z + b); if (o > 0.45 && (y < -1e8 || y < groundY(x + a, z + b) + o - 0.2)) return true; }
+  for (let j = -n; j <= n; j++) for (let i = -n; i <= n; i++) { const a = i * r / n, b = j * r / n; if (a * a + b * b > r * r * 1.05) continue; const o = obst(x + a, z + b); if (o > 0.45 && o < 8.6) { const h = groundY(x + a, z + b) + o; if (h > t && h <= y + STEP) t = h; } }
+  return t;
+}
+export function blocked(x, z, r, y = -1e9, stp = 0) {
+  if (W.dun) return false;
+  for (const d of DYN) if (d.on && hitD(d, x, z, r) && (y < -1e8 || y < d.h - stp)) return true;
+  const n = Math.max(1, Math.ceil(r / cell));
+  for (let j = -n; j <= n; j++) for (let i = -n; i <= n; i++) { const a = i * r / n, b = j * r / n; if (a * a + b * b > r * r * 1.05) continue; const o = obst(x + a, z + b); if (o > 0.45 && (y < -1e8 || y < groundY(x + a, z + b) + o - (stp || 0.2))) return true; }
   return false;
 }
 // 移動（沿牆滑、不能爬太陡、不能走進深水）
 export function move(p, dx, dz, r, o = {}) {
   const st_ = Math.ceil(Math.hypot(dx, dz) / 0.3) || 1; let hit = false; dx /= st_; dz /= st_;
-  const ok = (x, z) => { if (blocked(x, z, r, o.air ? p.y : -1e9)) return false; const y = floorY(x, z); if (y < -1.0) return W.void && !!o.air && !o.foe; const c = floorY(p.x, p.z), d = Math.hypot(x - p.x, z - p.z); return o.air ? y < p.y + 0.5 : (y - c) / (d + 1e-4) < (o.steep || 1.25) || y - c < 0.05; };
+  // 主角：用腳的真實高度判斷，物體頂端可以踩，坡和水不擋人（太陡會滑下來、掉進深水會淹死）
+  const ok = o.hero && !W.void ? (x, z) => { if (blocked(x, z, r, p.y, STEP)) return false; const q = holeAt(x, z); if (q !== null && p.y < q + 3.5) return true; const y = Math.max(floorY(x, z), -1), c = Math.max(floorY(p.x, p.z), -1); return y < p.y + (o.air ? 0.55 : 0.35) || !o.air && y < c + 0.05 + 1.3 * Math.hypot(x - p.x, z - p.z); } : (x, z) => { if (blocked(x, z, r, o.air ? p.y : -1e9)) return false; const y = floorY(x, z); if (y < -1.0) return W.void && !!o.air && !o.foe; const c = floorY(p.x, p.z), d = Math.hypot(x - p.x, z - p.z); return o.air ? y < p.y + 0.5 : (y - c) / (d + 1e-4) < (o.steep || 1.25) || y - c < 0.05; };
   for (let k = 0; k < st_; k++) {
     if (ok(p.x + dx, p.z + dz)) { p.x += dx; p.z += dz; continue; }
     hit = true; let m = false;
     for (const a of [0.5, -0.5, 1.0, -1.0, 1.35, -1.35]) { const c = Math.cos(a), s = Math.sin(a), X = (dx * c - dz * s) * c, Z = (dx * s + dz * c) * c; if (ok(p.x + X, p.z + Z)) { p.x += X; p.z += Z; m = true; break; } }
-    if (!m) { if (blocked(p.x, p.z, r)) { for (let q = 0.3; q < 4; q += 0.3) { let f = 0; for (let a = 0; a < 6.28; a += 0.5) if (!blocked(p.x + Math.cos(a) * q, p.z + Math.sin(a) * q, r)) { p.x += Math.cos(a) * q; p.z += Math.sin(a) * q; f = 1; break; } if (f) break; } } break; }
+    if (!m) { if (o.hero && !W.void) { if (blocked(p.x, p.z, r, p.y, STEP)) unstick(p, r); } else if (blocked(p.x, p.z, r)) { for (let q = 0.3; q < 4; q += 0.3) { let f = 0; for (let a = 0; a < 6.28; a += 0.5) if (!blocked(p.x + Math.cos(a) * q, p.z + Math.sin(a) * q, r)) { p.x += Math.cos(a) * q; p.z += Math.sin(a) * q; f = 1; break; } if (f) break; } } break; }
   }
   return hit;
 }
+// 卡在東西裡時慢慢讓開，不會一下子跳走
+function unstick(p, r) { for (let q = 0.2; q < 4; q += 0.2) for (let a = 0; a < 6.28; a += 0.4) if (!blocked(p.x + Math.cos(a) * q, p.z + Math.sin(a) * q, r, p.y, STEP)) { const s = Math.min(q, 0.1); p.x += Math.cos(a) * s; p.z += Math.sin(a) * s; return; } }
+W.mv = move;
 // 射線打地形／障礙，回傳距離
 export function ray(o, d, max, step = 0.5) {
-  let s = 0.2; while (s < max) { const x = o.x + d.x * s, y = o.y + d.y * s, z = o.z + d.z * s, g = groundY(x, z); if (y < g || y < 0) break; const b = obst(x, z); if (b > 0.45 && b < 8.6 && y < g + b) break; if (b >= 8.6 && y < g + 7) break; for (const q of DYN) if (q.on && y < q.h && Math.hypot(x - q.x, z - q.z) < q.r) return s; s += Math.max(step, Math.min(3, (y - g) * 0.25)); if (y > g + 60 && !W.void) break; }
+  if (W.dun) return W.dun.ray(o, d, max);
+  let s = 0.2; while (s < max) { const x = o.x + d.x * s, y = o.y + d.y * s, z = o.z + d.z * s, g = groundY(x, z), hy = W.void ? null : holeAt(x, z); if (hy !== null && y > hy && y < hy + HH) { s += 0.4; continue; } if (y < g || y < 0) break; const b = obst(x, z); if (b > 0.45 && b < 8.6 && y < g + b) break; if (b >= 8.6 && y < g + 7) break; for (const q of DYN) if (q.on && y < q.h && (q.hx ? Math.abs(x - q.x) < q.hx && Math.abs(z - q.z) < q.hz : Math.hypot(x - q.x, z - q.z) < q.r)) return s; s += Math.max(step, Math.min(3, (y - g) * 0.25)); if (y > g + 60 && !W.void) break; }
   return Math.min(s, max);
 }
 
@@ -65,25 +90,10 @@ float flAt(vec2 p){return hAt(p)+dAt(p).g*10.2;}
 export let GLSL = '';
 export const withU = (sh, ...k) => { for (const n of k) sh.uniforms[n] = UN[n]; };
 
-// 霧：往太陽方向偏暖
-T.ShaderChunk.fog_pars_fragment = `#ifdef USE_FOG
-uniform vec3 fogColor; varying float vFogDepth; uniform float fogDensity;
-#endif`;
-T.ShaderChunk.fog_fragment = `#ifdef USE_FOG
-float ff=1.-exp(-fogDensity*fogDensity*vFogDepth*vFogDepth); gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,ff*.96);
-#endif`;
-
-function detailTex() {                         // 地面近看的筆觸：墨點、短草、石紋
-  const S = 512, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d'); g.fillStyle = '#808080'; g.fillRect(0, 0, S, S); let s = 7; const R = () => (s = (s * 16807) % 2147483647) / 2147483647;
-  for (let i = 0; i < 260; i++) { const x = R() * S, y = R() * S, r = 14 + R() * 46, v = R() < 0.5 ? 0 : 255; for (const a of [-S, 0, S]) for (const b of [-S, 0, S]) { const q = g.createRadialGradient(x + a, y + b, 0, x + a, y + b, r); q.addColorStop(0, `rgba(${v},${v},${v},.075)`); q.addColorStop(1, `rgba(${v},${v},${v},0)`); g.fillStyle = q; g.fillRect(x + a - r, y + b - r, 2 * r, 2 * r); } }
-  for (let i = 0; i < 1500; i++) { const x = R() * S, y = R() * S, l = 4 + R() * 9, a = -1.57 + (R() - 0.5) * 1.1, d = R(); g.strokeStyle = d < 0.55 ? `rgba(20,10,0,${0.10 + R() * 0.22})` : `rgba(255,250,225,${0.08 + R() * 0.15})`; g.lineWidth = 0.8 + R() * 1.1; for (const p of [-S, 0, S]) for (const q of [-S, 0, S]) { if (x + p < -12 || x + p > S + 12 || y + q < -12 || y + q > S + 12) continue; g.beginPath(); g.moveTo(x + p, y + q); g.quadraticCurveTo(x + p + Math.cos(a) * l * 0.5 + 1, y + q + Math.sin(a) * l * 0.5, x + p + Math.cos(a) * l, y + q + Math.sin(a) * l); g.stroke(); } }
-  const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 4; t.colorSpace = T.NoColorSpace; return t;
-}
-
 const inst = [];                                // 近距離才畫的實例
 const dm = new T.Matrix4(), dq = new T.Quaternion(), dv = new T.Vector3(), ds = new T.Vector3(), UP = new T.Vector3(0, 1, 0);
 
-const SOUTH = ['spr0', 'spr1', 'spr2', 'l1', 'l2', 'l3', 'gate', 'bridge', 'stone', 'fire', 'cage', 'chest', 'banner', 'hero', 'arm1', 'arm2', 'gun1', 'gun2', 'gun3', 'sword', 'pawn', 'pawnB', 'knight', 'knightB', 'bishop', 'bishopB', 'rook', 'queen', 'wking', 'dragon'];
+const SOUTH = ['spr0', 'spr2', 'l1', 'l2', 'l3', 'gate', 'bridge', 'stone', 'fire', 'cage', 'chest', 'banner', 'hero', 'arm1', 'arm2', 'gun1', 'gun2', 'gun3', 'sword', 'pawn', 'pawnB', 'knight', 'knightB', 'bishop', 'bishopB', 'rook', 'queen', 'wking', 'dragon'];
 const NORTH = ['l5', 'l6', 'l7', 'l8', 'l8w', 'port', 'mpawn', 'cannon', 'gun4', 'gun5', 'l12'], PAL = ['l9', 'l10', 'l11', 'guard', 'king'], VOID = ['void', 'gm'];
 // 河北岸的模型在標題畫面後才開始下載，過橋前備妥
 W.north = W.pal = false; W.nk = 0;
@@ -91,148 +101,157 @@ const group = (L, fin) => { let q = null; return () => q ??= (async () => { for 
 export const loadNorth = group(NORTH, () => { W.north = true; W.onNorth?.(); });
 // 王宮的模型：機甲戰後或進城前才需要
 const palG = group(PAL, () => { W.pal = true; W.onPal?.(); }); export const loadPalace = async () => { await loadNorth(); await palG(); }; const vG = group(VOID, () => { W.vd = true; W.onVoid?.(); }); export const loadVoid = async () => { await loadPalace(); await vG(); }; W.vd = false; export const NN = [NORTH.length, NORTH.length + PAL.length, NORTH.length + PAL.length + VOID.length];
-export async function loadWorld(on) {
+export const TX = {};                            // 石塊與木料的貼圖（顏色、法線）
+export async function loadWorld(on, ren) {
   const names = SOUTH;
-  const [w, gi, di, ti, ...ms] = await Promise.all([getJSON('w/world.json', on), getImg('w/ground.webp'), getImg('w/data.png'), getImg('m/trees.webp'), ...names.map(n => loadModel(n, on))]);
-  names.forEach((n, i) => M[n] = ms[i]); Object.assign(W, w[0], w[1], w[2], w[3]);
+  const [w, gi, di, wi, tx, , , ...ms] = await Promise.all([getJSON('w/world.json', on), getImg('w/ground.webp'), getImg('w/data.png'), getImg('w/wave.webp'), Promise.all(['blk', 'blkn', 'wod', 'wodn'].map(n => getImg('w/' + n + '.webp'))), loadLand(), loadLeaf().then(() => getImg('m/win.webp')).then(i => UN.uWin.value = tex(i, { linear: 1, an: 2 })), ...names.map(n => loadModel(n, on))]);
+  names.forEach((n, i) => M[n] = ms[i]); ['blk', 'blkn', 'wod', 'wodn'].forEach((n, i) => { const t = TX[n] = new T.Texture(tx[i]); if (n.length < 4) t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 4; t.needsUpdate = true; }); Object.assign(W, w[0], w[1], w[2], w[3]);
   ({ nx, ny, x0, z0, dw, dh, cell } = W); st = W.step;
   { const b = atob(w[4].h), n = nx * ny; hs = new Float32Array(n); for (let i = 0; i < n; i++) hs[i] = (b.charCodeAt(i * 2) | b.charCodeAt(i * 2 + 1) << 8) / 65535 * 140 - 12; }
   { const c = document.createElement('canvas'); c.width = dw; c.height = dh; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(di, 0, 0); const d = g.getImageData(0, 0, dw, dh).data; ob = new Uint8Array(dw * dh); fl = new Uint8Array(dw * dh); for (let i = 0; i < dw * dh; i++) { ob[i] = d[i * 4]; fl[i] = d[i * 4 + 1]; } }
   const ht = new T.DataTexture(hs, nx, ny, T.RedFormat, T.FloatType); ht.minFilter = ht.magFilter = T.NearestFilter; ht.needsUpdate = true; UN.hT.value = ht; UN.uH.value.set(x0, z0, st, 0);
   const dt = tex(di, { linear: 1 }); dt.generateMipmaps = false; dt.minFilter = T.LinearFilter; UN.dT.value = dt; UN.uD.value.set(x0, z0, dw * cell, dh * cell); GLSL = HGLSL.replace('DW', dw.toFixed(1)).replace('DH', dh.toFixed(1));
-  const gt = tex(gi, { an: 8 }); UN.gT.value = gt;
-  terrain(gt); water(); sky(); grass(); trees(ti); props();
+  const gt = tex(gi, { an: 4 }); UN.gT.value = gt;
+  for (const t of W.trees) if (t[0] === 11) t[0] = 9; W.trees.push(...PLANTED); initFar(groundY, ob, dw, dh, cell, x0, z0, W.trees, SZ);
+  terrain(gt); water(wi); sky(); grass(); trees(ren); decor(w[5].dec); props(); boards(); shadowMap();
   scene.fog = new T.FogExp2(0xcdb988, 0.0032); scene.add(sun, sun.target, hemi);
   return W;
 }
 
 function terrain(gt) {
   const N = new Float32Array(nx * ny * 3), v = new T.Vector3(); for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = hs[j * nx + Math.max(0, i - 1)], b = hs[j * nx + Math.min(nx - 1, i + 1)], c = hs[Math.max(0, j - 1) * nx + i], d = hs[Math.min(ny - 1, j + 1) * nx + i]; v.set(a - b, 2 * st, c - d).normalize(); N.set([v.x, v.y, v.z], (j * nx + i) * 3); }
-  const mat = new T.MeshLambertMaterial({ map: gt }), dt = detailTex();
-  mat.onBeforeCompile = sh => { sh.uniforms.dt = { value: dt }; sh.uniforms.lT = UN.uT;
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 wP;varying vec3 wN;').replace('#include <begin_vertex>', '#include <begin_vertex>\nwP=position;wN=normal;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 wP;varying vec3 wN;uniform sampler2D dt;uniform float lT;').replace('#include <map_fragment>', `#include <map_fragment>
-      vec3 an=abs(normalize(wN)); vec2 sp=an.x>an.z?wP.zy:wP.xy; float st=smoothstep(.62,.5,an.y);
-      float a=mix(texture2D(dt,wP.xz*.42).r,texture2D(dt,sp*.30).r,st), b=mix(texture2D(dt,wP.xz*.083).r,texture2D(dt,sp*.07).r,st); float nr=smoothstep(70.,8.,vFogDepth);
-      float lav=smoothstep(.62,.9,diffuseColor.r-diffuseColor.b*1.0-.08); diffuseColor.rgb*=(1.+(a-.5)*1.7*nr)*(1.+(b-.5)*1.25);`)
-      .replace('#include <opaque_fragment>', 'outgoingLight=mix(outgoingLight,vec3(1.5,.52,.10)*(1.+.3*sin(lT*1.7+wP.x*.6+wP.z*.4)),lav*.9);\n#include <opaque_fragment>'); };
+  landNormals(N, nx, ny, st, dw * cell, dh * cell); const mat = landMat(gt, '', UN.uT), mh = landMat(gt, HOLE(), UN.uT);
   const C = 32, grp = new T.Group(); grp.name = 'terrain';
+  // 每個頂點四周的三角形各朝哪個方向（取平方平均，左右兩面不會互相抵銷），岩紋照這個方向投影才不會被拉長
+  const Fw = new Uint8Array(nx * ny * 4); { const S = new Float32Array(nx * ny * 3), ad = (k, gx, gz) => { const w = Math.hypot(gx, 1, gz), e = 1 / w; S[k] += gx * gx * e; S[k + 1] += e; S[k + 2] += gz * gz * e; }; for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) { const a = j * nx + i, b = a + 1, c = a + nx, d = c + 1, x1 = (hs[b] - hs[a]) / st, z1 = (hs[c] - hs[a]) / st, x2 = (hs[d] - hs[c]) / st, z2 = (hs[d] - hs[b]) / st; for (const k of [a, b, c]) ad(k * 3, x1, z1); for (const k of [b, c, d]) ad(k * 3, x2, z2); } for (let i = 0; i < nx * ny; i++) { const s = 255 / (S[i * 3] + S[i * 3 + 1] + S[i * 3 + 2] || 1); for (let c = 0; c < 3; c++) Fw[i * 4 + c] = Math.sqrt(S[i * 3 + c] * s / 255) * 255; } }
   for (let cj = 0; cj < ny - 1; cj += C) for (let ci = 0; ci < nx - 1; ci += C) {
-    const w = Math.min(C, nx - 1 - ci), h = Math.min(C, ny - 1 - cj), P = [], Q = [], U = [], I = []; let mx = -99; for (let j = 0; j <= h; j++) for (let i = 0; i <= w; i++) { const k = (cj + j) * nx + ci + i; P.push(x0 + (ci + i) * st, hs[k], z0 + (cj + j) * st); mx = Math.max(mx, hs[k]); Q.push(N[k * 3], N[k * 3 + 1], N[k * 3 + 2]); U.push((ci + i) / (nx - 1) * (nx - 1) * st / (dw * cell), (cj + j) * st / (dh * cell)); }
+    const w = Math.min(C, nx - 1 - ci), h = Math.min(C, ny - 1 - cj), P = [], Q = [], U = [], I = [], Y = []; let mx = -99; for (let j = 0; j <= h; j++) for (let i = 0; i <= w; i++) { const k = (cj + j) * nx + ci + i; P.push(x0 + (ci + i) * st, hs[k], z0 + (cj + j) * st); mx = Math.max(mx, hs[k]); Q.push(N[k * 3], N[k * 3 + 1], N[k * 3 + 2]); Y.push(Fw[k * 4], Fw[k * 4 + 1], Fw[k * 4 + 2], 0); U.push((ci + i) / (nx - 1) * (nx - 1) * st / (dw * cell), (cj + j) * st / (dh * cell)); }
     if (mx < -5) continue;
     for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const a = j * (w + 1) + i, b = a + 1, c = a + w + 1, d = c + 1; I.push(a, c, b, b, c, d); }
-    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(Q, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeBoundingSphere(); const m = new T.Mesh(g, mat); m.receiveShadow = true; m.matrixAutoUpdate = false; grp.add(m);
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(Q, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); g.setAttribute('fw', new T.BufferAttribute(new Uint8Array(Y), 4, true)); g.setIndex(I); g.computeBoundingSphere(); const b = g.boundingSphere, hole = MOUTHS.some(q => Math.hypot(q.x - b.center.x, q.z - b.center.z) < b.radius + 22), m = new T.Mesh(g, hole ? mh : mat); m.receiveShadow = true; m.matrixAutoUpdate = false; m.renderOrder = 0.4; m.userData.d = 0; grp.add(m);
   }
   scene.add(grp); W.terr = grp.children; VIS.push(grp);
 }
 
-function water() {
-  const m = new T.ShaderMaterial({ transparent: true, fog: true, uniforms: T.UniformsUtils.merge([T.UniformsLib.fog, { uC: { value: new T.Color(1, 1, 1) } }]), vertexShader: `varying vec3 wP; ${GLSL}
-    #include <fog_pars_vertex>
-    void main(){wP=(modelMatrix*vec4(position,1.)).xyz;vec4 mvPosition=viewMatrix*vec4(wP,1.);gl_Position=projectionMatrix*mvPosition;
-    #include <fog_vertex>
-    }`, fragmentShader: `precision highp float; varying vec3 wP;uniform float uT;uniform vec3 uC;uniform vec3 uSun; ${GLSL.replace('texelFetch', 'texelFetch')}
-    #include <fog_pars_fragment>
-    float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);} float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
-    void main(){vec2 p=wP.xz;bool in_=p.x>uD.x&&p.y>uD.y&&p.x<uD.x+uD.z&&p.y<uD.y+uD.w;float dp=in_?-hAt(p):9.;float w=n(p*.35+vec2(uT*.25,uT*.1))+.5*n(p*.9-vec2(uT*.3,0.));
-    vec3 c=mix(vec3(.43,.55,.47),vec3(.20,.33,.33),clamp(dp/4.,0.,1.)); float ln=smoothstep(.06,.0,abs(fract(w*2.2+uT*.05)-.5)-.02); c+=ln*.10; c*=.92+.12*w;
-    float sh=sin(dp*7.-uT*1.6+w*3.); c=mix(c,vec3(.93,.90,.78),smoothstep(.55,.9,sh)*smoothstep(1.1,.05,dp)*.75);
-    vec3 V=normalize(cameraPosition-wP);vec3 N=normalize(vec3(n(p*1.3+uT*.6)-.5,2.2,n(p*1.3+9.-uT*.5)-.5));float s=pow(max(dot(reflect(-V,N),uSun),0.),90.); float fr=pow(1.-max(V.y,0.),4.);
-    gl_FragColor=vec4(mix(c*uC,fogColor,fr*.45)+s*uC*.9,smoothstep(-.02,.5,dp)*.90+.05);
-    #include <fog_fragment>
-    }` }); m.uniforms.uT = UN.uT; m.uniforms.uSun = UN.uSun; for (const k of ['hT', 'dT', 'uH', 'uD']) m.uniforms[k] = UN[k]; W.water = m;
-  const q = new T.Mesh(new T.PlaneGeometry(5200, 4200, 1, 1).rotateX(-Math.PI / 2), m); q.position.y = 0; q.renderOrder = 1; scene.add(q); VIS.push(q);
+function water(wi) {
+  const m = makeWater(GLSL, UN, tex(wi, { linear: 1, an: 4 })), q = new T.Mesh(new T.PlaneGeometry(5200, 4200, 1, 1).rotateX(-Math.PI / 2), m); q.position.y = 0; q.renderOrder = 1; scene.add(q); VIS.push(q); W.water = m;
 }
-
-function sky() {
-  const m = new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, depthTest: false, uniforms: { a: { value: new T.Color() }, b: { value: new T.Color() }, sC: { value: new T.Color() }, uT: UN.uT, uSun: UN.uSun, uN: UN.uNight }, vertexShader: 'varying vec3 d;void main(){d=position;vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.);gl_Position=p.xyww;}', fragmentShader: `precision highp float;varying vec3 d;uniform vec3 a,b,sC,uSun;uniform float uT,uN;
-    float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);} float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);} float fb(vec2 p){return n(p)*.5+n(p*2.1+3.)*.27+n(p*4.3+7.)*.14+n(p*9.)*.07;}
-    void main(){vec3 v=normalize(d);float y=max(v.y,0.);vec3 c=mix(a,b,1.-exp(-y*3.4));float s=max(dot(v,uSun),0.);c+=sC*(pow(s,6.)*.25+pow(s,60.)*.35);c=mix(c,vec3(1.,.95,.80)*max(sC,.25)*1.5,smoothstep(.9990,.9994,s));
-    vec3 mo=normalize(vec3(-uSun.x,max(.35,-uSun.y),-uSun.z));float mm=dot(v,mo);c=mix(c,vec3(.86,.88,.90),smoothstep(.9988,.9992,mm)*uN);
-    if(v.y>.0){vec2 p=v.xz/(v.y+.22);float f=fb(p*1.5+vec2(uT*.006,uT*.002));float k=smoothstep(.46,.72,f)*smoothstep(.0,.16,v.y);float ed=smoothstep(.02,.0,abs(f-.50)-.004)*.35;float sh=fb(p*1.5+vec2(uT*.006,uT*.002)-uSun.xz*.12);vec3 cc=mix(a*1.10+sC*.18,a*.66,smoothstep(.4,.75,sh));c=mix(c,cc,k*.85);c=mix(c,a*.45,ed*smoothstep(.0,.16,v.y)*.55);
-      float hs=sin((v.x*60.+v.y*160.)+fb(p*4.)*6.);c*=1.-k*smoothstep(.55,.8,f)*smoothstep(.2,.9,hs)*.10;
-      vec2 g=v.xz/(1.+v.y)*90.;vec2 id=floor(g);float r=h(id);c+=uN*(1.-k)*step(.955,r)*smoothstep(.16,.02,length(fract(g)-.5))*(.6+.4*sin(uT*2.+r*90.));}
-    gl_FragColor=vec4(c,1.);
-    #include <colorspace_fragment>
-    }` }); const s = new T.Mesh(new T.SphereGeometry(10, 32, 20), m); s.frustumCulled = false; s.renderOrder = -10; scene.add(s); VIS.push(s); W.sky = m;
-}
-
+function sky() { const [s] = makeSky(UN.uT); scene.add(s); VIS.push(s); }
+// 哪些地方有草：每 4 公尺一格，沒草的整塊略過
+let gd, gw;
 function grass() {
-  const N = 15000, R = 38, g = new T.InstancedBufferGeometry(), P = [], I = []; for (let b = 0; b < 6; b++) { const a = b * 2.1 + 0.4, c = Math.cos(a), s = Math.sin(a), ox = Math.cos(a * 2.7) * 0.24, oz = Math.sin(a * 2.7) * 0.24, h = 1 - (b * 0.37 % 0.5), k = P.length / 3; P.push(ox - c * 0.030, 0, oz - s * 0.030, ox + c * 0.030, 0, oz + s * 0.030, ox + s * 0.13, h, oz - c * 0.13); I.push(k, k + 1, k + 2); }
-  g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setIndex(I); const o = new Float32Array(N * 3); for (let i = 0; i < N; i++) { o[i * 3] = Math.random() * 2 * R; o[i * 3 + 1] = Math.random() * 2 * R; o[i * 3 + 2] = Math.random(); } g.setAttribute('o', new T.InstancedBufferAttribute(o, 3)); g.instanceCount = N;
-  const m = new T.ShaderMaterial({ side: T.DoubleSide, fog: true, uniforms: T.UniformsUtils.merge([T.UniformsLib.fog, { uL: { value: new T.Color(1, 1, 1) } }]), vertexShader: `attribute vec3 o;uniform vec3 uP;uniform float uT;uniform sampler2D gT;varying vec3 vC; ${GLSL}
-    #include <fog_pars_vertex>
-    void main(){float R=${R.toFixed(1)};vec2 c=uP.xz+mod(o.xy-uP.xz,2.*R)-R;vec4 D=dAt(c);float ds=length(c-uP.xz);float k=step(o.z*.98+.02,D.b)*smoothstep(R,R*.62,ds)*step(D.r,.02);float n=fract(o.z*37.3);k*=smoothstep(1.,2.6,length(cameraPosition-vec3(c.x,flAt(c)+.3,c.y)));float hh=(.26+.42*n*n)*k;
-    float a=o.z*6.28;vec3 p=position;p.xz=mat2(cos(a),-sin(a),sin(a),cos(a))*p.xz*(1.1+.5*n);float w=sin(uT*1.9+c.x*.35+c.y*.22)*.5+sin(uT*3.7+c.x*.9)*.2;p.y*=hh;p.xz+=vec2(.8,.45)*w*p.y*.55;vec2 to=c-uP.xz;float ps=smoothstep(1.3,.2,ds);p.xz+=normalize(to+.001)*ps*p.y*.9;p.y*=1.-ps*.5;
-    vec3 wp=vec3(c.x+p.x*k,flAt(c)+p.y-.02,c.y+p.z*k);vec3 gc=pow(texture2D(gT,(c-uD.xy)/uD.zw).rgb,vec3(1.));vC=gc*mix(.72,1.55,position.y)*vec3(.94,1.06,.80)*(.88+.30*n);if(n>.95)vC=mix(vC,n>.985?vec3(.62,.16,.12):vec3(.80,.66,.32),position.y*position.y*.8);
-    vec4 mvPosition=viewMatrix*vec4(wp,1.);gl_Position=k<.01?vec4(2.,2.,2.,1.):projectionMatrix*mvPosition;
-    #include <fog_vertex>
-    }`, fragmentShader: `uniform vec3 uL;varying vec3 vC;
-    #include <fog_pars_fragment>
-    void main(){gl_FragColor=vec4(vC*uL,1.);
-    #include <fog_fragment>
-    #include <colorspace_fragment>
-    }` }); for (const k of ['hT', 'dT', 'uH', 'uD', 'gT', 'uT', 'uP']) m.uniforms[k] = UN[k]; W.grass = m; const q = new T.Mesh(g, m); q.frustumCulled = false; scene.add(q); VIS.push(q); W.grassMesh = q;
+  const k = Math.round(4 / cell), d = UN.dT.value.image, c = document.createElement('canvas'); c.width = dw; c.height = dh; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(d, 0, 0); const a = g.getImageData(0, 0, dw, dh).data; gw = Math.ceil(dw * cell / 4) + 1; const gh = Math.ceil(dh * cell / 4) + 1; gd = new Uint8Array(gw * gh); for (let j = 0; j < dh; j++) for (let i = 0; i < dw; i++) if (a[(j * dw + i) * 4 + 2] > 14) gd[(j * cell / 4 | 0) * gw + (i * cell / 4 | 0)] = 1;
+  const q = makeGrass(GLSL, UN, UN.uT); scene.add(q); VIS.push(q); W.grassG = q;
 }
+const hasGrass = (x, z, p) => { for (let b = z - p / 2 + 0.5; b < z + p / 2; b += 3.9) for (let a = x - p / 2 + 0.5; a < x + p / 2; a += 3.9) { const i = (a - x0) / 4 | 0, j = (b - z0) / 4 | 0; if (i >= 0 && j >= 0 && i < gw && gd[j * gw + i]) return true; } return false; };
 
-function trees(ti) {
-  const sz = [34.09, 29.05, 36.32, 24.9, 27.1, 23.91, 29.47, 21.59, 20.7, 15.24, 17.47, 20.98], SC = 0.30, L = W.trees; for (const t of L) if (t[0] === 11) t[0] = 9;
-  // 遠：面向鏡頭的貼圖
-  const g = new T.InstancedBufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute([-0.5, 0, 0, 0.5, 0, 0, 0.5, 1, 0, -0.5, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); const o = new Float32Array(L.length * 4), k = new Float32Array(L.length); L.forEach((t, i) => { o.set([t[1], groundY(t[1], t[2]) - 0.15, t[2], sz[t[0]] * SC * t[3]], i * 4); k[i] = t[0]; }); g.setAttribute('o', new T.InstancedBufferAttribute(o, 4)); g.setAttribute('k', new T.InstancedBufferAttribute(k, 1)); g.instanceCount = L.length;
-  const tt = tex(ti); tt.anisotropy = 1;
-  const m = new T.ShaderMaterial({ fog: true, side: T.DoubleSide, uniforms: T.UniformsUtils.merge([T.UniformsLib.fog, { mp: { value: null }, uL: { value: new T.Color(1, 1, 1) } }]), vertexShader: `attribute vec4 o;attribute float k;uniform vec3 uP;varying vec2 v;varying float n;
-    #include <fog_pars_vertex>
-    void main(){vec2 d=o.xz-cameraPosition.xz;float l=length(o.xz-uP.xz);vec2 r=normalize(vec2(-d.y,d.x));vec3 w=o.xyz+vec3(r.x*position.x,position.y,r.y*position.x)*o.w;v=vec2((mod(k,4.)+position.x*.985+.5)/4.,(floor(k/4.)+1.-position.y*.985-.007)/3.);n=fract(o.x*7.31)*.3+.85;vec4 mvPosition=viewMatrix*vec4(w,1.);gl_Position=l<62.?vec4(2.,2.,2.,1.):projectionMatrix*mvPosition;
-    #include <fog_vertex>
-    }`, fragmentShader: `uniform sampler2D mp;uniform vec3 uL;varying vec2 v;varying float n;
-    #include <fog_pars_fragment>
-    void main(){vec4 c=texture2D(mp,v);if(c.a<.45)discard;gl_FragColor=vec4(c.rgb*uL*n,1.);
-    #include <fog_fragment>
-    #include <colorspace_fragment>
-    }` }); m.uniforms.mp.value = tt; m.uniforms.uP = UN.uP; W.far = m; const q = new T.Mesh(g, m); q.frustumCulled = false; scene.add(q); VIS.push(q);
+// 四周最低的地面：斜坡上的樹根、草叢才不會懸空
+const lowY = (x, z, r) => Math.min(groundY(x + r, z), groundY(x - r, z), groundY(x, z + r), groundY(x, z - r));
+function trees(ren) {
+  const SC = 0.30, L = W.trees, G = TREE(), base = t => t[4] ?? lowY(t[1], t[2], 0.55 * t[3]) - 0.12;
+  // 遠：把同一批樹拍成看板
+  const g = new T.InstancedBufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute([-0.5, 0, 0, 0.5, 0, 0, 0.5, 1, 0, -0.5, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); const o = new Float32Array(L.length * 4), k = new Float32Array(L.length); L.forEach((t, i) => { o.set([t[1], base(t), t[2], SZ[t[0]] * SC * t[3]], i * 4); k[i] = t[0]; }); g.setAttribute('o', new T.InstancedBufferAttribute(o, 4)); g.setAttribute('k', new T.InstancedBufferAttribute(k, 1)); g.instanceCount = L.length;
+  const m = farMat(shootTrees(ren, G), UN.uP), q = new T.Mesh(g, m); q.frustumCulled = false; scene.add(q); VIS.push(q); W.far = m;
   // 近：真的模型
-  for (let t = 0; t < 12; t++) { const mm = t < 8 ? M.spr1 : M.spr2, list = L.filter(a => a[0] === t).map(a => ({ x: a[1], z: a[2], y: groundY(a[1], a[2]) - 0.15, s: SC * a[3], r: (a[1] * 3.7 + a[2]) % 6.28 })); if (list.length) near(geo(mm, t < 8 ? t : t - 4), mm.map, list, 62, 130, t < 8); }
-  for (let t = 0; t < 4; t++) near(geo(M.spr2, t), M.spr2.map, W.rocks.filter(a => a[0] === t).map(a => ({ x: a[1], y: a[2], z: a[3], r: a[4], s: a[5] })), 170, 120, 0);
+  const lm = leafMat(UN.uT, UN.uP, UN.uFade, { tree: 1 }); for (let t = 0; t < 12; t++) { const list = L.filter(a => a[0] === t).map(a => ({ x: a[1], z: a[2], y: base(a), s: a[3], r: (a[1] * 3.7 + a[2]) % 6.28 })); if (!list.length) continue; add(G[t], lm, list, 68, 200, 1, 1); }
+  for (let t = 0; t < 4; t++) add(geo(M.spr2, t), blend(new T.MeshLambertMaterial({ map: M.spr2.map }), 0.8, 0.75, 0, null, 1), W.rocks.filter(a => a[0] === t).map(a => ({ x: a[1], y: a[2], z: a[3], r: a[4], s: a[5] })), 170, 120, 1, 1);
 }
-function near(g, map, list, R, cap, leaf) {
-  const m = new T.MeshLambertMaterial({ map, side: leaf ? T.DoubleSide : T.FrontSide });
-  if (leaf) m.onBeforeCompile = sh => { withU(sh, 'uT', 'uFade'); sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uT;varying vec3 wQ;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvec4 io=instanceMatrix*vec4(0.,0.,0.,1.);float wv=smoothstep(8.,34.,position.y);transformed.xz+=vec2(sin(uT*1.3+io.x),cos(uT*1.1+io.z))*wv*.9;wQ=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;'); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 wQ;uniform vec4 uFade;').replace('#include <map_fragment>', `#include <map_fragment>
-    {vec3 a=uFade.xyz-cameraPosition;float t=clamp(dot(wQ-cameraPosition,a)/dot(a,a),0.,.95);float d=length(wQ-cameraPosition-a*t);if(d<1.7&&mod(gl_FragCoord.x+gl_FragCoord.y*2.,4.)<smoothstep(1.7,.7,d)*4.5)discard;}`); };
-  const im = new T.InstancedMesh(g, m, Math.min(cap, list.length)); im.castShadow = true; im.receiveShadow = !leaf; im.frustumCulled = false; im.count = 0; scene.add(im); inst.push({ im, list, R });
+const mkI = (g, m, n, recv) => { const im = new T.InstancedMesh(g, m, n); im.instanceMatrix.setUsage(T.DynamicDrawUsage); im.receiveShadow = !!recv; im.frustumCulled = false; im.count = 0; scene.add(im); return im; };
+function add(g, m, list, R, cap, cast, recv) {
+  const n = Math.min(cap, list.length), im = mkI(g, m, n, recv); if (!g.boundingSphere) g.computeBoundingSphere(); const e = { im, list, R, cap: n, cy: g.boundingSphere.center.y, r: g.boundingSphere.radius + 0.4, L: [] }; inst.push(e);
+  // 影子用的那份：畫影子時才有數量，畫畫面時是零
+  if (cast) { const q = e.sh = mkI(g, m, n, recv); q.castShadow = true; q.onBeforeShadow = () => { q.count = q.userData.n || 0; }; q.onBeforeRender = () => { q.count = 0; }; }
+  return im;
 }
+// 地被
+function decor(L) {
+  L = L.filter(([t, x, z]) => !W.boards.some(([a, b, c, n]) => { const h = c * n / 2 + (t === 6 || t === 7 ? 1.6 : -2.4); return Math.abs(x - a) < h && Math.abs(z - b) < h; }));   // 棋盤廣場的石板上不長東西
+  const PT = PLANT(), LT = LITTER(); DECOR.forEach(([Rr, cap, wind], t) => { const list = L.filter(a => a[0] === t).map(a => ({ x: a[1], z: a[2], y: lowY(a[1], a[2], 0.3 * a[3]) - 0.02, s: a[3] * 1.15, r: (a[1] * 5.3 + a[2] * 2.1) % 6.28 })); if (!list.length) return; if (PT[t]) { for (const q of list) q.s *= PT[t][1]; add(PT[t][0], leafMat(UN.uT, UN.uP, UN.uFade, { R: Rr }), list, Rr, cap, t === 0, 1); return; } add(LT[t], litterMat(t, Rr, wind, sh => withU(sh, 'uT', 'uP', 'gT', 'uD')), list, Rr, cap, t > 5 && t < 8, 1); }); }
+// 棋盤廣場：一塊塊石板，越靠外缺得越多
+function boards() {
+  const g = slabGeo(), m = blend(new T.MeshLambertMaterial({ map: slabTex() }), 0.075, 0), q = new T.Quaternion(), e = new T.Quaternion(), v = new T.Vector3(), n = new T.Vector3(), s = new T.Vector3(), M4 = new T.Matrix4(), col = new T.Color(), a = new T.Color(), b = new T.Color(); let k0 = 5; const r = () => (k0 = k0 * 16807 % 2147483647) / 2147483647;
+  for (const [cx, cz, cell_, N, tl, td] of W.boards) {
+    const w = cell_ / Math.max(1, Math.round(cell_ / 2)), k = Math.round(N * cell_ / w), L = []; a.setHex(tl); b.setHex(td);
+    for (let j = 0; j < k; j++) for (let i = 0; i < k; i++) { const ed = Math.min(i, j, k - 1 - i, k - 1 - j), c = Math.hypot(i - k / 2 + 0.5, j - k / 2 + 0.5) / (k / 2), miss = ed === 0 ? 0.42 : ed === 1 ? 0.18 : ed === 2 ? 0.07 : 0.015; if (r() < miss + (c > 1.12 ? 0.3 : 0)) continue; L.push([cx + (i + 0.5 - k / 2) * w, cz + (j + 0.5 - k / 2) * w, Math.floor((i + 0.5) * w / cell_) + Math.floor((j + 0.5) * w / cell_) & 1, ed]); }
+    for (let i = L.length; i--;) if (normalAt(L[i][0], L[i][1], n).y < 0.955) L.splice(i, 1); const im = new T.InstancedMesh(g, m, L.length); L.forEach(([x, z, d, ed], i) => { normalAt(x, z, n); q.setFromUnitVectors(UP, n); e.setFromAxisAngle(UP, (r() < 0.5 ? 0 : Math.PI) + (r() - 0.5) * (ed < 2 ? 0.16 : 0.04)); q.multiply(e); const tilt = ed < 2 ? 0.05 : 0.012; e.setFromAxisAngle(v.set(r() - 0.5, 0, r() - 0.5).normalize(), (r() - 0.5) * 2 * tilt); q.multiply(e); const f = 0.965 - r() * 0.05; M4.compose(v.set(x, groundY(x, z) + 0.085 - r() * (ed < 2 ? 0.05 : 0.02), z), q, s.set(w * f, 0.7, w * f)); im.setMatrixAt(i, M4); im.setColorAt(i, col.copy(d ? b : a).multiplyScalar(0.86 + r() * 0.24)); });
+    im.receiveShadow = true; im.computeBoundingSphere(); im.userData.B = [cx, cz]; scene.add(im); VIS.push(im); (W.slabs ??= []).push(im);
+  } }
 const inGpu = {}; let lx = 1e9, lz = 1e9;
-function updateNear(p, f) {
-  if (!f && Math.hypot(p.x - lx, p.z - lz) < 3) return; lx = p.x; lz = p.z;
-  for (const { im, list, R } of inst) { let n = 0; for (const a of list) { if (Math.abs(a.x - lx) > R || Math.abs(a.z - lz) > R || Math.hypot(a.x - lx, a.z - lz) > R) continue; if (n >= im.instanceMatrix.count) break; dm.compose(dv.set(a.x, a.y, a.z), dq.setFromAxisAngle(UP, a.r), ds.setScalar(a.s)); im.setMatrixAt(n++, dm); } im.count = n; im.instanceMatrix.needsUpdate = true; }
+const CF = new T.Frustum(), CM = new T.Matrix4(), CS = new T.Sphere();
+function updateNear(p, cam) {
+  if (Math.hypot(p.x - lx, p.z - lz) >= 3) { lx = p.x; lz = p.z; for (const e of inst) { const R = e.R, q = []; for (const a of e.list) { if (Math.abs(a.x - lx) > R || Math.abs(a.z - lz) > R) continue; const d = Math.hypot(a.x - lx, a.z - lz); if (d > R) continue; a.d = d; a.m ??= new Float32Array(dm.compose(dv.set(a.x, a.y, a.z), dq.setFromAxisAngle(UP, a.r), ds.setScalar(a.s)).elements); q.push(a); } q.sort((a, b) => a.d - b.d); if (q.length > e.cap) q.length = e.cap; e.L = q; } }
+  cull(cam);
 }
+const put = (im, n) => { const a = im.instanceMatrix; a.clearUpdateRanges(); a.addUpdateRange(0, n * 16); a.needsUpdate = true; };
+export function cull(cam) {
+  if (cam) CF.setFromProjectionMatrix(CM.multiplyMatrices(cam.projectionMatrix, CM.copy(cam.matrixWorld).invert())); const t = sun.target.position, h = SHD.half;
+  for (const e of inst) {
+    const A = e.im.instanceMatrix.array, B = e.sh?.instanceMatrix.array; let n = 0, m = 0; for (const a of e.L) { const y = a.y + e.cy * a.s, r = e.r * a.s; if (B && SHD.on) { const X = a.x - t.x, Y = y - t.y, Z = a.z - t.z; if (Math.abs(X * sx.x + Y * sx.y + Z * sx.z) < h + r && Math.abs(X * sy.x + Y * sy.y + Z * sy.z) < h + r) { B.set(a.m, m * 16); m++; } } if (cam) { CS.center.set(a.x, y, a.z); CS.radius = r; if (!CF.intersectsSphere(CS)) continue; } A.set(a.m, n * 16); n++; }
+    e.im.count = n; if (n) put(e.im, n); if (B) { e.sh.userData.n = m; if (m) put(e.sh, m); }
+  }
+}
+W.cull = cull;
 
+// 接縫融合：靠近地面的部分漸漸換成腳下的地面顏色，看起來像從土裡長出來
+// gnd：模型自己帶著一塊地面時，那塊地面改用和地形同一套材質（用原圖的綠／紅比例認出來）
+export function blend(m, hgt = 0.9, dust = 0.35, tint = 0, gnd = null, rk = 0, wl = 1, win = 0) {
+  if (rk || m.normalMap || !m.map) wl = 0; const tha = wl && [1, 2, 3, 7].includes(win); const old = m.onBeforeCompile; m.onBeforeCompile = (sh, ren) => { old?.call(m, sh, ren); withU(sh, 'hT', 'dT', 'uH', 'uD', 'gT', 'uNight', 'uWin'); if (gnd || rk || wl) landU(sh); sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 bP;varying float bN;').replace('#include <project_vertex>', `#include <project_vertex>
+    {vec4 q=vec4(transformed,1.);vec3 nn=objectNormal;
+    #ifdef USE_INSTANCING
+    q=instanceMatrix*q;nn=mat3(instanceMatrix)*nn;
+    #endif
+    bP=(modelMatrix*q).xyz;bN=normalize(mat3(modelMatrix)*nn).y;}`);
+    if (rk !== 1) sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nif(uW>.5)reflectedLight.indirectDiffuse*=1.+.60*(1.-abs(bN));');
+    if (gnd) sh.fragmentShader = sh.fragmentShader.replace('#include <shadowmap_pars_fragment>', '#include <shadowmap_pars_fragment>\n' + GROUND_GLSL).replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nif(gk>.01)normal=normalize(mix(normal,normalize((viewMatrix*vec4(normalize(vec3(0.,1.,0.)*.9+inverseTransformDirection(normal,viewMatrix)*.6+gn),0.)).xyz),gk));');
+    if (wl) sh.fragmentShader = sh.fragmentShader.replace('#include <shadowmap_pars_fragment>', '#include <shadowmap_pars_fragment>\n' + WALL_GLSL + (tha ? THATCH_GLSL : '')).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n{float d_=length(vFogW);if(d_<90.){vec3 n_=wallN(inverseTransformDirection(normal,viewMatrix),bP,vMapUv,d_,${wl.toFixed(2)}*(1.-.75*wG));normal=normalize((viewMatrix*vec4(normalize(n_+wD),0.)).xyz);}}`).replace('#include <emissivemap_fragment>', win ? '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vec3(1.,.52,.17)*wG*uNight*(.35+1.5*smoothstep(.40,.56,texture2D(uCN,floor(bP.xz/3.1)*.137+floor(bP.y/2.7)*.31).r));' : '#include <emissivemap_fragment>');
+    if (rk) sh.fragmentShader = sh.fragmentShader.replace('#include <shadowmap_pars_fragment>', '#include <shadowmap_pars_fragment>\n' + ROCK_GLSL).replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nif(rkA>.01)normal=normalize((viewMatrix*vec4(normalize(inverseTransformDirection(normal,viewMatrix)+rkN*rkA),0.)).xyz);');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 bP;varying float bN;uniform sampler2D gT;${win ? 'uniform sampler2D uWin;uniform float uNight;' : ''}${gnd || rk || wl ? LANDU : ''}${GLSL}
+    float bh(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);} float bn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(bh(i),bh(i+vec2(1,0)),f.x),mix(bh(i+vec2(0,1)),bh(i+vec2(1,1)),f.x),f.y);}`).replace('#include <map_fragment>', `#include <map_fragment>${rk ? '\nvec3 rkN=vec3(0.);float rkA=0.;' : ''}
+    ${wl ? `vec3 wO=diffuseColor.rgb,wD;float wG=${win ? `texture2D(uWin,vec2((vMapUv.x+${(win - 1) / 3 | 0}.)/3.,vMapUv.y)).${'rgb'[(win - 1) % 3]}` : '0.'};diffuseColor.rgb*=wallC(bP,length(vFogW),wO,${wl.toFixed(2)}*(1.-.85*wG),wD);${tha ? '{float th=thK(wO,bP)*(1.-wG);if(th>.01)diffuseColor.rgb*=mix(vec3(1.),thatchC(bP,length(vFogW),wD,th),th);}' : ''}` : ''}
+    {float up=bP.y-hAt(bP.xz),n=bn(bP.xz*2.3+bP.y*1.7)*.6+bn(bP.xz*7.+bP.y*5.)*.4;float k=smoothstep(${hgt.toFixed(2)},0.,up+(n-.5)*${(hgt * 0.9).toFixed(2)})*.96;k=max(k,smoothstep(.62,.95,bN+(n-.5)*.5)*${dust.toFixed(2)}*smoothstep(${(hgt * 5).toFixed(2)},${hgt.toFixed(2)},up));vec3 gc=texture2D(gT,(bP.xz-uD.xy)/uD.zw).rgb;${tint ? `{float l=dot(diffuseColor.rgb,vec3(.33)),g=dot(gc,vec3(.33))+.02;diffuseColor.rgb=mix(diffuseColor.rgb,gc*(l/g)*mix(1.,clamp(g/.26,.35,1.1),.8),${tint.toFixed(2)});}` : ''}${rk === 1 ? `{float l=dot(diffuseColor.rgb,vec3(.33)),gw=smoothstep(1.03,.86,gc.g/(gc.r+1e-3));vec3 st_=mix(vec3(.300,.272,.222),gc*mix(1.,.24/(dot(gc,vec3(.33))+.02),.45),gw);diffuseColor.rgb=st_*clamp(.45+l*3.2,.55,1.25);rkA=1.;}` : rk === 2 ? `{vec3 o=texture2D(map,vMapUv).rgb;rkA=smoothstep(1.55,1.95,o.r/(o.g+1e-4))*smoothstep(.07,.14,o.r)*smoothstep(1.2,3.,up);}` : ''}${rk ? `if(rkA>.01){float rh_;vec3 k_=rockC(bP,normalize(cross(dFdx(bP),dFdy(bP))),length(vFogW),rkN,rh_);diffuseColor.rgb*=mix(vec3(1.),k_,.9*rkA);}` : ''}${wl || gnd || rk ? `if(k>.02){vec3 a=abs(normalize(cross(dFdx(bP),dFdy(bP))+1e-9)),X=dFdx(bP)/2.6,Y=dFdy(bP)/2.6;bool ty=a.y>.6,tx=a.x>a.z;vec2 q=(ty?bP.xz:tx?bP.zy:bP.xy)/2.6,qx=ty?X.xz:tx?X.zy:X.xy,qy=ty?Y.xz:tx?Y.zy:Y.xy;float gg=step(1.02+(n-.5)*.2,gc.g/(gc.r+1e-3));vec3 gd=textureGrad(tC,vec3(q,1.-gg),qx,qy).rgb/mix(vec3(.1776,.1172,.0527),vec3(.1128,.1343,.035),gg);gc*=mix(vec3(1.),gd,.85);}` : ''}diffuseColor.rgb=mix(diffuseColor.rgb,gc*(.82+.36*n),k);}${gnd ? `
+    float gk=0.;vec3 gn=vec3(0.);{vec2 uv=bP.xz/3.2,dx=dFdx(uv),dy=dFdy(uv);vec3 o=texture2D(map,vMapUv).rgb;float r=o.g/(o.r+1e-4),s=1.-min(o.r,min(o.g,o.b))/(max(o.r,max(o.g,o.b))+1e-4);gk=smoothstep(${(gnd[0] - 0.05).toFixed(2)},${(gnd[0] + 0.05).toFixed(2)},r)*(1.-smoothstep(${(gnd[1] - 0.04).toFixed(2)},${(gnd[1] + 0.04).toFixed(2)},r))*smoothstep(.24,.36,s)*smoothstep(.50,.72,bN)*smoothstep(.9,.4,abs(bP.y-flAt(bP.xz)));if(gk>.01){vec2 q=(bP.xz-uD.xy)/uD.zw;float cn=texture2D(uCN,bP.xz*.021).g,cm=texture2D(uCN,bP.xz*.0043).r;vec3 al=groundC(bP.xz,uv,dx,dy,matW(q,cn),texture2D(gT,q).rgb,length(vFogW),gn);diffuseColor.rgb=mix(diffuseColor.rgb,al*(1.+(cm-.5)*.34+(cn-.5)*.16),gk);}}` : ''}`); }; m.customProgramCacheKey = () => 'bl' + hgt + '_' + dust + '_' + tint + '_' + (gnd || '') + '_' + rk + '_' + wl + '_' + win + (m.normalMap ? 'n' : '') + '_' + (old ? old.toString().length : 0); return m; }
+// 接地高度、灰塵、染色、自帶地面、岩壁、近看細節、夜裡亮燈的窗
+// 每個模型的 [貼地高度, 積塵, 染色, 地面色, 岩石, 近看細節, 夜裡亮窗在 win.webp 的第幾張]
+const BL = { l1: [1.6, 0.3, 0, [0.72, 2], 0, 1, 3], l2: [1.8, 0.6], l3: [2.2, 0.6, 0, [0.42, 0.72], 2], l5: [1.4, 0.5, 0, [0.42, 0.72], 0, 1, 7], l6: [1.2, 0.4, 0, null, 0, 1, 2], l7: [1.2, 0.4, 0, null, 0, 1, 4], l9: [1.2, 0.4], l10: [1.2, 0.3, 0, null, 0, 1, 5], l11: [1.2, 0.3, 0, null, 0, 1, 9], l12: [1.8, 0.3, 0, null, 0, 1, 6], spr0: [0.8, 0, 0, null, 0, 1, 1], gate: [2.6, 0.5], stone: [0.7, 0.4, 0, null, 0, 0.5], fire: [0.16, 0, 0, null, 0, 0.25], bridge: [0.9, 0.3], l8: [1.6, 0.2], l8w: [1.6, 0.2], banner: [0.4, 0, 0, null, 0, 0.35], cage: [0.3, 0, 0, null, 0, 0.6] };
 export const mats = {};
-export function lam(n, o = {}) { return mats[n + (o.k || '')] ??= new T.MeshLambertMaterial({ map: M[n].map, alphaTest: o.a ? 0.5 : 0, ...o.m }); }
+export function lam(n, o = {}) { return mats[n + (o.k || '')] ??= ((m) => BL[n] ? blend(m, ...BL[n]) : m)(new T.MeshLambertMaterial({ map: M[n].map, alphaTest: o.a ? 0.5 : 0, ...o.m })); }
 const gc = {}; export function gm(n, part = -1) { return gc[n + part] ??= geo(M[n], part); }
 const farP = [];
 function props(only = null) {
-  for (const [n, part, x, y, z, r, s] of W.props) { if (only ? !only.includes(n) : NORTH.includes(n) || PAL.includes(n)) continue; if (n === 'gate') { const p = gm(n, part).attributes.position, c = Math.cos(r), d = Math.sin(r); for (let i = 0; i < p.count; i++) { const Y = p.getY(i) * s; if (Y < 1) { const X = p.getX(i) * s, Q = p.getZ(i) * s; p.setY(i, Math.min(Y, groundY(x + X * c + Q * d, z - X * d + Q * c) - y - 0.4 + Math.max(0, Y) * 0.3) / s); } } } const m = new T.Mesh(gm(n, part), lam(n, {})); m.position.set(x, y, z); m.rotation.y = r; m.scale.setScalar(s); m.castShadow = m.receiveShadow = true; m.updateMatrix(); m.matrixAutoUpdate = false; m.name = n; scene.add(m); m.userData.R = n === 'l12' ? 900 : Math.max(150, gm(n, part).boundingSphere.radius * s * 16); farP.push(m); if (n === 'gate') W.gateMesh = m; }
+  for (const [n, part, x, y, z, r, s] of W.props) { if (only ? !only.includes(n) : NORTH.includes(n) || PAL.includes(n)) continue; if (n === 'gate') { const p = gm(n, part).attributes.position, c = Math.cos(r), d = Math.sin(r); for (let i = 0; i < p.count; i++) { const Y = p.getY(i) * s; if (Y < 1) { const X = p.getX(i) * s, Q = p.getZ(i) * s; p.setY(i, Math.min(Y, groundY(x + X * c + Q * d, z - X * d + Q * c) - y - 0.4 + Math.max(0, Y) * 0.3) / s); } } } const m = new T.Mesh(gm(n, part), lam(n, {})); m.position.set(x, y, z); m.rotation.y = r; m.scale.setScalar(s); m.castShadow = m.receiveShadow = true; m.updateMatrix(); m.matrixAutoUpdate = false; m.name = n; scene.add(m); m.userData.R = n === 'l12' ? 900 : Math.max(150, gm(n, part).boundingSphere.radius * s * 16); farP.push(m); if (n === 'gate') W.gateMesh = m; if (n === 'l12') for (const [g, q] of [[cragGeo(groundY, y), blend(new T.MeshLambertMaterial({ color: 0x8a857c }), 0.8, 0.75, 0, null, 1)], [terraceGeo(groundY, y), blend(new T.MeshLambertMaterial({ color: 0xeaddc4, map: TX.blk, normalMap: TX.blkn, vertexColors: true }), 0.7, 0.2)]]) { const c = new T.Mesh(g, q); g.translate(-x, 0, -z); c.position.set(x, 0, z); c.updateMatrix(); c.castShadow = c.receiveShadow = true; c.matrixAutoUpdate = false; c.name = 'crag'; c.userData.R = 900; scene.add(c); farP.push(c); } }
 }
 
+// ---- 近處的陰影：跟著玩家走，只涵蓋鏡頭前方一帶 ----
+export const SHD = { on: true, half: 38, res: 2048 };
+function shadowMap() {
+  const s = sun.shadow, d = new T.DepthTexture(SHD.res, SHD.res, T.UnsignedIntType); d.compareFunction = T.LessEqualCompare; d.minFilter = d.magFilter = T.LinearFilter; s.mapSize.set(SHD.res, SHD.res); s.map = new T.WebGLRenderTarget(SHD.res, SHD.res, { depthTexture: d, minFilter: T.NearestFilter, magFilter: T.NearestFilter }); const c = s.camera; c.left = c.bottom = -SHD.half; c.right = c.top = SHD.half; c.near = 20; c.far = 230; c.updateProjectionMatrix(); s.bias = -0.0006; s.normalBias = 0.06; L.uSM.value = d; L.uSMx.value = s.matrix; L.uSMp.value.set(1 / SHD.res, 0.045, 1, 0);
+}
+const sx = new T.Vector3(), sy = new T.Vector3(), sc = new T.Vector3(), LD = new T.Vector3(0, 1, 0), fw = new T.Vector3();
+// 影子的格子對齊，走動時邊緣才不會閃
+function aimSun(p, cam) {
+  fw.set(0, 0, -1); if (cam) fw.applyQuaternion(cam.quaternion); fw.y = 0; fw.normalize(); sc.set(p.x + fw.x * 19, p.y + 2, p.z + fw.z * 19); sx.crossVectors(UP, LD).normalize(); sy.crossVectors(LD, sx); const t = 2 * SHD.half / SHD.res, a = Math.round(sc.dot(sx) / t) * t, b = Math.round(sc.dot(sy) / t) * t, c = Math.round(sc.dot(LD)); sun.target.position.copy(sx).multiplyScalar(a).addScaledVector(sy, b).addScaledVector(LD, c); sun.position.copy(sun.target.position).addScaledVector(LD, 120); sun.target.updateMatrixWorld();
+}
+W.tramp = trample; W.pre = ren => { L.uSMp.value.z = SHD.on ? 1 : 0; if (!W.void) farShadow(ren, L.uSunW.value); };
+
 // ---- 晝夜 ----
-const K = [ // 時刻, 地平線, 天頂, 太陽色, 太陽強度, 環境強度, 環境天光
-  [0.00, '#2c3348', '#121a30', '#9fb4e2', 1.05, 1.2, '#8c9cc8'], [0.20, '#4a4a5c', '#232c48', '#a6b4dc', 1.0, 1.25, '#98a4c4'], [0.27, '#e0a878', '#7c8ca0', '#ffb878', 1.7, 1.45, '#d8c4b4'], [0.36, '#dccb9c', '#86a4a8', '#ffe2ae', 2.5, 1.85, '#e8e0cc'], [0.5, '#d9cea6', '#7ea2ac', '#fff0cc', 2.8, 1.95, '#eae6d6'], [0.66, '#dcc692', '#84a0a4', '#ffe0a4', 2.5, 1.85, '#e8dec8'], [0.76, '#e09a5c', '#8a7c88', '#ff9c54', 1.9, 1.4, '#d8b8a4'], [0.83, '#6a5464', '#2c3252', '#b0a6d0', 1.0, 1.25, '#a49cbc'], [1.00, '#2c3348', '#121a30', '#9fb4e2', 1.05, 1.2, '#8c9cc8']].map(k => [k[0], new T.Color(k[1]), new T.Color(k[2]), new T.Color(k[3]), k[4], k[5], new T.Color(k[6])]);
-const cA = new T.Color(), cB = new T.Color(), cS = new T.Color(), cH = new T.Color(), cT = new T.Color(), warm = new T.Color('#6a3a30');
+const cT = new T.Color(), warm = new T.Color('#5a2c20'), CL = new T.Vector2(); W.drift = 0;
 export let lairK = 0;
 export function updateWorld(dt, p, cam) {
-  W.t += dt; UN.uT.value = W.t; UN.uP.value.set(p.x, p.y, p.z); if (!W.hold) W.day = (W.day + dt / 780) % 1; const d = W.day; let i = 0; while (K[i + 1][0] < d) i++; const a = K[i], b = K[i + 1], t = (d - a[0]) / (b[0] - a[0]);
-  cA.lerpColors(a[1], b[1], t); cB.lerpColors(a[2], b[2], t); cS.lerpColors(a[3], b[3], t); cH.lerpColors(a[6], b[6], t); const sI = a[4] + (b[4] - a[4]) * t, hI = a[5] + (b[5] - a[5]) * t;
-  const L = W.lair, q = Math.hypot(p.x - L[0], p.z - L[1]); lairK += ((q < 90 ? Math.min(1, (90 - q) / 45) : 0) - lairK) * Math.min(1, dt * 2); cT.copy(warm).multiplyScalar(0.55 + 0.45 * Math.min(1, hI / 1.8)); cA.lerp(cT, lairK * 0.65); cB.lerp(cT, lairK * 0.55); cT.multiplyScalar(0.5);
-  const night = T.MathUtils.smoothstep(Math.abs(d - 0.5), 0.27, 0.36); UN.uNight.value = night; W.night = night;
+  W.t += dt; UN.uT.value = W.t; UN.uP.value.set(p.x, p.y, p.z); if (!W.hold) W.day = (W.day + dt / 780) % 1; const d = W.day, n = timeOfDay(d);
+  const B = W.lair, q = Math.hypot(p.x - B[0], p.z - B[1]); lairK += ((q < 90 ? Math.min(1, (90 - q) / 45) : 0) - lairK) * Math.min(1, dt * 2);
+  const ad = Math.abs(d - 0.5), night = T.MathUtils.smoothstep(ad, 0.27, 0.36); UN.uNight.value = night; W.night = night;
   const an = (d - 0.25) * Math.PI * 2, v = UN.uSun.value.set(Math.cos(an) * 0.8, Math.max(-0.4, Math.sin(an) * 0.9), 0.42).normalize(), lv = dv.copy(v); if (night > 0.5) lv.set(-v.x, 0.75, 0.5).normalize(); else if (lv.y < 0.25) { lv.y = 0.25; lv.normalize(); }
-  const tx = 90 / 1536; sun.target.position.set(Math.round(p.x / tx) * tx, p.y, Math.round(p.z / tx) * tx); sun.position.copy(sun.target.position).addScaledVector(lv, 120); sun.color.copy(cS); sun.intensity = sI * (1 - 0.35 * lairK); hemi.color.copy(cH); hemi.groundColor.copy(cH).multiplyScalar(0.55); hemi.groundColor.r *= 1.12; hemi.intensity = hI;
+  // 日月交班時先暗下來再換方向；光的方向一小格一小格地動，影子邊緣才穩
+  const swap = T.MathUtils.smoothstep(Math.abs(ad - 0.315), 0, 0.022); if (LD.dot(lv) < 0.999996) LD.copy(lv);
   if (W.void) { voidLight(p); return; }
-  scene.fog.color.copy(cA); scene.fog.density = 0.0030 + 0.0012 * night + 0.003 * lairK; const s = W.sky.uniforms; s.a.value.copy(cA); s.b.value.copy(cB); s.sC.value.copy(cS).multiplyScalar(1 - night * 0.9);
-  const lu = (hI * 0.80 + sI * 0.55) / Math.PI; cT.copy(cH).multiplyScalar(hI * 0.80 / Math.PI).add(dq2(cS, sI * 0.55 / Math.PI)); W.grass.uniforms.uL.value.copy(cT); W.far.uniforms.uL.value.copy(cT).multiplyScalar(1.02); W.water.uniforms.uC.value.copy(cT).multiplyScalar(0.95); W.lum = lu;
-  updateNear(p); if ((W.fc = (W.fc || 0) + 1) % 12 === 0) { const on = {}; for (const m of farP) { const d = Math.hypot(m.position.x - p.x, m.position.z - p.z); m.visible = d < Math.min(720, m.userData.R); if (d < m.userData.R + 80) on[m.name] = 1; } for (const n of ['l1', 'l2', 'l3', 'l5', 'l6', 'l7', 'l8', 'l9', 'l10', 'l11']) if (!on[n] && M[n] && inGpu[n]) { M[n].map.dispose(); inGpu[n] = 0; } else if (on[n]) inGpu[n] = 1; for (const c of W.terr) { const s = c.geometry.boundingSphere; c.visible = Math.hypot(s.center.x - p.x, s.center.z - p.z) < 640 + s.radius; } }
+  const lk = lairK, dim = 1 - 0.30 * lk; aimSun(p, cam); sun.color.copy(n.s); sun.intensity = n.si * swap * dim; hemi.color.copy(n.h).lerp(warm, lk * 0.45); hemi.groundColor.copy(n.g).lerp(warm, lk * 0.6); hemi.intensity = n.hi * (1 - 0.15 * lk);
+  L.uSunW.value.copy(LD); L.uSunC.value.copy(sun.color).multiplyScalar(sun.intensity); L.uSkyC.value.copy(hemi.color).multiplyScalar(hemi.intensity); L.uGndC.value.copy(hemi.groundColor).multiplyScalar(hemi.intensity);
+  cT.copy(warm).multiplyScalar(0.25 + 0.75 * Math.min(1, n.si / 4)); L.uFogA.value.copy(n.a).lerp(cT, lk * 0.7); L.uFogB.value.copy(n.b).lerp(cT, lk * 0.6); SK.zen.value.copy(n.z).lerp(cT, lk * 0.6); L.uFogG.value.set(0.00105 + 0.0004 * night + 0.0016 * lk, 0.030, 2, 0.0011 + 0.0009 * night + 0.0010 * T.MathUtils.smoothstep(ad, 0.16, 0.24) * (1 - night)); scene.fog.color.copy(L.uFogA.value); scene.fog.density = 0.003;
+  SK.uN.value = night; SK.sunD.value.copy(v); SK.cLit.value.copy(n.s).multiplyScalar(night > 0.5 ? 0.16 : 0.35 + 0.65 * Math.min(1, n.si / 4)); SK.cShd.value.copy(n.h).multiplyScalar(n.hi * (0.42 - 0.20 * night)).lerp(cT, lk * 0.5); SK.sunK.value = night > 0.5 ? swap : swap;
+  W.drift = W.t; L.uCl.value.set(W.drift * 0.00052, W.drift * 0.00023, 0.44 + 0.06 * Math.sin(W.t * 0.004), 0.62 * (1 - night * 0.4)); W.ev = n.ev; const lu = (n.hi * 0.80 + n.si * 0.55) / Math.PI; W.lum = Math.min(1, lu); growBack(dt); if (cam) updateGrass(cam, groundY, hasGrass);
+  updateNear(p, cam); if ((W.fc = (W.fc || 0) + 1) % 12 === 0) { const on = {}; for (const m of farP) { const d = Math.hypot(m.position.x - p.x, m.position.z - p.z); m.visible = d < Math.min(720, m.userData.R); if (d < m.userData.R + 80) on[m.name] = 1; } for (const n of ['l1', 'l2', 'l3', 'l5', 'l6', 'l7', 'l8', 'l9', 'l10', 'l11']) if (!on[n] && M[n] && inGpu[n]) { M[n].map.dispose(); inGpu[n] = 0; } else if (on[n]) inGpu[n] = 1; for (const b of W.slabs) b.visible = Math.hypot(b.userData.B[0] - p.x, b.userData.B[1] - p.z) < 260; for (const c of W.terr) { const s = c.geometry.boundingSphere, q = c.userData.d = Math.hypot(s.center.x - p.x, s.center.z - p.z); c.visible = q < 640 + s.radius; } }
 }
 // 虛界的光：左後方一盞冷白的月光，四周是紫色的天光
 function voidLight(p) {
-  const k = W.vk || 0, v = UN.uSun.value.set(-0.45, 0.78, 0.44).normalize(), tx = 90 / 1536; sun.target.position.set(Math.round(p.x / tx) * tx, p.y, Math.round(p.z / tx) * tx); sun.position.copy(sun.target.position).addScaledVector(v, 120); sun.color.setRGB(1, 0.90, 0.84); sun.intensity = 2.5 - k * 0.5; hemi.color.setRGB(0.80, 0.70, 1); hemi.groundColor.setRGB(0.42, 0.24, 0.62); hemi.intensity = 2.0; scene.fog.color.setRGB(0.080, 0.044, 0.150); scene.fog.density = 0.0042; UN.uNight.value = 1; W.night = 1; W.lum = 1; if (W.vsky) W.vsky.uniforms.uK.value += (k - W.vsky.uniforms.uK.value) * 0.03;
+  const k = W.vk || 0, v = UN.uSun.value.set(-0.45, 0.78, 0.44).normalize(), tx = 2 * SHD.half / SHD.res; sun.target.position.set(Math.round(p.x / tx) * tx, p.y, Math.round(p.z / tx) * tx); sun.position.copy(sun.target.position).addScaledVector(v, 120); W.ev = 1; sun.color.setRGB(1, 0.90, 0.84); sun.intensity = 2.5 - k * 0.5; hemi.color.setRGB(0.80, 0.70, 1); hemi.groundColor.setRGB(0.42, 0.24, 0.62); hemi.intensity = 2.0; scene.fog.color.setRGB(0.080, 0.044, 0.150); scene.fog.density = 0.0042; UN.uNight.value = 1; W.night = 1; W.lum = 1; if (W.vsky) W.vsky.uniforms.uK.value += (k - W.vsky.uniforms.uK.value) * 0.03;
 }
-const tc = new T.Color(); const dq2 = (c, k) => tc.copy(c).multiplyScalar(k);

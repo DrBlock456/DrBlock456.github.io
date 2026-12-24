@@ -1,17 +1,17 @@
 // 箱庭關卡：把關卡模組接上遊戲的主角、鏡頭、武器、敵人模型與存檔
-import * as T from './three.js?v=d097e679';
-import { scene, W, SHD, gm, lam, sun, hemi, groundY } from './world.js?v=d097e679';
-import { G, S, clamp, damp } from './state.js?v=d097e679';
-import * as F from './fx.js?v=d097e679';
-import * as Hero from './hero.js?v=d097e679';
-import { TY, olMesh } from './foes.js?v=d097e679';
-import { sfx } from './audio.js?v=d097e679';
-import { EXTRA } from './dunx.js?v=d097e679';
-import { PIT, MOUTHS } from './pit.js?v=d097e679';
-import { SHAFT, wallR } from './dun/blight_level.js?v=d097e679';
-import { L } from './shade.js?v=d097e679';
-import { post } from './post.js?v=d097e679';
-import { skin, loadSkin, near as lit, feet } from './skin.js?v=d097e679';
+import * as T from './three.js?v=e6e99ddf';
+import { scene, W, SHD, gm, lam, sun, hemi, groundY } from './world.js?v=e6e99ddf';
+import { G, S, clamp, damp } from './state.js?v=e6e99ddf';
+import * as F from './fx.js?v=e6e99ddf';
+import * as Hero from './hero.js?v=e6e99ddf';
+import { TY, olMesh } from './foes.js?v=e6e99ddf';
+import { sfx } from './audio.js?v=e6e99ddf';
+import { EXTRA } from './dunx.js?v=e6e99ddf';
+import { PIT, MOUTHS } from './pit.js?v=e6e99ddf';
+import { SHAFT, wallR } from './dun/blight_level.js?v=e6e99ddf';
+import { L } from './shade.js?v=e6e99ddf';
+import { post } from './post.js?v=e6e99ddf';
+import { skin, loadSkin, near as lit, feet } from './skin.js?v=e6e99ddf';
 const { P, cam } = Hero, { R } = F, V = T.Vector3, WHITE = [[0.86, 0.80, 0.68], [0.72, 0.66, 0.55], [0.92, 0.88, 0.78], [0.82, 0.58, 0.20]];
 // n 名稱、at 入口在地面的位置、hp／dmg 敵人強度、gold 寶箱金幣
 export const DUN = { blight: { n: '腐木棋寨', at: PIT.blight.at, hp: 1.25, dmg: 1, gold: [110, 190], fires: 9 }, gear: { n: '齒輪古城', at: PIT.gear.at, hp: 1.7, dmg: 1.3, gold: [240, 400], fires: 5, yaw: Math.PI } };
@@ -76,7 +76,7 @@ const hook = {
 const sync = yaw => { const q = D.d.P; Object.assign(q, { vy: 0, kx: 0, kz: 0, psn: 0, inv: 1, fly: 0, lad: null, on: null, g: true, hp: 100, top: q.y, axe: undefined, shove: undefined }); P.x = q.x; P.y = q.y; P.z = q.z; P.vx = P.vz = P.vy = P.mvx = P.mvz = 0; P.ground = true; P.capeInit = 1; if (yaw !== undefined) P.yaw = q.yaw = cam.yaw = yaw; cam.pit = 0.2; D.H.py = P.y; D.H.o2 = undefined; D.safe = [q.x, q.y, q.z]; };
 // 站到第 i 座營火旁，或指定的 [x, y, z, yaw]
 D.put = at => { const d = D.d; if (Array.isArray(at)) { d.put(0); Object.assign(d.P, { x: at[0], y: at[1], z: at[2] }); sync(at[3]); } else { d.put(at); const f = d.FIRE[at]; sync(at ? Math.atan2(f[0] - d.P.x, f[1] - d.P.z) : DUN[D.k].yaw ?? Math.PI / 2); } D.respawn(); };
-const mods = {}; D.fetch = async k => { const [m] = await Promise.all([mods[k] ? 0 : import(`./dun/${k}.js?v=d097e679`), loadSkin()]); mods[k] ??= m.default; };
+const mods = {}; D.fetch = async k => { const [m] = await Promise.all([mods[k] ? 0 : import(`./dun/${k}.js?v=e6e99ddf`), loadSkin()]); mods[k] ??= m.default; };
 D.make = k => {
   if (cache[k]) return cache[k];
   const H = host(k), d = mods[k](H); H.door = () => { sfx('gate2'); save(); D.api.store(); }; d.foes.forEach(dress); d.fill = new T.PointLight(0xffd9a8, 5, 11, 1.4); d.scene.add(d.fill); d.load(S.dun[k] || {}); if (k === 'blight') d.scene.add(rim(d)); cache[k] = { d, H, x: EXTRA[k]?.(d, D), fresh: 1 }; skin(d, k); return cache[k];

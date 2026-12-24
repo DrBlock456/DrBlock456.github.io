@@ -74,7 +74,7 @@ svg{width:55%;fill:none;stroke:#f2e2b6;stroke-width:1.8;stroke-linecap:round;str
 .card p b{color:#7a1f18}
 
 .bar.en{height:7px;margin-top:3px}.bar.en i{background:linear-gradient(#ffe08a,#c9791a)}
-.ic{display:inline-block;width:96px;height:48px;background:url(w/arms.webp?v=d097e679) no-repeat;background-size:400% 500%;flex:none}.ic.no{background:none}.ic.dk{filter:brightness(0) opacity(.55)}
+.ic{display:inline-block;width:96px;height:48px;background:url(w/arms.webp?v=e6e99ddf) no-repeat;background-size:400% 500%;flex:none}.ic.no{background:none}.ic.dk{filter:brightness(0) opacity(.55)}
 .i-gun1{background-position:0.00% 0.00%}.i-gun2{background-position:33.33% 0.00%}.i-gun3{background-position:66.67% 0.00%}.i-gun4{background-position:100.00% 0.00%}.i-gun5{background-position:0.00% 25.00%}.i-gun6{background-position:33.33% 25.00%}.i-gun7{background-position:66.67% 25.00%}.i-gun8{background-position:100.00% 25.00%}.i-longsword{background-position:0.00% 50.00%}.i-dagger{background-position:33.33% 50.00%}.i-katana{background-position:66.67% 50.00%}.i-greatsword{background-position:100.00% 50.00%}.i-ultra{background-position:0.00% 75.00%}.i-hammer{background-position:33.33% 75.00%}.i-sword{background-position:66.67% 75.00%}.i-scythe{background-position:100.00% 75.00%}.i-spear{background-position:0.00% 100.00%}.i-glaive{background-position:33.33% 100.00%}
 #sks{display:flex;justify-content:flex-end;gap:8px;margin:2px 0 4px}#sks b{position:relative;padding:2px 10px 3px 7px;font-size:13px;background:linear-gradient(90deg,rgba(201,121,26,.75) calc(var(--e,1)*100%),rgba(24,13,6,.72) 0);border:1px solid #1a0f06;opacity:.75}#sks b.rdy{opacity:1;box-shadow:0 0 0 1px #ffd77a}#sks kbd{font:inherit;color:#fff0bf;margin-right:6px}
 .touch #sks{display:none}

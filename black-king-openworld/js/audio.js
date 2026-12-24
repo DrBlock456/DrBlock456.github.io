@@ -1,5 +1,5 @@
 // 聲音：全部用 WebAudio 即時合成
-import { OPT, G, S } from './state.js?v=d097e679'; import { W } from './world.js?v=d097e679';
+import { OPT, G, S } from './state.js?v=e6e99ddf'; import { W } from './world.js?v=e6e99ddf';
 let A, out, mus, nb, rev; const now = () => A.currentTime;
 export function initAudio() {
   if (A) { A.resume?.().catch(() => { }); return; } try { A = new (window.AudioContext || window.webkitAudioContext)(); } catch { return; }

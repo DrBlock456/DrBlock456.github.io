@@ -1,16 +1,16 @@
 // 武器系統：近戰招式表、刀光、新槍的彈道、戰技、毒
-import * as T from './three.js?v=d097e679';
-import { scene, W, floorY, topY, ray } from './world.js?v=d097e679';
-import { G, S, clamp, damp } from './state.js?v=d097e679';
-import { RAW } from './shade.js?v=d097e679';
-import * as F from './fx.js?v=d097e679'; import { sfx } from './audio.js?v=d097e679'; import { cast } from './foes.js?v=d097e679';
-import * as H from './hero.js?v=d097e679';
+import * as T from './three.js?v=e6e99ddf';
+import { scene, W, floorY, topY, ray } from './world.js?v=e6e99ddf';
+import { G, S, clamp, damp } from './state.js?v=e6e99ddf';
+import { RAW } from './shade.js?v=e6e99ddf';
+import * as F from './fx.js?v=e6e99ddf'; import { sfx } from './audio.js?v=e6e99ddf'; import { cast } from './foes.js?v=e6e99ddf';
+import * as H from './hero.js?v=e6e99ddf';
 const { R } = F, V = T.Vector3, WS = 0.74, PS = 1.02, HS = 0.0095, PI2 = Math.PI * 2;
 // ---- 近戰 ----
 // 招式：a 動作（L/R 橫掃、O 劈、U 撩、T 刺、S 旋身、B 槍托）、t 時間、d 傷害、kb 擊退、h 打擊點、w 蓄勢比例、arc 半角
 const PL = [0.78, 0.84, 0.92]; // 普通武器的刀光
 export const MW = {
-  butt: { n: '杖擊', st: 9, r: 2.8, c: PL, plain: 1, rho: [40, 92], j: { nm: '杖頭墜擊', air: 'drop', a: 'O', t: 0.62, d: 34, kb: 8, arc: 1.1, w: 0.3, h: [0.4], fx: x => burst(x, 3, 36, TIP[H.P.wi]) }, mv: [{ a: 'L', t: 0.48, d: 18, kb: 9, arc: 1.35 }] },
+  butt: { n: '槍托', st: 9, r: 2.4, c: [1, 0.85, 0.5], j: { nm: '槍托墜擊', air: 'drop', a: 'O', t: 0.62, d: 34, kb: 8, arc: 1.1, w: 0.3, h: [0.4], fx: x => burst(x, 3, 36, [1, 0.72, 0.3]) }, mv: [{ a: 'B', t: 0.5, d: 18, kb: 9, arc: 1.25 }] },
   longsword: { n: '劍', m: 'longsword', desc: '快慢剛好，攻守平均。第三下往前直刺', st: 11, r: 3.3, plain: 1, c: PL, s: 1, g: [-2, null], off: 30, hold: 'low', rho: [16, 104], j: { nm: '躍斬', air: 'drop', a: 'O', t: 0.6, d: 72, kb: 6, arc: 1.0, w: 0.3, h: [0.4], fin: 1, fx: x => dust(x, 1.6) }, mv: [{ a: 'L', t: 0.42, d: 30, kb: 4, arc: 1.25 }, { a: 'R', t: 0.42, d: 32, kb: 4, arc: 1.25 }, { a: 'T', t: 0.42, d: 48, kb: 6, arc: 0.4, w: 0.28, h: [0.4], fin: 1 }] },
   dagger: { n: '匕首', m: 'dagger', desc: '最短，但是出手最快，也最省耐力', st: 5, r: 2.6, plain: 1, c: PL, s: 1.05, g: [-1, null], off: 32, hold: 'low', rho: [12, 50], kick: 0.14, j: { nm: '飛燕刺', air: 'dive', a: 'D', t: 0.42, d: 62, kb: 3, arc: 0.8, w: 0.3, h: [0.34], fin: 1, fx: x => dust(x, 1) }, mv: [{ a: 'R', t: 0.24, d: 17, kb: 1.5, arc: 1.1 }, { a: 'L', t: 0.24, d: 17, kb: 1.5, arc: 1.1 }, { a: 'T', t: 0.22, d: 19, kb: 1.5, arc: 0.45, w: 0.2, h: [0.32] }, { a: 'T', t: 0.34, d: 36, kb: 3, arc: 0.45, w: 0.24, h: [0.36], o: 1, fin: 1 }] },
   katana: { n: '太刀', m: 'katana', desc: '刀長又俐落，揮一刀能掃到一整排', st: 12, r: 3.8, plain: 1, c: PL, s: 1, g: [8, -14], off: 18, hold: 'mid', rho: [18, 120], j: { nm: '空中迴旋斬', air: 'sweep', a: 'S', n: 1, t: 0.6, d: 46, kb: 4, arc: 3.2, w: 0.1, h: [0.28, 0.6] }, mv: [{ a: 'R', t: 0.44, d: 37, kb: 3, arc: 1.5 }, { a: 'L', t: 0.40, d: 37, kb: 3, arc: 1.5 }, { a: 'U', t: 0.42, d: 42, kb: 4, arc: 0.9 }, { a: 'O', t: 0.56, d: 60, kb: 5, arc: 0.8, fin: 1 }] },
@@ -53,20 +53,15 @@ export function poseSwing(wh, arm, mv, u, w) {
   const f = A0.c.clone().addScaledVector(d, 22), b = A0.c.clone().addScaledVector(d, -21); wh.position.copy(f).addScaledVector(d, -4 * WS);
   arm(0, b, d, new V(-1, -0.7, -0.5)); arm(1, f, d, new V(1, -0.7, 0)); hs.copy(b);
 }
-// 平常拿著的樣子：法杖和長柄拄在身邊、單手劍斜垂、太刀雙手在前、大劍扛在肩上。法杖瞄準時往前指
+// 近戰武器平常拿著的樣子：長柄拄在身邊、單手劍斜垂、太刀雙手在前、大劍扛在肩上
 const HOLD = { low: [[-37, 94, 10], [-0.10, -0.40, 0.91], [0, -1, 0]], mid: [[-13, 105, 28], [0.05, 0.50, 0.86], [0, -1, 0.3]], shoulder: [[-42, 104, 20], [-0.20, 0.80, -0.56], [0, 1, 0.6]], pole: [[-39, 101, 17], [-0.05, 0.985, 0.16], [0, 0, 1]] };
 const hs = new V(-39, 101, 17), qa = new T.Quaternion(), qb = new T.Quaternion(), dv = new V(); const quat = (o, d, v) => { y_.copy(v).addScaledVector(d, -v.dot(d)).normalize().negate(); x_.crossVectors(y_, d); mt.makeBasis(x_, y_, d); return o.setFromRotationMatrix(mt); };
-export const TIP = { gun1: [1, 0.55, 0.15], gun2: [0.4, 0.8, 1], gun3: [1, 0.42, 0.1], gun4: [1, 0.55, 0.15], gun5: [0.35, 0.72, 1], gun6: [1, 0.25, 0.25], gun7: [1, 0.7, 0.2], gun8: [0.45, 1, 0.15] };
-export function poseHold(wh, arm, dt, wp) {
-  const p = H.P, w = p.mh && MW[p.mh], st = !w, h = HOLD[w ? w.hold || 'pole' : 'pole'], mvn = Math.min(1, (p.sp || 0) / 5) * (p.ground ? 1 : 0.3), sw = Math.sin(p.ph) * mvn, bob = Math.sin(p.ph * 2) * 1.2 * mvn, a = st ? p.aimK : 0, r = st ? p.rec : 0, rl = st && p.rl > 0 ? 1 - p.rl / wp.rl : 0, rk = rl ? clamp(Math.min(rl, 1 - rl) * 5, 0, 1) : 0; p.tw = 0;
-  dv.set(...h[1]); if (st || !w.hold || w.hold === 'pole') dv.z += 0.14 * mvn; if (rk) dv.lerp(v_.set(0.14, 0.97, 0.2), rk); dv.normalize(); quat(qa, dv, v_.set(...h[2])); if (a > 0.01) { qb.setFromEuler(eu.set(-p.pit - r * 0.10, 0, 0)); qa.slerp(qb, a); }
-  wh.quaternion.slerp(qa, 1 - Math.exp(-(a > 0.02 ? 30 : 15) * dt)); v_.set(...h[0]); v_.y += bob; if (h !== HOLD.mid && h !== HOLD.shoulder) v_.z -= sw * 7; if (rk) v_.lerp(x_.set(-22, 97, 29), rk); if (a > 0.01) v_.lerp(x_.set(-30, 121 + p.pit * -10, 25 + r * 7), a); hs.lerp(v_, 1 - Math.exp(-(a > 0.02 ? 34 : 17) * dt));
-  const s = w ? w.s || PS : 1, gr = w ? (w.g ? w.g[0] : -4) : -30 * a, d = dv.set(0, 0, 1).applyQuaternion(wh.quaternion); wh.position.copy(hs).addScaledVector(d, -gr * s); arm(0, hs, d, new V(-1, -0.8, -0.3));
-  const two = w?.g && w.g[1] !== null && w.hold === 'mid', L = two ? hs.clone().addScaledVector(d, (w.g[1] - gr) * s) : new V(37, 88 + bob, 8 + sw * 11); if (st) { if (a > 0.01) L.lerp(v_.set(26, 116, 34 + r * 5), a); if (rk) L.lerp(v_.set(-4 + Math.sin(rl * 20) * 7, 158, 38 + Math.cos(rl * 20) * 5), rk); }
-  if (p.drink > 0) L.lerp(v_.set(9, 164, 26), Math.sin(Math.min(1, p.drink / 0.9) * Math.PI)); arm(1, L, two ? d : new V(0, 0.2, 1), new V(1, -0.6, -0.5));
-  if (!st) return; const c = TIP[p.wi], q = H.tip(); if (rk) { for (let i = 0; i < 2; i++) if (Math.random() < dt * 40) { const o = new V(R(-1, 1), R(-1, 1), R(-1, 1)).normalize().multiplyScalar(R(0.5, 0.9)); F.glow.add({ x: q.x + o.x, y: q.y + o.y, z: q.z + o.z, vx: -o.x * 2.6, vy: -o.y * 2.6, vz: -o.z * 2.6, s: 0.09, gs: -0.1, l: 0.36, c, k: 1 }); } } else if (Math.random() < dt * (a > 0.5 ? 9 : 4)) F.glow.add({ x: q.x + R(-0.08, 0.08), y: q.y + R(-0.08, 0.08), z: q.z + R(-0.08, 0.08), vy: R(0.15, 0.5), s: R(0.04, 0.08), l: 0.6, c, k: 1 });
+export function poseHold(wh, arm, dt) {
+  const p = H.P, w = MW[p.mh], h = HOLD[w.hold || 'pole'], mvn = Math.min(1, (p.sp || 0) / 5) * (p.ground ? 1 : 0.3), sw = Math.sin(p.ph) * mvn, bob = Math.sin(p.ph * 2) * 1.2 * mvn; p.tw = 0;
+  dv.set(...h[1]); if (h === HOLD.pole) dv.z += 0.14 * mvn; dv.normalize(); quat(qa, dv, v_.set(...h[2])); wh.quaternion.slerp(qa, 1 - Math.exp(-15 * dt));
+  v_.set(...h[0]); v_.y += bob; if (h !== HOLD.mid && h !== HOLD.shoulder) v_.z -= sw * 7; hs.lerp(v_, 1 - Math.exp(-17 * dt)); const s = w.s || PS, gr = w.g ? w.g[0] : -4, d = dv.set(0, 0, 1).applyQuaternion(wh.quaternion); wh.position.copy(hs).addScaledVector(d, -gr * s); arm(0, hs, d, new V(-1, -0.8, -0.3));
+  const two = h === HOLD.mid, L = two ? hs.clone().addScaledVector(d, (w.g[1] - gr) * s) : new V(37, 88 + bob, 8 + sw * 11); if (p.drink > 0) L.lerp(v_.set(9, 164, 26), Math.sin(Math.min(1, p.drink / 0.9) * Math.PI)); arm(1, L, two ? d : new V(0, 0.2, 1), new V(1, -0.6, -0.5));
 }
-const eu = new T.Euler(0, 0, 0, 'YXZ');
 // 刀光：直接由揮動的算式畫出來的弧面，跟畫面張數無關
 const RN = 34; let rib, ribU, grp, barrel = null;
 function ribbon() {
@@ -136,7 +131,7 @@ const stuck = []; function stick(e, q, d) { if (e?.dead) return; const m = new T
 function nailShot(mz, d, A, far0, f = H.hit, dm = 22) { const far = ray(mz, d, far0), h = cast(mz, d, far, 0.12)[0], q = mz.clone().addScaledVector(d, h ? h.t : far); F.trail(mz, q, 0.02, [1, 0.86, 0.6, 0.9], 0.16, 0.05); if (h) { f(h.e, dm * A * h.k, q, d, h.k > 1, 2.5); F.spark(q.x, q.y, q.z, 6, [1, 0.85, 0.55], 6); stick(h.e, q, d); if (!h.e.dead) nailed(h.e, q, A, f); return h.e; } if (far < far0 - 0.5) { F.spark(q.x, q.y, q.z, 4, [1, 0.8, 0.5], 4); stick(null, q, d); } return null; }
 export const SHOT = {
   gun6(mz, d0, tg, A, w) { const s = H.P.aiming ? 0.004 : 0.02; nailShot(mz, d0.clone().add(new V(R(-s, s), R(-s, s), R(-s, s))).normalize(), A, w.range); sfx('bolt'); H.P.rec = 0.7; H.kick(0.018, 0.16); H.P.pump = 1; F.puff(mz.x, mz.y, mz.z, 1, { s: 0.4, a: 0.3 }); },
-  gun7(mz, d0, tg, A, w) { const p = H.P, s = p.aiming ? 0.02 : 0.034, d = d0.clone().add(new V(R(-s, s), R(-s, s), R(-s, s))).normalize(), far = ray(mz, d, w.range), h = cast(mz, d, far, 0.10)[0], q = mz.clone().addScaledVector(d, h ? h.t : far); F.trail(mz, q, 0.022, [1, 0.74, 0.22], 0.09, 0.045); if (h) { H.hit(h.e, 8.5 * A * h.k, q, d, h.k > 1, 0.5); F.spark(q.x, q.y, q.z, 3, [1, 0.85, 0.4], 6); } else if (far < w.range - 0.5) { F.spark(q.x, q.y, q.z, 3, [1, 0.8, 0.35], 5); if (Math.random() < 0.4) F.puff(q.x, q.y, q.z, 1, { s: 0.5 }); } p.rec = Math.max(p.rec, 0.22); H.kick(0.004, 0.1); F.flash(mz.x + d0.x * 0.12, mz.y, mz.z + d0.z * 0.12, R(0.3, 0.55), [1, 0.7, 0.25], 0.045, 2); H.lit(mz, 0xffb040, 40); if (p.ammo.gun7 % 2) sfx('mini'); },
+  gun7(mz, d0, tg, A, w) { const p = H.P, s = p.aiming ? 0.02 : 0.034, d = d0.clone().add(new V(R(-s, s), R(-s, s), R(-s, s))).normalize(), far = ray(mz, d, w.range), h = cast(mz, d, far, 0.10)[0], q = mz.clone().addScaledVector(d, h ? h.t : far); F.dust.add({ x: mz.x - d0.x * 0.9, y: mz.y, z: mz.z - d0.z * 0.9, vx: -d0.z * R(1.5, 3), vy: R(1.5, 3), vz: d0.x * R(1.5, 3), g: 12, s: 0.035, l: 0.6, c: [0.95, 0.72, 0.25], a: 1, asp: 2, vr: 12 }); F.trail(mz, q, 0.022, [1, 0.74, 0.22], 0.09, 0.045); if (h) { H.hit(h.e, 8.5 * A * h.k, q, d, h.k > 1, 0.5); F.spark(q.x, q.y, q.z, 3, [1, 0.85, 0.4], 6); } else if (far < w.range - 0.5) { F.spark(q.x, q.y, q.z, 3, [1, 0.8, 0.35], 5); if (Math.random() < 0.4) F.puff(q.x, q.y, q.z, 1, { s: 0.5 }); } p.rec = Math.max(p.rec, 0.22); H.kick(0.004, 0.1); F.flash(mz.x + d0.x * 0.12, mz.y, mz.z + d0.z * 0.12, R(0.3, 0.55), [1, 0.7, 0.25], 0.045, 2); H.lit(mz, 0xffb040, 40); if (p.ammo.gun7 % 2) sfx('mini'); },
   gun8(mz, d0, tg, A, w) { const to = tg.p.clone(), hd = Math.hypot(to.x - mz.x, to.z - mz.z); if (hd > w.range) to.lerpVectors(mz, to, w.range / hd); lob(mz, to, 27, 14, { r: 0.3, draw: goo, hit: (q, e) => { splash(q, A, 2.7, 34, H.hit, e); const y = floorY(q.x, q.z); if (Math.abs(y - q.y) < 2.2) pool(q.x, q.z, 2.2, 3.2, 5 * A); } }); sfx('spit'); H.P.rec = 0.9; H.kick(0.03, 0.25); H.flashAt(mz, d0, 0.8, [0.45, 1, 0.2]); }
 };
 // ---- 戰技 ----

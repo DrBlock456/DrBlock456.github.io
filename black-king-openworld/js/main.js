@@ -1,28 +1,28 @@
 // 主程式：載入、任務、互動、操作、介面、主迴圈
-import * as T from './three.js?v=d097e679';
-import { L } from './shade.js?v=d097e679';
-import { post } from './post.js?v=d097e679';
-import { GR, A2C } from './flora.js?v=d097e679';
-import { loadWorld, loadNorth, loadPalace, loadVoid, NN, setRealm, showRealm, updateWorld, SHD, scene, W, M, sun, floorY, groundY, blocked, DYN, gm, lam, uniforms, ray } from './world.js?v=d097e679';
-import { loadModel } from './model.js?v=d097e679';
-import { G, S, OPT, setSave, newSave, load, store, hasSave, saveOpt, clamp, angd, testKey } from './state.js?v=d097e679';
-import * as F from './fx.js?v=d097e679';
-import { Foe, olMesh, TY } from './foes.js?v=d097e679';
-import { Dragon } from './dragon.js?v=d097e679';
-import { Mech } from './mech.js?v=d097e679';
-import { Sov } from './sov.js?v=d097e679';
-import { God } from './god.js?v=d097e679';
-import { TILES, PATHS, VX, VZ, VF, ISLE, ARENA, isV, inVoid, buildVoid, updateVoid, mirrorGate, setSafe, vmp, drawMap, SEAL } from './void.js?v=d097e679';
-import * as H from './hero.js?v=d097e679';
-import { SK, skill } from './arms.js?v=d097e679';
-import { kit, gain, grant, info, ic, buildKit, updateKit, loadArms, spots } from './kit.js?v=d097e679';
-import { D, DUN, isD, dn } from './dungeon.js?v=d097e679';
-import { flames } from './skin.js?v=d097e679';
-import { LAMPS } from './deco.js?v=d097e679';
-import { PIT, mouth } from './pit.js?v=d097e679';
-import { buildPuzzles, stepPuzzles, sealed, goalPos, goalText, sign, fail } from './puzzle.js?v=d097e679';
-import { northPos, northText } from './north.js?v=d097e679';
-import { sfx, initAudio, music, vol } from './audio.js?v=d097e679';
+import * as T from './three.js?v=e6e99ddf';
+import { L } from './shade.js?v=e6e99ddf';
+import { post } from './post.js?v=e6e99ddf';
+import { GR, A2C } from './flora.js?v=e6e99ddf';
+import { loadWorld, loadNorth, loadPalace, loadVoid, NN, setRealm, showRealm, updateWorld, SHD, scene, W, M, sun, floorY, groundY, blocked, DYN, gm, lam, uniforms, ray } from './world.js?v=e6e99ddf';
+import { loadModel } from './model.js?v=e6e99ddf';
+import { G, S, OPT, setSave, newSave, load, store, hasSave, saveOpt, clamp, angd, testKey } from './state.js?v=e6e99ddf';
+import * as F from './fx.js?v=e6e99ddf';
+import { Foe, olMesh, TY } from './foes.js?v=e6e99ddf';
+import { Dragon } from './dragon.js?v=e6e99ddf';
+import { Mech } from './mech.js?v=e6e99ddf';
+import { Sov } from './sov.js?v=e6e99ddf';
+import { God } from './god.js?v=e6e99ddf';
+import { TILES, PATHS, VX, VZ, VF, ISLE, ARENA, isV, inVoid, buildVoid, updateVoid, mirrorGate, setSafe, vmp, drawMap, SEAL } from './void.js?v=e6e99ddf';
+import * as H from './hero.js?v=e6e99ddf';
+import { SK, skill } from './arms.js?v=e6e99ddf';
+import { kit, gain, grant, info, ic, buildKit, updateKit, loadArms, spots } from './kit.js?v=e6e99ddf';
+import { D, DUN, isD, dn } from './dungeon.js?v=e6e99ddf';
+import { flames } from './skin.js?v=e6e99ddf';
+import { LAMPS } from './deco.js?v=e6e99ddf';
+import { PIT, mouth } from './pit.js?v=e6e99ddf';
+import { buildPuzzles, stepPuzzles, sealed, goalPos, goalText, sign, fail } from './puzzle.js?v=e6e99ddf';
+import { northPos, northText } from './north.js?v=e6e99ddf';
+import { sfx, initAudio, music, vol } from './audio.js?v=e6e99ddf';
 const { P, cam } = H, { R } = F, V = T.Vector3, $ = s => document.querySelector(s), X = x => (x - 1200) * 0.6, Z = y => (y - 1400) * 0.6;
 const FN = { shore: '破船灘', village: '黑兵村', millroad: '風車路口', hills: '石丘山口', canyonmouth: '峽谷入口', river: '河岸廢墟', gateroad: '龍門古道', eastcape: '東岬', northbank: '北岸橋頭', townroad: '溪谷小路', bordercamp: '邊境營地', labroad: '齒輪小徑', citygate: '王城門前', courtyard: '王城中庭', hallroad: '王宮長廊', moonpath: '月影小徑', thronestep: '王座階前', voidshore: '鏡之岸', voidhub: '碎格渡口', voidheart: '深淵階前' }; for (const k in DUN) for (let i = 0; i < DUN[k].fires; i++) FN[k + ':' + i] = i ? `${DUN[k].n}．第${'一二三四五六七八九十'[i - 1]}營火` : `${DUN[k].n}．入口`;
 const mx_ = x => (x + VX) / 0.6 + 1200, mz_ = z => (z + VZ) / 0.6 + 1400, vc = k => [mx_(ISLE[k][0]), mz_(ISLE[k][1])];
@@ -95,7 +95,7 @@ function menu() {
     if (['snd', 'mus', 'shake', 'inv'].includes(a)) { OPT[a] = OPT[a] ? 0 : 1; vol(); } else if (a === 'sens') OPT.sens = sn[(sn.indexOf(OPT.sens) + 1) % 4]; else if (a === 'q') { OPT.q = { auto: 'hi', hi: 'lo', lo: 'auto' }[OPT.q]; quality(true); } else if (a === 'fs') { full(); return; } else if (a === 'test') return testMenu(); else if (a === 'bag') return kit(menu); else if (a === 'help') { panel(`<h3>操作</h3>${HELP().map(t => `<p>${t}</p>`).join('')}<button class="go" data-a="b">返回</button>`, menu); return; } else if (a === 'unstuck') { closeP(); if (G.boss?.on) { G.boss.reset?.(); G.boss = null; } travel(S.cp); return; } else { closeP(); return; } saveOpt(); menu();
   });
 }
-const HELP = () => G.touch ? ['左半邊拖曳：移動；推到底會衝刺', '右半邊拖曳：轉視角；攻擊鍵按住也能拖著轉', '手上一次只拿一把武器。點下面的快捷欄就能換，點最右邊的袋子打開裝備欄', '跳起來再按攻擊就是跳躍攻擊，每種武器都不一樣；拿法杖時按杖擊', '發光的那顆鍵是手上這把武器的戰技。打中和擊碎白棋會累積能量，在營火補滿', '準星橘色代表打得到，紅色代表打得死', '地上亮起的格子就是白棋要走的路，填滿前離開', '機械兵會拋射炸彈，看亮格移動；白砲只打直線', '城堡撞牆會暈眩，機甲落地會過熱，這時傷害 1.5 倍', '御林衛的塔盾擋正面，等牠出招後再打，或打頭','虛界的石板之間要跳過去，掉下去會損失一些體力', '擊碎白王指揮官，整座要塞的白棋會跟著崩解'] : ['WASD 移動　Shift 衝刺　空白鍵 跳　Ctrl／C 閃避', '左鍵 攻擊（按住會連續揮）　右鍵 法杖瞄準　R 法杖充能　V 拿法杖時用杖身敲', '1～4 或滾輪 換武器　I／Tab 裝備欄　F 喝藥　E 互動　H 騎馬　M 地圖　Esc 暫停', '跳起來再按左鍵就是跳躍攻擊，每種武器都不一樣；拿法杖時按 V', 'T 手上這把武器的戰技。打中和擊碎白棋會累積能量，在營火補滿', '準星橘色代表打得到，紅色代表打得死', '地上亮起的格子就是白棋要走的路，填滿前離開', '機械兵會拋射炸彈，看亮格移動；白砲只打直線', '城堡撞牆會暈眩，機甲落地會過熱，這時傷害 1.5 倍', '御林衛的塔盾擋正面，等牠出招後再打，或打頭', '虛界的石板之間要跳過去，掉下去會損失一些體力', '擊碎白王指揮官，要塞的白棋會跟著崩解'];
+const HELP = () => G.touch ? ['左半邊拖曳：移動；推到底會衝刺', '右半邊拖曳：轉視角；攻擊鍵按住也能拖著轉', '手上一次只拿一把武器。點下面的快捷欄就能換，點最右邊的袋子打開裝備欄', '跳起來再按攻擊就是跳躍攻擊，每種武器都不一樣；拿槍時按槍托', '發光的那顆鍵是手上這把武器的戰技。打中和擊碎白棋會累積能量，在營火補滿', '準星橘色代表打得到，紅色代表打得死', '地上亮起的格子就是白棋要走的路，填滿前離開', '機械兵會拋射炸彈，看亮格移動；白砲只打直線', '城堡撞牆會暈眩，機甲落地會過熱，這時傷害 1.5 倍', '御林衛的塔盾擋正面，等牠出招後再打，或打頭','虛界的石板之間要跳過去，掉下去會損失一些體力', '擊碎白王指揮官，整座要塞的白棋會跟著崩解'] : ['WASD 移動　Shift 衝刺　空白鍵 跳　Ctrl／C 閃避', '左鍵 攻擊（按住會連續揮）　右鍵 瞄準　R 換彈　V 拿槍時用槍托砸', '1～4 或滾輪 換武器　I／Tab 裝備欄　F 喝藥　E 互動　H 騎馬　M 地圖　Esc 暫停', '跳起來再按左鍵就是跳躍攻擊，每種武器都不一樣；拿槍時按 V', 'T 手上這把武器的戰技。打中和擊碎白棋會累積能量，在營火補滿', '準星橘色代表打得到，紅色代表打得死', '地上亮起的格子就是白棋要走的路，填滿前離開', '機械兵會拋射炸彈，看亮格移動；白砲只打直線', '城堡撞牆會暈眩，機甲落地會過熱，這時傷害 1.5 倍', '御林衛的塔盾擋正面，等牠出招後再打，或打頭', '虛界的石板之間要跳過去，掉下去會損失一些體力', '擊碎白王指揮官，要塞的白棋會跟著崩解'];
 function full() { try { const d = document; const p = d.fullscreenElement ? d.exitFullscreen() : (d.documentElement.requestFullscreen || d.documentElement.webkitRequestFullscreen)?.call(d.documentElement); p?.catch?.(() => G.toast('這個瀏覽器不支援全螢幕')); if (!p && !d.documentElement.requestFullscreen) G.toast('這個瀏覽器不支援全螢幕'); } catch { } }
 
 // ---- 地圖 ----
@@ -128,7 +128,7 @@ async function goDun(k, at, first) {
 const DA = { shake: () => OPT.shake, store, area, sign, fail, fire(id) { const nw = !S.fires[id]; if (G.combat > 0 && !nw) return G.toast('附近還有敵人'); rest(id); sfx('fire'); if (nw) { area(FN[id]); G.toast('營火已點燃：死後會從這裡醒來'); } else fireMenu(id); },
   spawn: k => spawnAll(k),
   // 走出洞口：第一次從東邊出來就算突破棋寨
-  async out(m) { it0.forEach(f => f()); if (m === 'top' && !S.camps.gear) return gearOut(); if (m !== 'east' || S.camps.ring) return store(); S.camps.ring = 1; S.gold += 600; const got = grant('gun2'); spawnAll(true); store(); sfx('win'); area('腐木棋寨　突破'); G.toast('得到 600 金和第二枚龍印'); await sleep(1400); if (G.mode !== 'play') return; await talk('旁白', ['升變的皇后替您守著身後的路。牠把一根長杖留在洞口，杖身刻著獵人的名字。', '山谷那頭吹來熱風。峽谷裡的白王，帶著最後一枚龍印。']); if (got) await gain('gun2', null, true); store(); } };
+  async out(m) { it0.forEach(f => f()); if (m === 'top' && !S.camps.gear) return gearOut(); if (m !== 'east' || S.camps.ring) return store(); S.camps.ring = 1; S.gold += 600; const got = grant('gun2'); spawnAll(true); store(); sfx('win'); area('腐木棋寨　突破'); G.toast('得到 600 金和第二枚龍印'); await sleep(1400); if (G.mode !== 'play') return; await talk('旁白', ['升變的皇后替您守著身後的路。牠把一把長槍留在洞口，槍身刻著獵人的名字。', '山谷那頭吹來熱風。峽谷裡的白王，帶著最後一枚龍印。']); if (got) await gain('gun2', null, true); store(); } };
 D.api = DA;
 async function travel(id) { if (isD(id)) { const [k, i] = dn(id); if (await goDun(k, i)) rest(id); return; } if (D.k) { G.mode = 'ui'; el.fade.style.opacity = 1; await sleep(450); D.leave(); } G.mode = 'ui'; const fi = Object.keys(FN).indexOf(id); if (fi > 7 && !await north(isV(id) ? 2 : fi > 12)) return; blink(() => { if (G.boss) { G.boss.reset(); G.boss = null; } P.mount = false; atFire(id); rest(id); G.mode = 'play'; area(FN[id]); }); }
 G.died = why => { sfx('die'); S.deaths++; const g = S.gold; S.lost = g > 0 ? D.k ? { dun: D.k, x: D.safe[0], y: D.safe[1], z: D.safe[2], g } : P.sunk && P.dry ? { x: P.dry[0], z: P.dry[1], g } : { x: P.x, z: P.z, g } : S.lost; if (G.boss?.on && S.lost) { if (G.boss === mb) { S.lost.x = X(868); S.lost.z = Z(808); } else if (G.boss === gd) { S.lost.x = VX - 4; S.lost.z = VZ - 70; } else if (G.boss === sv) { S.lost.x = THR[0] + 6; S.lost.z = THR[1] + 42; } else { S.lost.x = W.P.gate[0] - 6; S.lost.z = W.P.gate[1]; } } S.gold = 0; setTimeout(() => blink(() => { if (G.boss) { G.boss.reset(); G.boss = null; } P.mount = false; atFire(S.cp); rest(S.cp); G.mode = 'play'; }, why || '王冠墜地'), 1500); };
@@ -309,7 +309,7 @@ let ak = ''; const skE = document.querySelectorAll('[data-sk]'), qb = [...docume
 for (const b of qb) b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); initAudio(); if (e.pointerType !== 'mouse') setTouch(true); act(b.dataset.q, true); });
 const s_ = (e, v) => e.style.transform = `scaleX(${clamp(v, 0, 1).toFixed(3)})`; const bars = []; const pv = new V(); function hud(dt) {
   const s = (e, v) => e.style.transform = `scaleX(${clamp(v, 0, 1).toFixed(3)})`; s(el.hp, P.hp / P.mhp); P.hpb = Math.max(P.hp, (P.hpb ?? P.hp) - dt * 40); s(el.hpb, P.hpb / P.mhp); s(el.st, P.st / P.mst); el.red.style.opacity = Math.max(P.hp > 0 && P.hp < P.mhp * 0.28 ? 0.35 + 0.15 * Math.sin(W.t * 6) : 0, parseFloat(el.red.style.opacity || 0) - dt * 1.8);
-  const tx = (e, v) => { if (e._v !== v) { e._v = v; e.textContent = v; } }; tx(el.gold, S.gold); const w = H.WP[P.wi]; tx(el.wn, info(P.mh || P.wi).n); arms(); tx(el.wa, P.mh ? '' : P.rl > 0 ? '充能' : `${P.ammo[P.wi]}／${w.mag}`); tx($('#btnl em'), P.pot); tx(el.quest, (D.k === 'gear' && !S.camps.gear ? (D.d.power < 3 ? `轉動三個機關開關（${D.d.power}／3）` : '搭中央的大升降機到頂樓') : D.k === 'blight' && S.pz.pawn && !S.camps.ring ? '王門開了，搭升降機到山的另一邊' : S.stage === 1 ? goalText() : S.stage === 5 ? northText() : QT[S.stage]) + (S.stage === 1 ? `（龍印 ${done(SC)}／3）` : S.stage === 9 ? `（${done(PC)}／3）` : S.stage === 12 ? `（${done(VC)}／3）` : '')); tx(el.hint, G.touch ? '' : `藥水 ${P.pot}（F）`);
+  const tx = (e, v) => { if (e._v !== v) { e._v = v; e.textContent = v; } }; tx(el.gold, S.gold); const w = H.WP[P.wi]; tx(el.wn, info(P.mh || P.wi).n); arms(); tx(el.wa, P.mh ? '' : P.rl > 0 ? '裝填' : `${P.ammo[P.wi]}／${w.mag}`); tx($('#btnl em'), P.pot); tx(el.quest, (D.k === 'gear' && !S.camps.gear ? (D.d.power < 3 ? `轉動三個機關開關（${D.d.power}／3）` : '搭中央的大升降機到頂樓') : D.k === 'blight' && S.pz.pawn && !S.camps.ring ? '王門開了，搭升降機到山的另一邊' : S.stage === 1 ? goalText() : S.stage === 5 ? northText() : QT[S.stage]) + (S.stage === 1 ? `（龍印 ${done(SC)}／3）` : S.stage === 9 ? `（${done(PC)}／3）` : S.stage === 12 ? `（${done(VC)}／3）` : '')); tx(el.hint, G.touch ? '' : `藥水 ${P.pot}（F）`);
   // 羅盤
   const q = questPos(), [px, pz] = herePos(), wy = cam.yaw + D.turn(), cs = $('#cstrip'), cw = cs.parentElement.clientWidth, L = [['北', Math.PI], ['東', Math.PI / 2], ['南', 0], ['西', -Math.PI / 2]]; if (q) L.push([`◆ ${Math.round(Math.hypot(q[0] - px, q[1] - pz))}公尺`, Math.atan2(q[0] - px, q[1] - pz), 'm']); if (!D.k && lostHere()) L.push(['✕', Math.atan2(S.lost.x - P.x, S.lost.z - P.z), 'm']); while (cs.children.length < L.length) cs.append(document.createElement('span')); [...cs.children].forEach((e, i) => { const o = L[i]; if (!o) { e.style.opacity = 0; return; } let d = -angd(wy, o[1]); if (o[2]) d = clamp(d, -1.15, 1.15); tx(e, o[0]); e.className = o[2] || ''; e.style.opacity = Math.abs(d) < 1.4 ? 1 : 0; e.style.transform = `translateX(${(cw / 2 + d / 1.4 * cw / 2).toFixed(1)}px) translateX(-50%)`; });
   // 準星：打得到變橘、打得死變紅
@@ -365,7 +365,7 @@ G.render = draw; G.info = ren.info;
 function start(cont) {
   D.forget(); initAudio(); if (cont) { if (!load()) setSave(newSave()); } else setSave(newSave()); D.make('blight'); D.warm(ren, 'blight'); G.started = true; G.mode = 'play'; $('#title').hidden = true; if (gd?.on) gd.reset(); $('#hud').hidden = false; W.day = S.day; fogIn(S.fog); H.calcStats(); P.hp = P.mhp; P.st = P.mst; P.pot = S.pot; P.wi = 'gun1'; P.mh = null; H.sync(1); P.en = 100; loadArms(); G.noIntro = window.__noIntro || 0; it0.forEach(f => f()); folkSync(); if (S.stage >= 3) gate(false); if (S.stage >= 5) { bridge(); D.make('gear'); D.warm(ren, 'gear'); } realm(false); const inV = cont && isV(S.cp) && S.fires[S.cp], need = !inV && (S.stage >= 9 ? !W.pal : S.stage >= 5 && !W.north); if (need) north(S.stage >= 9).then(ok => { if (ok) { spawnAll(); it0.forEach(f => f()); } }); if (S.stage >= 4) { dragon.gone(); G.en = G.en.filter(e => e !== dragon); } if (!need && !inV) spawnAll();
   if (cont && isD(S.cp) && S.fires[S.cp]) { atFire(S.cp); area(FN[S.cp]); el.fade.style.opacity = 0; return; } if (S.moved) { delete S.moved; setTimeout(() => G.mode === 'play' && talk('旁白', ['南境的地圖改了。等級、武器、金幣和寶物都還在，路要重新走一遍。']).then(store), 900); G.noIntro = 1; }
-  if (inV) { const cp = S.cp; atFire('moonpath'); travel(cp).then(() => { if (!W.vd) { S.cp = 'moonpath'; G.mode = 'play'; spawnAll(); } }); } else if (cont && S.fires[S.cp]) atFire(S.cp); else { place(X(368), Z(1549), 1.15); setTimeout(async () => { if (G.mode !== 'play' || G.noIntro) return; await talk('旁白', ['白棋過了河。一夜之間，黑王國的南境全數陷落。', '你從擱淺的船板間站起來。王冠還在，法杖也還在。', G.touch ? '左邊拖曳移動，右邊拖曳轉視角。先去點燃前面的營火。' : 'WASD 移動，滑鼠轉視角，左鍵攻擊。先去點燃前面的營火。']); if (!G.touch) G.toast('點一下畫面就能鎖定滑鼠'); }, 900); }
+  if (inV) { const cp = S.cp; atFire('moonpath'); travel(cp).then(() => { if (!W.vd) { S.cp = 'moonpath'; G.mode = 'play'; spawnAll(); } }); } else if (cont && S.fires[S.cp]) atFire(S.cp); else { place(X(368), Z(1549), 1.15); setTimeout(async () => { if (G.mode !== 'play' || G.noIntro) return; await talk('旁白', ['白棋過了河。一夜之間，黑王國的南境全數陷落。', '你從擱淺的船板間站起來。王冠還在，霰彈槍也還在。', G.touch ? '左邊拖曳移動，右邊拖曳轉視角。先去點燃前面的營火。' : 'WASD 移動，滑鼠轉視角，左鍵攻擊。先去點燃前面的營火。']); if (!G.touch) G.toast('點一下畫面就能鎖定滑鼠'); }, 900); }
   if (!inV) el.fade.style.opacity = 0;
 }
 $('#title nav').onclick = e => { const a = e.target.dataset?.a; if (!a) return; initAudio(); sfx('ui'); if (a === 'opt') menu(); else if (a === 'new' && hasSave()) panel('<h3>重新開始？</h3><p>目前的旅程會被覆蓋。</p><button data-a="y" class="go">重新開始</button><button data-a="n"><span>返回</span></button>', b => { el.panel.hidden = true; if (b === 'y') start(false); else G.mode = 'title'; }); else if (a === 'test') { testKey(1); if (load() && S.test) { const c = S.cp; start(true); } else testGo(1); } else { testKey(0); start(a === 'cont'); } };

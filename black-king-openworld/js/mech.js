@@ -1,8 +1,8 @@
 // 魔王：飛天機甲。王城門前 5 公尺一格的棋盤；雷射兩格寬、轟炸九宮格，都會先亮格子
-import * as T from './three.js?v=d097e679';
-import { scene, M, W, gm, floorY, DYN } from './world.js?v=d097e679';
-import { G, S, clamp, damp, angd } from './state.js?v=d097e679';
-import * as F from './fx.js?v=d097e679'; import { sfx } from './audio.js?v=d097e679';
+import * as T from './three.js?v=e6e99ddf';
+import { scene, M, W, gm, floorY, DYN } from './world.js?v=e6e99ddf';
+import { G, S, clamp, damp, angd } from './state.js?v=e6e99ddf';
+import * as F from './fx.js?v=e6e99ddf'; import { sfx } from './audio.js?v=e6e99ddf';
 const { R } = F, V = T.Vector3, SC = 0.05, FT = 120, ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, UP = new V(0, 1, 0);
 const BL = [0.35, 0.75, 1], DB = [0.10, 0.38, 1], RD = [1, 0.22, 0.10], OR = [1, 0.75, 0.3];
 const LOOP = ['gat', 'laser', 'raid', 'slam', 'dash', 'laser', 'gat', 'slam', 'raid', 'dash'], LOOP2 = ['laser', 'gat', 'dash', 'slam', 'raid', 'laser', 'core', 'gat', 'dash', 'slam'];

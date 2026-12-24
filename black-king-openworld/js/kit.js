@@ -1,10 +1,10 @@
 // 武器的取得與裝備欄：鐵匠鋪、插在石堆上的名器、四格快捷欄
-import * as T from './three.js?v=d097e679';
-import { scene, W, M, DYN, gm, lam, floorY, blocked } from './world.js?v=d097e679';
-import { loadModel } from './model.js?v=d097e679';
-import { G, S } from './state.js?v=d097e679';
-import { olMesh } from './foes.js?v=d097e679';
-import * as F from './fx.js?v=d097e679'; import { sfx } from './audio.js?v=d097e679'; import * as H from './hero.js?v=d097e679'; import { MW, SK } from './arms.js?v=d097e679';
+import * as T from './three.js?v=e6e99ddf';
+import { scene, W, M, DYN, gm, lam, floorY, blocked } from './world.js?v=e6e99ddf';
+import { loadModel } from './model.js?v=e6e99ddf';
+import { G, S } from './state.js?v=e6e99ddf';
+import { olMesh } from './foes.js?v=e6e99ddf';
+import * as F from './fx.js?v=e6e99ddf'; import { sfx } from './audio.js?v=e6e99ddf'; import * as H from './hero.js?v=e6e99ddf'; import { MW, SK } from './arms.js?v=e6e99ddf';
 const { P } = H, V = T.Vector3, { R } = F;
 export const info = k => H.WP[k] || MW[k], isGun = k => !!H.WP[k], has = k => isGun(k) ? S.weapons.includes(k) : S.mel.includes(k);
 export const ic = (k, c = '') => `<i class="ic i-${k} ${c}"></i>`;
@@ -28,7 +28,7 @@ export function kit(back, sel = S.eq.i, cur = S.eq.s[sel] || S.eq.s[S.eq.i]) {
   const slot = i => { const k = e.s[i]; return `<button data-a="s${i}" data-w="${k || ''}" class="sl ${sel === i ? 'on' : ''}"><kbd>${i + 1}</kbd>${k ? ic(k) : '<i class="ic no"></i>'}<span>${k ? info(k).n : '空格'}</span></button>`; };
   const tile = k => { const o = e.s.indexOf(k), h = has(k); return `<button data-a="${k}" ${h ? `data-w="${k}"` : ''} class="tl ${cur === k ? 'cu' : ''} ${o >= 0 ? 'eq' : ''} ${h ? '' : 'un'}">${o >= 0 ? `<kbd>${o + 1}</kbd>` : ''}${ic(k, h ? '' : 'dk')}<span>${h ? info(k).n : '？？？'}</span></button>`; };
   const q = info(cur), h = has(cur), r = RT[cur], on = e.s.indexOf(cur);
-  A.panel(`<h3>裝備欄</h3><div class="eqw"><div class="eqs">${[0, 1, 2, 3].map(slot).join('')}</div><div class="eqg"><h4>法杖</h4><div class="gr">${GUNS.map(tile).join('')}</div><h4>近戰武器</h4><div class="gr">${MELS.map(tile).join('')}</div></div><div class="eqi">${ic(cur, h ? 'big' : 'big dk')}<b>${h ? q.n : '還沒找到'}</b>${h ? `<p>${q.desc}。</p>${bar('傷害', r[0])}${bar('速度', r[1])}${bar('距離', r[2])}<p class="sk"><b>戰技　${SK[cur].n}</b>（能量 ${SK[cur].c}）<br>${SK[cur].d}。</p><p class="sk"><b>跳躍攻擊　${isGun(cur) ? '杖頭墜擊' : q.j.nm}</b>${isGun(cur) ? '（跳起來按杖擊）' : ''}</p>` : `<p>${where(cur)}</p>`}${on >= 0 && e.s.filter(Boolean).length > 1 ? '<button data-a="off">收起來</button>' : ''}</div></div><p class="tip">先點左邊的格子，再點想帶的武器；也可以直接拖過去。</p><button data-a="x" class="go">關閉</button>`, a => {
+  A.panel(`<h3>裝備欄</h3><div class="eqw"><div class="eqs">${[0, 1, 2, 3].map(slot).join('')}</div><div class="eqg"><h4>槍械</h4><div class="gr">${GUNS.map(tile).join('')}</div><h4>近戰武器</h4><div class="gr">${MELS.map(tile).join('')}</div></div><div class="eqi">${ic(cur, h ? 'big' : 'big dk')}<b>${h ? q.n : '還沒找到'}</b>${h ? `<p>${q.desc}。</p>${bar('傷害', r[0])}${bar('速度', r[1])}${bar('距離', r[2])}<p class="sk"><b>戰技　${SK[cur].n}</b>（能量 ${SK[cur].c}）<br>${SK[cur].d}。</p><p class="sk"><b>跳躍攻擊　${isGun(cur) ? '槍托墜擊' : q.j.nm}</b>${isGun(cur) ? '（跳起來按槍托）' : ''}</p>` : `<p>${where(cur)}</p>`}${on >= 0 && e.s.filter(Boolean).length > 1 ? '<button data-a="off">收起來</button>' : ''}</div></div><p class="tip">先點左邊的格子，再點想帶的武器；也可以直接拖過去。</p><button data-a="x" class="go">關閉</button>`, a => {
     if (drag.t && performance.now() - drag.t < 400) return; if (a === 'x') return back(); if (/^s\d$/.test(a)) return kit(back, +a[1], e.s[+a[1]] || cur); if (a === 'off') { e.s[on] = null; H.sync(); A.store(); return kit(back, sel, cur); }
     if (!has(a)) return kit(back, sel, a); put(a, sel); kit(back, sel, a);
   }, 'eq'); A.scroll(st);
@@ -46,7 +46,7 @@ const need = k => P_[k] ??= (async () => { if (k === 'gun7') await need('gun7b')
 export async function loadArms() { for (const k of [...(S.eq?.s || []), ...LIST]) if (LIST.includes(k)) { await need(k); if (M[k]) for (let i = wait.length - 1; i >= 0; i--) if (wait[i].n.every(q => M[q])) wait.splice(i, 1)[0].f(); } }
 const when = (n, f) => { if (n.every(q => M[q])) f(); else wait.push({ n, f }); };
 // ---- 鐵匠鋪 ----
-const SHOP = { dagger: 150, longsword: 200, katana: 450, greatsword: 550, hammer: 800, ultra: 950, gun6: 1200 }, LORE = { scythe: ['血鐮刀', '有人看見它插在東岬。那裡的白后守著它，不讓任何人靠近。'], spear: ['龍膽亮銀槍', '北岸西邊的海崖上，夜裡會有一道銀光。白后就站在旁邊。'], glaive: ['鬼龍斬月刀', '北岸東邊的荒原，風聲像龍在叫。那把刀就在白后腳邊。'], gun8: ['毒龍涎', '要拿毒龍的珠子才做得出來。去牠的巢穴找。'], gun7: ['蜂王加特林', '王城門前那具機甲，胸口裡藏著一座蜂巢。'] };
+const SHOP = { dagger: 150, longsword: 200, katana: 450, greatsword: 550, hammer: 800, ultra: 950, gun6: 1200 }, LORE = { scythe: ['血鐮刀', '有人看見它插在東岬。那裡的白后守著它，不讓任何人靠近。'], spear: ['龍膽亮銀槍', '北岸西邊的海崖上，夜裡會有一道銀光。白后就站在旁邊。'], glaive: ['鬼龍斬月刀', '北岸東邊的荒原，風聲像龍在叫。那把刀就在白后腳邊。'], gun8: ['毒龍涎', '要拿毒龍的珠子才做得出來。去牠的巢穴找。'], gun7: ['蜂王加特林', '王城門前那具機甲，手臂上就裝著一把。'] };
 async function smith() {
   if (!S.talk.sm) { S.talk.sm = 1; await A.talk('黑鐵匠', ['陛下！爐子還熱著，我一直等您回來。', '架上的都是我打的，從匕首到特大劍都有，付得起就拿走。', '更好的武器我打不出來。牠們散在各地，我把聽到的傳聞都記在牆上了。']); A.store(); } shop();
 }
@@ -68,7 +68,7 @@ function stall(cx, cz, on, r0) {
 const ST = [], PK = []; export const spots = { ST, PK };
 // ---- 插在石堆上的名器 ----
 function relic(k, at, ok, no, say) {
-  const [x, z] = A.freeSpot(...at, 1.5), g = new T.Group(), c = new T.Mesh(gm('cairn'), lam('cairn')), w = new T.Group(), gun = isGun(k), y = floorY(x, z); c.scale.setScalar(0.055); c.castShadow = c.receiveShadow = true; const a = new T.Mesh(gm(k), lam(k)); a.castShadow = true; w.add(a, olMesh(k, 0.8)); if (k === 'gun7') { const b = new T.Mesh(gm('gun7b'), lam('gun7b')); b.position.set(0, 0, 62); const l = olMesh('gun7b', 0.8); l.position.copy(b.position); w.add(b, l); }
+  const [x, z] = A.freeSpot(...at, 1.5), g = new T.Group(), c = new T.Mesh(gm('cairn'), lam('cairn')), w = new T.Group(), gun = isGun(k), y = floorY(x, z); c.scale.setScalar(0.055); c.castShadow = c.receiveShadow = true; const a = new T.Mesh(gm(k), lam(k)); a.castShadow = true; w.add(a, olMesh(k, 0.8)); if (k === 'gun7') { const b = new T.Mesh(gm('gun7b'), lam('gun7b')); b.position.set(0, 2, 20); const l = olMesh('gun7b', 0.8); l.position.copy(b.position); w.add(b, l); }
   const s = gun ? 0.0105 : 0.0092; w.scale.setScalar(s); w.rotation.set(-Math.PI / 2 + 0.10, 0.6, 0, 'YXZ'); const lo = gm(k).boundingBox.min.z; w.position.y = 0.42 - lo * s - (gun ? 0.22 : 0.42); g.add(c, w); g.position.set(x, y + 0.02, z); scene.add(g); g.userData.x = x; g.userData.z = z; DYN.push({ x, z, r: 0.8, h: y + 0.5, on: true }); const o = { k, x, y, z, w, ok, top: y + w.position.y + gm(k).boundingBox.max.z * s }; PK.push(o);
   G.inter.push({ x, z, r: 2.8, on: () => !has(k), get t() { return ok() ? `拔起${info(k).n}` : info(k).n; }, async act() { if (!ok()) return G.toast(no); w.visible = false; sfx('chest'); F.spark(x, y + 1.4, z, 50, C[k], 8, { s: 1.6 }); F.arc({ x, y: y + 0.5, z, full: 1, s0: 0.5, s1: 4, l: 0.6, c: C[k] }); G.shake = 0.4; await gain(k, say); } });
 }
@@ -80,7 +80,7 @@ export function buildKit(api) {
   when(['cairn', 'spear'], () => relic('spear', el('west', 0, 6), () => !!S.elites.west, '海崖白后還守著它', ['槍身冰涼，紅纓在海風裡翻飛。']));
   when(['cairn', 'glaive'], () => relic('glaive', el('moor', 0, 6), () => !!S.elites.moor, '荒原白后還守著它', ['刀面上的青龍睜開了眼睛。']));
   when(['cairn', 'gun8'], () => relic('gun8', [W.lair[0] + 9, W.lair[1] + 9], () => S.stage >= 4, '毒龍還在這裡', ['龍爪還緊緊抓著那顆毒珠。']));
-  when(['cairn', 'gun7', 'gun7b'], () => relic('gun7', [X(880) + 16, Z(752) + 10], () => S.stage >= 8, '機甲還在城門前', ['機甲摔碎在這裡，胸口的蜂巢還是燙的。']));
+  when(['cairn', 'gun7', 'gun7b'], () => relic('gun7', [X(880) + 16, Z(752) + 10], () => S.stage >= 8, '機甲還在城門前', ['機甲的右手摔斷在這裡，六根槍管還是燙的。']));
 }
 let ft = 0; export function updateKit(dt) {
   for (const o of ST) { if (Math.hypot(o.s.x - P.x, o.s.z - P.z) > 60) continue; if (Math.random() < dt * 9) F.glow.add({ x: o.L.x + R(-0.4, 0.4), y: o.L.y - 0.1, z: o.L.z + R(-0.25, 0.25), vy: R(0.6, 1.4), s: R(0.08, 0.2), gs: 0.1, l: 0.6, c: [1, 0.66, 0.24], c2: [0.8, 0.15, 0.02], k: 1, a: 0.6 }); const d = Math.atan2(P.x - o.x, P.z - o.z), n = o.n.rotation; if (Math.hypot(P.x - o.x, P.z - o.z) < 6) { let q = (d - n.y) % 6.2832; if (q > Math.PI) q -= 6.2832; if (q < -Math.PI) q += 6.2832; n.y += q * Math.min(1, dt * 5); } }

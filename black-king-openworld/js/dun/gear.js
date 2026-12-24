@@ -1,7 +1,7 @@
 // 由草圖轉成的關卡（自動產生）
-import { flat } from './flat.js?v=d097e679';
-import * as T from '../three.js?v=d097e679';
-import { ROOF, ROOM, PLAT, RAMP, LAD, GEAR, MOV, AXE, CRUSH, ROLL, PLATE, FRAG, DROP, FIRE, SWITCH, CHEST, TORCH, WALL, COL, LIFT, GRID, CELL, STEP, HOLE } from './gear_level.js?v=d097e679';
+import { flat } from './flat.js?v=e6e99ddf';
+import * as T from '../three.js?v=e6e99ddf';
+import { ROOF, ROOM, PLAT, RAMP, LAD, GEAR, MOV, AXE, CRUSH, ROLL, PLATE, FRAG, DROP, FIRE, SWITCH, CHEST, TORCH, WALL, COL, LIFT, GRID, CELL, STEP, HOLE } from './gear_level.js?v=e6e99ddf';
 export default function (H) {
 
 

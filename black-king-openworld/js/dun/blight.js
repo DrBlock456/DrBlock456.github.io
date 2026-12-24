@@ -1,7 +1,7 @@
 // 由草圖轉成的關卡（自動產生）
-import { flat } from './flat.js?v=00acc06e';
-import * as T from '../three.js?v=00acc06e';
-import { TOP, SHAFT, PLAT, RAMP, LAD, FRAG, JUMP, DROP, TUN, POST, FIRE, TORCH, CHEST, PAWN, ARCH, PEND, LIFT, LEVER, GATE, PUZ, POLE, LINKS, UP, wallR } from './blight_level.js?v=00acc06e';
+import { flat } from './flat.js?v=d097e679';
+import * as T from '../three.js?v=d097e679';
+import { TOP, SHAFT, PLAT, RAMP, LAD, FRAG, JUMP, DROP, TUN, POST, FIRE, TORCH, CHEST, PAWN, ARCH, PEND, LIFT, LEVER, GATE, PUZ, POLE, LINKS, UP, wallR } from './blight_level.js?v=d097e679';
 export default function (H) {
 
 

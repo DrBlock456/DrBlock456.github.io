@@ -1,5 +1,5 @@
 // 聲音：全部用 WebAudio 即時合成
-import { OPT, G, S } from './state.js?v=00acc06e'; import { W } from './world.js?v=00acc06e';
+import { OPT, G, S } from './state.js?v=d097e679'; import { W } from './world.js?v=d097e679';
 let A, out, mus, nb, rev; const now = () => A.currentTime;
 export function initAudio() {
   if (A) { A.resume?.().catch(() => { }); return; } try { A = new (window.AudioContext || window.webkitAudioContext)(); } catch { return; }
@@ -19,6 +19,8 @@ const X = {
   gun2() { noise(1.0, 0.001, 0.12, 8000, 700); noise(0.6, 0.002, 0.9, 1500, 100, 'lowpass', 1, 0, 1); tone(0.7, 0.001, 0.25, 320, 45); tone(0.12, 0.001, 0.4, 2400, 1200, 'triangle'); },
   flame() { noise(0.24, 0.02, 0.16, 900, 420, 'bandpass', 0.7); noise(0.18, 0.02, 0.2, 200, 120); },
   slash() { noise(0.42, 0.03, 0.16, 1200, 5200, 'bandpass', 1.6); tone(0.05, 0.01, 0.25, 2600, 3600, 'triangle'); }, frost() { for (let i = 0; i < 4; i++) tone(0.07, 0.002, 0.5, 1800 + i * 620, 1700 + i * 600, 'sine', i * 0.03, 0.8); },
+  heavy() { noise(0.5, 0.06, 0.24, 260, 1300, 'bandpass', 1.1); tone(0.35, 0.05, 0.22, 90, 48); }, bolt() { noise(0.5, 0.001, 0.06, 3600, 900, 'bandpass', 1.6); tone(0.45, 0.001, 0.12, 300, 90, 'triangle'); tone(0.12, 0.001, 0.25, 820, 700, 'triangle', 0.01); }, mini() { noise(0.55, 0.001, 0.07, 4200, 420); tone(0.45, 0.001, 0.07, 190, 60); },
+  spit() { noise(0.4, 0.01, 0.16, 700, 240, 'bandpass', 2.2); tone(0.35, 0.005, 0.2, 260, 70); }, splat() { for (let i = 0; i < 4; i++) noise(0.32, 0.002, 0.10, 900 + Math.random() * 700, 240, 'bandpass', 2.6, i * 0.035); }, mis() { noise(0.22, 0.02, 0.26, 700, 3200, 'bandpass', 1.1); }, pop() { noise(0.5, 0.001, 0.2, 1500, 120); tone(0.4, 0.001, 0.16, 120, 36); },
   bash() { noise(0.4, 0.01, 0.1, 500, 1500, 'bandpass', 1.5); }, hit() { noise(0.4, 0.001, 0.06, 3200, 900, 'bandpass', 1.2); tone(0.3, 0.001, 0.07, 700, 260, 'triangle'); }, crit() { X.hit(); tone(0.25, 0.001, 0.22, 1900, 1500, 'triangle'); tone(0.18, 0.001, 0.3, 2850, 2500, 'sine'); },
   shatter() { for (let i = 0; i < 7; i++) noise(0.32, 0.001, 0.05 + Math.random() * 0.08, 1800 + Math.random() * 3500, 900, 'bandpass', 4, i * 0.022 + Math.random() * 0.03); tone(0.5, 0.001, 0.18, 220, 60); }, thud() { tone(0.7, 0.001, 0.22, 110, 34); noise(0.4, 0.001, 0.14, 700, 120); }, boom() { tone(1, 0.002, 0.6, 95, 24); noise(0.9, 0.002, 0.7, 1800, 70, 'lowpass', 0.8, 0, 0.8); },
   hurt() { tone(0.5, 0.002, 0.18, 200, 80, 'sawtooth'); noise(0.4, 0.001, 0.1, 1500, 300); }, dodge() { noise(0.3, 0.03, 0.18, 500, 1800, 'bandpass', 1.2); }, jump() { noise(0.16, 0.01, 0.12, 400, 1100, 'bandpass', 1.5); }, step() { tone(0.13, 0.001, 0.06, 190 + Math.random() * 50, 90, 'triangle'); noise(0.07, 0.001, 0.05, 1600, 500, 'bandpass', 1); }, hoof() { tone(0.3, 0.001, 0.08, 150 + Math.random() * 40, 60, 'triangle'); noise(0.16, 0.001, 0.07, 900, 300); },

@@ -1,13 +1,13 @@
 // 南境地面上的謎題：鐘聲暗號、騎士之路、光之對角，以及風車高崖的木柵門、水井與棋寨的兩個隧道口
-import { PIT as CAVE } from './pit.js?v=00acc06e';
-import { buildNorth, syncNorth, stepNorth } from './north.js?v=00acc06e';
-import { torches, ivy, LAMPS, metal, bronze, iron, fuse, at as mx, column, plinth, bellGeo, shingles, crystalMat, crystalGeo, claws, rings, turntable, arrow, beamMat, stele } from './deco.js?v=00acc06e';
-import * as T from './three.js?v=00acc06e';
-import { scene, W, TX, GLSL, uniforms as UN, gm, lam, blend, floorY, groundY, DYN, PL } from './world.js?v=00acc06e';
-import { G, S, clamp } from './state.js?v=00acc06e';
-import * as F from './fx.js?v=00acc06e';
-import { P } from './hero.js?v=00acc06e';
-import { sfx } from './audio.js?v=00acc06e';
+import { PIT as CAVE } from './pit.js?v=d097e679';
+import { buildNorth, syncNorth, stepNorth } from './north.js?v=d097e679';
+import { torches, ivy, LAMPS, metal, bronze, iron, fuse, at as mx, column, plinth, bellGeo, shingles, crystalMat, crystalGeo, claws, rings, turntable, arrow, beamMat, stele } from './deco.js?v=d097e679';
+import * as T from './three.js?v=d097e679';
+import { scene, W, TX, GLSL, uniforms as UN, gm, lam, blend, floorY, groundY, DYN, PL } from './world.js?v=d097e679';
+import { G, S, clamp } from './state.js?v=d097e679';
+import * as F from './fx.js?v=d097e679';
+import { P } from './hero.js?v=d097e679';
+import { sfx } from './audio.js?v=d097e679';
 const { R } = F, L = (c, o) => new T.MeshLambertMaterial({ color: c, ...o }), box = (g, m, x, y, z, w, h, d, ry = 0) => { const q = new T.Mesh(new T.BoxGeometry(w, h, d), m); if (m.userData.wd) grain(q.geometry, w, h, d); else if (m.normalMap) flip(q.geometry); q.position.set(x, y, z); q.rotation.y = ry; q.castShadow = q.receiveShadow = true; g.add(q); return q; };
 const glyph = (t, o = {}) => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.fillStyle = o.bg || '#3b2c1c'; g.fillRect(0, 0, 128, 128); g.strokeStyle = '#d9a441'; g.lineWidth = 6; g.strokeRect(7, 7, 114, 114); g.fillStyle = '#ffd98a'; g.font = `900 ${o.s || 84}px "Noto Serif TC", serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, 64, 68); const q = new T.CanvasTexture(c); q.colorSpace = T.SRGBColorSpace; return new T.MeshLambertMaterial({ map: q, emissive: 0x3a2a10 }); };
 // 石頭表面：斑駁、裂縫與石磚縫

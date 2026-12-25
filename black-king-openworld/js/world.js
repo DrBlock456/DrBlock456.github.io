@@ -1,13 +1,13 @@
 // 世界：地形、水、天空、草、樹、石頭、建築、晝夜、碰撞
-import { HOLE, holeAt, HH, MOUTHS } from './pit.js?v=90197d47';
-import * as T from './three.js?v=90197d47';
-import { getJSON, getImg, tex, loadModel, geo } from './model.js?v=90197d47';
-import { DECOR, PLANTED, cragGeo, terraceGeo, slabGeo, slabTex } from './nature.js?v=90197d47';
-import { LITTER, litterMat } from './litter.js?v=90197d47';
-import { L } from './shade.js?v=90197d47';
-import { loadLand, landMat, landNormals, initFar, farShadow, landU, LANDU, GROUND_GLSL, ROCK_GLSL, WALL_GLSL, THATCH_GLSL } from './land.js?v=90197d47';
-import { S as SK, makeSky, makeWater, timeOfDay } from './sky.js?v=90197d47';
-import { loadLeaf, leafMat, TREE, SZ, PLANT, shootTrees, farMat, makeGrass, updateGrass, trample, growBack, GR } from './flora.js?v=90197d47';
+import { HOLE, holeAt, HH, MOUTHS } from './pit.js?v=f8554d1a';
+import * as T from './three.js?v=f8554d1a';
+import { getJSON, getImg, tex, loadModel, geo } from './model.js?v=f8554d1a';
+import { DECOR, PLANTED, cragGeo, terraceGeo, slabGeo, slabTex } from './nature.js?v=f8554d1a';
+import { LITTER, litterMat } from './litter.js?v=f8554d1a';
+import { L } from './shade.js?v=f8554d1a';
+import { loadLand, landMat, landNormals, initFar, farShadow, landU, LANDU, GROUND_GLSL, ROCK_GLSL, WALL_GLSL, THATCH_GLSL } from './land.js?v=f8554d1a';
+import { S as SK, makeSky, makeWater, timeOfDay } from './sky.js?v=f8554d1a';
+import { loadLeaf, leafMat, TREE, SZ, PLANT, shootTrees, farMat, makeGrass, updateGrass, trample, growBack, GR } from './flora.js?v=f8554d1a';
 
 export const W = { t: 0, day: 0.30 };          // day：0 午夜、0.5 正午
 export const scene = new T.Scene();

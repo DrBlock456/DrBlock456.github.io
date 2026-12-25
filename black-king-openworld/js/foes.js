@@ -1,9 +1,10 @@
 // 白棋：每種棋子用自己的走法攻擊（方向固定在東西南北與斜角，地上會先亮格子）
-import * as T from './three.js?v=90197d47';
-import { scene, M, W, gm, floorY, blocked, move, ray, DYN } from './world.js?v=90197d47';
-import { G, S, HARD, clamp, damp, angd } from './state.js?v=90197d47';
-import * as F from './fx.js?v=90197d47';
-import { sfx } from './audio.js?v=90197d47';
+import { kneel } from './poise.js?v=f8554d1a';
+import * as T from './three.js?v=f8554d1a';
+import { scene, M, W, gm, floorY, blocked, move, ray, DYN } from './world.js?v=f8554d1a';
+import { G, S, HARD, clamp, damp, angd } from './state.js?v=f8554d1a';
+import * as F from './fx.js?v=f8554d1a';
+import { sfx } from './audio.js?v=f8554d1a';
 const { R } = F, V = T.Vector3, H = Math.PI / 4;
 export const TY = {
   pawn: { n: '白兵', hp: 34, s: 0.0165, r: 0.6, v: 3.6, g: 12, see: 30, dirs: [1, 3, 5, 7] }, knight: { n: '白騎士', hp: 80, s: 0.0185, r: 0.7, v: 4.2, g: 30, see: 36, dirs: [] }, bishop: { n: '白主教', hp: 60, s: 0.0180, r: 0.62, v: 3.8, g: 28, see: 42, dirs: [1, 3, 5, 7] },
@@ -24,7 +25,7 @@ export class Foe {
   get aim() { return new V(this.x, this.y + this.air + this.h * 0.62, this.z); }
   gone() { this.g.removeFromParent(); this.mat.dispose(); this.dead = true; }
   hurt(d, o = {}) {
-    if (this.dead || this.st === 'spawn') return; if (this.st === 'stun') d *= 1.5; this.hp -= d; this.hit = 1; this.seen = 1; this.barT = 4; if (this.st === 'idle') { this.st = 'chase'; this.alert(); }
+    if (this.dead || this.st === 'spawn') return; if (this.st === 'stun' && !(this.brk > 0)) d *= 1.5; this.hp -= d; this.hit = 1; this.seen = 1; this.barT = 4; if (this.st === 'idle') { this.st = 'chase'; this.alert(); }
     F.num(o.x ?? this.x, (o.y ?? this.y + this.h) + 0.3, o.z ?? this.z, Math.max(1, Math.round(d)), o.crit ? 'big' : o.cls || ''); const kb = (o.kb || 0) / (this.t.hp > 150 ? 4 : this.t.hp > 70 ? 1.8 : 1); if (o.dx !== undefined && kb) { this.vx += o.dx * kb; this.vz += o.dz * kb; if (kb > 3 && this.st === 'wind' && !this.t.king && !this.t.elite && Math.random() < 0.6) this.cancel(0.5); } this.sq = 1; if (this.hp <= 0) this.die(o);
   }
   // 御林衛的塔盾：正面的子彈只剩四分之一傷害，出招後才露出破綻
@@ -63,7 +64,7 @@ export class Foe {
   }
   pose(dt) {
     this.hit = Math.max(0, this.hit - dt * 7); this.sq = Math.max(0, this.sq - dt * 5); const g = this.g, h = this.mv > 0.4 && this.st !== 'act' ? Math.abs(Math.sin(this.hop)) * 0.22 : 0, w = this.st === 'wind' ? 1 - this.k / this.wt : 0; g.position.set(this.x, this.y + this.air + h, this.z); g.rotation.set(0, this.yaw, 0); const sh = w * 0.05 * Math.sin(W.t * 60); g.position.x += sh;
-    this.b.rotation.x = this.o.rotation.x = -0.24 * w + (this.lean || 0) + (this.st === 'stun' ? 0.16 * Math.sin(W.t * 9) : 0) - this.sq * 0.10; this.b.rotation.z = this.o.rotation.z = this.mv > 0.4 && this.st !== 'act' ? Math.sin(this.hop) * 0.09 : 0; const k = this.t.s * this.sm, q = 1 + 0.10 * w - 0.08 * h + this.sq * 0.05; g.scale.set(k * q, k * (2 - q), k * q); if (this.st === 'spawn') g.scale.multiplyScalar(clamp(1 - this.k, 0.01, 1));
+    this.b.rotation.x = this.o.rotation.x = -0.24 * w + (this.lean || 0) + (this.st === 'stun' ? this.brk > 0 ? kneel(this) * 1.6 : 0.16 * Math.sin(W.t * 9) : 0) - this.sq * 0.10; this.b.rotation.z = this.o.rotation.z = this.mv > 0.4 && this.st !== 'act' ? Math.sin(this.hop) * 0.09 : 0; const k = this.t.s * this.sm, q = 1 + 0.10 * w - 0.08 * h + this.sq * 0.05; g.scale.set(k * q, k * (2 - q), k * q); if (this.st === 'spawn') g.scale.multiplyScalar(clamp(1 - this.k, 0.01, 1));
     const e = this.mat.emissive; e.setRGB(this.hit * 0.9 + w * 0.32, this.hit * 0.8 + w * 0.08, this.hit * 0.65); if (this.gl) { const z = this.e0; e.r += z[0]; e.g += z[1]; e.b += z[2]; if (this.g.visible && Math.random() < dt * 7) F.glow.add({ x: this.x + R(-this.r, this.r), y: this.y + this.air + R(this.h), z: this.z + R(-this.r, this.r), vy: 0.8, s: 0.10, l: 0.8, c: this.gl }); } if (this.frost > 0) { e.r += 0.02; e.g += 0.14; e.b += 0.28; } if (this.buff > 0) e.r += 0.12;
     if (this.barT > 0) this.barT -= dt;
   }

@@ -1,6 +1,6 @@
 // 後製：先把整個畫面畫到高動態範圍的底片上，再加接觸陰影、光暈、日光束、色調與銳利化
-import * as T from './three.js?v=90197d47';
-import { L, FILMIC } from './shade.js?v=90197d47';
+import * as T from './three.js?v=f8554d1a';
+import { L, FILMIC } from './shade.js?v=f8554d1a';
 const V2 = T.Vector2, V3 = T.Vector3;
 export const post = { lv: 3, ok: true, rays: 0, night: 0, cave: 0, look: { sat: 1, warm: new V3(1, 1, 1), cool: new V3(1, 1, 1), con: 0 } };
 const cam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1), tri = new T.BufferGeometry(); tri.setAttribute('position', new T.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));

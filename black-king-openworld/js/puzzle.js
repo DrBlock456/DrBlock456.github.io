@@ -1,16 +1,16 @@
 // 南境地面上的謎題：鐘聲暗號、騎士之路、光之對角，以及風車高崖的木柵門、水井與棋寨的兩個隧道口
-import { PIT as CAVE } from './pit.js?v=90197d47';
-import { buildNorth, syncNorth, stepNorth } from './north.js?v=90197d47';
-import { buildJail, stepJail } from './jail.js?v=90197d47';
-import { buildMate, syncMate } from './mate.js?v=90197d47';
-import { buildMirror, syncMirror } from './mirrorgate.js?v=90197d47';
-import { torches, ivy, LAMPS, metal, bronze, iron, fuse, at as mx, column, plinth, bellGeo, shingles, crystalMat, crystalGeo, claws, rings, turntable, arrow, beamMat, stele } from './deco.js?v=90197d47';
-import * as T from './three.js?v=90197d47';
-import { scene, W, TX, GLSL, uniforms as UN, gm, lam, blend, floorY, groundY, DYN, PL } from './world.js?v=90197d47';
-import { G, S, clamp } from './state.js?v=90197d47';
-import * as F from './fx.js?v=90197d47';
-import { P } from './hero.js?v=90197d47';
-import { sfx } from './audio.js?v=90197d47';
+import { PIT as CAVE } from './pit.js?v=f8554d1a';
+import { buildNorth, syncNorth, stepNorth } from './north.js?v=f8554d1a';
+import { buildJail, stepJail } from './jail.js?v=f8554d1a';
+import { buildMate, syncMate } from './mate.js?v=f8554d1a';
+import { buildMirror, syncMirror } from './mirrorgate.js?v=f8554d1a';
+import { torches, ivy, LAMPS, metal, bronze, iron, fuse, at as mx, column, plinth, bellGeo, shingles, crystalMat, crystalGeo, claws, rings, turntable, arrow, beamMat, stele } from './deco.js?v=f8554d1a';
+import * as T from './three.js?v=f8554d1a';
+import { scene, W, TX, GLSL, uniforms as UN, gm, lam, blend, floorY, groundY, DYN, PL } from './world.js?v=f8554d1a';
+import { G, S, clamp } from './state.js?v=f8554d1a';
+import * as F from './fx.js?v=f8554d1a';
+import { P } from './hero.js?v=f8554d1a';
+import { sfx } from './audio.js?v=f8554d1a';
 const { R } = F, L = (c, o) => new T.MeshLambertMaterial({ color: c, ...o }), box = (g, m, x, y, z, w, h, d, ry = 0) => { const q = new T.Mesh(new T.BoxGeometry(w, h, d), m); if (m.userData.wd) grain(q.geometry, w, h, d); else if (m.normalMap) flip(q.geometry); q.position.set(x, y, z); q.rotation.y = ry; q.castShadow = q.receiveShadow = true; g.add(q); return q; };
 const glyph = (t, o = {}) => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.fillStyle = o.bg || '#3b2c1c'; g.fillRect(0, 0, 128, 128); g.strokeStyle = '#d9a441'; g.lineWidth = 6; g.strokeRect(7, 7, 114, 114); g.fillStyle = '#ffd98a'; g.font = `900 ${o.s || 84}px "Noto Serif TC", serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, 64, 68); const q = new T.CanvasTexture(c); q.colorSpace = T.SRGBColorSpace; return new T.MeshLambertMaterial({ map: q, emissive: 0x3a2a10 }); };
 // 石頭表面：斑駁、裂縫與石磚縫

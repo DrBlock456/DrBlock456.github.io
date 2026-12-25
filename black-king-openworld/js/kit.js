@@ -1,10 +1,10 @@
 // 武器的取得與裝備欄：鐵匠鋪、插在石堆上的名器、兩格快捷欄
-import * as T from './three.js?v=90197d47';
-import { scene, W, M, DYN, gm, lam, floorY, blocked } from './world.js?v=90197d47';
-import { loadModel } from './model.js?v=90197d47';
-import { G, S } from './state.js?v=90197d47';
-import { olMesh } from './foes.js?v=90197d47';
-import * as F from './fx.js?v=90197d47'; import { sfx } from './audio.js?v=90197d47'; import * as H from './hero.js?v=90197d47'; import { MW, SK } from './arms.js?v=90197d47';
+import * as T from './three.js?v=f8554d1a';
+import { scene, W, M, DYN, gm, lam, floorY, blocked } from './world.js?v=f8554d1a';
+import { loadModel } from './model.js?v=f8554d1a';
+import { G, S } from './state.js?v=f8554d1a';
+import { olMesh } from './foes.js?v=f8554d1a';
+import * as F from './fx.js?v=f8554d1a'; import { sfx } from './audio.js?v=f8554d1a'; import * as H from './hero.js?v=f8554d1a'; import { MW, SK } from './arms.js?v=f8554d1a';
 const { P } = H, V = T.Vector3, { R } = F;
 export const info = k => H.WP[k] || MW[k], isGun = k => !!H.WP[k], has = k => isGun(k) ? S.weapons.includes(k) : S.mel.includes(k);
 export const ic = (k, c = '') => `<i class="ic i-${k} ${c}"></i>`;

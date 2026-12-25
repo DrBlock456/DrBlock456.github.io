@@ -1,8 +1,8 @@
 // 由草圖轉成的關卡（自動產生）
-import { makeChest, OPEN } from '../chest.js?v=90197d47';
-import { flat } from './flat.js?v=90197d47';
-import * as T from '../three.js?v=90197d47';
-import { ROOF, ROOM, PLAT, RAMP, LAD, GEAR, MOV, AXE, CRUSH, ROLL, PLATE, FRAG, DROP, FIRE, SWITCH, CHEST, TORCH, WALL, COL, LIFT, GRID, CELL, STEP, HOLE } from './gear_level.js?v=90197d47';
+import { makeChest, OPEN } from '../chest.js?v=f8554d1a';
+import { flat } from './flat.js?v=f8554d1a';
+import * as T from '../three.js?v=f8554d1a';
+import { ROOF, ROOM, PLAT, RAMP, LAD, GEAR, MOV, AXE, CRUSH, ROLL, PLATE, FRAG, DROP, FIRE, SWITCH, CHEST, TORCH, WALL, COL, LIFT, GRID, CELL, STEP, HOLE } from './gear_level.js?v=f8554d1a';
 export default function (H) {
 
 

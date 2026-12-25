@@ -1,9 +1,9 @@
 // 典獄長：大監牢的頭目。手持巨鑰戟的鐵甲巨漢，打中與否由戟刃實際掃過的位置決定
-import * as T from './three.js?v=90197d47';
-import { M, W, gm, lam } from './world.js?v=90197d47';
-import { G, HARD, clamp, damp, angd } from './state.js?v=90197d47';
-import * as F from './fx.js?v=90197d47'; import { sfx } from './audio.js?v=90197d47'; import { olMesh } from './foes.js?v=90197d47';
-import { Rig, PARTS, REST, mix } from './wrig.js?v=90197d47';
+import * as T from './three.js?v=f8554d1a';
+import { M, W, gm, lam } from './world.js?v=f8554d1a';
+import { G, HARD, clamp, damp, angd } from './state.js?v=f8554d1a';
+import * as F from './fx.js?v=f8554d1a'; import { sfx } from './audio.js?v=f8554d1a'; import { olMesh } from './foes.js?v=f8554d1a';
+import { Rig, PARTS, REST, mix } from './wrig.js?v=f8554d1a';
 const { R } = F, V = T.Vector3, SC = 0.0192, FIRE = [1, 0.62, 0.2], EMB = [1, 0.28, 0.04], STL = [0.80, 0.86, 0.95], NR = 160, ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 export const WD_PARTS = PARTS;
 // 姿勢
@@ -33,7 +33,7 @@ const ATK = {
 };
 export class Warden {
   constructor(hx, hz, y) {
-    Object.assign(this, { hx, hz, y, x: hx, z: hz, ar: 22, r: 1.15, h: 4.3, hp: 470 * HARD, mhp: 470 * HARD, name: '典獄長', cls: 'wd', dragon: 1, dead: true, on: false, yaw: 0, st: 'sleep', k: 0, air: 0, hit: 0, ph: 1, t: { king: 0, hp: 9999 }, wk: 0, sp: 0, poise: 0, run: 0, bag: [] });
+    Object.assign(this, { hx, hz, y, x: hx, z: hz, ar: 22, r: 1.15, h: 4.3, hp: 470 * HARD, mhp: 470 * HARD, name: '典獄長', cls: 'wd', dragon: 1, dead: true, on: false, yaw: 0, st: 'sleep', k: 0, air: 0, hit: 0, ph: 1, t: { king: 0, hp: 9999 }, wk: 0, sp: 0, run: 0, bag: [] });
     this.mats = []; const mk = n => { const g = new T.Group(), m = new T.MeshLambertMaterial({ map: M[n].map, side: n === 'wdb' ? T.DoubleSide : T.FrontSide }), a = new T.Mesh(gm(n), m); a.castShadow = true; a.frustumCulled = false; const o = olMesh(n, 0.8); o.frustumCulled = false; g.add(a, o); this.mats.push(m); return g; };
     this.rig = new Rig(mk); this.g = this.rig.g; this.g.scale.setScalar(SC); this.g.visible = false; G.scn.add(this.g); this.li = new T.PointLight(0xffa040, 0, 26, 1.5); G.scn.add(this.li);
     this.rbn = []; { const g = this.rg = new T.BufferGeometry(), I = []; g.setAttribute('position', new T.BufferAttribute(new Float32Array(NR * 6), 3)); g.setAttribute('a', new T.BufferAttribute(new Float32Array(NR * 6), 3)); for (let i = 0; i < NR - 1; i++) I.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); g.setIndex(I); const m = this.rm = new T.Mesh(g, new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, uniforms: { c: { value: new T.Color() } }, vertexShader: 'attribute vec3 a;varying vec3 v;void main(){v=a;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec3 v;uniform vec3 c;void main(){float e=pow(v.x,2.2),r=smoothstep(.86,.97,v.x)*smoothstep(1.,.985,v.x),s=.78+.22*sin(v.x*46.+sin(v.x*17.)*3.);gl_FragColor=vec4((c*(e*.85*s+.06)+vec3(1.,.96,.88)*r*.9)*v.y*v.y,1.);}' })); m.frustumCulled = false; m.renderOrder = 5; m.visible = false; G.scn.add(m); }
@@ -41,17 +41,17 @@ export class Warden {
     this.sp0 = [[0, 188, 4, 24, 1.6], [0, 140, 0, 36, 1], [0, 108, 0, 32, 1], [-26, 150, 0, 22, 1], [26, 150, 0, 22, 1], [0, 66, 0, 30, 1], [0, 28, 0, 30, 1]]; this.spheres = this.sp0.map(s => ({ p: new V(), r: s[3] * SC, k: s[4] })); this.cur = mix(REST, REST, 0); this.pose(0);
   }
   at(x, y, z) { return this.rig.tr.localToWorld(new V(x, y - 92, z)); } get aim() { return this.at(0, 136, 6); }
-  start() { this.run++; Object.assign(this, { x: this.hx, z: this.hz, st: 'intro', k: 2.7, on: true, dead: false, hp: this.mhp, ph: 1, want2: 0, yaw: 0, want: 0, tr: 0, poise: 0, last: '', n: 0, sp: 0, t0: 0, from: this.cur }); this.g.visible = true; G.en.push(this); G.boss = this; sfx('cage'); }
+  start() { this.run++; Object.assign(this, { x: this.hx, z: this.hz, st: 'intro', k: 2.7, on: true, dead: false, hp: this.mhp, ph: 1, want2: 0, yaw: 0, want: 0, tr: 0, last: '', n: 0, sp: 0, t0: 0, from: this.cur }); this.g.visible = true; G.en.push(this); G.boss = this; sfx('cage'); }
   clean() { this.ch.visible = this.hk.visible = false; this.pull = 0; this.rbn.length = 0; this.rm.visible = false; }
   reset() { this.run++; this.clean(); Object.assign(this, { on: false, dead: true, st: 'sleep', x: this.hx, z: this.hz, yaw: 0, want: 0, ph: 1, hp: this.mhp, sp: 0 }); this.cur = mix(REST, REST, 0); }
   shot(f) { const me = this, id = this.run; G.shots.push({ up(dt) { if (me.run !== id || me.st === 'dying') { f(0, 1); return false; } return f(dt); } }); }
   hurt(d, o = {}) {
-    if (this.dead || ['sleep', 'intro', 'dying'].includes(this.st)) return; if (this.st === 'roar') d *= 0.4; if (this.st === 'stun') d *= 1.5; this.hp -= d; this.hit = 1; this.poise += d; F.num(o.x ?? this.x, (o.y ?? this.y + 3) + 0.4, o.z ?? this.z, Math.max(1, Math.round(d)), o.crit ? 'big' : o.cls || '');
+    if (this.dead || ['sleep', 'intro', 'dying'].includes(this.st)) return; if (this.st === 'roar') d *= 0.4; if (this.st === 'stun' && !(this.brk > 0)) d *= 1.5; this.hp -= d; this.hit = 1; F.num(o.x ?? this.x, (o.y ?? this.y + 3) + 0.4, o.z ?? this.z, Math.max(1, Math.round(d)), o.crit ? 'big' : o.cls || '');
     if (Math.random() < 0.6) F.spark(o.x ?? this.x, o.y ?? this.y + 2.4, o.z ?? this.z, 5, [1, 0.8, 0.5], 6);
     if (this.hp <= 0) { this.hp = 0; this.st = 'dying'; this.k = 3.4; this.from = this.cur; this.t0 = 0; this.clean(); sfx('roar'); G.slowmo(0.2, 1.2); G.shake = 1.2; return; }
     if (this.ph === 1 && this.hp < this.mhp * 0.5) this.want2 = 2;
-    if (this.poise > this.mhp * 0.24 && this.st !== 'stun' && this.st !== 'roar') { this.poise = 0; this.clean(); this.sp = 0; this.st = 'stun'; this.k = 3; this.from = this.cur; this.t0 = 0; sfx('thud'); sfx('cage'); G.shake = 0.8; F.puff(this.x, this.y, this.z, 14, { s: 1.6, v: 4 }); if (!this.tip) { this.tip = 1; G.toast('典獄長單膝跪地——趁現在'); } }
   }
+  topple(t) { this.clean(); this.sp = 0; this.st = 'stun'; this.k = t; this.from = this.cur; this.t0 = 0; sfx('cage'); }
   next() {
     if (this.want2 > this.ph) { this.ph = 2; this.st = 'roar'; this.k = 1.9; this.from = this.cur; this.t0 = 0; sfx('roar'); G.shake = 1; G.toast('提燈的火燒上了巨鑰'); return; }
     const d = this.d, back = Math.abs(angd(this.yaw, this.toP)) > 1.7, L = d < 2.5 ? ['kick', 'sweep', 'kick', 'slam'] : d < 5.2 ? ['sweep', 'slam', 'combo', 'sweep'] : d < 9 ? ['thrust', 'combo', 'chain', 'slam'] : ['chain', 'thrust', 'fire', 'thrust']; if (this.ph > 1) L.push('spin', d > 4 ? 'fire' : 'combo'); if (back && d < 3.4) L.push('spin');
@@ -94,7 +94,7 @@ export class Warden {
     if (this.did || p.hp <= 0) return; const t = new V(), P0 = tp ? [tp, [a, b]] : [[a, b]]; for (const [m, n] of P0.length > 1 ? [0, 0.34, 0.67, 1].map(k => [P0[0][0].clone().lerp(a, k), P0[0][1].clone().lerp(b, k)]) : P0) { for (let k = 0; k <= 1; k += 0.125) { t.copy(m).lerp(n, k); const y = clamp(t.y, p.y + 0.3, p.y + 1.75); if (Math.hypot(t.x - p.x, t.z - p.z) < 0.82 && Math.abs(t.y - y) < 0.55) { if (p.inv > 0) return; this.did = 1; const dx = p.x - this.x, dz = p.z - this.z, l = Math.hypot(dx, dz) || 1; G.hurtP(dm, this, dx / l * 11, dz / l * 11); sfx('hit'); F.spark(p.x, p.y + 1.2, p.z, 14, [1, 0.8, 0.5], 8); return; } } } void e; void dt;
   }
   update(dt) {
-    const p = G.p; if (this.dead) return; this.dx = p.x - this.x; this.dz = p.z - this.z; this.d = Math.hypot(this.dx, this.dz) || 1e-3; this.toP = Math.atan2(this.dx, this.dz); this.k -= dt; let v = 0, vs = 0, tr = 0; if (this.on) G.combat = 3.5; this.poise = Math.max(0, this.poise - dt * this.mhp * 0.008);
+    const p = G.p; if (this.dead) return; this.dx = p.x - this.x; this.dz = p.z - this.z; this.d = Math.hypot(this.dx, this.dz) || 1e-3; this.toP = Math.atan2(this.dx, this.dz); this.k -= dt; let v = 0, vs = 0, tr = 0; if (this.on) G.combat = 3.5; 
     if (p.hp <= 0 && !['dying', 'intro', 'idle'].includes(this.st)) this.end();
     const go = (P, u) => { this.cur = mix(this.from, P, u); };
     switch (this.st) {

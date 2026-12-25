@@ -1,33 +1,34 @@
 // 主程式：載入、任務、互動、操作、介面、主迴圈
-import * as T from './three.js?v=90197d47';
-import { L } from './shade.js?v=90197d47';
-import { post } from './post.js?v=90197d47';
-import { GR, A2C } from './flora.js?v=90197d47';
-import { loadWorld, loadNorth, loadPalace, loadVoid, NN, setRealm, showRealm, updateWorld, SHD, scene, W, M, sun, floorY, groundY, blocked, DYN, gm, lam, uniforms, ray } from './world.js?v=90197d47';
-import { loadModel } from './model.js?v=90197d47';
-import { G, S, OPT, setSave, newSave, load, store, hasSave, saveOpt, clamp, angd, testKey } from './state.js?v=90197d47';
-import * as F from './fx.js?v=90197d47';
-import { Foe, olMesh, TY } from './foes.js?v=90197d47';
-import { Dragon } from './dragon.js?v=90197d47';
-import { Mech } from './mech.js?v=90197d47';
-import { Sov } from './sov.js?v=90197d47';
-import { God } from './god.js?v=90197d47';
-import { Warden } from './warden.js?v=90197d47';
-import { TILES, PATHS, VX, VZ, VF, ISLE, ARENA, isV, inVoid, buildVoid, updateVoid, mirrorGate, setSafe, vmp, drawMap, SEAL } from './void.js?v=90197d47';
-import * as H from './hero.js?v=90197d47';
-import { SK, skill } from './arms.js?v=90197d47';
-import { kit, gain, grant, info, ic, buildKit, updateKit, loadArms, spots } from './kit.js?v=90197d47';
-import { D, DUN, isD, dn } from './dungeon.js?v=90197d47';
-import { flames } from './skin.js?v=90197d47';
-import * as Rite from './rite.js?v=90197d47';
-import { makeChest, OPEN } from './chest.js?v=90197d47';
-import { LAMPS } from './deco.js?v=90197d47';
-import { PIT, GAL, mouth } from './pit.js?v=90197d47';
-import { stepMate, podium, doors } from './mate.js?v=90197d47';
-import { stepMirror, sill, reflectOut, mg } from './mirrorgate.js?v=90197d47';
-import { buildPuzzles, stepPuzzles, sealed, goalPos, goalText, sign, fail } from './puzzle.js?v=90197d47';
-import { northPos, northText } from './north.js?v=90197d47';
-import { sfx, initAudio, music, vol } from './audio.js?v=90197d47';
+import { stepPoise } from './poise.js?v=f8554d1a';
+import * as T from './three.js?v=f8554d1a';
+import { L } from './shade.js?v=f8554d1a';
+import { post } from './post.js?v=f8554d1a';
+import { GR, A2C } from './flora.js?v=f8554d1a';
+import { loadWorld, loadNorth, loadPalace, loadVoid, NN, setRealm, showRealm, updateWorld, SHD, scene, W, M, sun, floorY, groundY, blocked, DYN, gm, lam, uniforms, ray } from './world.js?v=f8554d1a';
+import { loadModel } from './model.js?v=f8554d1a';
+import { G, S, OPT, setSave, newSave, load, store, hasSave, saveOpt, clamp, angd, testKey } from './state.js?v=f8554d1a';
+import * as F from './fx.js?v=f8554d1a';
+import { Foe, olMesh, TY } from './foes.js?v=f8554d1a';
+import { Dragon } from './dragon.js?v=f8554d1a';
+import { Mech } from './mech.js?v=f8554d1a';
+import { Sov } from './sov.js?v=f8554d1a';
+import { God } from './god.js?v=f8554d1a';
+import { Warden } from './warden.js?v=f8554d1a';
+import { TILES, PATHS, VX, VZ, VF, ISLE, ARENA, isV, inVoid, buildVoid, updateVoid, mirrorGate, setSafe, vmp, drawMap, SEAL } from './void.js?v=f8554d1a';
+import * as H from './hero.js?v=f8554d1a';
+import { SK, skill } from './arms.js?v=f8554d1a';
+import { kit, gain, grant, info, ic, buildKit, updateKit, loadArms, spots } from './kit.js?v=f8554d1a';
+import { D, DUN, isD, dn } from './dungeon.js?v=f8554d1a';
+import { flames } from './skin.js?v=f8554d1a';
+import * as Rite from './rite.js?v=f8554d1a';
+import { makeChest, OPEN } from './chest.js?v=f8554d1a';
+import { LAMPS } from './deco.js?v=f8554d1a';
+import { PIT, GAL, mouth } from './pit.js?v=f8554d1a';
+import { stepMate, podium, doors } from './mate.js?v=f8554d1a';
+import { stepMirror, sill, reflectOut, mg } from './mirrorgate.js?v=f8554d1a';
+import { buildPuzzles, stepPuzzles, sealed, goalPos, goalText, sign, fail } from './puzzle.js?v=f8554d1a';
+import { northPos, northText } from './north.js?v=f8554d1a';
+import { sfx, initAudio, music, vol } from './audio.js?v=f8554d1a';
 const { P, cam } = H, { R } = F, V = T.Vector3, $ = s => document.querySelector(s), X = x => (x - 1200) * 0.6, Z = y => (y - 1400) * 0.6;
 const FN = { shore: '破船灘', village: '黑兵村', millroad: '風車路口', hills: '石丘山口', canyonmouth: '峽谷入口', river: '河岸廢墟', gateroad: '龍門古道', eastcape: '東岬', northbank: '北岸橋頭', townroad: '溪谷小路', bordercamp: '邊境營地', labroad: '齒輪小徑', citygate: '王城門前', courtyard: '王城中庭', hallroad: '王宮長廊', moonpath: '月影小徑', thronestep: '王座階前', voidshore: '鏡之岸', voidhub: '碎格渡口', voidheart: '深淵階前', jailgate: '監牢門前' }; for (const k in DUN) for (let i = 0; i < DUN[k].fires; i++) FN[k + ':' + i] = DUN[k].fn ? `${DUN[k].n}．${DUN[k].fn[i]}` : i ? `${DUN[k].n}．第${'一二三四五六七八九十'[i - 1]}營火` : `${DUN[k].n}．入口`;
 const mx_ = x => (x + VX) / 0.6 + 1200, mz_ = z => (z + VZ) / 0.6 + 1400, vc = k => [mx_(ISLE[k][0]), mz_(ISLE[k][1])];
@@ -377,7 +378,7 @@ function inDun(dt) {
 }
 let last = 0, svT = 0, rv = 0, wdt = 0; G.step = step; function step(dt) {
   G.time += dt; if (G.started) S.time += dt; if (G.slowT > 0) { G.slowT -= dt; dt *= G.slow; } G.combat = Math.max(0, G.combat - dt); pollKeys(); P.flu = (I.fu || K.Space ? 1 : 0) - (I.fd || K.KeyC ? 1 : 0);
-  Rite.step(dt); H.updateHero(dt, I); if (G.started) D.cross(); if (G.started && !D.k) stepPuzzles(dt); if (G.started) { if (!P.sit) for (const e of G.en) if (!e.dead) e.update(dt); G.en = G.en.filter(e => !e.dead); } for (let i = 0; i < G.shots.length; i++) if (!G.shots[i].up(dt)) G.shots.splice(i--, 1); mb?.drawDots();
+  Rite.step(dt); H.updateHero(dt, I); if (G.started) D.cross(); if (G.started && !D.k) stepPuzzles(dt); if (G.started) { if (!P.sit) for (const e of G.en) if (!e.dead) e.update(dt); if (!P.sit) stepPoise(dt); G.en = G.en.filter(e => !e.dead); } for (let i = 0; i < G.shots.length; i++) if (!G.shots[i].up(dt)) G.shots.splice(i--, 1); mb?.drawDots();
   if (G.mode === 'title') { const a = G.time * 0.03 + 0.6, c = W.P.mill, x = c[0] + Math.sin(a) * 62, z = c[1] + 14 + Math.cos(a) * 62; G.cam.position.set(x, Math.max(groundY(x, z) + 7, groundY(c[0], c[1]) + 16), z); G.cam.lookAt(c[0], groundY(c[0], c[1]) + 12, c[1]); G.cam.updateMatrixWorld(); } else if (D.k) D.cam(dt, G.cam); else { H.updateCam(dt, G.cam); if (G.cine) { const c = G.cine, k = c.k * c.k * (3 - 2 * c.k), x = c.x + 9, z = GATE[1] + 36, y = groundY(x, z) + 4; G.cam.position.lerp(new V(x, y, z), k); const q = G.cam.quaternion.clone(); G.cam.lookAt(c.x, c.y, c.z); G.cam.quaternion.slerpQuaternions(q, G.cam.quaternion.clone(), k); G.cam.updateMatrixWorld(); } }
   if (D.k) inDun(dt); else if (G.started) world(dt); if (D.k) { wdt += dt; if (D.seesWorld() || wdt > 0.25) { const [x, y, z] = D.pos(); updateWorld(wdt, { x, y, z }, D.other(G.cam, true)); wdt = 0; } } else updateWorld(dt, G.mode === 'title' ? { x: G.cam.position.x, y: 0, z: G.cam.position.z } : P, G.cam); const c = G.cam.position; uniforms.uFade.value.set(P.x, P.y + 1.3, P.z, 0); L.uPl.value.set(P.x, D.k ? -99 : P.y, P.z, P.mount ? 1.5 : 0.8); F.updateFx(dt, G.cam, vw, vh); if (G.started) hud(dt);
   if ((rv += dt) > 0.7) { rv = 0; if (!W.void && !D.k && Math.hypot(P.x + 540, P.z - 252) < 200) jailMake(); if (G.mode === 'play') reveal(); } if ((svT += dt) > 20) { svT = 0; if (G.mode === 'play' && P.hp > 0) { S.day = W.day; S.fog = fogOut(); store(); } }

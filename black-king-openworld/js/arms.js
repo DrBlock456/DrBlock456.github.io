@@ -1,10 +1,10 @@
 // 武器系統：近戰招式表、刀光、新槍的彈道、戰技、毒
-import * as T from './three.js?v=90197d47';
-import { scene, W, floorY, topY, ray } from './world.js?v=90197d47';
-import { G, S, clamp, damp } from './state.js?v=90197d47';
-import { RAW } from './shade.js?v=90197d47';
-import * as F from './fx.js?v=90197d47'; import { sfx } from './audio.js?v=90197d47'; import { cast } from './foes.js?v=90197d47';
-import * as H from './hero.js?v=90197d47';
+import * as T from './three.js?v=f8554d1a';
+import { scene, W, floorY, topY, ray } from './world.js?v=f8554d1a';
+import { G, S, clamp, damp } from './state.js?v=f8554d1a';
+import { RAW } from './shade.js?v=f8554d1a';
+import * as F from './fx.js?v=f8554d1a'; import { sfx } from './audio.js?v=f8554d1a'; import { cast } from './foes.js?v=f8554d1a';
+import * as H from './hero.js?v=f8554d1a';
 const { R } = F, V = T.Vector3, WS = 0.74, PS = 1.02, HS = 0.0095, PI2 = Math.PI * 2;
 // ---- 近戰 ----
 // 招式：a 動作（L/R 橫掃、O 劈、U 撩、T 刺、S 旋身、B 槍托）、t 時間、d 傷害、kb 擊退、h 打擊點、w 蓄勢比例、arc 半角
@@ -94,7 +94,11 @@ const around = (x, z, r, f, y = null) => { for (const e of [...G.en]) { if (!liv
 const near = (r, no) => { let b = null, bs = 1e9; around(H.P.x, H.P.z, r, (e, l) => { const s = l + (no?.get(e) || 0) * 9 - (big(e) ? 1 : 0); if (s < bs) { bs = s; b = e; } }); return b; };
 const poison = new Map(); export function venom(e, t, d) { const q = poison.get(e) || { t: 0, k: 0, d }; q.t = Math.max(q.t, t); q.d = Math.max(q.d, d); poison.set(e, q); }
 // 揮中：i 是這一招的第幾次打擊
-export function strike(i) {
+// 這一下的削韌倍率：重武器高、短刀低；跳躍攻擊再加五成；戰技與槍比較低
+const HV = { knife: 1, dagger: 0.85, spear: 0.95, katana: 1, longsword: 1.15, sword: 1.1, scythe: 1.05, glaive: 1.15, greatsword: 1.2, ultra: 1.15, hammer: 1.3 }; let on = 0;
+export const heft = cls => cls === 'pois' ? 0 : quiet ? 0.6 : on ? (HV[H.P.mh] ?? 1.3) * (H.P.mv?.air ? 1.5 : 1) : cls === 'fire' ? 0.35 : 0.65;
+export function strike(i) { on = 1; try { swing(i); } finally { on = 0; } }
+function swing(i) {
   const p = H.P, mv = p.mv, w = p.mw, a = p.yaw, dir = new V(Math.sin(a), 0, Math.cos(a)), sword = w === MW.sword, r = w.r * (mv.r || 1), fc = p.y + 1.35; let any = 0;
   if (sword) { F.arc({ x: p.x + dir.x * 0.2, y: fc, z: p.z + dir.z * 0.2, rot: a - Math.PI / 2, tilt: mv.a === 'O' ? 1.35 : mv.a === 'R' ? 0.22 : -0.22, s0: 2.6, s1: 3.6, l: 0.28, c: w.c }); sfx('slash'); sfx('frost'); } else if (w.m) sfx(w.heavy ? 'heavy' : 'slash'); else sfx('bash');
   if (mv.a === 'T') { const s = p.y + 1.2, tip = new V(p.x + dir.x * r, s, p.z + dir.z * r), b = new V(p.x + dir.x * 0.7, s, p.z + dir.z * 0.7); F.trail(b, tip, 0.05, [...w.c, 0.9], 0.16, 0.16); F.trail(b, tip, 0.018, [1, 1, 1], 0.12, 0.05); for (let k = 0; k < 2; k++) { const o = new V(R(-0.3, 0.3), R(-0.3, 0.3), R(-0.3, 0.3)); F.trail(b.clone().add(o), tip.clone().add(o.multiplyScalar(0.3)), 0.02, [...w.c, 0.6], 0.2); } }

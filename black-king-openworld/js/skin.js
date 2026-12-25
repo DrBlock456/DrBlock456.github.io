@@ -1,7 +1,7 @@
 // 箱庭的材質：原本是一塊塊純色，這裡依顏色認出是石頭、木頭、金屬、繩子還是破布，貼上紋路、磨損的邊角和反光；
 // 鐵鍊、破布、水漬、火焰改成專用的畫法。只動外觀，碰撞和位置完全不變
-import * as T from './three.js?v=f8554d1a';
-import { L, RAW } from './shade.js?v=f8554d1a';
+import * as T from './three.js?v=b4872b1b';
+import { L, RAW } from './shade.js?v=b4872b1b';
 export const near = U0 => { U.uC.value.set(...U0); };   // 從洞外往裡看時，太遠的火不畫
 // 主角和附近敵人腳下的影子
 export const feet = (P, L) => { const b = U.uB.value; let n = 0; if (P) { b[n++].set(P.x, P.y, P.z, 0.85); for (const e of L.filter(e => !e.dead && e.g.visible).map(e => [Math.hypot(e.x - P.x, e.y - P.y, e.z - P.z), e]).filter(a => a[0] < 26).sort((a, c) => a[0] - c[0]).slice(0, 7)) b[n++].set(e[1].x, e[1].y, e[1].z, e[1].ty === 'e' ? 1.3 : e[1].ty === 'k' ? 1.05 : 0.85); } if (n < 8) b[n].w = 0; };
@@ -17,7 +17,7 @@ const PAL = Object.entries({
 // 顏色有隨機明暗，但紅綠藍的比例不變，用比例去認
 function kind(c, k) { const m = Math.max(c.r, 1e-6), g = c.g / m, b = c.b / m; let r = 0, e = 2e-3; for (const p of k === 'mirror' ? PMIR : PAL) { const d = Math.abs(p[1] - g) + Math.abs(p[2] - b); if (d < e) { e = d; r = p[0]; } } if (!r && Math.abs(g - 0.2077) < 0.004 && Math.abs(b - 0.1135) < 0.004) r = k === 'blight' ? RAG : STONE; return r; }
 let P; export const loadSkin = () => P ??= (async () => {
-  const i = new Image(); i.src = 'w/kit.webp?v=f8554d1a'; await i.decode(); const c = document.createElement('canvas'); c.width = S * N; c.height = S * 3; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(i, 0, 0); const o = new Uint8Array(S * S * N * 4);
+  const i = new Image(); i.src = 'w/kit.webp?v=b4872b1b'; await i.decode(); const c = document.createElement('canvas'); c.width = S * N; c.height = S * 3; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(i, 0, 0); const o = new Uint8Array(S * S * N * 4);
   for (let l = 0; l < N; l++) for (let k = 0; k < 3; k++) { const d = g.getImageData(l * S, k * S, S, S).data, b = l * S * S * 4; for (let q = 0; q < S * S * 4; q += 4) o[b + q + k] = d[q]; }
   for (let q = 3; q < o.length; q += 4) o[q] = 255; c.width = 1; const t = U.uK.value = new T.DataArrayTexture(o, S, S, N); t.wrapS = t.wrapT = T.RepeatWrapping; t.minFilter = T.LinearMipmapLinearFilter; t.magFilter = T.LinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true;
 })();
@@ -83,6 +83,8 @@ function dress(m, k, vis) {
   m.onBeforeCompile = o => { patch(o, vis); o.uniforms.uKd = d; o.vertexShader = VP + o.vertexShader.replace('#include <begin_vertex>', VM); o.fragmentShader = 'uniform vec2 uKd;varying vec3 kP,kM;flat varying vec3 kH,kI;\n' + o.fragmentShader.replace('#include <color_fragment>', FM + BLOB); };
 }
 // ---- 岩壁與房間：原本程式畫的磚縫，換成一塊塊真的方石；露出來的地方是粗岩 ----
+// 結霜：1 整間都是冰，2 離冰窖入口越近霜越厚
+const FROST = n => `{float a_=${n > 1 ? 'smoothstep(26.,5.,distance(wp.xz,vec2(16.,38.)))*smoothstep(-27.,-30.,wp.y)' : '1.'};if(a_>0.){vec2 q_=abs(wn.y)>.5?wp.xz:vec2(wp.x+wp.z,wp.y);float n_=kv(q_*.55)*.55+kv(q_*1.9+7.)*.30+kv(q_*6.1)*.15,m_=smoothstep(.78-.62*a_,1.02-.50*a_,n_+.10*wn.y);float v_=1.-smoothstep(.0,.05,abs(kv(q_*.8+3.)-.5));vec3 i_=mix(vec3(.105,.185,.285),vec3(.40,.56,.70),smoothstep(.35,.95,n_))+v_*.10*vec3(.5,.8,1.);diffuseColor.rgb=mix(diffuseColor.rgb*mix(vec3(1.),vec3(.62,.84,1.12),a_),i_,m_);}}`;
 const DR = 'diffuseColor.rgb=ruin(diffuseColor.rgb);';
 const ROOMC = `{vec3 an_=abs(wn),c_=vec3(.300,.276,.218);vec2 p_=an_.x>.5?wp.zy:an_.y>.5?wp.xz:wp.xy;vec3 a_=dFdx(wp),b_=dFdy(wp);kA=an_.x>.5?a_.zy:an_.y>.5?a_.xz:a_.xy;kB=an_.x>.5?b_.zy:an_.y>.5?b_.xz:b_.xy;vec2 cs=vec2(2.3,1.1),g=p_/cs;g.x+=.5*mod(floor(g.y),2.);vec2 id=floor(g);kBlock(g-id,cs,kh(vec3(id+vec2(311.5,97.5),an_.x>.5?3.:an_.y>.5?7.:11.)),kA,kB,uKg.x,c_);kSp=.16;kGl=14.;diffuseColor.rgb=c_;}`;
 const SHAFTC = o => { const m = o.fragmentShader.match(/vec2 o=[^;]+;/)[0]; return `{${m}float R_=wp.x>47.||wp.z>38.?16.:24.;vec2 q_=wp.xz-o;float r2=max(dot(q_,q_),1.);vec2 p_=vec2(atan(q_.y,q_.x)*R_,wp.y);vec3 a_=dFdx(wp),b_=dFdy(wp);kA=vec2(R_*(q_.x*a_.z-q_.y*a_.x)/r2,a_.y);kB=vec2(R_*(q_.x*b_.z-q_.y*b_.x)/r2,b_.y);
@@ -90,7 +92,7 @@ float C_=6.28318*R_,i_=1./C_,bw=C_/floor(C_/1.75);vec2 f1=vec2(5.*i_,.033),f2=ve
 vec3 c_=diffuseColor.rgb;if(mk>.52){c_=vec3(.250,.236,.186);kBlock(g-id,cs,kh(vec3(id+400.5,2.)),kA,kB,1.,c_);c_*=.72+.5*smoothstep(.52,.70,mk);}else{float t=C_/floor(C_/3.4);vec2 u=p_*(3.4482/t)*vec2(1.,1.);kRock(u,kA,kB,1.,c_);c_*=1.12;}
 float s_=uKq.w>.5?0.:smoothstep(.52,.80,textureGrad(uKn,p_*f3,kA*f3,kB*f3).r);c_=mix(c_,vec3(.034,.042,.016),s_*.62);c_*=.72+.55*n1.g;float g_=smoothstep(.56,.80,n1.r*.7+(uKq.w>.5?.15:textureGrad(uKn,p_*f2,kA*f2,kB*f2).r*.3));c_=mix(c_,vec3(.036,.050,.012),g_*uKg.y*.75);kSp=.10+.32*s_;kGl=13.+22.*s_;diffuseColor.rgb=c_;}`; };
 function walls(m, shaft, vis) {
-  if (m.userData.kit) return; m.userData.kit = 1; const f = m._obc, g = o => { f.call(m, o); patch(o, vis); o.fragmentShader = o.fragmentShader.replace(DR, (shaft ? SHAFTC(o) : ck ? ROOMC.replace('vec3(.300,.276,.218)', ck > 1 ? 'vec3(.360,.400,.500)' : 'vec3(.300,.292,.276)') : ROOMC) + (shaft ? '' : BLOB)); }; const ck = CK; m.onBeforeCompile = g; m.customProgramCacheKey = () => shaft ? 'kit-shaft' : 'kit-room' + ck + (m.vertexColors ? 'b' : '');
+  if (m.userData.kit) return; m.userData.kit = 1; const f = m._obc, g = o => { f.call(m, o); patch(o, vis); o.fragmentShader = o.fragmentShader.replace(DR, (shaft ? SHAFTC(o) : ck ? ROOMC.replace('vec3(.300,.276,.218)', ck > 1 ? 'vec3(.360,.400,.500)' : 'vec3(.300,.292,.276)') : ROOMC) + (shaft ? '' : BLOB) + (m.userData.ice ? FROST(m.userData.ice) : '')); }; const ck = CK; m.onBeforeCompile = g; m.customProgramCacheKey = () => shaft ? 'kit-shaft' : 'kit-room' + ck + (m.vertexColors ? 'b' : '') + (m.userData.ice ? 'i' + m.userData.ice : '');
 }
 // ---- 鐵鍊：一環套一環 ----
 const CH = `#include <color_fragment>

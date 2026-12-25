@@ -1,15 +1,15 @@
 // 最終魔王：白色君王。王座廣場 12×12、5 公尺一格；十字審判、王座震波、騎士步、王車易位、升變、黑白審判、兵線
-import { kneel } from './poise.js?v=f8554d1a';
-import * as T from './three.js?v=f8554d1a';
-import { M, W, gm, lam, floorY } from './world.js?v=f8554d1a';
-import { G, S, HARD, clamp, damp, angd } from './state.js?v=f8554d1a';
-import * as F from './fx.js?v=f8554d1a'; import { sfx } from './audio.js?v=f8554d1a'; import { Foe } from './foes.js?v=f8554d1a';
+import { kneel } from './poise.js?v=b4872b1b';
+import * as T from './three.js?v=b4872b1b';
+import { M, W, gm, lam, floorY } from './world.js?v=b4872b1b';
+import { G, S, HARD, BHP, clamp, damp, angd } from './state.js?v=b4872b1b';
+import * as F from './fx.js?v=b4872b1b'; import { sfx } from './audio.js?v=b4872b1b'; import { Foe } from './foes.js?v=b4872b1b';
 const { R } = F, V = T.Vector3, SC0 = 0.042, C = 5, N = 12, AU = [1, 0.78, 0.30], AD = [1, 0.50, 0.06], WH = [1, 0.97, 0.85], HO = [0.55, 0.72, 1];
 const ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 const L1 = ['cross', 'slash', 'knight', 'summon', 'quake', 'castle', 'cross', 'slash', 'quake'], L2 = ['rank', 'slash', 'castle', 'cross', 'quake', 'summon', 'knight', 'checker', 'slash', 'quake'], L3 = ['checker', 'knight', 'rank', 'quake', 'cross', 'castle', 'slash', 'quake'];
 export class Sov {
   constructor(cx, cz, o = {}) {
-    const SC = o.sc || SC0, mn = o.m || 'king'; this.sc = SC; Object.assign(this, { hx: cx, hz: cz, x: cx, z: cz - 20, y: floorY(cx, cz), ar: 31, r: 2.5, h: 10.3, hp: 8800 * HARD, mhp: 8800 * HARD, name: '白色君王', cls: 'sv', dragon: 1, dead: true, on: false, yaw: 0, st: 'sleep', k: 0, air: 0, hit: 0, n: 0, ph: 1, W: [], t: { king: 0, hp: 9999 }, rx: 0, rz: 0, hop: 0, lunge: 0, pw: [] });
+    const SC = o.sc || SC0, mn = o.m || 'king'; this.sc = SC; Object.assign(this, { hx: cx, hz: cz, x: cx, z: cz - 20, y: floorY(cx, cz), ar: 31, r: 2.5, h: 10.3, hp: 8800 * BHP, mhp: 8800 * BHP, name: '白色君王', cls: 'sv', dragon: 1, dead: true, on: false, yaw: 0, st: 'sleep', k: 0, air: 0, hit: 0, n: 0, ph: 1, W: [], t: { king: 0, hp: 9999 }, rx: 0, rz: 0, hop: 0, lunge: 0, pw: [] });
     this.mat = new T.MeshLambertMaterial({ map: M[mn].map, side: T.DoubleSide }); const om = new T.MeshBasicMaterial({ color: 0x160d07, side: T.BackSide }); om.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed=position+normal*.7;'); }; om.customProgramCacheKey = () => 'svo';
     this.g = new T.Group(); this.b = new T.Group(); const m = new T.Mesh(gm(mn), this.mat); m.castShadow = true; m.frustumCulled = false; const ol = new T.Mesh(gm(mn), om); ol.frustumCulled = false; this.b.add(m, ol); this.g.add(this.b); this.g.scale.setScalar(SC); this.g.visible = false; G.scn.add(this.g); this.li = new T.PointLight(0xffc860, 0, 50, 1.4); G.scn.add(this.li);
     this.sp0 = o.sp || [[0, 172, 4, 20, 1.7], [0, 125, 0, 34, 1], [0, 85, 0, 32, 1], [0, 45, 0, 40, 1], [0, 15, 0, 56, 1], [0, 205, 0, 18, 1.5], [-42, 130, 4, 18, 1], [42, 130, 4, 18, 1]]; this.spheres = this.sp0.map(s => ({ p: new V(), r: s[3] * SC, k: s[4] }));
@@ -22,7 +22,7 @@ export class Sov {
   clean() { F.unwarn(this.all || []); this.W = []; this.all = []; for (const e of this.pw) if (!e.dead) e.gone(); this.pw = []; }
   reset() { this.run++; this.clean(); Object.assign(this, { on: false, dead: true, st: 'sleep', x: this.hx, z: this.hz - 20, yaw: 0, want: 0, air: 0, ph: 1, hp: this.mhp, rx: 0, rz: 0 }); }
   hurt(d, o = {}) {
-    if (this.dead || ['sleep', 'intro', 'dying'].includes(this.st)) return; if (this.st === 'crown') d *= 0.25; if (this.st === 'stun' && !(this.brk > 0)) d *= 1.5; this.hp -= d; this.hit = 1; F.num(o.x ?? this.x, (o.y ?? 8) + 0.4, o.z ?? this.z, Math.max(1, Math.round(d)), o.crit ? 'big' : o.cls || '');
+    if (this.dead || ['sleep', 'intro', 'dying'].includes(this.st)) return; if (this.st === 'crown') d *= 0.25; if (this.st === 'stun' && !(this.brk > 0)) d *= 1.5; this.hp -= d; this.hit = 1; F.tally(this, d, o.crit);
     if (this.hp <= 0) { this.hp = 0; this.st = 'dying'; this.k = 6; F.unwarn(this.all); this.W = []; for (const e of this.pw) if (!e.dead) e.die(); sfx('roar'); G.slowmo(0.2, 1.6); G.shake = 1.4; } else if (this.ph === 1 && this.hp < this.mhp * 0.62) this.want2 = 2; else if (this.ph === 2 && this.hp < this.mhp * 0.28) this.want2 = 3;
   }
   next() {

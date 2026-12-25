@@ -1,5 +1,5 @@
 // 地上的小東西：碎石、蘑菇、倒木、樹樁、枯枝。形狀用程式長出來，表面的樹皮、年輪、石紋、青苔在材質裡算
-import * as T from './three.js?v=f8554d1a';
+import * as T from './three.js?v=b4872b1b';
 let sd = 5; const R = (a = 0, b = 1) => { sd = sd * 16807 % 2147483647; return a + (b - a) * sd / 2147483647; }, TAU = Math.PI * 2;
 const h2 = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); }, nz = (x, y) => { const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v); return (h2(i, j) * (1 - a) + h2(i + 1, j) * a) * (1 - b) + (h2(i, j + 1) * (1 - a) + h2(i + 1, j + 1) * a) * b - 0.5; };
 // 收集網格。f(a, t) → [x, y, z, u, v, 種類, 明暗, 參數]；種類：0 樹皮 1 年輪 2 石頭 3 菌傘 4 菌柄 5 枯枝

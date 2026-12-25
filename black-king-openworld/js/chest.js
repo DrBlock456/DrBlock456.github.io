@@ -1,5 +1,5 @@
 // 寶箱：全世界共用同一種規格（寬 1.4、深 0.94、高 1.1 公尺）。胡桃木、鎏金包角、黑白棋格嵌線、紅寶石王冠鎖
-import * as T from './three.js?v=f8554d1a';
+import * as T from './three.js?v=b4872b1b';
 const N = 1024, C = { F: [0, 0, 640, 320], E: [640, 0, 384, 320], W: [0, 320, 512, 256], L: [512, 320, 512, 256], V: [0, 576, 256, 256], C: [256, 576, 320, 320], P: [576, 576, 128, 128], R: [704, 576, 64, 64], B: [768, 576, 64, 64], N: [832, 576, 64, 64], D: [576, 704, 192, 192], K: [0, 896, 1024, 64], G: [0, 960, 1024, 64] };
 let sd = 7; const rn = (a = 1, b) => { sd = (sd * 16807) % 2147483647; const v = sd / 2147483647; return b === undefined ? v * a : a + v * (b - a); };
 const V = T.Vector3, Z = new V(0, 0, 1);
@@ -58,7 +58,7 @@ const AD = 0.415, AH = 0.33, YC = 0.05, ZC = 0.42; // 蓋子的座標原點在�
 const arch = (t, o) => { const a = t * Math.PI, c = Math.cos(a), s = Math.sin(a), n = Math.hypot(s / AH, c / AD); return [YC + s * (AH + o), ZC + c * (AD + o), s / AH / n, c / AD / n]; };
 // 王冠紋章：冠圈、五個尖、中間的十字架，胸口一顆紅寶石
 function crown(k, x, y, z, s) { k.box(x, y, z, 0.20 * s, 0.035 * s, 0.035 * s, 'P', 0.01); for (let i = -2; i <= 2; i++) { const h = (0.075 + (i ? 0.01 * (2 - Math.abs(i)) : 0.03)) * s, X = x + i * 0.043 * s; k.geo(new T.CylinderGeometry(0.007 * s, 0.026 * s, h, 6), new T.Matrix4().setPosition(X, y + 0.015 * s + h / 2, z), 'P'); if (i) k.ball(X, y + 0.02 * s + h, z, 0.013 * s, 'P', [1, 1, 1], 7); } k.box(x, y + 0.145 * s, z, 0.016 * s, 0.07 * s, 0.018 * s, 'P', 0.004); k.box(x, y + 0.152 * s, z, 0.05 * s, 0.016 * s, 0.018 * s, 'P', 0.004); for (const i of [-1, 0, 1]) k.ball(x + i * 0.055 * s, y, z + 0.018 * s, 0.012 * s, i ? 'B' : 'R', [1, 1, 0.7], 7); }
-function build() {
+function build(mim) {
   sd = 41; const b = new Kit(), w = 1.26, d = 0.80, y0 = 0.10, y1 = 0.62, hy = (y0 + y1) / 2, h = y1 - y0;
   // 箱身：四面牆、底、紅絨內襯
   for (const s of [-1, 1]) { b.box(0, hy, s * (d / 2 - 0.025), w, h, 0.05, 'W', 0.006); b.box(s * (w / 2 - 0.025), hy, 0, 0.05, h, d - 0.1, 'W', 0.006); } b.box(0, y0 + 0.02, 0, w, 0.04, d, 'D', 0.006);
@@ -73,7 +73,7 @@ function build() {
   // 兩側的獅環把手
   for (const s of [-1, 1]) { const X = s * (w / 2 + 0.02), y = hy + 0.03; b.geo(new T.CylinderGeometry(0.052, 0.062, 0.035, 14), new T.Matrix4().makeRotationZ(-s * Math.PI / 2).setPosition(X, y + 0.05, 0), 'P'); b.ball(X + s * 0.02, y + 0.05, 0, 0.034, 'P', [1, 1, 1]); b.geo(new T.TorusGeometry(0.078, 0.013, 7, 20), new T.Matrix4().makeRotationY(Math.PI / 2).setPosition(X + s * 0.028, y - 0.015, 0), 'P'); }
   // 正面的鎖座：盾形金板
-  { const q = d / 2 + 0.012; b.geo(new T.CylinderGeometry(0.115, 0.115, 0.03, 26), new T.Matrix4().makeRotationX(Math.PI / 2).setPosition(0, hy - 0.03, q), 'P'); b.geo(new T.TorusGeometry(0.105, 0.014, 7, 28), new T.Matrix4().setPosition(0, hy - 0.03, q + 0.012), 'P'); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + Math.PI / 8; b.ball(Math.cos(a) * 0.128, hy - 0.03 + Math.sin(a) * 0.128, q, 0.02, 'P', [1, 1, 0.8], 7); } b.box(0, hy - 0.075, q + 0.018, 0.016, 0.04, 0.008, 'D', 0.002); b.ball(0, hy - 0.052, q + 0.016, 0.014, 'D', [1, 1, 0.5], 8); }
+  { const q = d / 2 + 0.012; b.geo(new T.CylinderGeometry(0.115, 0.115, 0.03, 26), new T.Matrix4().makeRotationX(Math.PI / 2).setPosition(0, hy - 0.03, q), 'P'); b.geo(new T.TorusGeometry(0.105, 0.014, 7, 28), new T.Matrix4().setPosition(0, hy - 0.03, q + 0.012), 'P'); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + Math.PI / 8; b.ball(Math.cos(a) * 0.128, hy - 0.03 + Math.sin(a) * 0.128, q, 0.02, 'P', [1, 1, 0.8], 7); } const f = mim ? 0.047 : 0; b.box(0, hy - 0.075 + f * 1.7, q + 0.018, 0.016, 0.04, 0.008, 'D', 0.002); b.ball(0, hy - 0.052 + f * 0.7, q + 0.016, 0.014, 'D', [1, 1, 0.5], 8); }
   // 下寬上窄反過來：越往上越寬一點，站得穩又有份量
   for (let i = 0; i < b.p.length; i += 3) { const k = 0.93 + 0.07 * Math.min(1, b.p[i + 1] / y1); b.p[i] *= k; b.p[i + 2] *= k; }
 
@@ -86,7 +86,7 @@ function build() {
   l.box(0, YC - 0.006, ZC + AD + 0.006, 1.34, 0.05, 0.06, 'G', 0.014); l.box(0, YC - 0.006, ZC - AD - 0.006, 1.34, 0.05, 0.05, 'G', 0.014); for (const s of [-1, 1]) l.box(s * (X + 0.003), YC - 0.006, ZC, 0.055, 0.05, AD * 2 - 0.04, 'G', 0.014);
   { const [y, z] = arch(0.5, 0.012); l.box(0, y, z, 1.2, 0.03, 0.07, 'G', 0.012); } // 頂梁
   // 鎖舌：從蓋緣垂到鎖座上，王冠紋章
-  { const q = ZC + AD + 0.035; l.box(0, YC - 0.03, q, 0.13, 0.13, 0.026, 'P', 0.012); l.box(0, YC - 0.10, q, 0.085, 0.07, 0.026, 'P', 0.012); l.ball(0, YC - 0.05, q + 0.012, 0.036, 'R', [1, 1.2, 0.6], 14); l.geo(new T.TorusGeometry(0.04, 0.008, 6, 20), new T.Matrix4().makeScale(1, 1.2, 1).setPosition(0, YC - 0.05, q + 0.012), 'P'); crown(l, 0, YC + 0.055, q - 0.004, 1.15); }
+  { const q = ZC + AD + 0.035; l.box(0, YC - 0.03, q, 0.13, 0.13, 0.026, 'P', 0.012); l.box(0, YC - 0.10, q, 0.085, 0.07, 0.026, 'P', 0.012); l.ball(0, YC - 0.05, q + 0.012, 0.036, 'R', [1, 1.2, 0.6], 14); l.geo(new T.TorusGeometry(0.04, 0.008, 6, 20), new T.Matrix4().makeScale(1, 1.2, 1).setPosition(0, YC - 0.05, q + 0.012), 'P'); if (!mim) crown(l, 0, YC + 0.055, q - 0.004, 1.15); else { const t = new Kit(), o = l.p.length / 3; crown(t, 0, 0, 0, 1.15); for (let i = 0; i < t.p.length; i += 3) { l.p.push(-t.p[i], YC + 0.30 - t.p[i + 1], q - 0.004 + t.p[i + 2]); l.n.push(-t.n[i], -t.n[i + 1], t.n[i + 2]); } l.u.push(...t.u); l.i.push(...t.i.map(v => v + o)); } }
   // 滿箱的金幣、寶石
   const h_ = new Kit(), Hx = 0.55, Hz = 0.33, top = (x, z) => 0.40 + 0.17 * Math.max(0, 1 - (x / Hx) ** 2 * 0.8 - (z / Hz) ** 2 * 0.7) + 0.02 * Math.sin(x * 17 + z * 9); { const id = []; for (let j = 0; j <= 8; j++) for (let i = 0; i <= 14; i++) { const x = (i / 7 - 1) * Hx, z = (j / 4 - 1) * Hz, e = 0.01, nx = top(x - e, z) - top(x + e, z), nz = top(x, z - e) - top(x, z + e); id.push(h_.v(x, top(x, z), z, nx, 2 * e, nz, i / 14, j / 8, 'C')); } for (let j = 0; j < 8; j++) for (let i = 0; i < 14; i++) { const o = j * 15 + i; h_.quad(id[o + 15], id[o + 16], id[o + 1], id[o]); } }
   const M = new T.Matrix4(), Q = new T.Quaternion(), E = new T.Euler(), one = new V(1, 1, 1); for (let i = 0; i < 70; i++) { const x = rn(-0.52, 0.52), z = rn(-0.3, 0.3); M.compose(new V(x, top(x, z) + rn(0.002, 0.02), z), Q.setFromEuler(E.set(rn(-0.7, 0.7), rn(6), rn(-0.7, 0.7))), one); h_.geo(new T.CylinderGeometry(0.036, 0.036, 0.009, 10), M, 'P'); }
@@ -95,9 +95,11 @@ function build() {
   return [b.done(), l.done(), h_.done()];
 }
 let G = null, mat = null, gold = null;
+// 寶箱怪的箱子：鎖孔和鎖上的王冠都是倒過來的
+let GM = null;
 // 一座寶箱：g 整座、lid 蓋子（rotation.x 往後掀）、loot 裡面的金幣
-export function makeChest() {
+export function makeChest(mim) {
   if (!G) { G = build(); const m = paint(); mat = new T.MeshPhongMaterial({ ...m, specular: 0xffdc9a, shininess: 46, emissive: 0xffffff, emissiveIntensity: 1 }); gold = mat.clone(); gold.emissiveIntensity = 1.5; }
-  const g = new T.Group(), b = new T.Mesh(G[0], mat), li = new T.Group(), l = new T.Mesh(G[1], mat), loot = new T.Mesh(G[2], gold); for (const m of [b, l]) m.castShadow = m.receiveShadow = true; li.position.set(0, CH - 0.01, -0.42); li.add(l); loot.visible = false; g.add(b, li, loot); g.userData.chest = 1; return { g, li, loot };
+  if (mim) GM ??= build(1); const Q = mim ? GM : G, g = new T.Group(), b = new T.Mesh(Q[0], mat), li = new T.Group(), l = new T.Mesh(Q[1], mat), loot = new T.Mesh(G[2], gold); for (const m of [b, l]) m.castShadow = m.receiveShadow = true; li.position.set(0, CH - 0.01, -0.42); li.add(l); loot.visible = false; g.add(b, li, loot); g.userData.chest = 1; return { g, li, loot };
 }
 export const OPEN = -1.92;

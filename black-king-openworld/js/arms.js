@@ -1,10 +1,10 @@
 // 武器系統：近戰招式表、刀光、新槍的彈道、戰技、毒
-import * as T from './three.js?v=f8554d1a';
-import { scene, W, floorY, topY, ray } from './world.js?v=f8554d1a';
-import { G, S, clamp, damp } from './state.js?v=f8554d1a';
-import { RAW } from './shade.js?v=f8554d1a';
-import * as F from './fx.js?v=f8554d1a'; import { sfx } from './audio.js?v=f8554d1a'; import { cast } from './foes.js?v=f8554d1a';
-import * as H from './hero.js?v=f8554d1a';
+import * as T from './three.js?v=b4872b1b';
+import { scene, W, floorY, topY, ray } from './world.js?v=b4872b1b';
+import { G, S, clamp, damp } from './state.js?v=b4872b1b';
+import { RAW } from './shade.js?v=b4872b1b';
+import * as F from './fx.js?v=b4872b1b'; import { sfx } from './audio.js?v=b4872b1b'; import { cast } from './foes.js?v=b4872b1b';
+import * as H from './hero.js?v=b4872b1b'; import { worn } from './stats.js?v=b4872b1b';
 const { R } = F, V = T.Vector3, WS = 0.74, PS = 1.02, HS = 0.0095, PI2 = Math.PI * 2;
 // ---- 近戰 ----
 // 招式：a 動作（L/R 橫掃、O 劈、U 撩、T 刺、S 旋身、B 槍托）、t 時間、d 傷害、kb 擊退、h 打擊點、w 蓄勢比例、arc 半角
@@ -12,7 +12,7 @@ const PL = [0.78, 0.84, 0.92]; // 普通武器的刀光
 export const MW = {
   butt: { n: '槍托', st: 9, r: 2.4, c: [1, 0.85, 0.5], j: { nm: '槍托墜擊', air: 'drop', a: 'O', t: 0.62, d: 34, kb: 8, arc: 1.1, w: 0.3, h: [0.4], fx: x => burst(x, 3, 36, [1, 0.72, 0.3]) }, mv: [{ a: 'B', t: 0.5, d: 18, kb: 9, arc: 1.25 }] },
   longsword: { n: '劍', m: 'longsword', desc: '快慢剛好，攻守平均。第三下往前直刺', st: 11, r: 3.3, plain: 1, c: PL, s: 1, g: [-2, null], off: 30, hold: 'low', rho: [16, 104], j: { nm: '躍斬', air: 'drop', a: 'O', t: 0.6, d: 72, kb: 6, arc: 1.0, w: 0.3, h: [0.4], fin: 1, fx: x => dust(x, 1.6) }, mv: [{ a: 'L', t: 0.42, d: 30, kb: 4, arc: 1.25 }, { a: 'R', t: 0.42, d: 32, kb: 4, arc: 1.25 }, { a: 'T', t: 0.42, d: 48, kb: 6, arc: 0.4, w: 0.28, h: [0.4], fin: 1 }] },
-  knife: { n: '小刀', m: 'knife', desc: '藏在靴子裡帶進牢房的小刀。又短又輕，沒有戰技，但是出手很快', st: 4, r: 2.3, plain: 1, c: PL, s: 1.05, g: [-3, null], off: 30, hold: 'low', rho: [4, 32], kick: 0.1, j: { nm: '撲刺', air: 'dive', a: 'D', t: 0.42, d: 44, kb: 2, arc: 0.8, w: 0.3, h: [0.34], fin: 1, fx: x => dust(x, 0.8) }, mv: [{ a: 'R', t: 0.23, d: 13, kb: 1.5, arc: 1.05 }, { a: 'L', t: 0.23, d: 13, kb: 1.5, arc: 1.05 }, { a: 'T', t: 0.32, d: 26, kb: 3, arc: 0.45, w: 0.24, h: [0.36], o: 1, fin: 1 }] },
+  knife: { n: '小刀', m: 'knife', desc: '藏在靴子裡帶進牢房的小刀。又短又輕，沒有戰技，但是出手很快', st: 7, r: 2.3, plain: 1, c: PL, s: 1.05, g: [-3, null], off: 30, hold: 'low', rho: [4, 32], kick: 0.1, j: { nm: '撲刺', air: 'dive', a: 'D', t: 0.42, d: 44, kb: 2, arc: 0.8, w: 0.3, h: [0.34], fin: 1, fx: x => dust(x, 0.8) }, mv: [{ a: 'R', t: 0.23, d: 13, kb: 1.5, arc: 1.05 }, { a: 'L', t: 0.23, d: 13, kb: 1.5, arc: 1.05 }, { a: 'T', t: 0.32, d: 26, kb: 3, arc: 0.45, w: 0.24, h: [0.36], o: 1, fin: 1 }] },
   dagger: { n: '匕首', m: 'dagger', desc: '最短，但是出手最快，也最省耐力', st: 5, r: 2.6, plain: 1, c: PL, s: 1.05, g: [-1, null], off: 32, hold: 'low', rho: [12, 50], kick: 0.14, j: { nm: '飛燕刺', air: 'dive', a: 'D', t: 0.42, d: 62, kb: 3, arc: 0.8, w: 0.3, h: [0.34], fin: 1, fx: x => dust(x, 1) }, mv: [{ a: 'R', t: 0.24, d: 17, kb: 1.5, arc: 1.1 }, { a: 'L', t: 0.24, d: 17, kb: 1.5, arc: 1.1 }, { a: 'T', t: 0.22, d: 19, kb: 1.5, arc: 0.45, w: 0.2, h: [0.32] }, { a: 'T', t: 0.34, d: 36, kb: 3, arc: 0.45, w: 0.24, h: [0.36], o: 1, fin: 1 }] },
   katana: { n: '太刀', m: 'katana', desc: '刀長又俐落，揮一刀能掃到一整排', st: 12, r: 3.8, plain: 1, c: PL, s: 1, g: [8, -14], off: 18, hold: 'mid', rho: [18, 120], j: { nm: '空中迴旋斬', air: 'sweep', a: 'S', n: 1, t: 0.6, d: 46, kb: 4, arc: 3.2, w: 0.1, h: [0.28, 0.6] }, mv: [{ a: 'R', t: 0.44, d: 37, kb: 3, arc: 1.5 }, { a: 'L', t: 0.40, d: 37, kb: 3, arc: 1.5 }, { a: 'U', t: 0.42, d: 42, kb: 4, arc: 0.9 }, { a: 'O', t: 0.56, d: 60, kb: 5, arc: 0.8, fin: 1 }] },
   greatsword: { n: '大劍', m: 'greatsword', desc: '雙手揮的重劍，砍中會把敵人推開', st: 17, r: 4.3, plain: 1, c: PL, s: 1, g: [8, -16], off: 18, hold: 'shoulder', rho: [20, 148], kick: 0.42, j: { nm: '落崖斬', air: 'drop', a: 'O', t: 0.86, d: 118, kb: 10, arc: 0.95, w: 0.3, h: [0.4], fin: 1, slam: [2.6, 5, 36] }, mv: [{ a: 'L', t: 0.68, d: 62, kb: 8, arc: 1.5, w: 0.3, h: [0.42] }, { a: 'R', t: 0.66, d: 66, kb: 8, arc: 1.5, w: 0.3, h: [0.42] }, { a: 'O', t: 0.86, d: 100, kb: 9, arc: 0.85, w: 0.38, h: [0.5], fin: 1 }] },
@@ -86,7 +86,7 @@ export function initArms(add) {
 }
 export const setBarrel = q => { barrel = q; };
 // ---- 命中 ----
-let quiet = 0; export const charge = v => { if (!quiet) H.P.en = Math.min(100, (H.P.en ?? 100) + v); };
+let quiet = 0; export const charge = v => { if (!quiet) H.P.en = Math.min(H.P.men, H.P.en + v); };
 const sk = f => { quiet++; try { return f(); } finally { quiet--; } }, qhit = (...a) => sk(() => H.hit(...a));
 const dy = e => W.dun ? Math.abs(e.y - H.P.y) < 3 : (e.air || 0) < 4, big = e => e.dragon || e.t?.king || e.t?.elite, live = e => !e.dead && e.st !== 'sleep' && e.st !== 'spawn';
 export const stun = (e, t) => { if (e.dead || big(e) || !live(e)) return; e.cancel?.(0); e.st = 'stun'; e.k = t; };
@@ -103,7 +103,7 @@ function swing(i) {
   if (sword) { F.arc({ x: p.x + dir.x * 0.2, y: fc, z: p.z + dir.z * 0.2, rot: a - Math.PI / 2, tilt: mv.a === 'O' ? 1.35 : mv.a === 'R' ? 0.22 : -0.22, s0: 2.6, s1: 3.6, l: 0.28, c: w.c }); sfx('slash'); sfx('frost'); } else if (w.m) sfx(w.heavy ? 'heavy' : 'slash'); else sfx('bash');
   if (mv.a === 'T') { const s = p.y + 1.2, tip = new V(p.x + dir.x * r, s, p.z + dir.z * r), b = new V(p.x + dir.x * 0.7, s, p.z + dir.z * 0.7); F.trail(b, tip, 0.05, [...w.c, 0.9], 0.16, 0.16); F.trail(b, tip, 0.018, [1, 1, 1], 0.12, 0.05); for (let k = 0; k < 2; k++) { const o = new V(R(-0.3, 0.3), R(-0.3, 0.3), R(-0.3, 0.3)); F.trail(b.clone().add(o), tip.clone().add(o.multiplyScalar(0.3)), 0.02, [...w.c, 0.6], 0.2); } }
   let heal = 0;
-  around(p.x, p.z, r, (e, l, d) => { if ((e.air || 0) > 3) return; if (Math.abs(ang(a, Math.atan2(d.x, d.z))) > mv.arc && l > e.r + 0.8) return; any++; const q = { x: e.x - d.x * e.r, y: p.y + 1.5, z: e.z - d.z * e.r }, dm = mv.d * H.atk(); H.hit(e, dm, q, d, !!mv.fin && mv.a !== 'S', mv.kb); if (w.ice && !e.dragon) e.frost = 2.8; if (w.leech) { heal += Math.min(9, dm * w.leech); blood(q); } F.spark(q.x, q.y, q.z, w.heavy ? 18 : w.plain ? 7 : 12, w.plain ? [1, 0.88, 0.6] : w.c, w.heavy ? 11 : 8); if (w.m && !sword && !w.plain) F.flash(q.x, q.y, q.z, 0.5, w.c, 0.08, 2); });
+  around(p.x, p.z, r, (e, l, d) => { if ((e.air || 0) > 3) return; if (Math.abs(ang(a, Math.atan2(d.x, d.z))) > mv.arc && l > e.r + 0.8) return; any++; const q = { x: e.x - d.x * e.r, y: p.y + 1.5, z: e.z - d.z * e.r }, dm = mv.d * H.atk(!p.mh); H.hit(e, dm, q, d, !!mv.fin && mv.a !== 'S', mv.kb); if (w.ice && !e.dragon) e.frost = 2.8; if (w.leech) { heal += Math.min(9, dm * w.leech); blood(q); } F.spark(q.x, q.y, q.z, w.heavy ? 18 : w.plain ? 7 : 12, w.plain ? [1, 0.88, 0.6] : w.c, w.heavy ? 11 : 8); if (w.m && !sword && !w.plain) F.flash(q.x, q.y, q.z, 0.5, w.c, 0.08, 2); });
   if (heal) mend(heal); if (any) { G.shake = Math.max(G.shake, w.kick || 0.28); G.slowmo(0.08, w.heavy ? 0.1 : w === MW.dagger || w === MW.knife ? 0.025 : 0.06); }
   if (!i) mv.fx?.(dir); if (!mv.fin && !mv.slam || i) return;
   if (sword && mv.fin) wave({ x: p.x + dir.x, z: p.z + dir.z, dir, v: 21, l: 0.72, s0: 1.4, s1: 3, c: [0.4, 0.85, 1], r: 1.6, d: 34, kb: 4, ice: 3 });
@@ -173,9 +173,10 @@ function lunge(a, l, sp, c, on, end) {
 // 往 a 方向最多能安全走多遠（不衝出懸崖、不穿牆）
 function safe(a, l) { const p = H.P, d = new V(Math.sin(a), 0, Math.cos(a)), far = ray(new V(p.x, p.y + 0.9, p.z), d, l + 0.6) - 0.6; l = Math.min(l, Math.max(0, far)); let y = p.y; for (let s = 0.4; s <= l; s += 0.4) { const x = p.x + d.x * s, z = p.z + d.z * s, f = Math.max(floorY(x, z), W.dun || W.void ? -1e9 : topY(x, z, 0.4, y + 0.5)); if (f < y - 1.3 || f > y + 1.6 || !W.dun && !W.void && f < 0.1) return Math.max(0, s - 0.6); y = f; } return l; }
 function act(mv) { return H.begin(mv, mel(), 1); }
+export const price = q => worn('mirage') ? Math.round(q.c * 0.8) : q.c;
 export function skill() {
-  const p = H.P, gun = !p.mh, id = p.mh || p.wi, q = SK[id]; if (!q || p.hp <= 0 || p.dodge > 0 || p.drink > 0 || p.mount || p.skg || p.sk && p.sl >= 0) return; if (p.en < q.c) { sfx('no'); G.toast(`能量不足（${Math.floor(p.en)}／${q.c}）`); return; } if (!gun && (!p.ground || W.dun?.lad)) return; if (gun && (W.dun?.lad || p.sl >= 0)) return;
-  if (gun) { p.rl = 0; p.skg = { q, t: 0, id }; p.face = 1.8; p.en -= q.c; } else { p.en -= q.c; aimNear(); cry(q); q.f(H.atk()); }
+  const p = H.P, gun = !p.mh, id = p.mh || p.wi, q = SK[id]; if (!q || p.hp <= 0 || p.dodge > 0 || p.drink > 0 || p.mount || p.skg || p.sk && p.sl >= 0) return; const C = price(q); if (p.en < C) { sfx('no'); G.toast(p.men < C ? `法力上限不夠（要 ${C}）。到營火提升法力` : `能量不足（${Math.floor(p.en)}／${C}）`); return; } if (!gun && (!p.ground || W.dun?.lad)) return; if (gun && (W.dun?.lad || p.sl >= 0)) return;
+  if (gun) { p.rl = 0; p.skg = { q, t: 0, id }; p.face = 1.8; p.en -= C; } else { p.en -= C; aimNear(); cry(q); q.f(H.atk()); }
 }
 const cry = q => { F.num(H.P.x, H.P.y + 2.7, H.P.z, q.n, 'skill'); };
 function aimNear() { const p = H.P, d = H.camDir().setY(0).normalize(); let b = null, bs = 1e9; around(p.x, p.z, 14, (e, l, v) => { const k = 1 - (v.x * d.x + v.z * d.z), s = l * (0.6 + k * 1.4); if (s < bs) { bs = s; b = e; } }); const a = b ? Math.atan2(b.x - p.x, b.z - p.z) : H.cam.yaw; p.yaw = p.mYaw = a; }

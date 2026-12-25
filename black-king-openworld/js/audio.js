@@ -1,5 +1,5 @@
 // 聲音：全部用 WebAudio 即時合成
-import { OPT, G, S } from './state.js?v=f8554d1a'; import { W } from './world.js?v=f8554d1a';
+import { OPT, G, S } from './state.js?v=b4872b1b'; import { W } from './world.js?v=b4872b1b';
 let A, out, mus, nb, rev; const now = () => A.currentTime;
 export function initAudio() {
   if (A) { A.resume?.().catch(() => { }); return; } try { A = new (window.AudioContext || window.webkitAudioContext)(); } catch { return; }
@@ -13,6 +13,7 @@ function noise(v, a, d, f0, f1, ty = 'lowpass', q = 0.8, t = 0, wet) { const s =
 function tone(v, a, d, f0, f1, ty = 'sine', t = 0, wet, to) { const o = A.createOscillator(), T = now() + t; o.type = ty; o.frequency.setValueAtTime(f0, T); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), T + a + d); o.connect(env(v, a, d, t, wet, to)); o.start(T); o.stop(T + a + d + 0.05); }
 const bell = f => [[1, 0.3], [2.01, 0.16], [2.74, 0.12], [4.1, 0.06]].forEach(([m, v]) => tone(v, 0.002, 2.4 / m + 0.4, f * m, f * m * 0.998, 'sine', 0, 0.7));
 const X = {
+  anvil() { const f = 1180 + Math.random() * 90; tone(0.20, 0.001, 0.55, f, f * 0.995, 'triangle', 0, 0.5); tone(0.11, 0.001, 0.8, f * 2.41, f * 2.4, 'sine', 0, 0.6); tone(0.06, 0.001, 0.4, f * 3.9, f * 3.88, 'sine', 0, 0.5); noise(0.30, 0.001, 0.05, 3400, 1200, 'bandpass', 2); tone(0.25, 0.001, 0.07, 210, 90); }, anvilf() { const f = 1180 + Math.random() * 90; tone(0.06, 0.002, 0.6, f, f * 0.995, 'triangle', 0, 0.9); tone(0.03, 0.002, 0.8, f * 2.41, f * 2.4, 'sine', 0, 0.9); },
   latch() { noise(0.30, 0.001, 0.05, 2600, 1300, 'bandpass', 4); tone(0.22, 0.001, 0.10, 720, 420, 'triangle'); noise(0.34, 0.001, 0.07, 1500, 500, 'bandpass', 3, 0.09); tone(0.10, 0.001, 0.35, 1850, 1800, 'sine', 0.09, 0.6); }, sit() { noise(0.16, 0.08, 0.30, 700, 260, 'bandpass', 0.8); tone(0.16, 0.01, 0.16, 90, 46, 'sine', 0.28); },
   gun1() { noise(1.1, 0.001, 0.22, 5200, 260); noise(0.7, 0.002, 0.5, 900, 90, 'lowpass', 1, 0, 0.7); tone(0.9, 0.001, 0.2, 170, 38); },
   gun4() { tone(1, 0.001, 0.24, 130, 34); noise(0.8, 0.002, 0.28, 1500, 160); noise(0.25, 0.002, 0.08, 2400, 900, 'bandpass', 3, 0.12); }, zap() { noise(0.22, 0.002, 0.10, 5200, 2600, 'bandpass', 2.5); tone(0.10, 0.001, 0.09, 140 + Math.random() * 90, 90, 'sawtooth'); },

@@ -1,9 +1,9 @@
 // 典獄長：大監牢的頭目。手持巨鑰戟的鐵甲巨漢，打中與否由戟刃實際掃過的位置決定
-import * as T from './three.js?v=f8554d1a';
-import { M, W, gm, lam } from './world.js?v=f8554d1a';
-import { G, HARD, clamp, damp, angd } from './state.js?v=f8554d1a';
-import * as F from './fx.js?v=f8554d1a'; import { sfx } from './audio.js?v=f8554d1a'; import { olMesh } from './foes.js?v=f8554d1a';
-import { Rig, PARTS, REST, mix } from './wrig.js?v=f8554d1a';
+import * as T from './three.js?v=b4872b1b';
+import { M, W, gm, lam } from './world.js?v=b4872b1b';
+import { G, HARD, clamp, damp, angd } from './state.js?v=b4872b1b';
+import * as F from './fx.js?v=b4872b1b'; import { sfx } from './audio.js?v=b4872b1b'; import { olMesh } from './foes.js?v=b4872b1b';
+import { Rig, PARTS, REST, mix } from './wrig.js?v=b4872b1b';
 const { R } = F, V = T.Vector3, SC = 0.0192, FIRE = [1, 0.62, 0.2], EMB = [1, 0.28, 0.04], STL = [0.80, 0.86, 0.95], NR = 160, ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 export const WD_PARTS = PARTS;
 // 姿勢
@@ -46,7 +46,7 @@ export class Warden {
   reset() { this.run++; this.clean(); Object.assign(this, { on: false, dead: true, st: 'sleep', x: this.hx, z: this.hz, yaw: 0, want: 0, ph: 1, hp: this.mhp, sp: 0 }); this.cur = mix(REST, REST, 0); }
   shot(f) { const me = this, id = this.run; G.shots.push({ up(dt) { if (me.run !== id || me.st === 'dying') { f(0, 1); return false; } return f(dt); } }); }
   hurt(d, o = {}) {
-    if (this.dead || ['sleep', 'intro', 'dying'].includes(this.st)) return; if (this.st === 'roar') d *= 0.4; if (this.st === 'stun' && !(this.brk > 0)) d *= 1.5; this.hp -= d; this.hit = 1; F.num(o.x ?? this.x, (o.y ?? this.y + 3) + 0.4, o.z ?? this.z, Math.max(1, Math.round(d)), o.crit ? 'big' : o.cls || '');
+    if (this.dead || ['sleep', 'intro', 'dying'].includes(this.st)) return; if (this.st === 'roar') d *= 0.4; if (this.st === 'stun' && !(this.brk > 0)) d *= 1.5; this.hp -= d; this.hit = 1; F.tally(this, d, o.crit);
     if (Math.random() < 0.6) F.spark(o.x ?? this.x, o.y ?? this.y + 2.4, o.z ?? this.z, 5, [1, 0.8, 0.5], 6);
     if (this.hp <= 0) { this.hp = 0; this.st = 'dying'; this.k = 3.4; this.from = this.cur; this.t0 = 0; this.clean(); sfx('roar'); G.slowmo(0.2, 1.2); G.shake = 1.2; return; }
     if (this.ph === 1 && this.hp < this.mhp * 0.5) this.want2 = 2;

@@ -1,11 +1,11 @@
 // 儀式：開寶箱、坐火、點火。主角的走位、姿勢、鏡頭和寶箱的蓋子都由這裡照時間表推動
-import * as T from './three.js?v=f8554d1a';
-import { G, S, clamp, angd } from './state.js?v=f8554d1a';
-import { W, floorY, blocked, ray } from './world.js?v=f8554d1a';
-import * as F from './fx.js?v=f8554d1a';
-import * as H from './hero.js?v=f8554d1a';
-import { sfx } from './audio.js?v=f8554d1a';
-import { OPEN } from './chest.js?v=f8554d1a';
+import * as T from './three.js?v=b4872b1b';
+import { G, S, clamp, angd } from './state.js?v=b4872b1b';
+import { W, floorY, blocked, ray } from './world.js?v=b4872b1b';
+import * as F from './fx.js?v=b4872b1b';
+import * as H from './hero.js?v=b4872b1b';
+import { sfx } from './audio.js?v=b4872b1b';
+import { OPEN } from './chest.js?v=b4872b1b';
 const { P, cam } = H, V = T.Vector3, { R } = F, sm = (a, b, t) => { t = clamp((t - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 let D = null, op = null; export const bind = d => { D = d; };
 const v = new V(), v2 = new V();
@@ -25,6 +25,7 @@ export const busy = () => !!op;
 
 // 開寶箱。q：{ x, y, z, a 正面朝向, c 寶箱, done 拿到東西 }
 export function openChest(q) {
+  if (q.c.mimic) return bite(q);
   const p = path([q.x, q.z], q.y, q.a, 0.98), m = p ? p.t : 0.3; if (!begin({ ty: 'chest', ...q, p, m })) return false; q.c.busy = 1; return true;
 }
 function chest(o, dt) {
@@ -35,10 +36,21 @@ function chest(o, dt) {
   // 雙手扶著蓋緣往上推，推到頂就攤開
   const g = c.g; g.updateWorldMatrix(true, true); for (const s of [0, 1]) { const x = s ? -0.36 : 0.36; v.set(x, 0.045, 0.90); c.li.localToWorld(v); if (e > 0.45) { v2.set(x * 1.9, 1.15, 0.72); g.localToWorld(v2); v.lerp(v2, sm(0.45, 0.95, e)); } const w = g.worldToLocal(v2.set(P.x, P.y, P.z)).z < 0.2; if (w) v.set(P.x + Math.sin(P.yaw) * 0.5 + Math.cos(P.yaw) * (s ? 0.3 : -0.3), P.y + 0.8, P.z + Math.cos(P.yaw) * 0.5 - Math.sin(P.yaw) * (s ? 0.3 : -0.3)); H.bodyLocal(v); (v.x < 0 ? r.R : r.L).copy(v); }
   const y = o.y + 0.75; if (t > 0.46 && !o.s1) { o.s1 = 1; sfx('latch'); F.spark(o.x + Math.sin(o.a) * 0.5, o.y + 0.5, o.z + Math.cos(o.a) * 0.5, 9, [1, 0.8, 0.35], 2.6); } if (t > 0.74 && !o.s2) { o.s2 = 1; sfx('chest'); }
-  const gl = sm(0.74, 1.1, t) * (1 - sm(1.7, 2.3, t)); if (gl > 0.02) { H.lit(v2.set(o.x + Math.sin(o.a) * 0.15, y + 0.35, o.z + Math.cos(o.a) * 0.15), 0xffc254, 8 * gl); if (Math.random() < dt * 46 * gl) F.glow.add({ x: o.x + R(-0.45, 0.45), y: y - 0.1, z: o.z + R(-0.3, 0.3), vx: R(-0.25, 0.25), vy: R(0.7, 2.1), vz: R(-0.25, 0.25), s: R(0.04, 0.10), gs: -0.03, l: R(0.6, 1.2), c: [1, 0.86, 0.42], c2: [0.9, 0.45, 0.08], a: 0.9 }); }
+  const gl = sm(0.74, 1.1, t) * (1 - sm(1.7, 2.3, t)); if (gl > 0.02) { H.lit(v2.set(o.x + Math.sin(o.a) * 0.15, y + 0.35, o.z + Math.cos(o.a) * 0.15), o.ring || 0xffc254, (o.ring ? 16 : 8) * gl); if (Math.random() < dt * 46 * gl) F.glow.add({ x: o.x + R(-0.45, 0.45), y: y - 0.1, z: o.z + R(-0.3, 0.3), vx: R(-0.25, 0.25), vy: R(0.7, 2.1), vz: R(-0.25, 0.25), s: R(0.04, 0.10), gs: -0.03, l: R(0.6, 1.2), c: [1, 0.86, 0.42], c2: [0.9, 0.45, 0.08], a: 0.9 }); }
+  if (t > 1.24 && !o.got && o.ring) { o.got = 1; o.done(); }
   if (t > 1.24 && !o.got) { o.got = 1; F.flash(o.x, y + 0.1, o.z, 0.5, [0.34, 0.24, 0.08], 0.22); F.spark(o.x, y, o.z, 40, [1, 0.85, 0.4], 6); o.done(); }
   if (o.p && t > 1.8) at(...((k) => [o.x + Math.sin(o.a) * (0.98 + 0.2 * k), o.z + Math.cos(o.a) * (0.98 + 0.2 * k)])(sm(1.8, 2.3, t)));
   if (t > 2.32) { c.busy = 0; c.loot.visible = false; end(); }
+}
+// 打開寶箱怪：手剛搭上蓋子，箱子自己張開嘴，一口吞下去
+function bite(q) { const p = path([q.x, q.z], q.y, q.a, 0.98), m = p ? p.t : 0.3; return begin({ ty: 'bite', ...q, p, m, M: q.c.mimic }); }
+function biteStep(o, dt) {
+  const r = P.ri, t = o.t - o.m, M = o.M, s = Math.sin(o.a), c = Math.cos(o.a); if (o.p && t < 0.05) at(...o.p.pt(sm(0, o.m, o.t))); face(o.x, o.z, dt); r.w = sm(-0.1, 0.28, t); r.hr = sm(0.2, 0.42, t); r.a = sm(0.22, 0.5, t); r.k = 0.52 * sm(0, 0.38, t); r.lean = 0.16 * sm(0.1, 0.45, t) - 0.5 * sm(0.62, 0.8, t);
+  for (const i of [0, 1]) { v.set(i ? -0.36 : 0.36, 0.045, 0.90); M.C.g.updateWorldMatrix(true, true); M.C.li.localToWorld(v); if (t > 0.62) v.set(P.x + s * -0.1 + (i ? -0.5 : 0.5) * c, P.y + 1.5, P.z - c * 0.1 - (i ? -0.5 : 0.5) * s); H.bodyLocal(v); (v.x < 0 ? r.R : r.L).copy(v); }
+  if (t > 0.45 && !o.s1) { o.s1 = 1; sfx('latch'); } if (t > 0.62 && !o.s2) { o.s2 = 1; M.on = 1; M.m.up.visible = M.m.dn.visible = true; sfx('roar'); G.shake = 0.7; F.spark(o.x, o.y + 0.7, o.z, 26, [1, 0.35, 0.15], 6); }
+  const lu = sm(0.98, 1.16, t), back = sm(1.5, 2.0, t); M.jaw = t < 0.62 ? 0.08 * sm(0.45, 0.6, t) : 1.75 * sm(0.62, 0.74, t) * (1 - sm(1.08, 1.2, t)) + (t > 1.24 ? 0.16 * Math.abs(Math.sin((t - 1.24) * 13)) * (1 - back) : 0); M.x = M.x0 + s * 0.95 * (lu - back); M.z = M.z0 + c * 0.95 * (lu - back); M.y = M.y0 + 0.55 * Math.sin(Math.PI * lu) * (t < 1.16 ? 1 : 0); M.lean = -0.25 * sm(0.62, 0.8, t) + 0.6 * lu * (1 - back); M.u += dt; M.pose(); M.lean *= 1;
+  if (t > 1.14 && !o.got) { o.got = 1; sfx('bash'); sfx('shatter'); G.shake = 1.3; F.shatter(P.x, P.y + 0.4, P.z, 1.6, 18, [[0.16, 0.12, 0.10], [0.7, 0.5, 0.2]], 1); P.eaten = 1; }
+  if (t > 2.05) { M.reset(); end(); o.done(); }
 }
 const end = () => { op = null; P.ri = P.sit = null; if (G.mode === 'act') G.mode = 'play'; };
 
@@ -64,4 +76,4 @@ function rest(o, dt) {
   const b = Math.sin(W.t * 1.5), h = sm(0.1, 0.7, Math.sin(W.t * 0.42 + 0.5)); r.breathe = b * 0.9 * r.k; r.R.set(-34 + 10 * h, 88 + b * 0.7 + 14 * h, 34 + 20 * h); r.L.set(35, 87 + b * 0.7, 36);
   cam.yaw += angd(cam.yaw, op.cy) * Math.min(1, dt * 2.6) * s.k; cam.pit += (0.17 - cam.pit) * Math.min(1, dt * 3) * s.k;
 }
-export function step(dt) { if (!op) return; if (P.hp <= 0) { clear(); return; } op.t += dt; P.face = 0; P.cd = Math.max(P.cd, 0); ({ chest, sit: rest, light })[op.ty](op, dt); }
+export function step(dt) { if (!op) return; if (P.hp <= 0) { clear(); return; } op.t += dt; P.face = 0; P.cd = Math.max(P.cd, 0); ({ chest, sit: rest, light, bite: biteStep })[op.ty](op, dt); }

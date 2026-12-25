@@ -1,8 +1,8 @@
 // 蒼月鏡廊的裝修：宮殿正面、尖拱窗、肋拱、星空天花板、地毯、掛旗、雕像、天球儀、燈籠
-import * as T from '../three.js?v=f8554d1a';
-import { gm } from '../world.js?v=f8554d1a';
-import { MU, glassy, archGeo, archFrame, carpetTex, starTex, flagTex, moonMirror } from '../moon.js?v=f8554d1a';
-import { MIRROR } from './mirror_level.js?v=f8554d1a';
+import * as T from '../three.js?v=b4872b1b';
+import { gm } from '../world.js?v=b4872b1b';
+import { MU, glassy, archGeo, archFrame, carpetTex, starTex, flagTex, moonMirror } from '../moon.js?v=b4872b1b';
+import { MIRROR } from './mirror_level.js?v=b4872b1b';
 const V = T.Vector3, PI = Math.PI, ARC = (r, t) => new T.TorusGeometry(r, t, 8, 56);
 export function deco({ scene, RM, box, brick, cyl, roofs, roofM, goldM, st, cres }) {
   const room = n => RM.find(r => r.n === n), glass = new Map(), frames = new Map(), gold = new Map(), M = new T.Matrix4(), rotY = new T.Matrix4(), stoneM = new T.MeshLambertMaterial({ color: 0xb4bccd }), tick = [], GOLD = 0xc8a860;

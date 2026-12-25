@@ -1,14 +1,14 @@
 // 白棋：每種棋子用自己的走法攻擊（方向固定在東西南北與斜角，地上會先亮格子）
-import { kneel } from './poise.js?v=f8554d1a';
-import * as T from './three.js?v=f8554d1a';
-import { scene, M, W, gm, floorY, blocked, move, ray, DYN } from './world.js?v=f8554d1a';
-import { G, S, HARD, clamp, damp, angd } from './state.js?v=f8554d1a';
-import * as F from './fx.js?v=f8554d1a';
-import { sfx } from './audio.js?v=f8554d1a';
+import { kneel } from './poise.js?v=b4872b1b'; import { power, best } from './stats.js?v=b4872b1b';
+import * as T from './three.js?v=b4872b1b';
+import { scene, M, W, gm, floorY, blocked, move, ray, DYN } from './world.js?v=b4872b1b';
+import { G, S, HARD, BHP, clamp, damp, angd } from './state.js?v=b4872b1b';
+import * as F from './fx.js?v=b4872b1b';
+import { sfx } from './audio.js?v=b4872b1b';
 const { R } = F, V = T.Vector3, H = Math.PI / 4;
 export const TY = {
   pawn: { n: '白兵', hp: 34, s: 0.0165, r: 0.6, v: 3.6, g: 12, see: 30, dirs: [1, 3, 5, 7] }, knight: { n: '白騎士', hp: 80, s: 0.0185, r: 0.7, v: 4.2, g: 30, see: 36, dirs: [] }, bishop: { n: '白主教', hp: 60, s: 0.0180, r: 0.62, v: 3.8, g: 28, see: 42, dirs: [1, 3, 5, 7] },
-  rook: { n: '白城堡', hp: 210, s: 0.0225, r: 1.0, v: 2.6, g: 55, see: 36, dirs: [0, 2, 4, 6] }, queen: { n: '白王后', hp: 760, s: 0.0225, r: 0.95, v: 5.0, g: 260, see: 40, dirs: [0, 1, 2, 3, 4, 5, 6, 7], elite: 1 }, wking: { n: '白王．指揮官', hp: 520, s: 0.0205, r: 0.9, v: 2.2, g: 150, see: 38, dirs: [0, 1, 2, 3, 4, 5, 6, 7], king: 1 },
+  rook: { n: '白城堡', hp: 210, s: 0.0225, r: 1.0, v: 2.6, g: 70, see: 36, dirs: [0, 2, 4, 6] }, queen: { n: '白王后', hp: 760, s: 0.0225, r: 0.95, v: 5.0, g: 400, see: 40, dirs: [0, 1, 2, 3, 4, 5, 6, 7], elite: 1 }, wking: { n: '白王．指揮官', hp: 520, s: 0.0205, r: 0.9, v: 2.2, g: 240, see: 38, dirs: [0, 1, 2, 3, 4, 5, 6, 7], king: 1 },
   mpawn: { n: '機械兵', hp: 95, s: 0.0185, r: 0.72, v: 3.0, g: 36, see: 44, dirs: [0, 1, 2, 3, 4, 5, 6, 7] }, cannon: { n: '白砲', hp: 240, s: 0.0215, r: 1.05, v: 1.7, g: 60, see: 58, dirs: [0, 2, 4, 6] }, guard: { n: '御林衛', hp: 170, s: 0.0185, r: 0.72, v: 3.3, g: 50, see: 40, dirs: [0, 1, 2, 3, 4, 5, 6, 7] },
   // 虛界的棋子：借用既有的外形，染上自己的光
   sol: { n: '太陽棋', m: 'bishop', hp: 125, s: 0.0190, r: 0.66, v: 3.4, g: 70, see: 46, dirs: [1, 3, 5, 7], c: [1, 0.66, 0.26], e: [0.30, 0.13, 0.01], gl: [1, 0.68, 0.2] }, lun: { n: '月亮棋', m: 'knight', hp: 145, s: 0.0192, r: 0.72, v: 4.6, g: 70, see: 46, dirs: [], c: [0.50, 0.66, 1], e: [0.04, 0.09, 0.26], gl: [0.55, 0.78, 1] }, soul: { n: '棋魂', m: 'rook', hp: 190, s: 0.0205, r: 0.9, v: 3.0, g: 80, see: 46, dirs: [0, 1, 2, 3, 4, 5, 6, 7], c: [0.62, 0.42, 1], e: [0.12, 0.03, 0.30], gl: [0.7, 0.4, 1], op: 0.82 }
@@ -19,14 +19,14 @@ const om = {}; export function olMesh(n, w) { const k = n + w; const q = om[k] ?
 // 地板光斑影子以外的共用：受傷、擊退、死亡
 export class Foe {
   constructor(ty, x, z, o = {}) {
-    const t = TY[ty]; Object.assign(this, { ty, t, x, z, hx: x, hz: z, y: floorY(x, z), hp: t.hp * HARD * (o.hpk || 1), mhp: t.hp * HARD * (o.hpk || 1), r: t.r, camp: o.camp, id: o.id, boss: o.boss, name: o.name || t.n, yaw: R(6.28), st: 'idle', k: R(1), cd: R(0.6, 1.8), hop: R(6), vx: 0, vz: 0, air: 0, hit: 0, sq: 0, frost: 0, burn: 0, sm: o.s || 1, dmg: o.dmg || 1, W: [] });
+    const t = TY[ty]; Object.assign(this, { ty, t, x, z, hx: x, hz: z, y: floorY(x, z), hp: t.hp * (t.king ? BHP : HARD) * (o.hpk || 1), mhp: t.hp * (t.king ? BHP : HARD) * (o.hpk || 1), r: t.r, camp: o.camp, id: o.id, boss: o.boss, name: o.name || t.n, yaw: R(6.28), st: 'idle', k: R(1), cd: R(0.6, 1.8), hop: R(6), vx: 0, vz: 0, air: 0, hit: 0, sq: 0, frost: 0, burn: 0, sm: o.s || 1, dmg: o.dmg || 1, W: [] });
     const mn = t.m || ty; this.h = gm(mn).boundingBox.max.y * t.s * this.sm; this.r *= this.sm; const m = this.mat = new T.MeshLambertMaterial({ map: M[mn].map }); this.gl = t.gl || (W.void ? [0.6, 0.35, 1] : null); if (t.c) m.color.setRGB(...t.c); else if (W.void) m.color.setRGB(0.66, 0.56, 0.95); if (t.op) { m.transparent = true; m.opacity = t.op; } this.e0 = t.e || (W.void ? [0.05, 0.01, 0.13] : [0, 0, 0]); this.g = new T.Group(); this.b = new T.Mesh(gm(mn), m); this.b.castShadow = true; this.o = olMesh(mn, t.elite || t.king ? 0.9 : 0.8); this.g.add(this.b, this.o); this.g.scale.setScalar(t.s * this.sm); G.scn.add(this.g); this.g.visible = false; G.en.push(this);
   }
   get aim() { return new V(this.x, this.y + this.air + this.h * 0.62, this.z); }
   gone() { this.g.removeFromParent(); this.mat.dispose(); this.dead = true; }
   hurt(d, o = {}) {
     if (this.dead || this.st === 'spawn') return; if (this.st === 'stun' && !(this.brk > 0)) d *= 1.5; this.hp -= d; this.hit = 1; this.seen = 1; this.barT = 4; if (this.st === 'idle') { this.st = 'chase'; this.alert(); }
-    F.num(o.x ?? this.x, (o.y ?? this.y + this.h) + 0.3, o.z ?? this.z, Math.max(1, Math.round(d)), o.crit ? 'big' : o.cls || ''); const kb = (o.kb || 0) / (this.t.hp > 150 ? 4 : this.t.hp > 70 ? 1.8 : 1); if (o.dx !== undefined && kb) { this.vx += o.dx * kb; this.vz += o.dz * kb; if (kb > 3 && this.st === 'wind' && !this.t.king && !this.t.elite && Math.random() < 0.6) this.cancel(0.5); } this.sq = 1; if (this.hp <= 0) this.die(o);
+    F.tally(this, d, o.crit); const kb = (o.kb || 0) / (this.t.hp > 150 ? 4 : this.t.hp > 70 ? 1.8 : 1); if (o.dx !== undefined && kb) { this.vx += o.dx * kb; this.vz += o.dz * kb; if (kb > 3 && this.st === 'wind' && !this.t.king && !this.t.elite && Math.random() < 0.6) this.cancel(0.5); } this.sq = 1; if (this.hp <= 0) this.die(o);
   }
   // 御林衛的塔盾：正面的子彈只剩四分之一傷害，出招後才露出破綻
   block(d, cr) { if (this.ty !== 'guard' || !['idle', 'chase', 'home', 'wind'].includes(this.st)) return false; const l = Math.hypot(d.x, d.z) || 1, k = (d.x * Math.sin(this.yaw) + d.z * Math.cos(this.yaw)) / l < -0.45; if (k && cr !== undefined) { F.spark(this.x + Math.sin(this.yaw) * 0.8, this.y + this.h * 0.35, this.z + Math.cos(this.yaw) * 0.8, 6, [1, 0.9, 0.6], 6); sfx('bash', this.x, this.z); } return k; }
@@ -44,7 +44,7 @@ export class Foe {
   wind(t, a) { this.st = 'wind'; this.k = this.wt = t / this.sp; this.a = a; this.want = a; sfx('warn', this.x, this.z); }
   update(dt) {
     const p = G.p, t = this.t; this.dx = p.x - this.x; this.dz = p.z - this.z; const D = this.d = Math.hypot(this.dx, this.dz) || 1e-3; const vis = D < 190; this.g.visible = vis; if (D > 120 && !this.boss) { if (this.st !== 'idle') { this.st = 'idle'; this.x = this.hx; this.z = this.hz; } this.y = floorY(this.x, this.z); this.pose(dt); return; }
-    if (this.frost > 0) { this.frost -= dt; if (Math.random() < dt * 8) F.spark(this.x, this.y + R(this.h), this.z, 1, [0.6, 0.9, 1], 1, { g: 1 }); } if (this.burn > 0) { this.burn -= dt; this.bt = (this.bt || 0) - dt; if (Math.random() < dt * 26) F.glow.add({ x: this.x + R(-0.4, 0.4), y: this.y + R(this.h), z: this.z + R(-0.4, 0.4), vy: 1.6, s: 0.22, gs: 0.3, l: 0.4, c: [1, 0.6, 0.2], c2: [0.8, 0.1, 0], k: 1 }); if (this.bt <= 0) { this.bt = 0.4; this.hurt(3 + S.lv.atk * 0.5, { cls: 'fire' }); if (this.dead) return; } }
+    if (this.frost > 0) { this.frost -= dt; if (Math.random() < dt * 8) F.spark(this.x, this.y + R(this.h), this.z, 1, [0.6, 0.9, 1], 1, { g: 1 }); } if (this.burn > 0) { this.burn -= dt; this.bt = (this.bt || 0) - dt; if (Math.random() < dt * 26) F.glow.add({ x: this.x + R(-0.4, 0.4), y: this.y + R(this.h), z: this.z + R(-0.4, 0.4), vy: 1.6, s: 0.22, gs: 0.3, l: 0.4, c: [1, 0.6, 0.2], c2: [0.8, 0.1, 0], k: 1 }); if (this.bt <= 0) { this.bt = 0.4; this.hurt(3 + (power(1) - 1) * 3.3, { cls: 'fire' }); if (this.dead) return; } }
     const slow = this.frost > 0 ? 0.45 : 1; this.sp = (this.buff > 0 ? 1.35 : 1) * (0.55 + 0.45 * slow); if (this.buff > 0) this.buff -= dt; const s = dt * slow; this.cd -= s; this.k -= s; let mx = 0, mz = 0; const act = p.hp > 0 && G.mode === 'play';
     const go = (tx, tz, v) => { const a = tx - this.x, b = tz - this.z, l = Math.hypot(a, b); if (l > 0.3) { mx = a / l * v; mz = b / l * v; } };
     switch (this.st) {
@@ -112,7 +112,7 @@ export class Foe {
   }
 }
 // 日輪火種：被擊碎的白棋炸開，波及旁邊的
-function blaze(s) { const x = s.x, y = s.y, z = s.z; let k = 0.12; G.shots.push({ up(dt) { k -= dt; if (k > 0) return true; F.boom(x, y + 0.3, z, 2.6); sfx('boom', x, z); const d = 55 * (1 + 0.15 * S.lv.atk); for (const e of [...G.en]) if (!e.dead && e !== s && Math.hypot(e.x - x, e.z - z) < 4.6 + e.r) e.hurt(d, { x: e.x, y: e.aim.y, z: e.z, cls: 'fire', kb: 2, dx: 0, dz: 0, bz: 1 }); return false; } }); }
+function blaze(s) { const x = s.x, y = s.y, z = s.z; let k = 0.12; G.shots.push({ up(dt) { k -= dt; if (k > 0) return true; F.boom(x, y + 0.3, z, 2.6); sfx('boom', x, z); const d = 55 * best(); for (const e of [...G.en]) if (!e.dead && e !== s && Math.hypot(e.x - x, e.z - z) < 4.6 + e.r) e.hurt(d, { x: e.x, y: e.aim.y, z: e.z, cls: 'fire', kb: 2, dx: 0, dz: 0, bz: 1 }); return false; } }); }
 // 射線打敵人：回傳依距離排序的命中
 const XC = [[0, 0], [1, 1], [-1, 1], [1, -1], [-1, -1]], _a = new V(); export function cast(o, d, max, rad = 0) {
   const L = []; for (const e of G.en) { if (e.dead) continue; const lx = e.x - o.x, lz = e.z - o.z; if (lx * lx + lz * lz > (max + 12) ** 2) continue; if (e.spheres) { let b = null; for (const s of e.spheres) { _a.copy(s.p).sub(o); const t = _a.dot(d); if (t < 0 || t > max + s.r) continue; const q = Math.sqrt(Math.max(0, _a.lengthSq() - t * t)); if (q < s.r + rad) { const tt = t - Math.sqrt(Math.max(0, s.r * s.r - q * q)); if (!b || tt < b.t - (s.k > 1 ? 3 : 0)) b = { e, t: Math.max(0.1, tt), k: s.k }; } } if (b) L.push(b); continue; }

@@ -1,0 +1,37 @@
+// 五項數值、職業、戒指、武器強化
+import { S, G, clamp } from './state.js?v=b4872b1b';
+export const CAP = 99, KEYS = ['hp', 'mp', 'st', 'gun', 'mel'];
+export const STAT = {
+  hp: { n: '生命', d: '體力上限（紅條）', c: '#b3261e' }, mp: { n: '法力', d: '戰技能量上限（藍條）', c: '#2f62b8' }, st: { n: '耐力', d: '耐力上限（綠條）', c: '#4f8a3a' },
+  gun: { n: '集中力', d: '槍械與槍械戰技的傷害', c: '#8a5a17' }, mel: { n: '力氣', d: '近戰武器與近戰戰技的傷害', c: '#6a2f7a' }
+};
+export const CLS = {
+  king: { n: '君王', i: '♚', at: [10, 8, 10, 10, 10], w: ['gun1', 'longsword'], t: '槍和劍都會一點，沒有短處', hue: null },
+  rook: { n: '城堡', i: '♜', at: [14, 5, 10, 5, 14], w: ['hammer'], t: '體力最厚、力氣最大，出手沉重', hue: 0.595, cape: ['#142338', '#24405f', '#0e1a2b'] },
+  knight: { n: '騎士', i: '♞', at: [9, 7, 14, 7, 11], w: ['katana'], t: '耐力最長，靠閃避和快刀取勝', hue: 0.40, cape: ['#123022', '#1f5238', '#0c2318'] },
+  bishop: { n: '主教', i: '♝', at: [7, 14, 7, 13, 7], w: ['gun1', 'dagger'], t: '法力最深、槍法最準，但身子單薄', hue: 0.78, cape: ['#2a1540', '#4a2668', '#1c0d2c'] }
+};
+export const base = k => Object.fromEntries(KEYS.map((q, i) => [q, CLS[k].at[i]]));
+export const cls = () => CLS[S.cls] || CLS.king;
+// 四十點以前每點都很有感，四十到六十減半，六十以後只剩一點點
+const soft = (v, a, b, c, lo = 0) => Math.min(v, 40) * a + clamp(v - 40, 0, 20) * b + Math.max(0, v - 60) * c + lo;
+export const F_ = {
+  hp: v => Math.round(soft(v, 6.6, 3, 1.1, 34)), mp: v => Math.round(soft(v, 5, 2.5, 0.8, 60)), st: v => Math.round(soft(v, 4.5, 2, 0.6, 55)),
+  gun: v => soft(v, 0.037, 0.019, 0.0065, 0.63), mel: v => soft(v, 0.037, 0.019, 0.0065, 0.63)
+};
+// ---- 戒指 ----
+export const RINGS = {
+  prisoner: { n: '囚徒指環', d: '生命 +5', at: { hp: 5 }, c: '#c0392b', w: '南境大監牢', t: '用斷掉的鐐銬磨成。戴過它的人都活得比獄卒久。' }, chain: { n: '鐵鍊指環', d: '耐力 +5', at: { st: 5 }, c: '#7f8c8d', w: '南境大監牢', t: '一節鐵鍊首尾相咬，怎麼拉也拉不斷。' },
+  wood: { n: '腐木指環', d: '從高處摔下的傷害減半', c: '#8a6a3a', w: '腐木棋寨', t: '朽木又軟又輕，掉到井底也不會碎。' }, hunter: { n: '獵人指環', d: '集中力 +5', at: { gun: 5 }, c: '#d98e2b', w: '腐木棋寨', t: '獵人把它套在扣扳機的手指上。' }, fang: { n: '毒牙指環', d: '不會中毒', c: '#7dbb2c', w: '腐木棋寨', t: '毒蛇從來不會被自己的牙毒死。' },
+  cog: { n: '齒輪指環', d: '耐力恢復加快五成', c: '#b08a3c', w: '齒輪古城', t: '古城停了三百年，只有這枚小齒輪還在轉。' }, forge: { n: '鍛爐指環', d: '力氣 +5', at: { mel: 5 }, c: '#e2571e', w: '齒輪古城', t: '貼著皮膚的那一面，永遠是熱的。' },
+  crown: { n: '王冠指環', d: '五項數值各 +2', at: { hp: 2, mp: 2, st: 2, gun: 2, mel: 2 }, c: '#ffd24a', w: '王城', t: '加冕那天，王冠上缺了一小塊金子。原來在這裡。' }, greed: { n: '貪婪指環', d: '得到的金幣多兩成', c: '#f2b32e', w: '王城', t: '稅務官臨死前還緊緊握著它。' }, breach: { n: '破城指環', d: '削韌效果提高三成', c: '#8e9aa8', w: '王城', t: '攻破城門的那支撞鎚，鎚頭上的鐵打成的。' },
+  star: { n: '星辰指環', d: '法力 +5', at: { mp: 5 }, c: '#6ea8ff', w: '蒼月鏡廊', t: '把它舉到月光下，裡面有一片會流動的夜空。' }, mirage: { n: '鏡影指環', d: '戰技消耗的能量少兩成', c: '#b9c8ff', w: '蒼月鏡廊', t: '鏡子裡的那隻手，也戴著一枚一樣的。' }
+};
+export const worn = k => S.rw.includes(k), val = k => S.at[k] + S.rw.reduce((a, r) => a + (RINGS[r]?.at?.[k] || 0), 0);
+export const ringIcon = (k, cl = '') => `<i class="ic rg ${cl}" style="--rc:${RINGS[k]?.c || '#555'}"><svg viewBox="0 0 48 48" aria-hidden="true"><ellipse cx="24" cy="30" rx="13" ry="13.5" fill="none" stroke="#3a1f0a" stroke-width="7.5"/><ellipse cx="24" cy="30" rx="13" ry="13.5" fill="none" stroke="#c8963a" stroke-width="5"/><path d="M13.5 23.5A13 13.5 0 0 1 24 16.6" fill="none" stroke="#ffe9a8" stroke-width="1.8" stroke-linecap="round"/><path d="M15.5 13 19 5.5h10l3.5 7.5L24 22z" fill="var(--rc)" stroke="#3a1f0a" stroke-width="1.8" stroke-linejoin="round"/><path d="M19 5.5 21.5 12 24 22 26.5 12 29 5.5M15.5 13h17" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1"/></svg></i>`;
+// ---- 強化 ----
+export const UPMAX = 5, NEED = [1, 1, 2, 3, 3], up = k => S.up[k] || 0, upk = k => 1 + 0.08 * up(k), plus = k => up(k) ? ` +${up(k)}` : '';
+// ---- 傷害與等級 ----
+export const power = (isGun, w) => F_[isGun ? 'gun' : 'mel'](val(isGun ? 'gun' : 'mel')) * (w ? upk(w) : 1), best = () => Math.max(power(1), power(0));
+export const level = () => KEYS.reduce((a, k) => a + S.at[k], 0) - 47;            // 剛開局是 1 級
+export const cost = () => { const l = level() - 1; return Math.round(25 + 2.2 * l + 0.045 * l * l); };

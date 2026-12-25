@@ -1,5 +1,5 @@
 // 光影：所有材質共用的太陽、天光、陰影、雲影、遠近霧色。改的是 three 的著色器片段，各處材質不用另外接線
-import * as T from './three.js?v=f8554d1a';
+import * as T from './three.js?v=b4872b1b';
 export const L = {                              // 共用的著色器參數
   uW: { value: 1 },                             // 1＝大世界、0＝箱庭或虛界（用原本的打光）
   uSunW: { value: new T.Vector3(0, 1, 0) },     // 光源方向（夜裡是月亮）

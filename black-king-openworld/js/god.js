@@ -1,9 +1,9 @@
 // 真正的終局：棋神。左手太陽、右手新月、頭是一顆黑洞。四階段：棋魂 → 太陽 → 月亮 → 黑洞
-import { kneel } from './poise.js?v=f8554d1a';
-import * as T from './three.js?v=f8554d1a';
-import { scene, M, W, gm, lam, floorY } from './world.js?v=f8554d1a';
-import { G, S, HARD, clamp, damp, angd } from './state.js?v=f8554d1a';
-import * as F from './fx.js?v=f8554d1a'; import { sfx } from './audio.js?v=f8554d1a'; import { Foe } from './foes.js?v=f8554d1a'; import { Sov } from './sov.js?v=f8554d1a'; import { crumble, mend } from './void.js?v=f8554d1a';
+import { kneel } from './poise.js?v=b4872b1b';
+import * as T from './three.js?v=b4872b1b';
+import { scene, M, W, gm, lam, floorY } from './world.js?v=b4872b1b';
+import { G, S, HARD, BHP, clamp, damp, angd } from './state.js?v=b4872b1b';
+import * as F from './fx.js?v=b4872b1b'; import { sfx } from './audio.js?v=b4872b1b'; import { Foe } from './foes.js?v=b4872b1b'; import { Sov } from './sov.js?v=b4872b1b'; import { crumble, mend } from './void.js?v=b4872b1b';
 const { R } = F, V = T.Vector3, C = 5, N = 12, SU = [1, 0.66, 0.14], SD = [1, 0.32, 0.02], MO = [0.52, 0.76, 1], VI = [0.70, 0.36, 1], WH = [1, 0.95, 1], BLUE = [0.15, 0.65, 1];
 const ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 const LS = [['phantom', 'hurl', 'slam', 'phantom', 'summon', 'slam', 'hurl'], ['solar', 'hurl', 'flare', 'slam', 'phantom', 'solar', 'summon', 'slam'], ['cres', 'blink', 'eclipse', 'slam', 'solar', 'cres', 'summon', 'phantom', 'slam'], ['collapse', 'solar', 'cres', 'phantom', 'flare', 'collapse', 'eclipse', 'hurl']];
@@ -11,13 +11,13 @@ const PH = ['', '棋魂', '太陽', '月亮', '黑洞'], TIP = ['', '', '「讓�
 export class God extends Sov {
   constructor(cx, cz) {
     super(cx, cz, { m: 'gm', sc: 0.056, sp: [[0, 157, 2, 20, 1.7], [0, 103, 21, 13, 1.7], [0, 104, 0, 38, 1], [0, 68, 0, 34, 1], [-20, 30, 2, 20, 1], [20, 30, 2, 20, 1], [0, -12, 0, 58, 0.7], [-60, 118, 20, 26, 1], [60, 118, 20, 26, 1]] });
-    Object.assign(this, { name: '棋神', cls: 'gd', hp: 18000 * HARD, mhp: 18000 * HARD, ar: 30, r: 3, h: 14, dz: 16, z: cz - 16, base: 3.7 }); this.gh = {}; this.li.color.setRGB(0.75, 0.5, 1); this.hands = [new V(-76.35, 117, 45), new V(79.6, 127, 45)];
+    Object.assign(this, { name: '棋神', cls: 'gd', hp: 18000 * BHP, mhp: 18000 * BHP, ar: 30, r: 3, h: 14, dz: 16, z: cz - 16, base: 3.7 }); this.gh = {}; this.li.color.setRGB(0.75, 0.5, 1); this.hands = [new V(-76.35, 117, 45), new V(79.6, 127, 45)];
   }
   get aim() { return this.at(0, 103, 20); } get eye() { return this.at(0, 157, 10); }
   start() { super.start(); this.z = this.hz - this.dz; this.k = 3.4; this.air = this.base + 14; this.ring0 = 0; this.ar = 30; this.pull = 0; W.vk = 0; this.rot = 0; mend(); }
   reset() { super.reset(); this.z = this.hz - this.dz; this.air = this.base; this.ring0 = 0; this.ar = 30; this.pull = 0; W.vk = 0; mend(); }
   hurt(d, o = {}) {
-    if (this.dead || ['sleep', 'intro', 'dying'].includes(this.st)) return; if (this.st === 'crown') d *= 0.2; if (this.st === 'stun' && !(this.brk > 0)) d *= 1.5; this.hp -= d; this.hit = 1; F.num(o.x ?? this.x, (o.y ?? 8) + 0.4, o.z ?? this.z, Math.max(1, Math.round(d)), o.crit ? 'big' : o.cls || ''); const f = this.hp / this.mhp;
+    if (this.dead || ['sleep', 'intro', 'dying'].includes(this.st)) return; if (this.st === 'crown') d *= 0.2; if (this.st === 'stun' && !(this.brk > 0)) d *= 1.5; this.hp -= d; this.hit = 1; F.tally(this, d, o.crit); const f = this.hp / this.mhp;
     if (this.hp <= 0) { this.hp = 0; this.st = 'dying'; this.k = this.k0 = 7; this.pull = 0; F.unwarn(this.all); this.W = []; for (const e of this.pw) if (!e.dead) e.die(); sfx('roar'); G.slowmo(0.2, 1.8); G.shake = 1.5; } else this.want2 = Math.max(this.want2, f < 0.26 ? 4 : f < 0.52 ? 3 : f < 0.77 ? 2 : 0);
   }
   tint() { return [VI, VI, SU, MO, VI][this.ph]; }

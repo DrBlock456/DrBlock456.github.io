@@ -1,10 +1,11 @@
 // 各關卡專屬的內容：出入口、謎題、結尾
-import * as T from './three.js?v=f8554d1a';
-import { gm, lam } from './world.js?v=f8554d1a';
-import { G, S, clamp } from './state.js?v=f8554d1a';
-import * as F from './fx.js?v=f8554d1a';
-import { P } from './hero.js?v=f8554d1a';
-import { sfx } from './audio.js?v=f8554d1a';
+import * as T from './three.js?v=b4872b1b';
+import { gm, lam } from './world.js?v=b4872b1b';
+import { G, S, clamp } from './state.js?v=b4872b1b';
+import * as F from './fx.js?v=b4872b1b';
+import { P } from './hero.js?v=b4872b1b';
+import { sfx } from './audio.js?v=b4872b1b';
+import { iceRoom } from './ice.js?v=b4872b1b';
 export const EXTRA = {};
 // ---- 腐木棋寨：小卒升變 ----
 // 五個毒池排成一列，石卒從東邊往西走。三道水閘各自牽動幾個池；池號從石卒那頭數起
@@ -62,7 +63,7 @@ EXTRA.prison = (d, D) => {
       sfx('no'); G.toast('鐵柵從這裡抬不起來，要轉動同一層的絞盤');
     },
     winch(i, n) { G.toast(`通往${FL[i]}的鐵柵升起來了${n === 3 ? '。中央的升降機也能用了' : ''}`); },
-    opts(add) { add(-9.6, 2.4, -15, 2.2, '和隔壁的囚犯說話', () => D.api.inmate()); },
+    opts(add) { add(-9.6, 1.2, -15, 2.2, '和老黑兵說話', () => D.api.inmate()); },
     step(dt) {
       const b = G.boss?.cls === 'wd' && G.boss.on; if (!b && !hall.open) d.openGate(hall); if (b && hall.open) { d.shutGate(hall); sfx('gate2'); }
       if (!S.camps.warden && !G.boss && P.hp > 0 && G.mode === 'play' && P.y > 35 && P.z < 5.4 && P.z > -18) D.api.warden();
@@ -72,9 +73,11 @@ EXTRA.prison = (d, D) => {
 };
 // ---- 王城：王座廳的門與王座後的門 ----
 EXTRA.castle = (d, D) => {
-  const hall = d.gates.find(g => g.ty === 'hall'), king = d.gates.find(g => g.ty === 'king');
+  const hall = d.gates.find(g => g.ty === 'hall'), king = d.gates.find(g => g.ty === 'king'), ice = iceRoom(d, D);
   return {
+    enter: ice.enter, opts: ice.opts,
     step(dt) {
+      ice.step(dt);
       const b = G.boss?.cls === 'sv' && G.boss.on; if (S.stage > 10) { if (!king.open) d.openGate(king); }
       if (!b && !hall.open) d.openGate(hall); if (b && hall.open) { d.shutGate(hall); sfx('gate2'); }
       if (S.stage === 9 && !G.boss && P.hp > 0 && G.mode === 'play' && P.y > 5 && P.y < 9 && P.z < -40 && P.z > -98 && Math.abs(P.x) < 33) D.api.king();

@@ -1,7 +1,7 @@
 // 特效：粒子、曳光、光暈、地面預警格、碎片、傷害數字
-import * as T from './three.js?v=f8554d1a';
-import { scene, uniforms, GLSL, floorY, groundY, withU, W } from './world.js?v=f8554d1a';
-import { RAW } from './shade.js?v=f8554d1a';
+import * as T from './three.js?v=b4872b1b';
+import { scene, uniforms, GLSL, floorY, groundY, withU, W } from './world.js?v=b4872b1b';
+import { RAW } from './shade.js?v=b4872b1b';
 const V = T.Vector3, R = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a);
 export { R };
 function sprite() { const c = document.createElement('canvas'); c.width = 256; c.height = 64; const g = c.getContext('2d'); const rg = (x, f) => { const q = g.createRadialGradient(x, 32, 0, x, 32, 31); f(q); g.fillStyle = q; g.fillRect(x - 32, 0, 64, 64); };
@@ -58,6 +58,8 @@ export function boom(x, y, z, r, fire = true) { flash(x, y + 0.5, z, r * 0.8, [0
 
 // 傷害數字（DOM）
 const box = document.getElementById('dmg'), nums = [], free = [];
+// 傷害不從敵人身上跳出來：累加在血條右下方，五秒沒再打中才消失
+export const HITS = new Map(), KEEP = 5; export function tally(e, d, crit) { const h = HITS.get(e) || { n: 0 }; h.n += d; h.t = KEEP; h.p = 1; h.c = crit ? 1 : 0; HITS.set(e, h); }
 export function num(x, y, z, t, cls = '') { let e = free.pop(); if (!e) { if (nums.length > 40) return; e = document.createElement('i'); box.append(e); } e.className = cls; e.textContent = t; e.style.opacity = 1; nums.push({ e, x: x + R(-0.3, 0.3), y, z: z + R(-0.3, 0.3), t: 0, l: cls.includes('big') ? 1.1 : 0.75, dx: R(-20, 20) }); }
 // 預警格底下的草先伏倒，格子才看得清楚
 function lay(o) { const a = o.w / 2, b = (o.h ?? o.w) / 2, m = Math.min(a, b), l = Math.max(a, b) - m, s = Math.sin(o.rot), c = Math.cos(o.rot), dx = b > a ? s : c, dz = b > a ? c : -s, n = m > 0.05 ? Math.min(24, Math.ceil(l * 2 / m)) : 0; for (let i = 0; i <= n; i++) { const t = n ? -l + 2 * l * i / n : 0; W.tramp(o.x + dx * t, o.z + dz * t, m * 1.15, 1); } }

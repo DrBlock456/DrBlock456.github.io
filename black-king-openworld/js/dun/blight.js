@@ -1,8 +1,8 @@
 // 由草圖轉成的關卡（自動產生）
-import { makeChest, OPEN } from '../chest.js?v=f8554d1a';
-import { flat } from './flat.js?v=f8554d1a';
-import * as T from '../three.js?v=f8554d1a';
-import { TOP, SHAFT, PLAT, RAMP, LAD, FRAG, JUMP, DROP, TUN, POST, FIRE, TORCH, CHEST, PAWN, ARCH, PEND, LIFT, LEVER, GATE, PUZ, POLE, LINKS, UP, wallR } from './blight_level.js?v=f8554d1a';
+import { makeChest, OPEN } from '../chest.js?v=b4872b1b';
+import { flat } from './flat.js?v=b4872b1b';
+import * as T from '../three.js?v=b4872b1b';
+import { TOP, SHAFT, PLAT, RAMP, LAD, FRAG, JUMP, DROP, TUN, POST, FIRE, TORCH, CHEST, PAWN, ARCH, PEND, LIFT, LEVER, GATE, PUZ, POLE, LINKS, UP, wallR } from './blight_level.js?v=b4872b1b';
 export default function (H) {
 
 
@@ -174,17 +174,18 @@ const blockF = (x, z) => P.fly > 0 ? false : foes.some(e => !e.dead && Math.abs(
 function foeStep(dt) { if (H.calm()) return; swCd -= dt; swing -= dt; P.inv = Math.max(0, P.inv - dt); P.fly = Math.max(0, (P.fly || 0) - dt); if (P.shove !== undefined && P.g) { if (P.shove - P.y > 2.5 && P.hp > 0) say('被打下去了'); P.shove = undefined; }
   const calm = FIRE.some(q => Math.abs(q[2] - P.y) < 1.5 && Math.hypot(q[0] - P.x, q[1] - P.z) < 4); let busy = 0; for (const e of foes) if (e.st === 'wind' || e.st === 'dash') busy++;
   for (const e of foes) { const dx = P.x - e.x, dz = P.z - e.z, d = Math.hypot(dx, dz), dy = P.y - e.y, near = d < 36 && Math.abs(dy) < 22; e.g.visible = d < 27 && Math.abs(dy) < 18 && e.dead < 1.2; if (!near && !e.air) { if (e.st !== 'idle') { e.st = 'idle'; } continue; } const K = e.K; let hop = 0, lean = 0;
-    if (e.dead) e.dead += dt; e.hit = Math.max(0, (e.hit || 0) - dt); const slow = Math.exp(-5 * dt); e.kx *= slow; e.kz *= slow; const go = (x, z) => { if (!e.W.some(w => e.y < w.y1 - 0.1 && e.y + 1 > w.y0 && Math.abs(x - w.x) < w.w / 2 + 0.3 && Math.abs(z - w.z) < w.d / 2 + 0.3 && (!(e.air) || w.y1 - w.y0 > 0.9))) { e.x = x; e.z = z; return true; } return false; };
+    if (e.dead) e.dead += dt; e.hit = Math.max(0, (e.hit || 0) - dt); const slow = Math.exp(-5 * dt); e.kx *= slow; e.kz *= slow; if (e.nk && !e.air && !e.dead && H.brood?.pre(e, dt, d, dx, dy, dz)) continue; const go = (x, z) => { if (!e.W.some(w => e.y < w.y1 - 0.1 && e.y + 1 > w.y0 && Math.abs(x - w.x) < w.w / 2 + 0.3 && Math.abs(z - w.z) < w.d / 2 + 0.3 && (!(e.air) || w.y1 - w.y0 > 0.9))) { e.x = x; e.z = z; return true; } return false; };
     if (e.air || e.dead) { go(e.x + e.kx * dt, e.z + e.kz * dt); e.vy -= 20 * dt; const [h] = under(e.x, e.y, e.z), ny = e.y + e.vy * dt; if (e.vy <= 0 && ny <= h) { e.y = h; e.vy = 0; if (e.air && e.y0 - h > 1.6 && !e.dead && Math.abs((hAt(e.f, e.x, e.z) ?? -99) - h) > 0.6) { e.dead = 0.4; kills++; say('把敵人打下去了', 1.4); } e.air = 0; } else e.y = ny; }
-    else { const see = !calm && P.hp > 0 && d < K.see && Math.abs(dy) < 2.6; let mx = 0, mz = 0, sp = K.sp; e.k -= dt; const face = (x, z, q) => { const a = Math.atan2(x, z); e.yaw += Math.atan2(Math.sin(a - e.yaw), Math.cos(a - e.yaw)) * Math.min(1, dt * q); };
-      if (e.ty === 'a') { if (see || !calm && P.hp > 0 && d < K.see && Math.abs(dy) < 4.5) { face(dx, dz, 8); lean = e.k < 0.6 ? -0.12 : 0; if (e.k < 0) { e.k = 2.4; const v = new V(dx, dy, dz).normalize().multiplyScalar(13), m = new T.Mesh(BX, glow); m.scale.set(0.07, 0.07, 0.8); m.position.set(e.x, e.y + 0.9, e.z); m.lookAt(P.x, P.y + 0.9, P.z); scene.add(m); darts.push({ m, v, k: 1.8 }); } } else e.k = Math.max(e.k, 0.9); }
+    else { const see = !calm && P.hp > 0 && (d < K.see || e.nk && H.brood?.al(e) && d < 24) && Math.abs(dy) < 2.6; let mx = 0, mz = 0, sp = K.sp; e.k -= dt; const face = (x, z, q) => { const a = Math.atan2(x, z); e.yaw += Math.atan2(Math.sin(a - e.yaw), Math.cos(a - e.yaw)) * Math.min(1, dt * q); };
+      const q_ = e.nk && H.brood ? H.brood.act(e, { dt, d, dx, dy, dz, see, los: e.los !== false, face, busy }) : null; if (q_) { mx = q_.mx; mz = q_.mz; sp = q_.sp; lean = q_.lean; }
+      else if (e.ty === 'a') { if (see || !calm && P.hp > 0 && d < K.see && Math.abs(dy) < 4.5) { face(dx, dz, 8); lean = e.k < 0.6 ? -0.12 : 0; if (e.k < 0) { e.k = 2.4; const v = new V(dx, dy, dz).normalize().multiplyScalar(13), m = new T.Mesh(BX, glow); m.scale.set(0.07, 0.07, 0.8); m.position.set(e.x, e.y + 0.9, e.z); m.lookAt(P.x, P.y + 0.9, P.z); scene.add(m); darts.push({ m, v, k: 1.8 }); } } else e.k = Math.max(e.k, 0.9); }
       else if (e.st === 'wind') { face(dx, dz, e.k > 0.15 ? 9 : 0); lean = -0.42; if (e.k < 0) { e.st = 'dash'; e.k = K.dt; e.did = 0; } }
       else if (e.st === 'dash') { mx = Math.sin(e.yaw); mz = Math.cos(e.yaw); sp = K.dash; lean = 0.4; if (!e.did && d < (e.ty === 'k' ? 1.25 : 1.1) && Math.abs(dy) < 1.2) { e.did = 1; knock(mx + dx / (d || 1) * 0.4, mz + dz / (d || 1) * 0.4, K.push, K.up, K.dmg, e.ty === 'k' ? '被騎士撞倒了' : '被白兵打倒了'); } if (e.k < 0) { e.st = 'rest'; e.k = K.rest; } }
       else if (e.st === 'rest') { if (e.k < 0) e.st = 'idle'; }
       else if (see) { face(dx, dz, 8); if (d < K.r && busy < 2) { e.st = 'wind'; e.k = K.wind; busy++; } else if (d > 1.5) { mx = dx / d; mz = dz / d; } }
       else { const X = e.tx - e.x, Z = e.tz - e.z, q = Math.hypot(X, Z); if (q > 0.3 && e.k > -4) { mx = X / q; mz = Z / q; sp = 0.9; face(X, Z, 4); } else { const p = inF(e.f, e.x0 + Math.sin(t * 3 + e.x0) * 2.4, e.z0 + Math.cos(t * 2 + e.z0) * 2.4, 0.6); e.tx = p[0]; e.tz = p[1]; e.k = 1; } }
       let X = e.x + (mx * sp + e.kx) * dt, Z = e.z + (mz * sp + e.kz) * dt; for (const o of foes) if (o !== e && o.f === e.f && !o.dead) { const q = Math.hypot(X - o.x, Z - o.z); if (q < 0.9 && q > 0.01) { X += (X - o.x) / q * dt * 2; Z += (Z - o.z) / q * dt * 2; } } if (Math.hypot(e.kx, e.kz) < 1) [X, Z] = inF(e.f, X, Z, 0.45); const kn = Math.hypot(e.kx, e.kz) > 1, tr = (a, b) => (kn || hAt(e.f, a, b) !== null) && go(a, b); if (!tr(X, Z) && !tr(X, e.z)) tr(e.x, Z); const h = hAt(e.f, e.x, e.z); if (h === null) { e.air = 1; } else e.y = h; if (mx || mz) { e.bob += dt * (sp > 2 ? 11 : 6); hop = Math.abs(Math.sin(e.bob)) * 0.16; } }
-    const hot = e.hit > 0; e.b.material = hot ? hotM : FMAT[e.ty]; e.e1.material = e.e2.material = hot ? eyeW : eyeM; e.e1.scale.y = e.e2.scale.y = hot ? 0.11 : 0.06; e.g.position.set(e.x, e.y + hop, e.z); e.lean = (e.lean || 0) + (lean - (e.lean || 0)) * Math.min(1, dt * 14); e.g.rotation.set(e.dead ? -Math.min(1.5, e.dead * 6) : e.lean, e.yaw, 0); }
+    const hot = e.hit > 0; e.b.material = hot ? hotM : FMAT[e.ty]; e.e1.material = e.e2.material = hot ? eyeW : eyeM; e.e1.scale.y = e.e2.scale.y = hot ? 0.11 : 0.06; e.g.position.set(e.x, e.y + hop, e.z); e.lean = (e.lean || 0) + (lean - (e.lean || 0)) * Math.min(1, dt * 14); e.g.rotation.set(e.dead ? -Math.min(1.5, e.dead * 6) : e.lean, e.yaw, 0); if (e.nk) H.brood?.post(e, dt); }
   arcM.visible = swing > 0; if (swing > 0) { arcM.position.set(P.x, P.y + 0.85, P.z); arcM.rotation.y = P.yaw - Math.PI / 2 + Math.PI / 2 + (swing - 0.1) * 5 + Math.PI; arcM.material.opacity = swing * 4; } }
 // ---- 走動 ----
 // 搭升降機：移動中只要人在升降機上（跳起來也算）就跟著一起走，不會掉下去、也不會被甩出去

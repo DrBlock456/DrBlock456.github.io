@@ -1,13 +1,13 @@
 // 魔王：毒龍。場地是 6 公尺一格的棋盤，火焰攻擊會先亮格子
-import { kneel } from './poise.js?v=f8554d1a';
-import * as T from './three.js?v=f8554d1a';
-import { scene, M, W, gm, floorY } from './world.js?v=f8554d1a';
-import { G, S, HARD, clamp, damp, angd } from './state.js?v=f8554d1a';
-import * as F from './fx.js?v=f8554d1a'; import { sfx } from './audio.js?v=f8554d1a'; import { olMesh } from './foes.js?v=f8554d1a';
+import { kneel } from './poise.js?v=b4872b1b';
+import * as T from './three.js?v=b4872b1b';
+import { scene, M, W, gm, floorY } from './world.js?v=b4872b1b';
+import { G, S, HARD, BHP, clamp, damp, angd } from './state.js?v=b4872b1b';
+import * as F from './fx.js?v=b4872b1b'; import { sfx } from './audio.js?v=b4872b1b'; import { olMesh } from './foes.js?v=b4872b1b';
 const { R } = F, V = T.Vector3, SC = 0.036;
 export class Dragon {
   constructor() {
-    const [x, z] = W.lair; Object.assign(this, { x, z: z, y: floorY(x, z), hx: x, hz: z, r: 3.6, h: 14, hp: 3400 * HARD, mhp: 3400 * HARD, name: '毒龍', yaw: -Math.PI / 2, st: 'sleep', k: 0, air: 0, hit: 0, n: 0, W: [], dragon: 1, aw: 0, fa: 0, t: { king: 0, hp: 9999 }, fl: { value: new T.Vector3(26, 106, 0) } });
+    const [x, z] = W.lair; Object.assign(this, { x, z: z, y: floorY(x, z), hx: x, hz: z, r: 3.6, h: 14, hp: 3400 * BHP, mhp: 3400 * BHP, name: '毒龍', yaw: -Math.PI / 2, st: 'sleep', k: 0, air: 0, hit: 0, n: 0, W: [], dragon: 1, aw: 0, fa: 0, t: { king: 0, hp: 9999 }, fl: { value: new T.Vector3(26, 106, 0) } });
     const g = gm('dragon'); const m = this.mat = new T.MeshLambertMaterial({ map: M.dragon.map, side: T.DoubleSide }), fl = this.fl; const patch = q => sh => { sh.uniforms.uFl = fl; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float wf;uniform vec3 uFl;').replace('#include <begin_vertex>', `vec3 transformed=position+normal*${q};if(wf>0.){float sg=sign(transformed.x);vec2 c=vec2(sg*uFl.x,uFl.y);vec2 d=transformed.xy-c;float a=uFl.z*wf*sg;transformed.xy=c+mat2(cos(a),sin(a),-sin(a),cos(a))*d;}`); }; m.onBeforeCompile = patch('0.');
     this.g = new T.Group(); this.b = new T.Mesh(g, m); this.b.castShadow = true; const om = new T.MeshBasicMaterial({ color: 0x120a06, side: T.BackSide }); om.onBeforeCompile = patch('.8'); om.customProgramCacheKey = () => 'dro'; this.o = new T.Mesh(g, om); this.g.add(this.b, this.o); this.g.scale.setScalar(SC); this.b.frustumCulled = this.o.frustumCulled = false; scene.add(this.g); G.en.push(this);
     this.sp0 = [[0, 95, -10, 78, 1], [0, 170, 55, 42, 1], [-4, 240, 140, 46, 1.6], [170, 190, -40, 75, 0.6], [-170, 190, -40, 75, 0.6], [0, 50, -120, 55, 0.8]]; this.spheres = this.sp0.map(s => ({ p: new V(), r: s[3] * SC, k: s[4] })); this.pose(0);
@@ -17,7 +17,7 @@ export class Dragon {
   gone() { scene.remove(this.g); this.dead = true; }
   start() { this.st = 'roar'; this.k = 2.6; this.on = true; G.boss = this; sfx('roar'); G.shake = 1; }
   reset() { F.unwarn(this.W); Object.assign(this, { x: this.hx, z: this.hz, st: 'sleep', hp: this.mhp, on: false, air: 0, rage: false, yaw: -Math.PI / 2 }); }
-  hurt(d, o = {}) { if (this.dead || this.st === 'sleep' || this.st === 'dying') return; if (this.st === 'stun' && !(this.brk > 0)) d *= 1.5; this.hp -= d; this.hit = 1; F.num(o.x ?? this.x, (o.y ?? 8) + 0.4, o.z ?? this.z, Math.max(1, Math.round(d)), o.crit ? 'big' : o.cls || ''); if (this.hp <= 0) { this.st = 'dying'; this.k = 5; F.unwarn(this.W); sfx('roar'); G.slowmo(0.2, 1.4); G.shake = 1.4; } else if (!this.rage && this.hp < this.mhp * 0.5) this.wantRage = true; }
+  hurt(d, o = {}) { if (this.dead || this.st === 'sleep' || this.st === 'dying') return; if (this.st === 'stun' && !(this.brk > 0)) d *= 1.5; this.hp -= d; this.hit = 1; F.tally(this, d, o.crit); if (this.hp <= 0) { this.st = 'dying'; this.k = 5; F.unwarn(this.W); sfx('roar'); G.slowmo(0.2, 1.4); G.shake = 1.4; } else if (!this.rage && this.hp < this.mhp * 0.5) this.wantRage = true; }
   cells() { const L = []; for (let i = -6; i < 6; i++) for (let j = -6; j < 6; j++) { const x = this.hx + (i + 0.5) * 6, z = this.hz + (j + 0.5) * 6; if (Math.hypot(x - this.hx, z - this.hz) < 38) L.push({ x, z, c: (i + j) & 1 }); } return L; }
   next() {
     const D = this.d, r = this.rage; if (this.wantRage) { this.wantRage = false; this.rage = true; this.st = 'roar'; this.k = 2.4; sfx('roar'); G.shake = 1.2; G.toast('毒龍暴怒了'); this.nx = 'burn'; return; }

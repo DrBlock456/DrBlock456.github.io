@@ -1,35 +1,35 @@
 // 北岸：齒輪古城的外觀（城樓、鐵門、崖頂出口）與門前的謎題「皇后不相見」
-import * as T from './three.js?v=e6e99ddf';
-import { scene, W, gm, lam, groundY, floorY, DYN } from './world.js?v=e6e99ddf';
-import { G, S, clamp } from './state.js?v=e6e99ddf';
-import * as F from './fx.js?v=e6e99ddf';
-import { P } from './hero.js?v=e6e99ddf';
-import { sfx } from './audio.js?v=e6e99ddf';
-import { mouth } from './pit.js?v=e6e99ddf';
-import { gear, gearR, meshRot, banner, windows, beamMat, iron as ironM } from './deco.js?v=e6e99ddf';
+import * as T from './three.js?v=8011bcb2';
+import { scene, W, gm, lam, groundY, floorY, DYN } from './world.js?v=8011bcb2';
+import { G, S, clamp } from './state.js?v=8011bcb2';
+import * as F from './fx.js?v=8011bcb2';
+import { P } from './hero.js?v=8011bcb2';
+import { sfx } from './audio.js?v=8011bcb2';
+import { mouth } from './pit.js?v=8011bcb2';
+import { gear, gearR, meshRot, banner, windows, beamMat, iron as ironM } from './deco.js?v=8011bcb2';
 const { R } = F, V = T.Vector3, N = 5, CW = 2.1, BX = -222, BZ = -216, FIX = 2;
 const cell = (i, j) => [BX + (i - 2) * CW, BZ + (j - 2) * CW];
 let K, A, door, dk = 0, gears = [], qs = [], lines = [], red, tiles, tc = new T.Color(), root;
 const ddyn = [];
 // ---- 一塊塊大石磚，全部併成一次畫完 ----
-function masonry(list, geo = new T.BoxGeometry(1, 1, 1)) {
+export function masonry(list, geo = new T.BoxGeometry(1, 1, 1), tone = 1) {
   const mt = new T.MeshLambertMaterial({ map: K.rock(), normalMap: K.rockN() }); mt.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\n{vec3 p_=instanceMatrix[3].xyz*vec3(7.13,3.71,5.17)+normal*2.3;vec2 f_=step(.5,fract(sin(vec2(p_.x+p_.y+p_.z,p_.x-p_.y*1.7+p_.z*.6))*437.5));vMapUv=mix(vMapUv,1.-vMapUv,f_);vNormalMapUv=vMapUv;}'); };
   const m = new T.InstancedMesh(geo, mt, list.length), M = new T.Matrix4(), q = new T.Quaternion(), q2 = new T.Quaternion(), up = new V(0, 1, 0), fw = new V(0, 0, 1), c = new T.Color(); let s = 5; const r = () => (s = s * 16807 % 2147483647) / 2147483647, ST = [0xb3aa93, 0xa39a84, 0xc0b79f, 0x958c78, 0x8a8270];
-  list.forEach(([x, y, z, w, h, d, ry = 0, col, rz = 0], i) => { M.compose(new V(x, y, z), q.setFromAxisAngle(up, ry).multiply(q2.setFromAxisAngle(fw, rz)), new V(w, h, d)); m.setMatrixAt(i, M); m.setColorAt(i, c.setHex(col ?? ST[Math.floor(r() * 5)]).multiplyScalar(0.9 + r() * 0.2)); }); m.castShadow = m.receiveShadow = true; m.computeBoundingSphere(); return m;
+  list.forEach(([x, y, z, w, h, d, ry = 0, col, rz = 0], i) => { M.compose(new V(x, y, z), q.setFromAxisAngle(up, ry).multiply(q2.setFromAxisAngle(fw, rz)), new V(w, h, d)); m.setMatrixAt(i, M); m.setColorAt(i, c.setHex(col ?? ST[Math.floor(r() * 5)]).multiplyScalar((0.9 + r() * 0.2) * tone)); }); m.castShadow = m.receiveShadow = true; m.computeBoundingSphere(); return m;
 }
 // 一面有拱門的城樓：wd 半寬、ht 高、tw 塔半徑、th 塔高；正面朝 +z
 // 拱門：起拱點高 3.05，內緣 2.12 × 1.89 的半橢圓，外緣再厚 1.28
 const AY = 3.05, ix = y => y < AY ? 2.1 : y > AY + 1.89 ? 0 : 2.12 * Math.sqrt(1 - ((y - AY) / 1.89) ** 2), ox = y => y < AY ? 3.05 : y > AY + 3.15 ? 0 : 3.38 * Math.sqrt(1 - ((y - AY) / 3.15) ** 2);
 const wedge = () => { const g = new T.BoxGeometry(1, 1, 1), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) * (1 + 0.48 * p.getX(i))); g.computeVertexNormals(); return g; };
-function front(o, wd, ht, tw, th, bn) {
+export function front(o, wd, ht, tw, th, bn, tone = 1) {
   const L = [], SL = [], AR = [], B = 1.55, H = 0.95; let s = 9; const r = () => (s = s * 16807 % 2147483647) / 2147483647, C1 = 0x9c8a68, C2 = 0x8a7a5c;
-  for (let j = -4; j < Math.round(ht / H); j++) for (let x = -wd + (j & 1 ? 0 : B / 2); x <= wd; x += B) { const y = j * H + H / 2 - 0.3, yb = y - H / 2, xb = ix(yb) ? Math.min(2.5, (ix(yb) + ox(yb + H)) / 2) : 0, p = x - B * 0.49, q = x + B * 0.49; /* 碰到拱門的磚切齊，末端藏在拱石後面 */ for (const [a, b] of xb ? [[p, Math.min(q, -xb)], [Math.max(p, xb), q]] : [[p, q]]) if (b - a > 0.2) L.push([(a + b) / 2, y, r() * 0.12, b - a, H * 0.97, 2.4]); }
+  for (let j = -4; j < Math.round(ht / H); j++) for (let x = -wd + (j & 1 ? 0 : B / 2); x <= wd; x += B) { const y = j * H + H / 2 - 0.3, yb = y - H / 2, xb = ix(yb) ? Math.min(2.5, (ix(yb) + ox(yb + H)) / 2) : 0, p = x - B * 0.49, q = x + B * 0.49; /* 碰到拱門的磚切齊，末端藏在拱石後面 */ for (let [a, b] of xb ? [[p, Math.min(q, -xb)], [Math.max(p, xb), q]] : [[p, q]]) { if (!tw) { a = Math.max(a, -wd); b = Math.min(b, wd); } if (b - a > 0.2) L.push([(a + b) / 2, y, r() * 0.12, b - a, H * 0.97, 2.4]); } }
   for (let j = 0; j < 4; j++) for (const q of [-1, 1]) for (const b of [0, 1]) { const w = (j ^ b) & 1 ? 1.3 : 1; L.push([q * (2.07 + b * 0.03 + w / 2), -0.3 + 0.8375 * (j + 0.5), b ? -0.3 : 1.04, w, 0.82, 1.36, 0, (j ^ b) & 1 ? C2 : C1]); }
   for (const b of [0, 1]) for (let i = 0; i < 11 + b; i++) { const a = Math.PI * (i + 0.5 - b * 0.5) / 11, k = !b && i === 5 ? 0.12 : 0; AR.push([Math.cos(a) * (2.76 + b * 0.03), AY + Math.sin(a) * (2.53 + k + b * 0.03), b ? -0.29 : 1.06 + (i & 1) * 0.025 + k * 0.6, 1.28 + k * 2, 0.745 + 0.055 * Math.sin(a), 1.36 + k, 0, i & 1 ? C2 : C1, a]); }
   for (let x = -wd; x <= wd; x += 1.9) L.push([x, ht + 0.35, 0.2, 1.15, 1.3, 2.6]); for (let x = -wd + 0.65; x < wd + 0.4; x += 1.9) L.push([Math.min(x, wd - 0.6), ht - 0.2, 0.35, 1.87, 0.4, 2.9]); for (let x = -wd + 1.6; x < wd - 1; x += 0.95) L.push([x, ht - 0.54, 1.5, 0.34, 0.28, 0.5, 0, C1]);
-  for (const q of [-1, 1]) { const cx = q * (wd + tw * 0.75), n = Math.round(6.283 * tw / 1.5); for (let j = -5; j < Math.round(th / H); j++) for (let i = 0; i < n; i++) { const a = (i + (j & 1) * 0.5) / n * 6.2832, k = tw * (1 + 0.10 * clamp(1 - j / 5, 0, 1)); L.push([cx + Math.sin(a) * k, j * H + H / 2 - 0.3, 0.6 + Math.cos(a) * k, 6.283 * k / n * 1.0, H * 0.97, 0.9, a]); } for (let i = 0; i < n; i++) { const a = i / n * 6.2832; L.push([cx + Math.sin(a) * (tw + 0.25), th - 0.1, 0.6 + Math.cos(a) * (tw + 0.25), 6.283 * tw / n * 1.12, 0.6, 1.3, a]); if (i % 2) L.push([cx + Math.sin(a) * (tw + 0.35), th + 0.85, 0.6 + Math.cos(a) * (tw + 0.35), 6.283 * tw / n * 0.95, 1.3, 0.8, a]); }
+  for (const q of tw ? [-1, 1] : []) { const cx = q * (wd + tw * 0.75), n = Math.round(6.283 * tw / 1.5); for (let j = -5; j < Math.round(th / H); j++) for (let i = 0; i < n; i++) { const a = (i + (j & 1) * 0.5) / n * 6.2832, k = tw * (1 + 0.10 * clamp(1 - j / 5, 0, 1)); L.push([cx + Math.sin(a) * k, j * H + H / 2 - 0.3, 0.6 + Math.cos(a) * k, 6.283 * k / n * 1.0, H * 0.97, 0.9, a]); } for (let i = 0; i < n; i++) { const a = i / n * 6.2832; L.push([cx + Math.sin(a) * (tw + 0.25), th - 0.1, 0.6 + Math.cos(a) * (tw + 0.25), 6.283 * tw / n * 1.12, 0.6, 1.3, a]); if (i % 2) L.push([cx + Math.sin(a) * (tw + 0.35), th + 0.85, 0.6 + Math.cos(a) * (tw + 0.35), 6.283 * tw / n * 0.95, 1.3, 0.8, a]); }
     for (let j = 5; j < th / H - 2; j += 7) for (const a of [-0.9, 0, 0.9]) SL.push([cx + Math.sin(a) * (tw + 0.42), j * H + H, 0.6 + Math.cos(a) * (tw + 0.42), 0.86, 1.9, 0.4, a]); const cap = new T.Mesh(new T.CylinderGeometry(tw, tw, 0.4, 18), new T.MeshLambertMaterial({ color: 0x8a8270 })); cap.position.set(cx, th - 0.2, 0.6); o.add(cap); }
-  o.add(masonry(L), masonry(AR, wedge()), windows(SL)); for (const q of [-1, 1]) banner(o, q * bn[0], bn[1], 1.66, bn[2], bn[3], 0.45);
+  o.add(masonry(L, undefined, tone), masonry(AR, wedge(), tone)); if (tw) o.add(windows(SL)); for (const q of bn ? [-1, 1] : []) banner(o, q * bn[0], bn[1], 1.66, bn[2], bn[3], 0.45);
 }
 function solid(m, wd, tw) { const c = Math.cos(m.ry), s = Math.sin(m.ry), put = (x, z, r, h) => DYN.push({ x: m.x + x * c + z * s, z: m.z - x * s + z * c, r, h, on: true }), y = m.y; for (const q of [-1, 1]) { for (let x = 3.25; x < wd; x += 1.7) put(q * x, 0, 1.2, y + 17); put(q * (wd + tw * 0.75), 0.6, tw + 0.4, y + 26); } }
 export function buildNorth(h) {

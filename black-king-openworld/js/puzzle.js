@@ -1,13 +1,14 @@
 // 南境地面上的謎題：鐘聲暗號、騎士之路、光之對角，以及風車高崖的木柵門、水井與棋寨的兩個隧道口
-import { PIT as CAVE } from './pit.js?v=e6e99ddf';
-import { buildNorth, syncNorth, stepNorth } from './north.js?v=e6e99ddf';
-import { torches, ivy, LAMPS, metal, bronze, iron, fuse, at as mx, column, plinth, bellGeo, shingles, crystalMat, crystalGeo, claws, rings, turntable, arrow, beamMat, stele } from './deco.js?v=e6e99ddf';
-import * as T from './three.js?v=e6e99ddf';
-import { scene, W, TX, GLSL, uniforms as UN, gm, lam, blend, floorY, groundY, DYN, PL } from './world.js?v=e6e99ddf';
-import { G, S, clamp } from './state.js?v=e6e99ddf';
-import * as F from './fx.js?v=e6e99ddf';
-import { P } from './hero.js?v=e6e99ddf';
-import { sfx } from './audio.js?v=e6e99ddf';
+import { PIT as CAVE } from './pit.js?v=8011bcb2';
+import { buildNorth, syncNorth, stepNorth } from './north.js?v=8011bcb2';
+import { buildMate, syncMate } from './mate.js?v=8011bcb2';
+import { torches, ivy, LAMPS, metal, bronze, iron, fuse, at as mx, column, plinth, bellGeo, shingles, crystalMat, crystalGeo, claws, rings, turntable, arrow, beamMat, stele } from './deco.js?v=8011bcb2';
+import * as T from './three.js?v=8011bcb2';
+import { scene, W, TX, GLSL, uniforms as UN, gm, lam, blend, floorY, groundY, DYN, PL } from './world.js?v=8011bcb2';
+import { G, S, clamp } from './state.js?v=8011bcb2';
+import * as F from './fx.js?v=8011bcb2';
+import { P } from './hero.js?v=8011bcb2';
+import { sfx } from './audio.js?v=8011bcb2';
 const { R } = F, L = (c, o) => new T.MeshLambertMaterial({ color: c, ...o }), box = (g, m, x, y, z, w, h, d, ry = 0) => { const q = new T.Mesh(new T.BoxGeometry(w, h, d), m); if (m.userData.wd) grain(q.geometry, w, h, d); else if (m.normalMap) flip(q.geometry); q.position.set(x, y, z); q.rotation.y = ry; q.castShadow = q.receiveShadow = true; g.add(q); return q; };
 const glyph = (t, o = {}) => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.fillStyle = o.bg || '#3b2c1c'; g.fillRect(0, 0, 128, 128); g.strokeStyle = '#d9a441'; g.lineWidth = 6; g.strokeRect(7, 7, 114, 114); g.fillStyle = '#ffd98a'; g.font = `900 ${o.s || 84}px "Noto Serif TC", serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, 64, 68); const q = new T.CanvasTexture(c); q.colorSpace = T.SRGBColorSpace; return new T.MeshLambertMaterial({ map: q, emissive: 0x3a2a10 }); };
 // 石頭表面：斑駁、裂縫與石磚縫
@@ -36,7 +37,7 @@ export const sealed = k => !!OPEN[k] && !OPEN[k]();
 const syncMist = () => { stat.forEach((s, i) => { s.f = (S.pz.light ? [0, 2, 2, 0, 1] : [3, 0, 3, 1, 0])[i]; }); ring = []; cur = null; sink = 0; for (const t of tiles) t.gone = 0; gk = S.pz.bell ? 1 : 0; for (const d of gdyn) d.on = !gk; };
 const openGate = () => { for (const d of gdyn) d.on = false; sfx('gate2', -360, 4.6); };
 // ---- 石碑：規則與求助 ----
-const PRICE = { bell: 150, knight: 250, pawn: 300, light: 350, queen: 400 }, fails = {};
+const PRICE = { bell: 150, knight: 250, pawn: 300, light: 350, queen: 400, mate: 450 }, fails = {};
 export const fail = k => { fails[k] = (fails[k] || 0) + 1; if (fails[k] === 4) setTimeout(() => G.toast('想不出來的話，可以在牌子前花金幣問黑主教'), 1800); };
 export function sign(n, lines, k, ans) { const p = PRICE[k], done = S.pz['h_' + k]; A.panel(`<h3>${n}</h3>${lines.map(t => `<p>${t}</p>`).join('')}${done ? `<p><b>黑主教的回信：</b>${ans}</p>` : `<button data-a="ask" ${S.gold < p ? 'disabled' : ''}><span>派渡鴉問黑主教答案</span><span>${p} 金</span></button>`}<button data-a="x" class="go">知道了</button>`, a => { if (a === 'ask') { S.gold -= p; S.pz['h_' + k] = 1; sfx('quest'); A.store(); sign(n, lines, k, ans); } else A.closeP(); }); }
 function stone(x, z, ry, n) { const g = new T.Group(), y = floorY(x, z), s = new T.Mesh(stele(), RK(0xb0a78f)); s.castShadow = s.receiveShadow = true; g.add(s); const f = new T.Mesh(new T.PlaneGeometry(1.0, 1.0), glyph(n)); f.position.set(0, 1.12, 0.215); box(g, iron, 0, 1.12, 0.185, 1.07, 1.07, 0.05); g.add(f); g.position.set(x, y, z); g.rotation.y = ry; scene.add(g); all.push(g); DYN.push({ x, z, r: 0.7, h: y + 1.8, on: true }); return g; }
@@ -119,7 +120,7 @@ export let WELL = [0, 0]; function buildWell() { const [vx, vz] = W.P.village, [
   for (let c = 0; c < 3; c++) for (let i = 0; i < 12; i++) { const a = (i + (c & 1) * 0.5) / 12 * 6.283, q = box(g, s[(i * 5 + c * 3) % 7 < 4 ? 0 : 1], Math.sin(a) * 1.5, 0.12 + c * 0.36, Math.cos(a) * 1.5, 0.80, 0.35, 0.42 + (c === 2 ? 0.12 : 0), a + R(-0.03, 0.03)); q.rotation.z = R(-0.02, 0.02); }
   for (const q of [-1, 1]) { box(g, w, q * 1.5, 1.7, 0, 0.18, 3.2, 0.18); for (let i = 0; i < 6; i++) { const p = box(g, w, (i - 2.5) * 0.66, 3.32, q * 0.55, 0.62, 0.07, 1.35 - (i * 3 % 4) * 0.06); p.rotation.x = q * 0.62; } } { const d = new T.Mesh(new T.CylinderGeometry(0.13, 0.13, 3.1, 8).rotateZ(Math.PI / 2), w); d.position.y = 2.4; g.add(d); const rp = box(g, L(0xb89a64), 0.2, 1.75, 0, 0.04, 1.3, 0.04), bk = new T.Mesh(new T.CylinderGeometry(0.24, 0.18, 0.36, 10), w); bk.position.set(0.2, 1.05, 0); g.add(bk); }
   g.position.set(x, y, z); scene.add(g); all.push(g); DYN.push({ x, z, r: 1.7, h: y + 1.2, on: true }); WELL[0] = x; WELL[1] = z; }
-export function buildPuzzles(api) { A = api; buildGate(); buildBells(); buildKnight(); buildLight(); buildWell(); buildNorth({ A, rock, rockN, RK, wood, box, glyph, stone, it, sign, fail, all }); return () => { syncMist(); syncNorth(); }; }
+export function buildPuzzles(api) { A = api; buildGate(); buildBells(); buildKnight(); buildLight(); buildWell(); buildNorth({ A, rock, rockN, RK, wood, box, glyph, stone, it, sign, fail, all }); buildMate({ A, RK, wood, box, stone, it, sign, fail, all }); return () => { syncMist(); syncNorth(); syncMate(); }; }
 // 任務目標與文字（南境）
 export const goalPos = () => !S.pz.bell ? [singer.x, singer.z] : !S.camps.mill ? null : !S.pz.knight ? [KX, 0] : !S.camps.ring ? [KX, -33] : null;
 export const goalText = () => !S.pz.bell ? '聽村民唱歌，照順序敲響三口鐘' : !S.camps.mill ? '登上風車高崖，擊碎白王指揮官' : !S.pz.knight ? '照騎士的走法，走過騎士之路' : !S.camps.ring ? '走進腐木棋寨，一路下到谷底' : '奪回龍骨峽谷，擊碎白王指揮官';

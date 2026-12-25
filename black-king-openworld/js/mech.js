@@ -1,14 +1,14 @@
 // 魔王：飛天機甲。王城門前 5 公尺一格的棋盤；雷射兩格寬、轟炸九宮格，都會先亮格子
-import * as T from './three.js?v=e6e99ddf';
-import { scene, M, W, gm, floorY, DYN } from './world.js?v=e6e99ddf';
-import { G, S, clamp, damp, angd } from './state.js?v=e6e99ddf';
-import * as F from './fx.js?v=e6e99ddf'; import { sfx } from './audio.js?v=e6e99ddf';
+import * as T from './three.js?v=8011bcb2';
+import { scene, M, W, gm, floorY, DYN } from './world.js?v=8011bcb2';
+import { G, S, HARD, clamp, damp, angd } from './state.js?v=8011bcb2';
+import * as F from './fx.js?v=8011bcb2'; import { sfx } from './audio.js?v=8011bcb2';
 const { R } = F, V = T.Vector3, SC = 0.05, FT = 120, ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, UP = new V(0, 1, 0);
 const BL = [0.35, 0.75, 1], DB = [0.10, 0.38, 1], RD = [1, 0.22, 0.10], OR = [1, 0.75, 0.3];
 const LOOP = ['gat', 'laser', 'raid', 'slam', 'dash', 'laser', 'gat', 'slam', 'raid', 'dash'], LOOP2 = ['laser', 'gat', 'dash', 'slam', 'raid', 'laser', 'core', 'gat', 'dash', 'slam'];
 export class Mech {
   constructor(cx, cz) {
-    Object.assign(this, { bx: cx, hx: cx, hz: cz + 6, bz: cz, x: cx, z: cz, y: floorY(cx, cz + 6), ar: 26, r: 2.6, h: 13, hp: 5600, mhp: 5600, name: '飛天機甲', cls: 'me', yaw: 0, st: 'sleep', k: 0, air: 0, hit: 0, n: 0, W: [], dragon: 1, dead: true, on: false, t: { king: 0, hp: 9999 }, u: { value: new T.Vector3(0, 0, 0) }, rx: 0, rz: 0, spin: 0, w: 0, leg: 0 });
+    Object.assign(this, { bx: cx, hx: cx, hz: cz + 6, bz: cz, x: cx, z: cz, y: floorY(cx, cz + 6), ar: 26, r: 2.6, h: 13, hp: 5600 * HARD, mhp: 5600 * HARD, name: '飛天機甲', cls: 'me', yaw: 0, st: 'sleep', k: 0, air: 0, hit: 0, n: 0, W: [], dragon: 1, dead: true, on: false, t: { king: 0, hp: 9999 }, u: { value: new T.Vector3(0, 0, 0) }, rx: 0, rz: 0, spin: 0, w: 0, leg: 0 });
     const g = gm('mech'), p = g.attributes.position, n = p.count, a = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), ax = Math.abs(x); a[i * 3] = ss(18, 60, ax) * ss(-17, -23, z) * ss(0, 14, y); const dx = x + 49.94 + 0.08 * (z - 102.4), dy = y - 33.75; a[i * 3 + 1] = z > 62 && dx * dx + dy * dy < 260 ? 1 : 0; a[i * 3 + 2] = ax < 52 && z < 36 ? ss(-12, -45, y) : 0; }
     g.setAttribute('mw', new T.BufferAttribute(a, 3)); const u = this.u; const patch = q => sh => { sh.uniforms.uA = u; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 mw;uniform vec3 uA;vec2 r2(vec2 p,float a){float s=sin(a),c=cos(a);return vec2(p.x*c-p.y*s,p.x*s+p.y*c);}').replace('#include <begin_vertex>', `vec3 transformed=position+normal*${q};if(mw.y>.5){vec2 c=vec2(-49.94-.08*(transformed.z-102.4),33.75);transformed.xy=c+r2(transformed.xy-c,uA.y);}if(mw.x>0.){float g=sign(transformed.x);vec2 c=vec2(g*16.,-20.);transformed.xz=c+r2(transformed.xz-c,uA.x*mw.x*g);}if(mw.z>0.){vec2 c=vec2(-8.,0.);transformed.yz=c+r2(transformed.yz-c,uA.z*mw.z);}`); };

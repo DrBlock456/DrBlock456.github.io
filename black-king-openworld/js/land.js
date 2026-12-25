@@ -1,7 +1,7 @@
 // 地表：六層材質（草皮、泥土、碎石路、沙、龜裂土、岩壁）依分布圖交錯，加上細部起伏、天空露出量與遠山的影子
-import * as T from './three.js?v=e6e99ddf';
-import { getImg } from './model.js?v=e6e99ddf';
-import { L } from './shade.js?v=e6e99ddf';
+import * as T from './three.js?v=8011bcb2';
+import { getImg } from './model.js?v=8011bcb2';
+import { L } from './shade.js?v=8011bcb2';
 const MEAN = [[0.1128, 0.1343, 0.035], [0.1776, 0.1172, 0.0527], [0.3143, 0.2255, 0.1126], [0.5783, 0.4634, 0.27], [0.3677, 0.2225, 0.1073], [0.2757, 0.2366, 0.1725]];
 const cv = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c.getContext('2d', { willReadFrequently: true }); };
 const px = (im, sx, sy, sw, sh, w, h, g) => { g ??= cv(w, h); g.drawImage(im, sx, sy, sw, sh, 0, 0, w, h); return g.getImageData(0, 0, w, h).data; };
@@ -63,8 +63,8 @@ vec3 thatchC(vec3 P,float dist,inout vec3 dn,float th){vec3 X=dFdx(P),Y=dFdy(P),
 // 平坦的地面：四層加泥土，依高低交錯；近處看細紋，遠處換大一號的紋理避免重複感
 export const GROUND_GLSL = `
 vec4 matW(vec2 q,float cn){vec4 w=texture2D(mA,q);return clamp(w+(cn-.5)*vec4(.75,-.45,.35,.5)*w*(1.-w)*4.,0.,1.);}
-vec3 groundC(vec2 p,vec2 uv,vec2 dx,vec2 dy,vec4 w,vec3 mc,float dist,out vec3 an){float so=max(0.,1.-dot(w,vec4(1.)))+.02,sm=w.x+w.y+w.z+w.w+so,aw=0.,far=smoothstep(14.,55.,dist);bool nr=far<.985,fr=far>.02;vec3 ac=vec3(0.);an=vec3(0.);vec2 u2=mat2(.8,.6,-.6,.8)*p/13.7,dx2=mat2(.8,.6,-.6,.8)*dx*.2336,dy2=mat2(.8,.6,-.6,.8)*dy*.2336;
-#define LAY(I,WW,MM,NS) if(WW>.012*sm){vec4 c=vec4(MM,.48);vec2 q=vec2(0.);if(nr){c=textureGrad(tC,vec3(uv,I),dx,dy);q=textureGrad(tN,vec3(uv,I),dx,dy).rg*2.-1.004;}if(fr){vec4 f=textureGrad(tC,vec3(u2,I),dx2,dy2);vec2 fq=textureGrad(tN,vec3(u2,I),dx2,dy2).rg*2.-1.004;c=mix(c,f,.62*far);q=mix(q,q*.35+fq*.8,far);}float b=WW/sm;b*=exp2(c.a*7.*(1.-far*.6));ac+=b*mix(c.rgb*1.12,c.rgb/MM*mc,.74);an+=b*vec3(q.x,0.,q.y)*NS;aw+=b;}
+vec3 groundC(vec2 p,vec2 uv,vec2 dx,vec2 dy,vec4 w,vec3 mc,float dist,out vec3 an){float so=max(0.,1.-dot(w,vec4(1.)))+.02,sm=w.x+w.y+w.z+w.w+so,aw=0.,far=smoothstep(14.,55.,dist);float gk=.72*smoothstep(.12,.7,w.x/sm);bool nr=far<.985,fr=far>.02;vec3 ac=vec3(0.);an=vec3(0.);vec2 u2=mat2(.8,.6,-.6,.8)*p/13.7,dx2=mat2(.8,.6,-.6,.8)*dx*.2336,dy2=mat2(.8,.6,-.6,.8)*dy*.2336;
+#define LAY(I,WW,MM,NS) if(WW>.012*sm){vec4 c=vec4(MM,.48);vec2 q=vec2(0.);if(nr){c=textureGrad(tC,vec3(uv,I),dx,dy);q=textureGrad(tN,vec3(uv,I),dx,dy).rg*2.-1.004;}if(I<.5){c=mix(vec4(MM,.48),c,gk);q*=gk;}if(fr){vec4 f=textureGrad(tC,vec3(u2,I),dx2,dy2);vec2 fq=textureGrad(tN,vec3(u2,I),dx2,dy2).rg*2.-1.004;c=mix(c,f,.62*far);q=mix(q,q*.35+fq*.8,far);}float b=WW/sm;b*=exp2(c.a*7.*(1.-far*.6));ac+=b*mix(c.rgb*1.12,c.rgb/MM*mc,.74);an+=b*vec3(q.x,0.,q.y)*NS;aw+=b;}
 LAY(0.,w.x,${v3(MEAN[0])},.85) LAY(1.,so,${v3(MEAN[1])},.9) LAY(2.,w.y,${v3(MEAN[2])},.9) LAY(3.,w.z,${v3(MEAN[3])},.75) LAY(4.,w.w,${v3(MEAN[4])},1.)
 an/=aw;return ac/aw;}
 `;

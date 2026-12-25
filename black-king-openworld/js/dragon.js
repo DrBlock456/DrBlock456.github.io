@@ -1,12 +1,12 @@
 // 魔王：毒龍。場地是 6 公尺一格的棋盤，火焰攻擊會先亮格子
-import * as T from './three.js?v=e6e99ddf';
-import { scene, M, W, gm, floorY } from './world.js?v=e6e99ddf';
-import { G, S, clamp, damp, angd } from './state.js?v=e6e99ddf';
-import * as F from './fx.js?v=e6e99ddf'; import { sfx } from './audio.js?v=e6e99ddf'; import { olMesh } from './foes.js?v=e6e99ddf';
+import * as T from './three.js?v=8011bcb2';
+import { scene, M, W, gm, floorY } from './world.js?v=8011bcb2';
+import { G, S, HARD, clamp, damp, angd } from './state.js?v=8011bcb2';
+import * as F from './fx.js?v=8011bcb2'; import { sfx } from './audio.js?v=8011bcb2'; import { olMesh } from './foes.js?v=8011bcb2';
 const { R } = F, V = T.Vector3, SC = 0.036;
 export class Dragon {
   constructor() {
-    const [x, z] = W.lair; Object.assign(this, { x, z: z, y: floorY(x, z), hx: x, hz: z, r: 3.6, h: 14, hp: 3400, mhp: 3400, name: '毒龍', yaw: -Math.PI / 2, st: 'sleep', k: 0, air: 0, hit: 0, n: 0, W: [], dragon: 1, aw: 0, fa: 0, t: { king: 0, hp: 9999 }, fl: { value: new T.Vector3(26, 106, 0) } });
+    const [x, z] = W.lair; Object.assign(this, { x, z: z, y: floorY(x, z), hx: x, hz: z, r: 3.6, h: 14, hp: 3400 * HARD, mhp: 3400 * HARD, name: '毒龍', yaw: -Math.PI / 2, st: 'sleep', k: 0, air: 0, hit: 0, n: 0, W: [], dragon: 1, aw: 0, fa: 0, t: { king: 0, hp: 9999 }, fl: { value: new T.Vector3(26, 106, 0) } });
     const g = gm('dragon'); const m = this.mat = new T.MeshLambertMaterial({ map: M.dragon.map, side: T.DoubleSide }), fl = this.fl; const patch = q => sh => { sh.uniforms.uFl = fl; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float wf;uniform vec3 uFl;').replace('#include <begin_vertex>', `vec3 transformed=position+normal*${q};if(wf>0.){float sg=sign(transformed.x);vec2 c=vec2(sg*uFl.x,uFl.y);vec2 d=transformed.xy-c;float a=uFl.z*wf*sg;transformed.xy=c+mat2(cos(a),sin(a),-sin(a),cos(a))*d;}`); }; m.onBeforeCompile = patch('0.');
     this.g = new T.Group(); this.b = new T.Mesh(g, m); this.b.castShadow = true; const om = new T.MeshBasicMaterial({ color: 0x120a06, side: T.BackSide }); om.onBeforeCompile = patch('.8'); om.customProgramCacheKey = () => 'dro'; this.o = new T.Mesh(g, om); this.g.add(this.b, this.o); this.g.scale.setScalar(SC); this.b.frustumCulled = this.o.frustumCulled = false; scene.add(this.g); G.en.push(this);
     this.sp0 = [[0, 95, -10, 78, 1], [0, 170, 55, 42, 1], [-4, 240, 140, 46, 1.6], [170, 190, -40, 75, 0.6], [-170, 190, -40, 75, 0.6], [0, 50, -120, 55, 0.8]]; this.spheres = this.sp0.map(s => ({ p: new V(), r: s[3] * SC, k: s[4] })); this.pose(0);

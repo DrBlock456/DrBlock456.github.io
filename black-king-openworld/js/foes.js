@@ -1,9 +1,9 @@
 // 白棋：每種棋子用自己的走法攻擊（方向固定在東西南北與斜角，地上會先亮格子）
-import * as T from './three.js?v=e6e99ddf';
-import { scene, M, W, gm, floorY, blocked, move, ray, DYN } from './world.js?v=e6e99ddf';
-import { G, S, clamp, damp, angd } from './state.js?v=e6e99ddf';
-import * as F from './fx.js?v=e6e99ddf';
-import { sfx } from './audio.js?v=e6e99ddf';
+import * as T from './three.js?v=8011bcb2';
+import { scene, M, W, gm, floorY, blocked, move, ray, DYN } from './world.js?v=8011bcb2';
+import { G, S, HARD, clamp, damp, angd } from './state.js?v=8011bcb2';
+import * as F from './fx.js?v=8011bcb2';
+import { sfx } from './audio.js?v=8011bcb2';
 const { R } = F, V = T.Vector3, H = Math.PI / 4;
 export const TY = {
   pawn: { n: '白兵', hp: 34, s: 0.0165, r: 0.6, v: 3.6, g: 12, see: 30, dirs: [1, 3, 5, 7] }, knight: { n: '白騎士', hp: 80, s: 0.0185, r: 0.7, v: 4.2, g: 30, see: 36, dirs: [] }, bishop: { n: '白主教', hp: 60, s: 0.0180, r: 0.62, v: 3.8, g: 28, see: 42, dirs: [1, 3, 5, 7] },
@@ -18,11 +18,11 @@ const om = {}; export function olMesh(n, w) { const k = n + w; const q = om[k] ?
 // 地板光斑影子以外的共用：受傷、擊退、死亡
 export class Foe {
   constructor(ty, x, z, o = {}) {
-    const t = TY[ty]; Object.assign(this, { ty, t, x, z, hx: x, hz: z, y: floorY(x, z), hp: t.hp * (o.hpk || 1), mhp: t.hp * (o.hpk || 1), r: t.r, camp: o.camp, id: o.id, boss: o.boss, name: o.name || t.n, yaw: R(6.28), st: 'idle', k: R(1), cd: R(0.6, 1.8), hop: R(6), vx: 0, vz: 0, air: 0, hit: 0, sq: 0, frost: 0, burn: 0, sm: o.s || 1, dmg: o.dmg || 1, W: [] });
-    const mn = t.m || ty; this.h = gm(mn).boundingBox.max.y * t.s * this.sm; this.r *= this.sm; const m = this.mat = new T.MeshLambertMaterial({ map: M[mn].map }); this.gl = t.gl || (W.void ? [0.6, 0.35, 1] : null); if (t.c) m.color.setRGB(...t.c); else if (W.void) m.color.setRGB(0.66, 0.56, 0.95); if (t.op) { m.transparent = true; m.opacity = t.op; } this.e0 = t.e || (W.void ? [0.05, 0.01, 0.13] : [0, 0, 0]); this.g = new T.Group(); this.b = new T.Mesh(gm(mn), m); this.b.castShadow = true; this.o = olMesh(mn, t.elite || t.king ? 0.9 : 0.8); this.g.add(this.b, this.o); this.g.scale.setScalar(t.s * this.sm); scene.add(this.g); this.g.visible = false; G.en.push(this);
+    const t = TY[ty]; Object.assign(this, { ty, t, x, z, hx: x, hz: z, y: floorY(x, z), hp: t.hp * HARD * (o.hpk || 1), mhp: t.hp * HARD * (o.hpk || 1), r: t.r, camp: o.camp, id: o.id, boss: o.boss, name: o.name || t.n, yaw: R(6.28), st: 'idle', k: R(1), cd: R(0.6, 1.8), hop: R(6), vx: 0, vz: 0, air: 0, hit: 0, sq: 0, frost: 0, burn: 0, sm: o.s || 1, dmg: o.dmg || 1, W: [] });
+    const mn = t.m || ty; this.h = gm(mn).boundingBox.max.y * t.s * this.sm; this.r *= this.sm; const m = this.mat = new T.MeshLambertMaterial({ map: M[mn].map }); this.gl = t.gl || (W.void ? [0.6, 0.35, 1] : null); if (t.c) m.color.setRGB(...t.c); else if (W.void) m.color.setRGB(0.66, 0.56, 0.95); if (t.op) { m.transparent = true; m.opacity = t.op; } this.e0 = t.e || (W.void ? [0.05, 0.01, 0.13] : [0, 0, 0]); this.g = new T.Group(); this.b = new T.Mesh(gm(mn), m); this.b.castShadow = true; this.o = olMesh(mn, t.elite || t.king ? 0.9 : 0.8); this.g.add(this.b, this.o); this.g.scale.setScalar(t.s * this.sm); G.scn.add(this.g); this.g.visible = false; G.en.push(this);
   }
   get aim() { return new V(this.x, this.y + this.air + this.h * 0.62, this.z); }
-  gone() { scene.remove(this.g); this.mat.dispose(); this.dead = true; }
+  gone() { this.g.removeFromParent(); this.mat.dispose(); this.dead = true; }
   hurt(d, o = {}) {
     if (this.dead || this.st === 'spawn') return; if (this.st === 'stun') d *= 1.5; this.hp -= d; this.hit = 1; this.seen = 1; this.barT = 4; if (this.st === 'idle') { this.st = 'chase'; this.alert(); }
     F.num(o.x ?? this.x, (o.y ?? this.y + this.h) + 0.3, o.z ?? this.z, Math.max(1, Math.round(d)), o.crit ? 'big' : o.cls || ''); const kb = (o.kb || 0) / (this.t.hp > 150 ? 4 : this.t.hp > 70 ? 1.8 : 1); if (o.dx !== undefined && kb) { this.vx += o.dx * kb; this.vz += o.dz * kb; if (kb > 3 && this.st === 'wind' && !this.t.king && !this.t.elite && Math.random() < 0.6) this.cancel(0.5); } this.sq = 1; if (this.hp <= 0) this.die(o);
@@ -58,7 +58,7 @@ export class Foe {
     // 互相推開
     for (const e of G.en) if (e !== this && !e.dead) { const a = this.x - e.x, b = this.z - e.z, l = Math.hypot(a, b), m = this.r + e.r + 0.25; if (l < m && l > 0.01 && this.st !== 'act') { mx += a / l * (m - l) * 7; mz += b / l * (m - l) * 7; } }
     const f = Math.exp(-6 * dt); this.vx *= f; this.vz *= f; const spd = Math.hypot(mx, mz); if (spd > 0.4) { this.hop += dt * (4.2 + spd * 1.0) * slow; if (this.st !== 'chase') this.want = Math.atan2(mx, mz); } const hopv = spd > 0.4 ? 0.35 + 1.0 * Math.abs(Math.sin(this.hop)) : 1; if (this.st !== 'act') move(this, (mx * hopv * slow * this.sp + this.vx) * dt, (mz * hopv * slow * this.sp + this.vz) * dt, this.r * 0.8); this.y = damp(this.y, floorY(this.x, this.z), 16, dt); this.mv = spd;
-    if (!this.air && D < this.r + 0.55 && !p.mount && this.st !== 'act') { p.x += this.dx / D * (this.r + 0.55 - D) * 0.6; p.z += this.dz / D * (this.r + 0.55 - D) * 0.6; }
+    if (!this.air && D < this.r + 0.55 && !p.mount && this.st !== 'act') { p.x += this.dx / D * (this.r + 0.55 - D) * 0.6 * !W.dun; p.z += this.dz / D * (this.r + 0.55 - D) * 0.6; }
     this.yaw += angd(this.yaw, this.want ?? this.yaw) * Math.min(1, dt * (this.st === 'wind' ? 14 : 7)); this.pose(dt);
   }
   pose(dt) {

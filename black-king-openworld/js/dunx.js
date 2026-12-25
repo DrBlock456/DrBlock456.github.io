@@ -1,10 +1,10 @@
 // 各關卡專屬的內容：出入口、謎題、結尾
-import * as T from './three.js?v=e6e99ddf';
-import { gm, lam } from './world.js?v=e6e99ddf';
-import { G, S, clamp } from './state.js?v=e6e99ddf';
-import * as F from './fx.js?v=e6e99ddf';
-import { P } from './hero.js?v=e6e99ddf';
-import { sfx } from './audio.js?v=e6e99ddf';
+import * as T from './three.js?v=8011bcb2';
+import { gm, lam } from './world.js?v=8011bcb2';
+import { G, S, clamp } from './state.js?v=8011bcb2';
+import * as F from './fx.js?v=8011bcb2';
+import { P } from './hero.js?v=8011bcb2';
+import { sfx } from './audio.js?v=8011bcb2';
 export const EXTRA = {};
 // ---- 腐木棋寨：小卒升變 ----
 // 五個毒池排成一列，石卒從東邊往西走。三道水閘各自牽動幾個池；池號從石卒那頭數起
@@ -34,6 +34,18 @@ EXTRA.blight = (d, D) => {
       pools.forEach((m, i) => { const t = st.wet.has(i + 1) ? 0.55 : 0.04; m.scale.y += (t - m.scale.y) * Math.min(1, dt * 3); m.position.y = 1.08 + m.scale.y / 2; }); for (const v of vs) v.w.rotation.z += (v.t - v.w.rotation.z) * Math.min(1, dt * 5);
       if (st.k && !st.solved) { st.k += dt; const x = X(5); if (st.k < 1.6) { F.spark(x, 1.5 + st.k, Z, 4, [1, 0.85, 0.4], 5); } else if (!queen) { queen = new T.Group(); const m = new T.Mesh(gm('queen'), lam('queen', { k: 'B', m: { color: 0x86709a, emissive: 0x1a0a24 } })); queen.add(m); queen.scale.setScalar(0.03); queen.rotation.y = -Math.PI / 2; sc.add(queen); if (pawn) pawn.visible = false; F.flash(x, 2.5, Z, 5, [1, 0.9, 0.6], 0.4, 2); sfx('win'); G.shake = 0.6; } if (queen) { const u = clamp((st.k - 2.6) / 0.7, 0, 1); queen.position.set(x - u * u * 5.2, 1.05, Z); if (u >= 1) { st.solved = true; S.pz.pawn = 1; sync(); F.shatter(-21.4, 1, Z, 4, 60, [[0.33, 0.31, 0.29], [0.5, 0.45, 0.4]], 1.8); F.boom(-21.4, 1.4, Z, 4); sfx('boom'); G.shake = 1; D.save(); D.api.store(); G.toast('皇后撞開了王門，後面有一座升降機'); } } }
       else if (queen && queen.visible) { st.k += dt; if (st.k > 6) { F.flash(queen.position.x, 3, Z, 3, [0.8, 0.6, 1], 0.3); queen.visible = false; } }
+    }
+  };
+};
+// ---- 王城：王座廳的門與王座後的門 ----
+EXTRA.castle = (d, D) => {
+  const hall = d.gates.find(g => g.ty === 'hall'), king = d.gates.find(g => g.ty === 'king');
+  return {
+    step(dt) {
+      const b = G.boss?.cls === 'sv' && G.boss.on; if (S.stage > 10) { if (!king.open) d.openGate(king); }
+      if (!b && !hall.open) d.openGate(hall); if (b && hall.open) { d.shutGate(hall); sfx('gate2'); }
+      if (S.stage === 9 && !G.boss && P.hp > 0 && G.mode === 'play' && P.y > 5 && P.y < 9 && P.z < -40 && P.z > -98 && Math.abs(P.x) < 33) D.api.king();
+      D.api.stand(dt, S.stage < 11 && P.z < 40 && P.y > 4 && P.y < 12);
     }
   };
 };

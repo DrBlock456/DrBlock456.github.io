@@ -1,10 +1,10 @@
 // 武器系統：近戰招式表、刀光、新槍的彈道、戰技、毒
-import * as T from './three.js?v=e6e99ddf';
-import { scene, W, floorY, topY, ray } from './world.js?v=e6e99ddf';
-import { G, S, clamp, damp } from './state.js?v=e6e99ddf';
-import { RAW } from './shade.js?v=e6e99ddf';
-import * as F from './fx.js?v=e6e99ddf'; import { sfx } from './audio.js?v=e6e99ddf'; import { cast } from './foes.js?v=e6e99ddf';
-import * as H from './hero.js?v=e6e99ddf';
+import * as T from './three.js?v=8011bcb2';
+import { scene, W, floorY, topY, ray } from './world.js?v=8011bcb2';
+import { G, S, clamp, damp } from './state.js?v=8011bcb2';
+import { RAW } from './shade.js?v=8011bcb2';
+import * as F from './fx.js?v=8011bcb2'; import { sfx } from './audio.js?v=8011bcb2'; import { cast } from './foes.js?v=8011bcb2';
+import * as H from './hero.js?v=8011bcb2';
 const { R } = F, V = T.Vector3, WS = 0.74, PS = 1.02, HS = 0.0095, PI2 = Math.PI * 2;
 // ---- 近戰 ----
 // 招式：a 動作（L/R 橫掃、O 劈、U 撩、T 刺、S 旋身、B 槍托）、t 時間、d 傷害、kb 擊退、h 打擊點、w 蓄勢比例、arc 半角

@@ -1,6 +1,6 @@
 // 後製：先把整個畫面畫到高動態範圍的底片上，再加接觸陰影、光暈、日光束、色調與銳利化
-import * as T from './three.js?v=e6e99ddf';
-import { L, FILMIC } from './shade.js?v=e6e99ddf';
+import * as T from './three.js?v=8011bcb2';
+import { L, FILMIC } from './shade.js?v=8011bcb2';
 const V2 = T.Vector2, V3 = T.Vector3;
 export const post = { lv: 3, ok: true, rays: 0, night: 0, cave: 0, look: { sat: 1, warm: new V3(1, 1, 1), cool: new V3(1, 1, 1), con: 0 } };
 const cam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1), tri = new T.BufferGeometry(); tri.setAttribute('position', new T.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
@@ -9,18 +9,20 @@ const VS = 'varying vec2 u;void main(){u=position.xy*.5+.5;gl_Position=vec4(posi
 const mat = (fs, un, def = {}) => new T.ShaderMaterial({ vertexShader: VS, fragmentShader: 'precision highp float;varying vec2 u;\n' + fs, uniforms: un, defines: def, depthTest: false, depthWrite: false, toneMapped: false });
 const t1 = () => ({ value: null }), v2 = () => ({ value: new V2() });
 const DEP = `uniform sampler2D tD;uniform vec4 pr;float lz(vec2 q){float d=textureLod(tD,q,0.).r;return pr.z*pr.w/(pr.w-d*(pr.w-pr.z));}`;
-// 接觸陰影：半解析度，沿法線半球取樣
+// 接觸陰影：半解析度，沿法線半球取樣。每 8×8 格用 64 種不同的方向與距離，後面分兩段剛好糊成一片。取深度一定要對準像素中心，踩在交界上會算錯方向，畫面出現一條條直線
 const aoM = mat(`${DEP}uniform vec2 px;uniform float rad;
 vec3 vp(vec2 q,float z){return vec3((q*2.-1.)*pr.xy*z,-z);}
-void main(){float z=lz(u);if(z>95.){gl_FragColor=vec4(1.);return;}vec3 P=vp(u,z);
+void main(){vec2 u=(floor(gl_FragCoord.xy)*2.+.5)*px;float z=lz(u);if(z>95.){gl_FragColor=vec4(1.);return;}vec3 P=vp(u,z);
  float zl=lz(u-vec2(px.x,0.)),zr=lz(u+vec2(px.x,0.)),zb=lz(u-vec2(0.,px.y)),zt=lz(u+vec2(0.,px.y));
  vec3 dx=abs(zl-z)<abs(zr-z)?P-vp(u-vec2(px.x,0.),zl):vp(u+vec2(px.x,0.),zr)-P,dy=abs(zb-z)<abs(zt-z)?P-vp(u-vec2(0.,px.y),zb):vp(u+vec2(0.,px.y),zt)-P;vec3 N=normalize(cross(dx,dy));
- float R=rad*(1.+z*.035);vec2 rs=min(vec2(R/(2.*z))/pr.xy,vec2(.16));float a0=6.2832*fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))),s=0.,r2=R*R;
- for(int i=0;i<NS;i++){float a=(float(i)+.5)/float(NS);float g=a0+float(i)*2.399963;vec2 q=u+vec2(cos(g),sin(g))*rs*sqrt(a)*(.25+.75*a);vec3 v=vp(q,lz(q))-P;float vv=dot(v,v),vn=dot(v,N)-.012*z*.6-.01;float f=max(1.-vv/r2,0.);s+=f*f*max(vn,0.)/sqrt(vv+.0004);}
- float ao=max(0.,1.-s*KK/float(NS));gl_FragColor=vec4(mix(ao,1.,smoothstep(45.,90.,z)),fract(z*vec2(1./256.,1.)),1.);}`, { tD: t1(), pr: { value: new T.Vector4() }, px: v2(), rad: { value: 1.15 } }, { NS: 10, KK: '3.4' });
-// 糊掉雜點，不跨過深度落差
-const blM = mat(`uniform sampler2D tA;uniform vec2 px;float dz(vec4 c){return (floor(c.g*255.+.5)+c.b)*1.;}
-void main(){vec4 c=texture2D(tA,u);float z=dz(c),s=0.,w=0.;for(int j=-2;j<2;j++)for(int i=-2;i<2;i++){vec4 q=texture2D(tA,u+(vec2(float(i),float(j))+.5)*px);float k=exp(-abs(dz(q)-z)*8./(1.+z*.15))+1e-3;s+=q.r*k;w+=k;}gl_FragColor=vec4(s/w,c.g,c.b,1.);}`, { tA: t1(), px: v2() });
+ float R=rad*(1.+z*.035);vec2 rs=min(vec2(R/(2.*z))/pr.xy,vec2(.16));ivec2 g4=ivec2(gl_FragCoord.xy)&7;int gx=g4.x^g4.y,gk=((gx&1)<<5)|((g4.y&1)<<4)|((gx&2)<<2)|((g4.y&2)<<1)|((gx&4)>>1)|(g4.y>>2);float a0=6.2832*float(gk)/64.,jr=(float((gk*37+11)&63)+.5)/64.,s=0.,r2=R*R;
+ for(int i=0;i<NS;i++){float a=(float(i)+jr)/float(NS);float g=a0+float(i)*2.399963;vec2 q=u+vec2(cos(g),sin(g))*rs*sqrt(a)*(.25+.75*a);q=(floor(q/px)+.5)*px;vec3 v=vp(q,lz(q))-P;float vv=dot(v,v),vn=dot(v,N)-.012*z*.6-.01;float f=max(1.-vv/r2,0.);s+=f*f*max(vn,0.)/sqrt(vv+.0004);}
+ float ao=max(0.,1.-s*KK/float(NS));gl_FragColor=vec4(mix(ao,1.,smoothstep(45.,90.,z)),floor(z)/255.,fract(z),1.);}`, { tD: t1(), pr: { value: new T.Vector4() }, px: v2(), rad: { value: 1.15 } }, { NS: 10, KK: '3.4' });
+// 糊掉雜點：順著平面的斜度比深度，斜斜看過去的牆面、地面也糊得到，但不跨過深度落差
+const blur = def => mat(`uniform sampler2D tA;ivec2 mx;vec4 F(ivec2 q){return texelFetch(tA,clamp(q,ivec2(0),mx),0);}float dz(vec4 c){return floor(c.g*255.+.5)+c.b;}float mn(float a,float b){return abs(a)<abs(b)?a:b;}
+void main(){mx=textureSize(tA,0)-1;ivec2 p=ivec2(gl_FragCoord.xy);vec4 c=F(p);float z=dz(c);if(z>200.){gl_FragColor=vec4(1.);return;}
+ float gx=mn(dz(F(p+ivec2(1,0)))-z,z-dz(F(p-ivec2(1,0)))),gy=mn(dz(F(p+ivec2(0,1)))-z,z-dz(F(p-ivec2(0,1)))),s=0.,w=0.,k0=8./(1.+z*.15);
+ for(int j=-RR;j<=RR;j++)for(int i=-RR;i<=RR;i++){vec4 q=F(p+ivec2(i,j)*ST);float k=(i==-RR||i==RR?.5:1.)*(j==-RR||j==RR?.5:1.)*(exp(-max(0.,abs(dz(q)-z-float(ST)*(gx*float(i)+gy*float(j)))-.02)*k0)+1e-3);s+=q.r*k;w+=k;}gl_FragColor=vec4(s/w,c.g,c.b,1.);}`, { tA: t1() }, def), blM = blur({ RR: 2, ST: 1 }), bmM = blur({ RR: 1, ST: 4 });
 // 光暈第一層：只留亮的地方；透明度記下是不是天空，給日光束用
 const brM = mat(`${DEP}uniform sampler2D tC;uniform vec2 px;uniform float th;vec3 t(vec2 o){vec3 c=min(texture2D(tC,u+o*px).rgb,vec3(24.));return c/(1.+max(c.r,max(c.g,c.b))*.25);}
 void main(){vec3 c=(t(vec2(-1.,-1.))+t(vec2(1.,-1.))+t(vec2(-1.,1.))+t(vec2(1.,1.)))*.25;c=c/(1.-min(max(c.r,max(c.g,c.b))*.25,.9));float l=max(c.r,max(c.g,c.b));c*=max(l-th,0.)/max(l,1e-4);float s=step(.99999,textureLod(tD,u,0.).r)+step(.99999,textureLod(tD,u+px*1.5,0.).r);gl_FragColor=vec4(c,s*.5);}`, { tC: t1(), tD: t1(), pr: { value: new T.Vector4() }, px: v2(), th: { value: 1 } });
@@ -58,14 +60,14 @@ post.frame = (ren, c, draw) => {
   if (!post.on()) { ren.setRenderTarget(null); draw(); return; }
   fit(ren); ren.setRenderTarget(rt); draw(); const ac = ren.autoClear, sa = ren.shadowMap.autoUpdate; ren.autoClear = false; ren.shadowMap.autoUpdate = false;
   const P = c.projectionMatrix.elements, pr = [1 / P[0], 1 / P[5], c.near, c.far], lv = post.lv, U = fiM.uniforms;
-  if (lv >= 3) { const a = aoM.uniforms; a.tD.value = rt.depthTexture; a.pr.value.set(...pr); a.px.value.set(1 / W, 1 / H); pass(ren, aoM, ao); blM.uniforms.tA.value = ao.texture; blM.uniforms.px.value.set(2 / W, 2 / H); pass(ren, blM, ao2); }
+  if (lv >= 3) { const a = aoM.uniforms; a.tD.value = rt.depthTexture; a.pr.value.set(...pr); a.px.value.set(1 / W, 1 / H); pass(ren, aoM, ao); blM.uniforms.tA.value = ao.texture; pass(ren, blM, ao2); bmM.uniforms.tA.value = ao2.texture; pass(ren, bmM, ao); }
   let ry = 0; if (lv >= 2) {
     const b = brM.uniforms; b.tC.value = rt.texture; b.tD.value = rt.depthTexture; b.px.value.set(1 / W, 1 / H); pass(ren, brM, bl[0]);
     if (lv >= 3 && post.rays > 0.01) { sv.copy(L.uSunW.value).multiplyScalar(500).add(c.position); c.getWorldDirection(sd); const f = sd.dot(L.uSunW.value); if (f > 0.15) { sv.project(c); const o = Math.max(Math.abs(sv.x), Math.abs(sv.y)); ry = post.rays * T.MathUtils.smoothstep(f, 0.15, 0.6) * (1 - T.MathUtils.smoothstep(o, 1.1, 2.4)); if (ry > 0.01) { const r = ryM.uniforms; r.sp.value.set(sv.x * 0.5 + 0.5, sv.y * 0.5 + 0.5); r.ar.value = W / H; r.tC.value = bl[0].texture; r.first.value = 1; r.st.value = 0.85; pass(ren, ryM, r1); r.tC.value = r1.texture; r.first.value = 0; r.st.value = 0.13; pass(ren, ryM, r2); } } }
     for (let i = 1; i < bl.length; i++) { dnM.uniforms.tC.value = bl[i - 1].texture; dnM.uniforms.px.value.set(1 / bl[i - 1].width, 1 / bl[i - 1].height); pass(ren, dnM, bl[i]); }
     for (let i = bl.length - 1; i > 0; i--) { upM.uniforms.tC.value = bl[i].texture; upM.uniforms.px.value.set(1 / bl[i].width, 1 / bl[i].height); upM.uniforms.k.value = 0.72; pass(ren, upM, bl[i - 1]); }
   }
-  U.tC.value = rt.texture; U.tA.value = ao2.texture; U.tB.value = bl[0].texture; U.tR.value = r2.texture; U.px.value.set(1 / W, 1 / H); U.on.value.set(lv >= 3 ? 1 : 0, lv >= 2 ? 1 : 0, ry, lv >= 2 ? 1 : 0);
+  U.tC.value = rt.texture; U.tA.value = ao.texture; U.tB.value = bl[0].texture; U.tR.value = r2.texture; U.px.value.set(1 / W, 1 / H); U.shp.value = lv >= 4 ? 0.04 : 0.16; U.on.value.set(lv >= 3 ? 1 : 0, lv >= 2 ? 1 : 0, ry, lv >= 2 ? 1 : 0);
   pass(ren, fiM, null); ren.autoClear = ac; ren.shadowMap.autoUpdate = sa;
 };
 // 有些裝置畫不出高動態範圍的底片：畫一塊純色試試看，讀不回來就退回直接畫

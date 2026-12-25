@@ -1,15 +1,15 @@
 // 主角：黑國王（身體＋雙手反向運動＋披風布料＋黑馬）、武器
-import * as T from './three.js?v=e6e99ddf';
-import { scene, M, W, gm, lam, floorY, topY, groundY, blocked, move, ray } from './world.js?v=e6e99ddf';
-import { G, S, OPT, clamp, damp, angd, lerp } from './state.js?v=e6e99ddf';
-import * as F from './fx.js?v=e6e99ddf'; import { sfx } from './audio.js?v=e6e99ddf'; import { cast, olMesh } from './foes.js?v=e6e99ddf'; import * as Arms from './arms.js?v=e6e99ddf';
+import * as T from './three.js?v=8011bcb2';
+import { scene, M, W, gm, lam, floorY, topY, groundY, blocked, move, ray } from './world.js?v=8011bcb2';
+import { G, S, HARD, OPT, clamp, damp, angd, lerp } from './state.js?v=8011bcb2';
+import * as F from './fx.js?v=8011bcb2'; import { sfx } from './audio.js?v=8011bcb2'; import { cast, olMesh } from './foes.js?v=8011bcb2'; import * as Arms from './arms.js?v=8011bcb2';
 const { R } = F, V = T.Vector3, HS = 0.0095, WS = 0.74, YU = new V(0, 1, 0);
 export const WP = {
   gun1: { n: '黑王霰彈', mag: 4, cd: 0.62, rl: 1.25, range: 32, grip: [0, -14, -23], fore: [0, -5, 24], muz: 72, desc: '八發鉛彈，貼近威力最大' }, gun2: { n: '獵人之眼', mag: 3, cd: 0.95, rl: 1.7, range: 160, grip: [0, -14, -23], fore: [0, -5, 20], muz: 92, zoom: 1, desc: '貫穿一切的狙擊槍，瞄準時放大' }, gun3: { n: '龍息', mag: 60, cd: 0.075, rl: 2.0, range: 12.5, grip: [0, -15, -23], fore: [0, -11, 24], muz: 62, auto: 1, desc: '持續噴火，讓敵人燃燒' },
   gun4: { n: '攻城錘', mag: 3, cd: 0.95, rl: 2.3, range: 55, grip: [0, -15, -23], fore: [0, -9, 24], muz: 58, desc: '拋射榴彈，落點四公尺內全部炸飛' }, gun5: { n: '雷鳴', mag: 45, cd: 0.085, rl: 2.0, range: 18, grip: [0, -14, -23], fore: [0, -7, 22], muz: 78, auto: 1, desc: '電流會在敵人之間跳躍，電久了會讓他們暈眩' },
   gun6: { n: '釘刑連弩', mag: 12, cd: 0.32, rl: 1.8, range: 70, grip: [0, -14, -23], fore: [0, -5, 24], muz: 74, desc: '射出會插在敵人身上的長釘，第三根釘下去會引爆' }, gun7: { n: '蜂王加特林', mag: 120, cd: 0.055, rl: 3.0, range: 48, grip: [0, -20, -24], fore: [0, -21, 7], muz: 98, auto: 1, desc: '從機甲手臂拆下來的六管機槍，要先轉起來才會開火' }, gun8: { n: '毒龍涎', mag: 8, cd: 0.6, rl: 2.1, range: 32, grip: [0, -15, -23], fore: [0, -9, 24], muz: 80, desc: '吐出毒球，濺到的敵人會持續中毒，地上留下一灘毒液' }
 };
-export const P = G.p = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, hp: 100, mhp: 100, st: 100, mst: 100, wi: 'gun1', ammo: { gun1: 4, gun2: 3, gun3: 60, gun4: 3, gun5: 45, gun6: 12, gun7: 120, gun8: 8 }, cd: 0, rl: 0, aimK: 0, face: 0, inv: 0, dodge: 0, ph: 0, rec: 0, sl: -1, slN: 0, cape: null, mh: null, mount: false, ground: true, pot: 3, drink: 0, hurtT: 0, stW: 0, en: 100, sk: 0, skg: null, skv: null, mv: null, mw: null, spin: 0 };
+export const P = G.p = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, hp: 100, mhp: 100, st: 100, mst: 100, wi: 'gun1', ammo: { gun1: 4, gun2: 3, gun3: 60, gun4: 3, gun5: 45, gun6: 12, gun7: 120, gun8: 8 }, cd: 0, rl: 0, aimK: 0, face: 0, inv: 0, dodge: 0, ph: 0, rec: 0, sl: -1, slN: 0, cape: null, mh: null, mount: false, ground: true, pot: 3, potB: 0, drink: 0, hurtT: 0, stW: 0, en: 100, sk: 0, skg: null, skv: null, mv: null, mw: null, spin: 0 };
 export const cam = { yaw: Math.PI / 2, pit: 0.16, d: 5.4, fov: 58, rx: 0, ry: 0 };
 const g = new T.Group(), b = new T.Group(), wh = new T.Group(); let up = [], lo = [], guns = {}, horse, muzL, cape;
 export let addGuns; export function calcStats() { P.mhp = 100 + 20 * S.lv.hp; P.mst = 100 + 15 * S.lv.st; }
@@ -112,9 +112,15 @@ function terrain(dx, dz, dt) {
 }
 export function dodge(mx, mz) { if (P.skv || P.dodge > 0 || !P.ground || P.st < 14 || P.mount) return; const l = Math.hypot(mx, mz); if (l > 0.1) { P.ddx = mx / l; P.ddz = mz / l; } else { P.ddx = -Math.sin(P.yaw); P.ddz = -Math.cos(P.yaw); } P.dodge = 0.44; if (S.swift) P.nova = 2.5; P.inv = Math.max(P.inv, 0.36); P.st -= S.cloak ? 13 : 22; P.stW = S.cloak ? 0.45 : 0.7; P.sl = -1; sfx('dodge'); F.puff(P.x, P.y, P.z, 6); }
 export function jump() { if (P.slide > 0 || P.skv) return; if (!P.ground && S.core && !P.dj && !P.mount && P.st >= 12 && P.dodge <= 0) { P.dj = 1; P.vy = 9.2; P.st -= 12; P.stW = 0.5; W.dun?.jump(9.2); sfx('jet'); F.puff(P.x, P.y, P.z, 5, { c: [0.75, 0.8, 0.86] }); for (let i = 0; i < 18; i++) F.glow.add({ x: P.x + R(-0.25, 0.25), y: P.y + 0.2, z: P.z + R(-0.25, 0.25), vy: -R(5, 11), vx: R(-1, 1), vz: R(-1, 1), s: 0.3, gs: -0.4, l: R(0.15, 0.35), c: [0.8, 0.95, 1], c2: [0.15, 0.45, 1], k: 1 }); return; } if (!P.ground || P.st < 8 || P.dodge > 0) return; P.vy = P.mount ? 9.5 : 7.8; P.ground = false; W.dun?.jump(7.8); P.st -= 8; P.stW = 0.5; sfx('jump'); F.puff(P.x, P.y, P.z, 4); }
+// 紅瓶補體力、藍瓶補能量；總瓶數不變，在營火分配
+export const fill = () => { const b = S.potB = clamp(S.potB || 0, 0, S.pot); P.pot = S.pot - b; P.potB = b; };
+export function drinkB() { if (P.drink > 0 || P.mount || P.hp <= 0) return; if (P.potB <= 0 || P.en >= 100) { sfx('no'); return; } P.drink = 0.9; P.potB--; P.rl = 0; sfx('drink'); setTimeout(() => { if (P.hp > 0) { P.en = Math.min(100, P.en + 60); for (let i = 0; i < 16; i++) F.glow.add({ x: P.x + R(-0.5, 0.5), y: P.y + R(1.5), z: P.z + R(-0.5, 0.5), vy: R(1, 2.4), s: 0.09, l: 0.8, c: [0.35, 0.65, 1] }); } }, 520); }
 export function drink() { if (P.drink > 0 || P.pot <= 0 || P.hp >= P.mhp || P.mount) { if (P.pot <= 0 || P.hp >= P.mhp) sfx('no'); return; } P.drink = 0.9; P.pot--; P.rl = 0; sfx('drink'); setTimeout(() => { if (P.hp > 0) { P.hp = Math.min(P.mhp, P.hp + 55 + S.lv.hp * 6); for (let i = 0; i < 16; i++) F.glow.add({ x: P.x + R(-0.5, 0.5), y: P.y + R(1.5), z: P.z + R(-0.5, 0.5), vy: R(1, 2.4), s: 0.09, l: 0.8, c: [0.5, 1, 0.5] }); } }, 520); }
 export function mount(v = !P.mount) { if (v === P.mount) return; if (v && (W.void || W.dun || G.boss?.on || blocked(P.x, P.z, 0.9))) { G.toast('這裡不能騎馬'); return; } P.mount = v; sfx('neigh'); F.puff(P.x, P.y, P.z, 14, { s: 1.4, c: [0.25, 0.2, 0.18] }); P.capeInit = 1; P.sl = -1; }
+// 敵人的傷害乘上倍率；單獨一擊最多打掉八成五的體力上限，滿血時不會被一下秒殺
+export const foeDmg = d => Math.min(d * HARD, Math.max(d, P.mhp * 0.85));
 export function hurtP(d, src, kx = 0, kz = 0) {
+  if (src) d = foeDmg(d);
   if (P.hp <= 0 || G.mode !== 'play' || S.test && S.inv) return; if (S.armor) d *= 0.75; if (P.inv > 0) { if (P.dodge > 0 && !P.per) { P.per = 1; F.num(P.x, P.y + 2.6, P.z, '閃避', 'dodge'); P.st = Math.min(P.mst, P.st + 12); } return; } P.hp -= d; P.inv = 0.45; P.hurtT = 1; P.vx += kx; P.vz += kz; G.shake = Math.max(G.shake, Math.min(1.2, 0.3 + d * 0.012)); sfx('hurt'); F.shatter(P.x, P.y, P.z, 1.6, 5, [[0.16, 0.12, 0.10], [0.7, 0.5, 0.2]], 0.7); if (P.mount && d > 10) mount(false); G.ui?.hurt(src, d); if (P.hp <= 0 && S.revive && !P.rv) { P.rv = 1; P.hp = P.mhp * 0.4; P.inv = 2; G.slowmo(0.2, 0.8); sfx('win'); G.toast('不滅棋魂：你還站在棋盤上'); F.arc({ x: P.x, y: P.y + 0.6, z: P.z, full: 1, s0: 1, s1: 9, l: 0.8, c: [0.7, 0.4, 1] }); F.spark(P.x, P.y + 1.2, P.z, 60, [0.75, 0.5, 1], 11, { s: 2 }); return; } if (P.hp <= 0) { P.hp = 0; G.died(); }
 }
 G.hurtP = hurtP;
@@ -148,4 +154,4 @@ export function updateCam(dt, c) {
   let d = cam.d; for (let s = 0.4; s <= cam.d; s += 0.3) { const x = pv.x - f.x * s, y = pv.y - f.y * s, z_ = pv.z - f.z * s, o = obstNT(x, z_), hy = W.void ? null : holeAt(x, z_); if (hy !== null) { if (y < hy + 0.3 || y > hy + HH - 0.2) { d = Math.max(0.5, s - 0.35); break; } continue; } if (y < Math.max(floorY(x, z_), 0.1) + 0.32 || (o > 0.45 && y < groundY(x, z_) + o + 0.2)) { d = Math.max(0.5, s - 0.35); break; } } cam.cd = cam.cd === undefined ? d : d < cam.cd ? damp(cam.cd, d, 30, dt) : damp(cam.cd, d, 5, dt); c.position.copy(pv).addScaledVector(f, -cam.cd); const mn = (W.void ? null : holeAt(c.position.x, c.position.z)) ?? Math.max(floorY(c.position.x, c.position.z), 0) + 0.28; if (c.position.y < mn) c.position.y = mn;
   G.shake = Math.min(G.shake, 2); const sh = OPT.shake ? G.shake * G.shake * 0.35 : 0; G.shake = Math.max(0, G.shake - dt * 2.2); c.position.x += R(-sh, sh); c.position.y += R(-sh, sh); tv.copy(c.position).add(f); c.up.set(R(-sh, sh) * 0.15, 1, R(-sh, sh) * 0.15); c.lookAt(tv); if (Math.abs(c.fov - cam.fov) > 0.05) { c.fov = cam.fov; c.updateProjectionMatrix(); } c.updateMatrixWorld();
 }
-import { obst } from './world.js?v=e6e99ddf'; import { holeAt, HH } from './pit.js?v=e6e99ddf'; const obstNT = (x, z) => { const o = obst(x, z); return o >= 8.6 ? 0 : o; };
+import { obst } from './world.js?v=8011bcb2'; import { holeAt, HH } from './pit.js?v=8011bcb2'; const obstNT = (x, z) => { const o = obst(x, z); return o >= 8.6 ? 0 : o; };

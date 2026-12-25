@@ -1,16 +1,16 @@
 // 最終魔王：白色君王。王座廣場 12×12、5 公尺一格；十字審判、王座震波、騎士步、王車易位、升變、黑白審判、兵線
-import * as T from './three.js?v=e6e99ddf';
-import { scene, M, W, gm, lam, floorY } from './world.js?v=e6e99ddf';
-import { G, S, clamp, damp, angd } from './state.js?v=e6e99ddf';
-import * as F from './fx.js?v=e6e99ddf'; import { sfx } from './audio.js?v=e6e99ddf'; import { Foe } from './foes.js?v=e6e99ddf';
+import * as T from './three.js?v=8011bcb2';
+import { M, W, gm, lam, floorY } from './world.js?v=8011bcb2';
+import { G, S, HARD, clamp, damp, angd } from './state.js?v=8011bcb2';
+import * as F from './fx.js?v=8011bcb2'; import { sfx } from './audio.js?v=8011bcb2'; import { Foe } from './foes.js?v=8011bcb2';
 const { R } = F, V = T.Vector3, SC0 = 0.042, C = 5, N = 12, AU = [1, 0.78, 0.30], AD = [1, 0.50, 0.06], WH = [1, 0.97, 0.85], HO = [0.55, 0.72, 1];
 const ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 const L1 = ['cross', 'slash', 'knight', 'summon', 'quake', 'castle', 'cross', 'slash', 'quake'], L2 = ['rank', 'slash', 'castle', 'cross', 'quake', 'summon', 'knight', 'checker', 'slash', 'quake'], L3 = ['checker', 'knight', 'rank', 'quake', 'cross', 'castle', 'slash', 'quake'];
 export class Sov {
   constructor(cx, cz, o = {}) {
-    const SC = o.sc || SC0, mn = o.m || 'king'; this.sc = SC; Object.assign(this, { hx: cx, hz: cz, x: cx, z: cz - 20, y: floorY(cx, cz), ar: 31, r: 2.5, h: 10.3, hp: 8800, mhp: 8800, name: '白色君王', cls: 'sv', dragon: 1, dead: true, on: false, yaw: 0, st: 'sleep', k: 0, air: 0, hit: 0, n: 0, ph: 1, W: [], t: { king: 0, hp: 9999 }, rx: 0, rz: 0, hop: 0, lunge: 0, pw: [] });
+    const SC = o.sc || SC0, mn = o.m || 'king'; this.sc = SC; Object.assign(this, { hx: cx, hz: cz, x: cx, z: cz - 20, y: floorY(cx, cz), ar: 31, r: 2.5, h: 10.3, hp: 8800 * HARD, mhp: 8800 * HARD, name: '白色君王', cls: 'sv', dragon: 1, dead: true, on: false, yaw: 0, st: 'sleep', k: 0, air: 0, hit: 0, n: 0, ph: 1, W: [], t: { king: 0, hp: 9999 }, rx: 0, rz: 0, hop: 0, lunge: 0, pw: [] });
     this.mat = new T.MeshLambertMaterial({ map: M[mn].map, side: T.DoubleSide }); const om = new T.MeshBasicMaterial({ color: 0x160d07, side: T.BackSide }); om.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed=position+normal*.7;'); }; om.customProgramCacheKey = () => 'svo';
-    this.g = new T.Group(); this.b = new T.Group(); const m = new T.Mesh(gm(mn), this.mat); m.castShadow = true; m.frustumCulled = false; const ol = new T.Mesh(gm(mn), om); ol.frustumCulled = false; this.b.add(m, ol); this.g.add(this.b); this.g.scale.setScalar(SC); this.g.visible = false; scene.add(this.g); this.li = new T.PointLight(0xffc860, 0, 50, 1.4); scene.add(this.li);
+    this.g = new T.Group(); this.b = new T.Group(); const m = new T.Mesh(gm(mn), this.mat); m.castShadow = true; m.frustumCulled = false; const ol = new T.Mesh(gm(mn), om); ol.frustumCulled = false; this.b.add(m, ol); this.g.add(this.b); this.g.scale.setScalar(SC); this.g.visible = false; G.scn.add(this.g); this.li = new T.PointLight(0xffc860, 0, 50, 1.4); G.scn.add(this.li);
     this.sp0 = o.sp || [[0, 172, 4, 20, 1.7], [0, 125, 0, 34, 1], [0, 85, 0, 32, 1], [0, 45, 0, 40, 1], [0, 15, 0, 56, 1], [0, 205, 0, 18, 1.5], [-42, 130, 4, 18, 1], [42, 130, 4, 18, 1]]; this.spheres = this.sp0.map(s => ({ p: new V(), r: s[3] * SC, k: s[4] }));
   }
   at(x, y, z) { return this.b.localToWorld(new V(x, y, z)); } get aim() { return this.at(0, 120, 10); } get eye() { return this.at(0, 171, 17); }
@@ -43,14 +43,14 @@ export class Sov {
   // 天降巨劍，劍落處的整列整行（或兩條斜線）一起燒起來
   judge(c, r, t, dg) {
     const x = this.cx(c), z = this.cz(r), y = floorY(x, z), L = []; for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) if (dg ? Math.abs(i - c) === Math.abs(j - r) : i === c || j === r) { L.push([i, j]); this.cell(i, j, t); } sfx('warn');
-    const m = new T.Mesh(gm('sword'), new T.MeshLambertMaterial({ map: M.sword.map, color: 0xffd8a0, emissive: 0xa8701c, transparent: true })); m.scale.setScalar(0.10); m.rotation.x = Math.PI / 2; m.visible = false; scene.add(m); let k = 0, hit = 0;
-    this.shot((dt, end) => { k += dt; if (end || k > t + 0.7) { scene.remove(m); m.material.dispose(); return false; } const u = clamp((k - t + 0.35) / 0.35, 0, 1); if (u > 0) { m.visible = true; m.position.set(x, y + 9 + 34 * (1 - u * u), z); F.glow.add({ x, y: m.position.y, z, s: 2.4, l: 0.12, c: AU, k: 1, a: 0.7 }); } if (k >= t) m.material.opacity = clamp((t + 0.7 - k) / 0.4, 0, 1);
+    const m = new T.Mesh(gm('sword'), new T.MeshLambertMaterial({ map: M.sword.map, color: 0xffd8a0, emissive: 0xa8701c, transparent: true })); m.scale.setScalar(0.10); m.rotation.x = Math.PI / 2; m.visible = false; G.scn.add(m); let k = 0, hit = 0;
+    this.shot((dt, end) => { k += dt; if (end || k > t + 0.7) { m.removeFromParent(); m.material.dispose(); return false; } const u = clamp((k - t + 0.35) / 0.35, 0, 1); if (u > 0) { m.visible = true; m.position.set(x, y + 9 + 34 * (1 - u * u), z); F.glow.add({ x, y: m.position.y, z, s: 2.4, l: 0.12, c: AU, k: 1, a: 0.7 }); } if (k >= t) m.material.opacity = clamp((t + 0.7 - k) / 0.4, 0, 1);
       if (!hit && k >= t) { hit = 1; for (const [i, j] of L) this.col3(this.cx(i), y, this.cz(j), 2); const a = new V(x, y + 1, z), D = dg ? [[1, 1], [1, -1], [-1, 1], [-1, -1]] : [[1, 0], [-1, 0], [0, 1], [0, -1]]; for (const [i, j] of D) { const n = dg ? Math.min(i > 0 ? 11 - c : c, j > 0 ? 11 - r : r) : i ? (i > 0 ? 11 - c : c) : (j > 0 ? 11 - r : r), b = new V(x + i * (n + 0.5) * C, y + 1, z + j * (n + 0.5) * C); F.trail(a, b, 1.5, AD, 0.45, 1.5); F.trail(a, b, 0.6, WH, 0.4, 0.6); } F.boom(x, y, z, 4.5); sfx('laser'); sfx('boom'); G.shakeAt(x, z, 0.9); const p = G.p, i = this.col(p.x), j = this.row(p.z); if (p.y - y < 3 && L.some(q => q[0] === i && q[1] === j)) G.hurtP(32, this); } return true; });
   }
   hopTo(t) { const p = G.p, c = this.col(this.x), r = this.row(this.z), pc = this.col(p.x + (p.mvx || 0) * 0.35), pr = this.row(p.z + (p.mvz || 0) * 0.35); let b = null, bd = 1e9; for (const k of [1, 2, 3]) for (const [i, j] of [[1, 2], [2, 1], [-1, 2], [-2, 1], [1, -2], [2, -1], [-1, -2], [-2, -1]]) { const a = c + i * k, q = r + j * k, d = Math.hypot(a - pc, q - pr) + R(0.3); if (a < 1 || q < 1 || a > 10 || q > 10) continue; if (d < bd) { bd = d; b = [a, q, i * k, j * k]; } } this.to = b; this.k = this.k0 = t; this.x0 = this.x; this.z0 = this.z; for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) this.cell(b[0] + i, b[1] + j, t); const f = Math.abs(b[2]) > Math.abs(b[3]); for (let i = 1; i <= Math.max(Math.abs(b[2]), Math.abs(b[3])); i++) this.cell(c + (f ? Math.sign(b[2]) * i : 0), r + (f ? 0 : Math.sign(b[3]) * i), t * 0.9, { a: 0.35, w: 2.6 }); sfx('jump'); }
   rook(v, r, s, t) {
-    const y = this.y; for (let i = 0; i < N; i++) v ? this.cell(r, i, t) : this.cell(i, r, t); const g = new T.Mesh(gm('rook'), lam('rook')); g.castShadow = true; g.scale.setScalar(0.036); scene.add(g); let k = 0, h = 0; const at = u => { const q = (-34 + 68 * u) * s; return v ? [this.cx(r), this.hz + q] : [this.hx + q, this.cz(r)]; };
-    this.shot((dt, end) => { k += dt; const u = (k - t) / 1.15; if (end || u >= 1) { scene.remove(g); if (!end) { const [x, z] = at(1); F.shatter(x, floorY(x, z), z, 3, 22, [[0.9, 0.86, 0.75], [0.7, 0.64, 0.52]], 1.4); sfx('shatter', x, z); } return false; } const e = clamp(k / 0.5, 0, 1), [x, z] = at(Math.max(0, u)); g.position.set(x, floorY(x, z) + (1 - e) * 10 + (u > 0 ? Math.abs(Math.sin(k * 18)) * 0.25 : Math.sin(k * 60) * 0.04), z); g.rotation.set(u > 0 ? 0.28 : 0, v ? (s > 0 ? 0 : Math.PI) : s * Math.PI / 2, 0, 'YXZ');
+    const y = this.y; for (let i = 0; i < N; i++) v ? this.cell(r, i, t) : this.cell(i, r, t); const g = new T.Mesh(gm('rook'), lam('rook')); g.castShadow = true; g.scale.setScalar(0.036); G.scn.add(g); let k = 0, h = 0; const at = u => { const q = (-34 + 68 * u) * s; return v ? [this.cx(r), this.hz + q] : [this.hx + q, this.cz(r)]; };
+    this.shot((dt, end) => { k += dt; const u = (k - t) / 1.15; if (end || u >= 1) { g.removeFromParent(); if (!end) { const [x, z] = at(1); F.shatter(x, floorY(x, z), z, 3, 22, [[0.9, 0.86, 0.75], [0.7, 0.64, 0.52]], 1.4); sfx('shatter', x, z); } return false; } const e = clamp(k / 0.5, 0, 1), [x, z] = at(Math.max(0, u)); g.position.set(x, floorY(x, z) + (1 - e) * 10 + (u > 0 ? Math.abs(Math.sin(k * 18)) * 0.25 : Math.sin(k * 60) * 0.04), z); g.rotation.set(u > 0 ? 0.28 : 0, v ? (s > 0 ? 0 : Math.PI) : s * Math.PI / 2, 0, 'YXZ');
       if (u > 0) { if (!g.go) { g.go = 1; sfx('bash'); sfx('boom'); } F.puff(x, floorY(x, z), z, 2, { s: 2, v: 4 }); F.glow.add({ x, y: y + 1.5, z, s: 2, l: 0.16, c: AU, k: 1, a: 0.5 }); G.shakeAt(x, z, 0.35); const p = G.p; if (!h && Math.hypot(p.x - x, p.z - z) < 2.9 && p.y - y < 3.6) { h = 1; G.hurtP(32, this, v ? (Math.sign(p.x - x) || 1) * 8 : s * 14, v ? s * 14 : (Math.sign(p.z - z) || 1) * 8); } } return true; });
   }
   rank(gap, dl, rev) {
@@ -79,7 +79,7 @@ export class Sov {
     }
     const lx = this.x - this.hx, lz = this.z - this.hz, lm = 26; if (Math.abs(lx) > lm) this.x = this.hx + Math.sign(lx) * lm; if (Math.abs(lz) > lm) this.z = this.hz + Math.sign(lz) * lm;
     this.hop += mv * dt * 0.9; this.air = damp(this.air, ho + Math.abs(Math.sin(this.hop)) * Math.min(0.5, mv * 0.08), hk, dt); this.rx = damp(this.rx, rx, 7, dt); this.rz = damp(this.rz, rz + Math.sin(this.hop) * Math.min(0.05, mv * 0.01), 7, dt); this.yaw += angd(this.yaw, this.want ?? this.yaw) * Math.min(1, dt * tr); this.y = floorY(this.hx, this.hz);
-    if (this.air < 2.5 && this.d < 3.2 && this.st !== 'dying') { p.x += this.dx / this.d * (3.2 - this.d); p.z += this.dz / this.d * (3.2 - this.d); } this.pose(dt);
+    if (this.air < 2.5 && this.d < 3.2 && this.st !== 'dying') G.push(this.dx / this.d * (3.2 - this.d), this.dz / this.d * (3.2 - this.d)); this.pose(dt);
   }
   end(t) { this.st = 'idle'; this.k = t * [1, 0.8, 0.65][this.ph - 1] + 0.25; this.W = []; }
   // 還沒開打：站在王座前

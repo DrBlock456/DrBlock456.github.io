@@ -1,13 +1,13 @@
 // 世界：地形、水、天空、草、樹、石頭、建築、晝夜、碰撞
-import { HOLE, holeAt, HH, MOUTHS } from './pit.js?v=8011bcb2';
-import * as T from './three.js?v=8011bcb2';
-import { getJSON, getImg, tex, loadModel, geo } from './model.js?v=8011bcb2';
-import { DECOR, PLANTED, cragGeo, terraceGeo, slabGeo, slabTex } from './nature.js?v=8011bcb2';
-import { LITTER, litterMat } from './litter.js?v=8011bcb2';
-import { L } from './shade.js?v=8011bcb2';
-import { loadLand, landMat, landNormals, initFar, farShadow, landU, LANDU, GROUND_GLSL, ROCK_GLSL, WALL_GLSL, THATCH_GLSL } from './land.js?v=8011bcb2';
-import { S as SK, makeSky, makeWater, timeOfDay } from './sky.js?v=8011bcb2';
-import { loadLeaf, leafMat, TREE, SZ, PLANT, shootTrees, farMat, makeGrass, updateGrass, trample, growBack, GR } from './flora.js?v=8011bcb2';
+import { HOLE, holeAt, HH, MOUTHS } from './pit.js?v=90197d47';
+import * as T from './three.js?v=90197d47';
+import { getJSON, getImg, tex, loadModel, geo } from './model.js?v=90197d47';
+import { DECOR, PLANTED, cragGeo, terraceGeo, slabGeo, slabTex } from './nature.js?v=90197d47';
+import { LITTER, litterMat } from './litter.js?v=90197d47';
+import { L } from './shade.js?v=90197d47';
+import { loadLand, landMat, landNormals, initFar, farShadow, landU, LANDU, GROUND_GLSL, ROCK_GLSL, WALL_GLSL, THATCH_GLSL } from './land.js?v=90197d47';
+import { S as SK, makeSky, makeWater, timeOfDay } from './sky.js?v=90197d47';
+import { loadLeaf, leafMat, TREE, SZ, PLANT, shootTrees, farMat, makeGrass, updateGrass, trample, growBack, GR } from './flora.js?v=90197d47';
 
 export const W = { t: 0, day: 0.30 };          // day：0 午夜、0.5 正午
 export const scene = new T.Scene();
@@ -95,7 +95,7 @@ export const withU = (sh, ...k) => { for (const n of k) sh.uniforms[n] = UN[n]; 
 const inst = [];                                // 近距離才畫的實例
 const dm = new T.Matrix4(), dq = new T.Quaternion(), dv = new T.Vector3(), ds = new T.Vector3(), UP = new T.Vector3(0, 1, 0);
 
-const SOUTH = ['spr0', 'spr2', 'l1', 'l2', 'l3', 'gate', 'bridge', 'stone', 'fire', 'cage', 'chest', 'banner', 'hero', 'arm1', 'arm2', 'gun1', 'gun2', 'gun3', 'sword', 'pawn', 'pawnB', 'knight', 'knightB', 'bishop', 'bishopB', 'rook', 'queen', 'wking', 'dragon'];
+const SOUTH = ['spr0', 'spr2', 'l1', 'l2', 'l3', 'gate', 'bridge', 'stone', 'fire', 'cage', 'chest', 'banner', 'hero', 'arm1', 'arm2', 'gun1', 'gun2', 'gun3', 'sword', 'knife', 'pawn', 'pawnB', 'knight', 'knightB', 'bishop', 'bishopB', 'rook', 'queen', 'wking', 'dragon'];
 const NORTH = ['l5', 'l6', 'l7', 'l8', 'l8w', 'port', 'mpawn', 'cannon', 'gun4', 'gun5', 'l12'], PAL = ['l9', 'l10', 'l11', 'guard', 'king'], VOID = ['void', 'gm'];
 // 河北岸的模型在標題畫面後才開始下載，過橋前備妥
 W.north = W.pal = false; W.nk = 0;
@@ -137,6 +137,7 @@ function terrain(gt) {
 
 function water(wi) {
   const m = makeWater(GLSL, UN, tex(wi, { linear: 1, an: 4 })), q = new T.Mesh(new T.PlaneGeometry(5200, 4200, 1, 1).rotateX(-Math.PI / 2), m); q.position.y = 0; q.renderOrder = 1; scene.add(q); VIS.push(q); W.water = m;
+  const b = new T.Mesh(new T.PlaneGeometry(5200, 4200).rotateX(-Math.PI / 2), new T.MeshLambertMaterial({ color: 0x4c5c4c })); b.position.y = -9.06; scene.add(b); VIS.push(b);   // 遠海的海床
 }
 function sky() { const [s] = makeSky(UN.uT); scene.add(s); VIS.push(s); }
 // 哪些地方有草：每 4 公尺一格，沒草的整塊略過

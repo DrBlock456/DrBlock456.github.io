@@ -1,10 +1,10 @@
 // 各關卡專屬的內容：出入口、謎題、結尾
-import * as T from './three.js?v=8011bcb2';
-import { gm, lam } from './world.js?v=8011bcb2';
-import { G, S, clamp } from './state.js?v=8011bcb2';
-import * as F from './fx.js?v=8011bcb2';
-import { P } from './hero.js?v=8011bcb2';
-import { sfx } from './audio.js?v=8011bcb2';
+import * as T from './three.js?v=90197d47';
+import { gm, lam } from './world.js?v=90197d47';
+import { G, S, clamp } from './state.js?v=90197d47';
+import * as F from './fx.js?v=90197d47';
+import { P } from './hero.js?v=90197d47';
+import { sfx } from './audio.js?v=90197d47';
 export const EXTRA = {};
 // ---- 腐木棋寨：小卒升變 ----
 // 五個毒池排成一列，石卒從東邊往西走。三道水閘各自牽動幾個池；池號從石卒那頭數起
@@ -34,6 +34,39 @@ EXTRA.blight = (d, D) => {
       pools.forEach((m, i) => { const t = st.wet.has(i + 1) ? 0.55 : 0.04; m.scale.y += (t - m.scale.y) * Math.min(1, dt * 3); m.position.y = 1.08 + m.scale.y / 2; }); for (const v of vs) v.w.rotation.z += (v.t - v.w.rotation.z) * Math.min(1, dt * 5);
       if (st.k && !st.solved) { st.k += dt; const x = X(5); if (st.k < 1.6) { F.spark(x, 1.5 + st.k, Z, 4, [1, 0.85, 0.4], 5); } else if (!queen) { queen = new T.Group(); const m = new T.Mesh(gm('queen'), lam('queen', { k: 'B', m: { color: 0x86709a, emissive: 0x1a0a24 } })); queen.add(m); queen.scale.setScalar(0.03); queen.rotation.y = -Math.PI / 2; sc.add(queen); if (pawn) pawn.visible = false; F.flash(x, 2.5, Z, 5, [1, 0.9, 0.6], 0.4, 2); sfx('win'); G.shake = 0.6; } if (queen) { const u = clamp((st.k - 2.6) / 0.7, 0, 1); queen.position.set(x - u * u * 5.2, 1.05, Z); if (u >= 1) { st.solved = true; S.pz.pawn = 1; sync(); F.shatter(-21.4, 1, Z, 4, 60, [[0.33, 0.31, 0.29], [0.5, 0.45, 0.4]], 1.8); F.boom(-21.4, 1.4, Z, 4); sfx('boom'); G.shake = 1; D.save(); D.api.store(); G.toast('皇后撞開了王門，後面有一座升降機'); } } }
       else if (queen && queen.visible) { st.k += dt; if (st.k > 6) { F.flash(queen.position.x, 3, Z, 3, [0.8, 0.6, 1], 0.3); queen.visible = false; } }
+    }
+  };
+};
+// ---- 蒼月鏡廊：兩位白后、影子之門 ----
+EXTRA.mirror = (d, D) => {
+  const q = d.foes.filter(e => e.ty === 'e'), seal = d.gates.find(g => g.ty === 'seal'); let lock = 0;
+  const sign = () => D.api.sign('影子之門', ['三座燈籠各拿著王冠的一片，影子落在盡頭的白牆上。', '<b>轉動燈籠</b>，影子就會移動、傾斜。讓三片影子在牆中央拼成一頂王冠。', '影子越接近正確的位置，邊緣就越亮。'], 'crown', '從左到右，照現在的樣子各轉：' + d.lanterns.map(l => `<b>${(6 - l.k) % 6}</b> 次`).join('、') + '。');
+  return {
+    end() { D.save(); D.api.void(); },
+    opts(add) { if (!d.solved) add(9.5, 24, -226, 1.9, '看石碑', sign); },
+    step(dt) {
+      // 兩位白后落下來之後門會關上，打倒她們或倒下才會再打開
+      const alive = q.filter(e => !e.dead), on = alive.some(e => !['wait', 'jump'].includes(e.st)) && P.hp > 0 && P.z < -171.5 && P.z > -212;
+      if (alive.length && on && seal.open) { d.shutGate(seal); lock = 1; sfx('gate2'); } else if (lock && (!alive.length || P.hp <= 0 || P.z > -166)) { d.openGate(seal); lock = 0; }
+      if (!alive.length && q.length && !S.camps.queens) { S.camps.queens = 1; D.save(); D.api.store(); G.toast('兩位白后倒下了，鏡廳盡頭的門可以打開了'); }
+    }
+  };
+};
+// ---- 南境大監牢：牢門、三座絞盤、典獄長 ----
+EXTRA.prison = (d, D) => {
+  const hall = d.gates.find(g => g.ty === 'hall'), exit = d.gates.find(g => g.ty === 'exit'); d.openGate(hall); hall.u = 1; D.api.wmake(d); const FL = ['地下二層', '地下一層', '守衛大廳'];
+  return {
+    gate(g, n) {
+      if (g.ty === 'cell') { d.openGate(g); sfx('cage'); D.save(); D.api.store(); return D.api.cell(); }
+      if (g.ty === 'exit') { if (!S.camps.warden) { sfx('no'); return G.toast('大門要用典獄長的鑰匙才打得開。他在最上層'); } d.openGate(g); sfx('gate'); D.save(); D.api.store(); return; }
+      sfx('no'); G.toast('鐵柵從這裡抬不起來，要轉動同一層的絞盤');
+    },
+    winch(i, n) { G.toast(`通往${FL[i]}的鐵柵升起來了${n === 3 ? '。中央的升降機也能用了' : ''}`); },
+    opts(add) { add(-9.6, 2.4, -15, 2.2, '和隔壁的囚犯說話', () => D.api.inmate()); },
+    step(dt) {
+      const b = G.boss?.cls === 'wd' && G.boss.on; if (!b && !hall.open) d.openGate(hall); if (b && hall.open) { d.shutGate(hall); sfx('gate2'); }
+      if (!S.camps.warden && !G.boss && P.hp > 0 && G.mode === 'play' && P.y > 35 && P.z < 5.4 && P.z > -18) D.api.warden();
+      D.api.wstand(dt, !S.camps.warden && P.y > 30);
     }
   };
 };

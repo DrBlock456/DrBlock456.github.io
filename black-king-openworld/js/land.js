@@ -1,7 +1,7 @@
 // 地表：六層材質（草皮、泥土、碎石路、沙、龜裂土、岩壁）依分布圖交錯，加上細部起伏、天空露出量與遠山的影子
-import * as T from './three.js?v=8011bcb2';
-import { getImg } from './model.js?v=8011bcb2';
-import { L } from './shade.js?v=8011bcb2';
+import * as T from './three.js?v=90197d47';
+import { getImg } from './model.js?v=90197d47';
+import { L } from './shade.js?v=90197d47';
 const MEAN = [[0.1128, 0.1343, 0.035], [0.1776, 0.1172, 0.0527], [0.3143, 0.2255, 0.1126], [0.5783, 0.4634, 0.27], [0.3677, 0.2225, 0.1073], [0.2757, 0.2366, 0.1725]];
 const cv = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c.getContext('2d', { willReadFrequently: true }); };
 const px = (im, sx, sy, sw, sh, w, h, g) => { g ??= cv(w, h); g.drawImage(im, sx, sy, sw, sh, 0, 0, w, h); return g.getImageData(0, 0, w, h).data; };
@@ -11,7 +11,7 @@ export async function loadLand(q = 1024) {
   const [lc, lx, ly, lh, mat, rel, cl] = await Promise.all(['lc', 'lx', 'ly', 'lh', 'mat', 'rel', 'cloud'].map(n => getImg('w/' + n + '.webp')));
   { const n = q * q, A = new Uint8Array(n * 24), B = new Uint8Array(n * 12), g = cv(q, q); for (let i = 0; i < 6; i++) { const x = (i % 2) * 1024, y = (i >> 1) * 1024; let d = px(lc, x, y, 1024, 1024, q, q, g); A.set(d, i * n * 4); d = px(lh, x / 2, y / 2, 512, 512, q, q, g); for (let k = 0, o = i * n * 4 + 3; k < n; k++, o += 4) A[o] = d[k * 4]; d = px(lx, x, y, 1024, 1024, q, q, g); for (let k = 0, o = i * n * 2; k < n; k++, o += 2) B[o] = d[k * 4]; d = px(ly, x, y, 1024, 1024, q, q, g); for (let k = 0, o = i * n * 2 + 1; k < n; k++, o += 2) B[o] = d[k * 4]; }
     const a = new T.DataArrayTexture(A, q, q, 6); a.colorSpace = T.SRGBColorSpace; LT.tC = tx(a, { rep: 1, mip: 1, an: 4 }); const b = new T.DataArrayTexture(B, q, q, 6); b.format = T.RGFormat; LT.tN = tx(b, { rep: 1, mip: 1, an: 4 }); }
-  { const w = mat.width, h = mat.height / 2, n = w * h, a = px(mat, 0, 0, w, h, w, h), b = px(mat, 0, h, w, h, w, h), A = new Uint8Array(n * 4), B = new Uint8Array(n * 2); for (let i = 0; i < n; i++) { A[i * 4] = a[i * 4]; A[i * 4 + 1] = a[i * 4 + 1]; A[i * 4 + 2] = a[i * 4 + 2]; A[i * 4 + 3] = b[i * 4]; B[i * 2] = b[i * 4 + 1]; const lx = -642 + (i % w + 0.5) * 1278 / w - 361.8, lz = -780 + ((i / w | 0) + 0.5) * 978 / h - 67.2; B[i * 2 + 1] = lx * lx + lz * lz < 25600 ? Math.max(0, (b[i * 4 + 2] - 32) * 1.14) : 0; } LT.mA = tx(new T.DataTexture(A, w, h)); L.uAO.value = tx(new T.DataTexture(B, w, h, T.RGFormat)); }
+  { const w = mat.width, h = mat.height / 2, n = w * h, a = px(mat, 0, 0, w, h, w, h), b = px(mat, 0, h, w, h, w, h), A = new Uint8Array(n * 4), B = new Uint8Array(n * 2); for (let i = 0; i < n; i++) { A[i * 4] = a[i * 4]; A[i * 4 + 1] = a[i * 4 + 1]; A[i * 4 + 2] = a[i * 4 + 2]; A[i * 4 + 3] = b[i * 4]; B[i * 2] = b[i * 4 + 1]; const lx = -642 + (i % w + 0.5) * 1278 / w - 361.8, lz = -780 + ((i / w | 0) + 0.5) * 1170 / h - 67.2; B[i * 2 + 1] = lx * lx + lz * lz < 25600 ? Math.max(0, (b[i * 4 + 2] - 32) * 1.14) : 0; } LT.mA = tx(new T.DataTexture(A, w, h)); L.uAO.value = tx(new T.DataTexture(B, w, h, T.RGFormat)); }
   { // 細部起伏 → 坡度
     const w = rel.width, h = rel.height, d = px(rel, 0, 0, w, h, w, h), B = new Uint8Array(w * h * 2), k = 2.0 / 255 / 1.2 / 1.2 * 127; for (let y = 0; y < h; y++) { const u = Math.max(0, y - 1) * w, v = Math.min(h - 1, y + 1) * w, r = y * w; for (let x = 0; x < w; x++) { const a = d[(r + Math.min(w - 1, x + 1)) * 4] - d[(r + Math.max(0, x - 1)) * 4], b = d[(v + x) * 4] - d[(u + x) * 4], o = (r + x) * 2; B[o] = Math.max(0, Math.min(255, 128 + a * k)); B[o + 1] = Math.max(0, Math.min(255, 128 + b * k)); } } LT.relA = { w, h, B }; }
   { const w = cl.width, d = px(cl, 0, 0, w, w, w, w); L.uCN.value = tx(new T.DataTexture(new Uint8Array(d.buffer.slice(0)), w, w), { rep: 1, mip: 1 }); }

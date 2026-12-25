@@ -1,45 +1,52 @@
 // 箱庭關卡：把關卡模組接上遊戲的主角、鏡頭、武器、敵人模型與存檔
-import * as T from './three.js?v=8011bcb2';
-import { scene, W, SHD, gm, lam, sun, hemi, groundY, floorY } from './world.js?v=8011bcb2';
-import { G, S, HARD, clamp, damp } from './state.js?v=8011bcb2';
-import * as F from './fx.js?v=8011bcb2';
-import * as Hero from './hero.js?v=8011bcb2';
-import { TY, olMesh } from './foes.js?v=8011bcb2';
-import { sfx } from './audio.js?v=8011bcb2';
-import { EXTRA } from './dunx.js?v=8011bcb2';
-import { PIT, MOUTHS, tf } from './pit.js?v=8011bcb2';
-import { SHAFT, wallR } from './dun/blight_level.js?v=8011bcb2';
-import { L } from './shade.js?v=8011bcb2';
-import { post } from './post.js?v=8011bcb2';
-import { skin, loadSkin, near as lit, feet } from './skin.js?v=8011bcb2';
+import * as Rite from './rite.js?v=90197d47';
+import * as T from './three.js?v=90197d47';
+import { WD_PARTS } from './warden.js?v=90197d47';
+import { loadModel } from './model.js?v=90197d47';
+import { scene, W, M, SHD, gm, lam, sun, hemi, groundY, floorY } from './world.js?v=90197d47';
+import { G, S, HARD, clamp, damp } from './state.js?v=90197d47';
+import * as F from './fx.js?v=90197d47';
+import * as Hero from './hero.js?v=90197d47';
+import { TY, olMesh } from './foes.js?v=90197d47';
+import { sfx } from './audio.js?v=90197d47';
+import { EXTRA } from './dunx.js?v=90197d47';
+import { PIT, MOUTHS, tf } from './pit.js?v=90197d47';
+import { SHAFT, wallR } from './dun/blight_level.js?v=90197d47';
+import { L } from './shade.js?v=90197d47';
+import { post } from './post.js?v=90197d47';
+import { archGeo } from './moon.js?v=90197d47';
+import { skin, loadSkin, near as lit, feet } from './skin.js?v=90197d47';
 const { P, cam } = Hero, { R } = F, V = T.Vector3, WHITE = [[0.86, 0.80, 0.68], [0.72, 0.66, 0.55], [0.92, 0.88, 0.78], [0.82, 0.58, 0.20]];
 // n 名稱、at 入口在地面的位置、hp／dmg 敵人強度、gold 寶箱金幣
-export const DUN = { blight: { n: '腐木棋寨', at: PIT.blight.at, hp: 1.25, dmg: 1, gold: [110, 190], fires: 9 }, gear: { n: '齒輪古城', at: PIT.gear.at, hp: 1.7, dmg: 1.3, gold: [240, 400], fires: 5, yaw: Math.PI }, castle: { n: '王城', at: PIT.castle.at, hp: 2, dmg: 1.45, gold: [420, 700], fires: 10, yaw: Math.PI } };
+export const DUN = { prison: { n: '南境大監牢', fn: ['最底層', '地下二層', '地下一層', '守衛大廳', '典獄長門前'], at: PIT.prison.at, hp: 0.42, dmg: 0.6, gold: [40, 90], fires: 5, yaw: Math.PI }, blight: { n: '腐木棋寨', at: PIT.blight.at, hp: 1.25, dmg: 1, gold: [110, 190], fires: 9 }, gear: { n: '齒輪古城', at: PIT.gear.at, hp: 1.7, dmg: 1.3, gold: [240, 400], fires: 5, yaw: Math.PI }, castle: { n: '王城', at: PIT.castle.at, hp: 2, dmg: 1.45, gold: [420, 700], fires: 10, yaw: Math.PI }, mirror: { n: '蒼月鏡廊', at: PIT.mirror.at, hp: 2.2, dmg: 1.55, gold: [600, 950], fires: 6, yaw: Math.PI } };
 G.push = (dx, dz) => { const q = D.k ? D.d.P : P; if (D.k && !D.d.inside(q.x + dx, q.y + 0.6, q.z + dz, 0.5)) return; q.x += dx; q.z += dz; if (D.k) { P.x = q.x; P.z = q.z; } };
 export const isD = id => String(id).includes(':'), dn = id => { const [k, i] = String(id).split(':'); return [k, +i]; };
 export const D = { k: null, d: null, objs: [], api: null, ren: null, safe: null };
 const cache = {}; const pit = () => PIT[D.k];
-D.has = k => !!cache[k]; D.refresh = () => { for (const k in cache) cache[k].fresh = 1; };
+Rite.bind(D); D.has = k => !!cache[k]; D.refresh = () => { for (const k in cache) cache[k].fresh = 1; };
 // 關卡模組原本的網頁介面用不到，給它一個什麼都接得住的空殼
 const nil = new Proxy(function () { }, { get: (t, k) => k === Symbol.toPrimitive ? () => 0 : k === Symbol.iterator ? function* () { } : nil, set: () => true, apply: () => nil, construct: () => nil, has: () => true });
 const save = () => { if (D.d) { S.dun[D.k] = { ...(S.dun[D.k] || {}), ...D.d.save() }; } }; D.save = save;
 function host(k) {
   const q = DUN[k], H = { ren: D.ren, $: () => nil, window: {}, addEventListener() { }, requestAnimationFrame() { }, document: { createElement: t => document.createElement(t), body: nil, addEventListener() { } }, sp: 1, py: 0, off: 0.6, camD: 5.2, sun, hemi, sv: new V(), day: 0,
-    say: s => G.toast(s), dodge: () => P.dodge > 0 && P.inv > 0,
-    hurt(d, why) { if (P.hp <= 0 || S.test && S.inv) return 0; if (/騎士|白兵|毒箭|城堡|白后/.test(why)) d = Hero.foeDmg(d * q.dmg) / q.dmg; if (d < 1.2) { P.hp -= d * q.dmg * (S.armor ? 0.75 : 1); G.ui.hurt(null, 0); if (P.hp <= 0) { P.hp = 0.01; P.inv = 0; Hero.hurtP(99); } } else { P.inv = 0; Hero.hurtP(d > 900 ? 9999 : d * q.dmg); } if (P.hp <= 0 && why) G.toast(why); return Math.max(0, P.hp / P.mhp * 100); },
+    say: s => G.toast(s), dodge: () => P.dodge > 0 && P.inv > 0 || G.mode === 'act', calm: () => !!P.sit,
+    hurt(d, why) { if (P.hp > 0 && Rite.busy()) return P.hp / P.mhp * 100; if (P.hp <= 0 || S.test && S.inv) return 0; if (/騎士|白兵|毒箭|城堡|白后/.test(why)) d = Hero.foeDmg(d * q.dmg) / q.dmg; if (d < 1.2) { P.hp -= d * q.dmg * (S.armor ? 0.75 : 1); G.ui.hurt(null, 0); if (P.hp <= 0) { P.hp = 0.01; P.inv = 0; Hero.hurtP(99); } } else { P.inv = 0; Hero.hurtP(d > 900 ? 9999 : d * q.dmg); } if (P.hp <= 0 && why) G.toast(why); return Math.max(0, P.hp / P.mhp * 100); },
     fireT: i => S.fires[k + ':' + i] ? '在營火休息' : '點燃營火', fire(i) { D.api.fire(k + ':' + i); save(); },
-    chest(i, c) { sfx('chest'); const g = q.gold, n = Math.round((g[0] + (i * 37 % 100) / 100 * (g[1] - g[0])) / 10) * 10; F.spark(c.x, c.y + 0.8, c.z, 40, [1, 0.85, 0.4], 7); G.drop(c.x, c.y + 1, c.z, n); if (i % 5 === 2) { S.pot++; P.pot++; G.toast('藥水瓶 +1（每次休息會補滿）'); } else G.toast(`寶箱裡有 ${n} 金（${D.d.chests.filter(c => c.open).length}／${D.d.chests.length}）`); save(); D.api.store(); },
+    chest(i, c) { Rite.openChest({ x: c.x, y: c.y, z: c.z, a: c.a, c, done: () => { c.open = 1; H.loot(i, c); } }); },
+    loot(i, c) { const g = q.gold, n = Math.round((g[0] + (i * 37 % 100) / 100 * (g[1] - g[0])) / 10) * 10; G.drop(c.x, c.y + 1, c.z, n); if (i % 5 === 2) { S.pot++; P.pot++; G.toast('藥水瓶 +1（每次休息會補滿）'); } else G.toast(`寶箱裡有 ${n} 金（${D.d.chests.filter(c => c.open).length}／${D.d.chests.length}）`); save(); D.api.store(); },
+    warp() { if (D.d !== cache[k]?.d || !D.k) return; const b = Math.sin(P.yaw), a = Math.cos(P.yaw); F.flash(P.x + b, P.y + 1.8, P.z + a, 3.2, [0.6, 0.8, 1.2], 0.35, 2); F.spark(P.x, P.y + 1.4, P.z, 26, [0.7, 0.85, 1.2], 7); sfx('charge'); G.ui.warp?.(); },
+    gate(g, n) { D.x?.gate?.(g, n); }, winch(i, n) { sfx('gate2'); save(); D.api.store(); D.x?.winch?.(i, n); },
     end() { D.x?.end?.(); }, opts(add, p) { D.x?.opts?.(add, p); } };
   return H;
 }
 // ---- 敵人：關卡裡的棋子換上遊戲的模型，並接到槍與劍的判定 ----
-const KT = { p: 'pawn', k: 'knight', a: 'bishop', e: 'queen' }, TINT = { a: [0.74, 0.86, 0.50] }, sky = e => e.ty === 'e' && e.kind !== undefined, kt = e => sky(e) ? e.kind ? 'knight' : 'rook' : KT[e.ty], ELT = {}, ty = e => sky(e) ? ELT[e.kind] ??= { ...TY[kt(e)], elite: 1, g: TY.queen.g * 1.5 } : TY[kt(e)]; // 王城的精英怪是放大的城堡和騎士
+const KT = { p: 'pawn', k: 'knight', a: 'bishop', e: 'queen' }, TINT = { a: [0.74, 0.86, 0.50] }, sky = e => e.ty === 'e' && e.kind !== undefined, wq = e => /白后/.test(e.name || ''), kt = e => sky(e) ? wq(e) ? 'queen' : e.kind ? 'knight' : 'rook' : KT[e.ty], ELT = {}, ty = e => sky(e) ? ELT[kt(e)] ??= { ...TY[kt(e)], elite: 1, g: TY.queen.g * 1.5 } : TY[kt(e)]; // 王城的精英怪是放大的城堡和騎士
 G.scn = scene;
 function dress(e) {
-  const n = kt(e), t = TY[n], m = new T.MeshLambertMaterial({ map: lam(n).map }), g = new T.Group(), b = new T.Mesh(gm(n), m); if (TINT[e.ty]) m.color.setRGB(...TINT[e.ty]); b.castShadow = true; for (const c of e.g.children) c.visible = false; g.add(b, olMesh(n, e.ty === 'e' ? 0.9 : 0.8)); g.scale.setScalar(t.s * (e.ty === 'e' ? 1.1 : 1)); e.g.add(g); e.gx = g; e.gm = m; e.gh = gm(n).boundingBox.max.y * t.s * (sky(e) ? 2.1 : 1); if (sky(e)) e.g.scale.setScalar(2.1);
+  const n = kt(e), t = TY[n], m = new T.MeshLambertMaterial({ map: lam(n).map }), g = new T.Group(), b = new T.Mesh(gm(n), m); if (TINT[e.ty]) m.color.setRGB(...TINT[e.ty]); if (wq(e)) m.color.setRGB(...(e.kind ? [0.72, 0.52, 1.02] : [0.86, 0.97, 1.16])); b.castShadow = true; for (const c of e.g.children) c.visible = false; g.add(b, olMesh(n, e.ty === 'e' ? 0.9 : 0.8)); g.scale.setScalar(t.s * (e.ty === 'e' ? 1.1 : 1)); e.g.add(g); e.gx = g; e.gm = m; e.gh = gm(n).boundingBox.max.y * t.s * (sky(e) ? 2.1 : 1); if (sky(e)) e.g.scale.setScalar(2.1);
 }
 class Px {
-  constructor(e) { const t = ty(e), q = DUN[D.k]; Object.assign(this, { e, t, ty: kt(e), r: t.r * (sky(e) ? 1.9 : 1), h: e.gh, name: e.n || t.n, barT: 0, burn: 0, frost: 0, air: 0, hit: 0, sq: 0, d: 99 }); this.hp = this.mhp = (sky(e) ? TY.queen.hp * (e.name === '守門的城堡' ? 1.5 : 1) : t.hp) * q.hp * HARD * (e.ty === 'e' ? 0.8 : 1); this.dead = e.dead > 2; }
+  constructor(e) { const t = ty(e), q = DUN[D.k]; Object.assign(this, { e, t, ty: kt(e), r: t.r * (sky(e) ? 1.9 : 1), h: e.gh, name: e.name || e.n || t.n, barT: 0, burn: 0, frost: 0, air: 0, hit: 0, sq: 0, d: 99 }); this.hp = this.mhp = (sky(e) ? TY.queen.hp * (e.name === '守門的城堡' ? 1.5 : 1) : t.hp) * q.hp * HARD * (e.ty === 'e' ? 0.8 : 1); this.dead = e.dead > 2; }
   get x() { return this.e.x; } get y() { return this.e.y; } get z() { return this.e.z; }
   get aim() { return new V(this.e.x, this.e.y + this.h * 0.62, this.e.z); }
   get st() { const e = this.e; return e.amb || e.off ? 'sleep' : { idle: 'idle', wind: 'wind', dash: 'act' }[e.st] || 'rec'; }
@@ -62,14 +69,22 @@ class Px {
 }
 const foes = () => { G.en = D.d.foes.map(e => new Px(e)); };
 D.respawn = () => { cache[D.k].fresh = 0; D.d.foes.forEach(D.d.reset); foes(); };
+// ---- 測試模式的飛行：機關和敵人照常運作，主角自己飛；牆和岩壁還是擋得住，樓板只能往上穿 ----
+const glide = (d, q, wx, wz, dt) => {
+  const x = q.x, y = q.y, z = q.z, v = Math.hypot(wx, wz); q.vy = 0; q.lad = null; q.top = y; d.step(dt); if (!D.k) return; Object.assign(q, { x, y, z, vy: 0, kx: 0, kz: 0, fly: 0, psn: 0, lad: null, on: null, g: true, top: y, axe: undefined, shove: undefined });
+  const n = Math.max(1, Math.ceil(v * dt / 0.2)); for (let i = 0; i < n; i++) { const X = q.x + wx * dt / n, Z = q.z + wz * dt / n; if (!d.hitWall(X, q.y, q.z)) q.x = X; if (!d.hitWall(q.x, q.y, Z)) q.z = Z; }
+  const ny = q.y + P.flv * dt, up = P.flv <= 0 || !d.inside(q.x, q.y + 1.4, q.z, 0.3) || d.inside(q.x, ny + 1.6, q.z, 0.3) || d.inside(q.x, ny + 4.5, q.z, 0.3); q.y = Math.max(up ? ny : q.y, d.under(q.x, q.y + 0.1, q.z)[0]); if (v > 0.1) q.yaw = P.yaw; P.x = q.x; P.y = q.y; P.z = q.z; P.vy = 0; P.ground = true; return Math.hypot(q.x - x, q.z - z) / Math.max(dt, 1e-3);
+};
 // ---- 主角移動：交給關卡引擎，再把結果同步回來 ----
 const hook = {
   get lad() { return !!D.d.P.lad; },
   move(wx, wz, dt, I) {
     const d = D.d, q = d.P, H = D.H, v = Math.hypot(wx, wz), ox = q.x, oy = q.y, oz = q.z, g0 = P.ground; q.hp = P.hp > 0 ? 100 : 0; if (P.hp > 0 && !D.lock) { if (q.lad) { d.yaw = cam.yaw; d.I.x = 0; d.I.y = I.my || 0; d.I.run = I.run; H.sp = 1; } else { d.I.run = false; d.I.x = 0; d.I.y = v > 0.05 ? 1 : 0; H.sp = v > 0.05 ? v / 5 : 1; if (v > 0.05) d.yaw = Math.atan2(wx, wz); } } else { d.I.x = d.I.y = 0; }
+    if (P.fl) return glide(d, q, wx, wz, dt); if (P.soft) q.top = q.y;
     d.step(dt); if (!D.k) return; if (q.fly > 0.35) P.mvx = P.mvz = 0; P.x = q.x; P.y = q.y; P.z = q.z; P.vy = q.vy; P.ground = q.g || !!q.lad; if (P.ground && !g0) { P.dj = 0; P.land = 1; F.puff(P.x, P.y, P.z, 4); sfx('thud'); } if (q.lad) { P.yaw = P.mYaw = q.yaw; P.sl = -1; P.ph += Math.abs(q.y - oy) * 2.4; } if (q.g && P.hp > 0 && !q.on?.g) D.safe = [q.x, q.y, q.z];
     return Math.hypot(q.x - ox, q.z - oz) / Math.max(dt, 1e-3);
   },
+  safe() { const q = D.d.P; return D.d.under(q.x, q.y + 0.1, q.z)[0] > -50; },
   jump(v) { const q = D.d.P; if (q.lad) { q.lad = null; P.ground = false; return; } q.vy = v > 9 ? 8.8 : 7.6; q.g = false; q.on = null; q.top = q.y; },
   vel(v) { D.d.P.vy = v; },
   floor: (x, z) => { const [h] = D.d.under(x, P.y + 1, z); return h > -900 ? h : P.y - 30; },
@@ -77,11 +92,11 @@ const hook = {
 };
 const sync = yaw => { const q = D.d.P; Object.assign(q, { vy: 0, kx: 0, kz: 0, psn: 0, inv: 1, fly: 0, lad: null, on: null, g: true, hp: 100, top: q.y, axe: undefined, shove: undefined }); P.x = q.x; P.y = q.y; P.z = q.z; P.vx = P.vz = P.vy = P.mvx = P.mvz = 0; P.ground = true; P.capeInit = 1; if (yaw !== undefined) P.yaw = q.yaw = cam.yaw = yaw; cam.pit = 0.2; D.H.py = P.y; D.H.o2 = undefined; D.safe = [q.x, q.y, q.z]; };
 // 站到第 i 座營火旁，或指定的 [x, y, z, yaw]
-D.put = at => { const d = D.d; if (Array.isArray(at)) { d.put(0); Object.assign(d.P, { x: at[0], y: at[1], z: at[2] }); sync(at[3]); } else { d.put(at); const f = d.FIRE[at]; sync(at ? Math.atan2(f[0] - d.P.x, f[1] - d.P.z) : DUN[D.k].yaw ?? Math.PI / 2); } D.respawn(); };
-const mods = {}; D.fetch = async k => { const [m] = await Promise.all([mods[k] ? 0 : import(`./dun/${k}.js?v=8011bcb2`), loadSkin()]); mods[k] ??= m.default; };
+D.put = at => { Rite.clear(); const d = D.d; if (Array.isArray(at)) { d.put(0); Object.assign(d.P, { x: at[0], y: at[1], z: at[2] }); sync(at[3]); } else { d.put(at); const f = d.FIRE[at]; sync(at ? Math.atan2(f[0] - d.P.x, f[1] - d.P.z) : DUN[D.k].yaw ?? Math.PI / 2); } D.respawn(); };
+const mods = {}; D.fetch = async k => { const [m] = await Promise.all([mods[k] ? 0 : import(`./dun/${k}.js?v=90197d47`), loadSkin(), ...(k === 'prison' ? [...WD_PARTS, 'cage'].map(async n => { M[n] ??= await loadModel(n); }) : [])]); mods[k] ??= m.default; };
 D.make = k => {
   if (cache[k]) return cache[k];
-  const H = host(k), d = mods[k](H); H.door = () => { sfx('gate2'); save(); D.api.store(); }; d.foes.forEach(dress); d.fill = new T.PointLight(0xffd9a8, 5, 11, 1.4); d.scene.add(d.fill); d.load(S.dun[k] || {}); if (k === 'blight') d.scene.add(rim(d)); cache[k] = { d, H, x: EXTRA[k]?.(d, D), fresh: 1 }; skin(d, k); return cache[k];
+  const H = host(k), d = mods[k](H); H.door = () => { sfx('gate2'); save(); D.api.store(); }; d.foes.forEach(dress); d.fill = new T.PointLight(k === 'mirror' ? 0xc4d6ff : 0xffd9a8, 5, 11, 1.4); d.scene.add(d.fill); d.load(S.dun[k] || {}); if (k === 'blight') d.scene.add(rim(d)); cache[k] = { d, H, x: EXTRA[k]?.(d, D), fresh: 1 }; skin(d, k); return cache[k];
 };
 D.scene = k => cache[k]?.d.scene; D.build = async k => { await D.fetch(k); return D.make(k); };
 // 井頂：岩壁往上收攏成一座封死的石穹頂，看不到外面
@@ -113,7 +128,7 @@ const c2 = new T.PerspectiveCamera(), up = new V(0, 1, 0), q1 = new T.Quaternion
 const other = (c, inn, o = tf(D.k ? near()[0] : MOUTHS[0])) => { q1.setFromAxisAngle(up, inn ? o.TURN : -o.TURN); const p = (inn ? o.toW : o.toL)(c.position.x, c.position.y, c.position.z); c2.position.set(...p); c2.quaternion.copy(q1).multiply(c.quaternion); c2.near = c.near; c2.far = c.far; c2.projectionMatrix.copy(c.projectionMatrix); c2.projectionMatrixInverse.copy(c.projectionMatrixInverse); c2.fov = c.fov; c2.aspect = c.aspect; c2.updateMatrixWorld(); return c2; };
 D.other = other;
 // 從這個洞口望進去看不到的東西（太深或太遠），從外面畫的時候略過
-const uns = new Map(), unseen = (d, m, a, b, e) => { const q = uns.get(m.k); if (q && q.d === d) return q.L; const L = [], bx = new T.Box3(), sk = new Set(d.chunks.map(c => c.m)); for (const o of d.scene.children) { if (o.isLight || sk.has(o) || o.name === 'flame') continue; bx.setFromObject(o); if (bx.isEmpty() || D.objs.includes(o)) continue; const dy = Math.max(bx.min.y - b - 8, b - 9 - bx.max.y, 0), dx = Math.max(bx.min.x - a, a - bx.max.x, 0), dz = Math.max(bx.min.z - e, e - bx.max.z, 0); if (dy > 0 || Math.hypot(dx, dz) > m.far) L.push(o); } uns.set(m.k, { d, L }); return L; };
+const uns = new Map(), unseen = (d, m, a, b, e) => { const q = uns.get(m.k); if (q && q.d === d) return q.L; const L = [], bx = new T.Box3(), sk = new Set(d.chunks.map(c => c.m)); for (const o of d.scene.children) { if (o.isLight || sk.has(o) || o.name === 'flame' || o.renderOrder === -10) continue; bx.setFromObject(o); if (bx.isEmpty() || D.objs.includes(o)) continue; const dy = Math.max(bx.min.y - b - 8, b - 9 - bx.max.y, 0), dx = Math.max(bx.min.x - a, a - bx.max.x, 0), dz = Math.max(bx.min.z - e, e - bx.max.z, 0); if (dy > 0 || Math.hypot(dx, dz) > m.far) L.push(o); } uns.set(m.k, { d, L }); return L; };
 // 最近的洞口：在外面用世界座標，在裡面用關卡座標
 const near = (x = P.x, y = P.y, z = P.z) => { let b = null, bd = 1e9; for (const m of D.k ? pit().MOUTH : MOUTHS) { if (!cache[m.d]) continue; const q = D.k ? tf(m).toL(m.x, m.y, m.z) : [m.x, m.y, m.z], d = Math.hypot(x - q[0], y - q[1], z - q[2]); if (d < bd) { bd = d; b = m; } } return [b, bd]; };
 D.seesWorld = () => near()[1] < 34;
@@ -121,7 +136,7 @@ D.seesWorld = () => near()[1] < 34;
 const facing = c => { const p = pit(); f.set(0, 0, -1).applyQuaternion(c.quaternion); for (const m of p.MOUTH) { const [a, b, e] = tf(m).toL(m.x, m.y + 2, m.z), x = a - c.position.x, y = b - c.position.y, z = e - c.position.z, d = Math.hypot(x, y, z); if (d < 7 || d < 60 && (x * f.x + y * f.y + z * f.z) / d > 0.2) return true; } return false; };
 // 王城的洞口：先畫另一邊，清掉深度，再在門洞放一片看不見的遮片，最後畫鏡頭所在的這一邊
 const maskM = new T.MeshBasicMaterial({ colorWrite: false, side: T.DoubleSide, fog: false }), mask = new T.Mesh(new T.PlaneGeometry(1, 1), maskM); mask.renderOrder = -100; mask.frustumCulled = false; mask.visible = false;
-const hang = (s, m, inn) => { const [a, b, e] = inn ? tf(m).toL(m.x, m.y, m.z) : [m.x, m.y, m.z]; s.add(mask); mask.position.set(a, b + m.hh / 2 - 0.3, e); mask.scale.set(m.hw * 2 + 0.16, m.hh + 0.7, 1); mask.visible = true; mask.updateMatrixWorld(); };
+const flatG = mask.geometry, arcG = new Map(), hang = (s, m, inn) => { const [a, b, e] = inn ? tf(m).toL(m.x, m.y, m.z) : [m.x, m.y, m.z]; s.add(mask); if (m.arch) { const q = m.arch; if (!arcG.has(m)) arcG.set(m, archGeo(q.w, q.y0, q.y1)); mask.geometry = arcG.get(m); mask.position.set(a, b, e); mask.scale.set(1, 1, 1); } else { mask.geometry = flatG; mask.position.set(a, b + m.hh / 2 - 0.3, e); mask.scale.set(m.hw * 2 + 0.16, m.hh + 0.7, 1); } mask.visible = true; mask.updateMatrixWorld(); };
 // 另一邊的鏡頭把近處裁平面貼到門洞上，門洞和鏡頭之間的東西不畫
 const cp = new T.Plane(), cv = new T.Vector4(), cq = new T.Vector4(), clipAt = (c, m, off) => { cp.normal.set(-m.ix, 0, -m.iz); cp.constant = -(cp.normal.x * (m.x + m.ix * off) + cp.normal.z * (m.z + m.iz * off)); cp.applyMatrix4(c.matrixWorldInverse); if (cp.constant > -0.05) return; const q = c.projectionMatrix.elements; cv.set(cp.normal.x, cp.normal.y, cp.normal.z, cp.constant); cq.set((Math.sign(cv.x) + q[8]) / q[0], (Math.sign(cv.y) + q[9]) / q[5], -1, (1 + q[10]) / q[14]); cv.multiplyScalar(2 / cv.dot(cq)); q[2] = cv.x; q[6] = cv.y; q[10] = cv.z + 1; q[14] = cv.w; c.projectionMatrixInverse.copy(c.projectionMatrix).invert(); };
 const side = (c, m) => (c.x - m.x) * m.ix + (c.z - m.z) * m.iz;
@@ -132,17 +147,21 @@ function doorway(ren, c, m) {   // 主角在王城裡、靠近門洞
   sm.autoUpdate = false; sm.needsUpdate = false; const o = other(c, true, t); clipAt(o, m, 0.8); world(ren, o); hang(d.scene, m, true); sm.autoUpdate = false; sm.needsUpdate = nu; feet(P, d.foes); over(ren, () => inner(ren, d, c));
 }
 const same = { TURN: 0, toL: (x, y, z) => [x, y, z] }, INV = () => same;
-const world = (ren, c) => { L.uW.value = W.void ? 0 : 1; ren.shadowMap.autoUpdate = SHD.on || W.void; ren.render(scene, c); }, inner = (ren, d, c) => { L.uW.value = 0; ren.render(d.scene, c); };
+D.pre = null; const world = (ren, c) => { L.uW.value = W.void ? 0 : 1; ren.shadowMap.autoUpdate = SHD.on || W.void; ren.render(scene, c); }, inner = (ren, d, c) => { L.uW.value = 0; ren.render(d.scene, c); };
+// 鏡廊的鏡子：先把鏡中的樣子畫到貼圖上。省電時畫小一點、隔幾張才畫一次
+let rn = 0; const RQ = { skip: false, n: 2, w: 640, h: 400 }, refl = (ren, d, c) => { const lv = post.lv, k = lv > 3 ? 1.5 : lv > 2 ? 1.2 : lv > 1 ? 0.9 : 0.6, h = Math.round(400 * k); RQ.skip = lv < 2 && rn++ % 2 > 0; RQ.n = lv > 1 ? 2 : 1; RQ.h = h; RQ.w = Math.round(h * Math.min(2.2, Math.max(0.6, c.aspect)) / 8) * 8; const w = L.uW.value, t = ren.getRenderTarget(); L.uW.value = 0; ren.autoClear = true; d.reflect(ren, c, RQ); ren.setRenderTarget(t); L.uW.value = w; };
 D.draw = (ren, c) => {
   const sm = ren.shadowMap; const p = c.position;
   if (!D.k) {
+    if (!W.void && W.pal) D.pre?.(ren, c, post.lv, (r, q) => { L.uW.value = 1; r.render(scene, q); });
     const [m, bd] = W.void ? [] : near(p.x, p.y, p.z); if (!m) { world(ren, c); return; } const d = cache[m.d].d; f.set(0, 0, -1).applyQuaternion(c.quaternion); if (D.was && (side(p, D.was) < 0 || Math.hypot(p.x - D.was.x, p.z - D.was.z) > 14)) D.was = null; const back = D.was === m; const see = back || m.shut?.() ? back : bd < 60 && (bd < 8 || f.x * (m.x - p.x) + f.y * (m.y - p.y) + f.z * (m.z - p.z) > 0) && (p.x - m.x) * m.ix + (p.z - m.z) * m.iz < 6;
     if (!see) { world(ren, c); return; }
     const o = d.P, k = [o.x, o.y, o.z, o.yaw], t = tf(m), [a, b, e] = t.toL(m.x + m.ix * 3, m.y, m.z + m.iz * 3); o.x = a; o.y = b; o.z = e; const cd = d.cd; daylight(m.d, a, b, e); d.view(0); d.cd = cd; [o.x, o.y, o.z, o.yaw] = k; for (const q of d.chunks) q.m.visible = Math.abs((q.y0 + q.y1) / 2 - b) < 18 && Math.hypot(q.x - a, q.z - e) < 60; d.fill.intensity = 0; for (const e of d.foes) e.g.visible = false;
     sm.autoUpdate = false; sm.needsUpdate = false; for (const o of unseen(d, m, a, b, e)) if (o.visible) { o.visible = false; hid.push(o); } ren.setClearColor(0x060503); lit([a, b, e, m.far]); feet(); const on = () => { for (const o of hid) o.visible = true; hid.length = 0; lit([0, 0, 0, 1e9]); };
     if (back) { const c1 = c.clone(); clipAt(c1, m, 0.8); world(ren, c1); sm.autoUpdate = false; hang(d.scene, m, true); over(ren, () => inner(ren, d, other(c, false, t))); on(); return; }
-    inner(ren, d, other(c, false, t)); on(); if (m.T) { hang(scene, m, false); over(ren, () => world(ren, c)); return; } ren.autoClear = false; world(ren, c); ren.autoClear = true; return;
+    if (d.reflect) refl(ren, d, other(c, false, t)); inner(ren, d, other(c, false, t)); on(); if (m.T) { hang(scene, m, false); over(ren, () => world(ren, c)); return; } ren.autoClear = false; world(ren, c); ren.autoClear = true; return;
   }
+  if (D.d.reflect) refl(ren, D.d, c);
   const d = D.d, nu = sm.needsUpdate, full = D.seesWorld() && facing(c); if (full && pit().door) return doorway(ren, c, near()[0]); d.fill.intensity = 5; ren.setClearColor(0x060503); sm.autoUpdate = false; sm.needsUpdate = false;
   if (full) { world(ren, other(c, true)); sm.autoUpdate = false; ren.autoClear = false; }
   sm.needsUpdate = nu; feet(P, d.foes); inner(ren, d, c); ren.autoClear = true;
@@ -151,10 +170,10 @@ D.draw = (ren, c) => {
 // 主角身上帶著幾盞燈；主角不在的那一邊放同樣數量的暗燈，燈數不變，著色器就不用重編
 const dums = new Map(), dummy = s => { let g = dums.get(s); if (!g) { g = new T.Group(); let n = 0; for (const o of D.objs) o.traverse(q => { if (q.isPointLight) n++; }); for (let i = 0; i < n; i++) g.add(new T.PointLight(0, 0, 0.1)); s.add(g); dums.set(s, g); } return g; };
 D.warm = (ren, n) => { const d = cache[n].d, cull = [], sm = ren.shadowMap, m0 = PIT[n].MOUTH[0]; daylight(n, ...tf(m0).toL(m0.x, m0.y, m0.z)); d.view(0); L.uW.value = 0; post.bind(ren); const go = s => { ren.compile(s, G.cam); s.traverse(o => { if (o.frustumCulled) { o.frustumCulled = false; cull.push(o); } }); sm.autoUpdate = false; sm.needsUpdate = true; ren.render(s, G.cam); for (const o of cull) o.frustumCulled = true; cull.length = 0; };
-  for (const c of d.chunks) c.m.visible = true; const mine = D.d === d && D.k === n; dummy(d.scene).visible = false; for (const o of D.objs) d.scene.add(o); go(d.scene); if (!mine) { for (const o of D.objs) scene.add(o); dummy(d.scene).visible = true; } dummy(scene).visible = !!D.k; ren.setRenderTarget(null); };
+  for (const c of d.chunks) c.m.visible = true; const mine = D.d === d && D.k === n; dummy(d.scene).visible = false; for (const o of D.objs) d.scene.add(o); go(d.scene); if (!mine) { for (const o of D.objs) (D.k ? D.d.scene : scene).add(o); dummy(d.scene).visible = true; } dummy(scene).visible = !!D.k; ren.setRenderTarget(null); };
 const pv = new V(), f = new V();
 D.cam = (dt, c) => {
-  cam.rx = damp(cam.rx, 0, 8, dt); const z = P.aiming && Hero.WP[P.wi].zoom; cam.d = damp(cam.d, P.aiming ? (z ? 1.7 : 2.9) : 5.2, 9, dt); cam.off = damp(cam.off ?? 0.6, P.aiming ? 0.85 : 0.62, 9, dt); cam.fov = damp(cam.fov, z ? 26 : P.aiming ? 48 : P.running ? 66 : 60, 9, dt); const p = cam.pit - cam.rx; Object.assign(D.H, { camD: cam.d, off: cam.off }); D.d.yaw = cam.yaw; D.d.pit = p; daylight(D.k, P.x, P.y, P.z); D.d.view(dt); c.position.copy(D.d.cam.position); D.d.fill.position.set(c.position.x, c.position.y + 0.5, c.position.z); f.set(Math.sin(cam.yaw) * Math.cos(p), -Math.sin(p), Math.cos(cam.yaw) * Math.cos(p));
+  cam.rx = damp(cam.rx, 0, 8, dt); const z = P.aiming && Hero.WP[P.wi].zoom; cam.d = damp(cam.d, P.aiming ? (z ? 1.7 : 2.9) : P.sit ? 4.4 : 5.2, 9, dt); cam.off = damp(cam.off ?? 0.6, P.aiming ? 0.85 : P.sit ? 0.62 + (Hero.sitOff() - 0.62) * P.sit.k : 0.62, 9, dt); cam.fov = damp(cam.fov, z ? 26 : P.aiming ? 48 : P.running ? 66 : 60, 9, dt); const p = cam.pit - cam.rx; Object.assign(D.H, { camD: cam.d, off: cam.off }); D.d.yaw = cam.yaw; D.d.pit = p; daylight(D.k, P.x, P.y, P.z); D.d.view(dt); c.position.copy(D.d.cam.position); D.d.fill.position.set(c.position.x, c.position.y + 0.5, c.position.z); f.set(Math.sin(cam.yaw) * Math.cos(p), -Math.sin(p), Math.cos(cam.yaw) * Math.cos(p));
   G.shake = Math.min(G.shake, 2); const sh = D.api.shake() ? G.shake * G.shake * 0.3 : 0; G.shake = Math.max(0, G.shake - dt * 2.2); c.position.x += R(-sh, sh); c.position.y += R(-sh, sh); c.up.set(R(-sh, sh) * 0.15, 1, R(-sh, sh) * 0.15); c.lookAt(pv.copy(c.position).add(f)); if (Math.abs(c.fov - cam.fov) > 0.05) { c.fov = cam.fov; c.updateProjectionMatrix(); } c.updateMatrixWorld();
 };
 let sv = 0;

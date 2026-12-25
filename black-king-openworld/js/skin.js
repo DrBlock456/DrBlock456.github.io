@@ -1,22 +1,23 @@
 // 箱庭的材質：原本是一塊塊純色，這裡依顏色認出是石頭、木頭、金屬、繩子還是破布，貼上紋路、磨損的邊角和反光；
 // 鐵鍊、破布、水漬、火焰改成專用的畫法。只動外觀，碰撞和位置完全不變
-import * as T from './three.js?v=8011bcb2';
-import { L, RAW } from './shade.js?v=8011bcb2';
+import * as T from './three.js?v=90197d47';
+import { L, RAW } from './shade.js?v=90197d47';
 export const near = U0 => { U.uC.value.set(...U0); };   // 從洞外往裡看時，太遠的火不畫
 // 主角和附近敵人腳下的影子
 export const feet = (P, L) => { const b = U.uB.value; let n = 0; if (P) { b[n++].set(P.x, P.y, P.z, 0.85); for (const e of L.filter(e => !e.dead && e.g.visible).map(e => [Math.hypot(e.x - P.x, e.y - P.y, e.z - P.z), e]).filter(a => a[0] < 26).sort((a, c) => a[0] - c[0]).slice(0, 7)) b[n++].set(e[1].x, e[1].y, e[1].z, e[1].ty === 'e' ? 1.3 : e[1].ty === 'k' ? 1.05 : 0.85); } if (n < 8) b[n].w = 0; };
 const V = T.Vector3, U = { uK: { value: null }, uT: { value: 0 }, uC: { value: new T.Vector4(0, 0, 0, 1e9) }, uB: { value: Array.from({ length: 8 }, () => new T.Vector4()) } }, S = 512, N = 7;
 // 種類
 const STONE = 1, WOOD = 2, METAL = 3, ROPE = 4, BONE = 5, CLAY = 6, ROCK = 7, CHAIN = 8, RAG = 9, STAIN = 10;
+const FL = ([k, s]) => s.split(' ').map(h => { const c = new T.Color('#' + h), m = Math.max(c.r, 1e-6); return [+k, c.g / m, c.b / m]; });
 const PAL = Object.entries({
   1: '9a9ca6 90929d a3a5ae 888a96 9698a3 5a5c68 6d6f7c 5c5e6e d2cfc4 d8d4c6 2c2d38 23242e 7c7e88 8d8775 7c7766 9a937e 6f6b5b 74775c 5d594b 4c493d 857f6d 938c79 7f7a69 8a8472 55504a 4a4638 9a917c d8c696 37291c 6b6656 77715f 807a66 8a7f62',
   2: '3e2818 3a2616 4a321e 7d5a34 6d4c2b 8a663c 5f4426 46311c 9a8256 8b744a a58c5c 7a5530 5a4022 6b4a2a 8a4a22 a8642c 4a331c 59422a 7a6038',
   3: '8a6a34 b08a3c 3a3024 4a4030 6e5a3a 5c4e38 7a6238 d9a441 e0b04a b8542c 77706a 9a978c 39352c', 4: 'a48a5c', 5: 'b5aa8a c2b795', 6: '7a4a30 633a25', 8: '3b3a36', 9: '8c2f22 34401f 5f5838 4a4436', 10: '2b2414 37401a 241a10'
-}).flatMap(([k, s]) => s.split(' ').map(h => { const c = new T.Color('#' + h), m = Math.max(c.r, 1e-6); return [+k, c.g / m, c.b / m]; }));
+}).flatMap(FL), PMIR = Object.entries({ 1: 'b4bccd a9b1c4 bec5d4 9fa8bd b0b8ca 6a7288 c8d2e8 cfd6e6 e8ecf6 8f98ae', 3: 'c8a860 5a4a30', 2: '33457e 2b3a6c' }).flatMap(FL).concat(PAL);
 // 顏色有隨機明暗，但紅綠藍的比例不變，用比例去認
-function kind(c, k) { const m = Math.max(c.r, 1e-6), g = c.g / m, b = c.b / m; let r = 0, e = 2e-3; for (const p of PAL) { const d = Math.abs(p[1] - g) + Math.abs(p[2] - b); if (d < e) { e = d; r = p[0]; } } if (!r && Math.abs(g - 0.2077) < 0.004 && Math.abs(b - 0.1135) < 0.004) r = k === 'blight' ? RAG : STONE; return r; }
+function kind(c, k) { const m = Math.max(c.r, 1e-6), g = c.g / m, b = c.b / m; let r = 0, e = 2e-3; for (const p of k === 'mirror' ? PMIR : PAL) { const d = Math.abs(p[1] - g) + Math.abs(p[2] - b); if (d < e) { e = d; r = p[0]; } } if (!r && Math.abs(g - 0.2077) < 0.004 && Math.abs(b - 0.1135) < 0.004) r = k === 'blight' ? RAG : STONE; return r; }
 let P; export const loadSkin = () => P ??= (async () => {
-  const i = new Image(); i.src = 'w/kit.webp?v=8011bcb2'; await i.decode(); const c = document.createElement('canvas'); c.width = S * N; c.height = S * 3; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(i, 0, 0); const o = new Uint8Array(S * S * N * 4);
+  const i = new Image(); i.src = 'w/kit.webp?v=90197d47'; await i.decode(); const c = document.createElement('canvas'); c.width = S * N; c.height = S * 3; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(i, 0, 0); const o = new Uint8Array(S * S * N * 4);
   for (let l = 0; l < N; l++) for (let k = 0; k < 3; k++) { const d = g.getImageData(l * S, k * S, S, S).data, b = l * S * S * 4; for (let q = 0; q < S * S * 4; q += 4) o[b + q + k] = d[q]; }
   for (let q = 3; q < o.length; q += 4) o[q] = 255; c.width = 1; const t = U.uK.value = new T.DataArrayTexture(o, S, S, N); t.wrapS = t.wrapT = T.RepeatWrapping; t.minFilter = T.LinearMipmapLinearFilter; t.magFilter = T.LinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true;
 })();
@@ -89,7 +90,7 @@ float C_=6.28318*R_,i_=1./C_,bw=C_/floor(C_/1.75);vec2 f1=vec2(5.*i_,.033),f2=ve
 vec3 c_=diffuseColor.rgb;if(mk>.52){c_=vec3(.250,.236,.186);kBlock(g-id,cs,kh(vec3(id+400.5,2.)),kA,kB,1.,c_);c_*=.72+.5*smoothstep(.52,.70,mk);}else{float t=C_/floor(C_/3.4);vec2 u=p_*(3.4482/t)*vec2(1.,1.);kRock(u,kA,kB,1.,c_);c_*=1.12;}
 float s_=uKq.w>.5?0.:smoothstep(.52,.80,textureGrad(uKn,p_*f3,kA*f3,kB*f3).r);c_=mix(c_,vec3(.034,.042,.016),s_*.62);c_*=.72+.55*n1.g;float g_=smoothstep(.56,.80,n1.r*.7+(uKq.w>.5?.15:textureGrad(uKn,p_*f2,kA*f2,kB*f2).r*.3));c_=mix(c_,vec3(.036,.050,.012),g_*uKg.y*.75);kSp=.10+.32*s_;kGl=13.+22.*s_;diffuseColor.rgb=c_;}`; };
 function walls(m, shaft, vis) {
-  if (m.userData.kit) return; m.userData.kit = 1; const f = m._obc, g = o => { f.call(m, o); patch(o, vis); o.fragmentShader = o.fragmentShader.replace(DR, (shaft ? SHAFTC(o) : ck ? ROOMC.replace('vec3(.300,.276,.218)', 'vec3(.300,.292,.276)') : ROOMC) + (shaft ? '' : BLOB)); }; const ck = CK; m.onBeforeCompile = g; m.customProgramCacheKey = () => shaft ? 'kit-shaft' : 'kit-room' + ck + (m.vertexColors ? 'b' : '');
+  if (m.userData.kit) return; m.userData.kit = 1; const f = m._obc, g = o => { f.call(m, o); patch(o, vis); o.fragmentShader = o.fragmentShader.replace(DR, (shaft ? SHAFTC(o) : ck ? ROOMC.replace('vec3(.300,.276,.218)', ck > 1 ? 'vec3(.360,.400,.500)' : 'vec3(.300,.292,.276)') : ROOMC) + (shaft ? '' : BLOB)); }; const ck = CK; m.onBeforeCompile = g; m.customProgramCacheKey = () => shaft ? 'kit-shaft' : 'kit-room' + ck + (m.vertexColors ? 'b' : '');
 }
 // ---- 鐵鍊：一環套一環 ----
 const CH = `#include <color_fragment>
@@ -133,7 +134,7 @@ c=c*(L*1.5+max(dot(n,l),0.)*at*2.1*vec3(1.,.86,.62))+vec3(1.,.72,.38)*at*mix(pow
 #include <colorspace_fragment>
 }`;
 // ---- 套到整個關卡 ----
-let CK = 0; export function skin(d, k) { CK = k === 'castle' ? 1 : 0;
+let CK = 0; export function skin(d, k) { CK = k === 'castle' ? 1 : k === 'mirror' ? 2 : 0;
   const sc = d.scene, vis = { value: k === 'blight' ? new V(1, 0.85, 1) : new V(0.8, 0, 0.9) }, C = new T.Color(), M = new T.Matrix4(), sp = {}, cone = [], all = []; sc.traverse(o => { if (o.isMesh) all.push(o); }); const add = [], plane = new T.PlaneGeometry(1, 1, 8, 7), flat = new T.PlaneGeometry(2, 2).rotateX(-Math.PI / 2); flat.setAttribute('kb', new T.BufferAttribute(new Float32Array(16).map((v, i) => i % 4 < 3 ? 1 : 3), 4));
   for (const o of all) {
     if (o.isInstancedMesh && o.instanceColor && o.geometry.attributes.position.count < 200) {
@@ -149,7 +150,7 @@ let CK = 0; export function skin(d, k) { CK = k === 'castle' ? 1 : 0;
         let q = kind(m.color, k); if (q > ROCK) q = q === RAG ? 0 : STONE; if (o.geometry.type === 'IcosahedronGeometry') q = ROCK; if (!q) continue; bounds(o.geometry); dress(m, q, vis);
       }
       else if (m.isMeshBasicMaterial && o.geometry.type === 'ConeGeometry') cone.push(o);
-      else if (m.isShaderMaterial && m.uniforms.pp && m.uniforms.L && !m.userData.kit) { m.userData.kit = 1; o.renderOrder = 1; m.uniforms.uCN = L.uCN; m.uniforms.uSMp = L.uSMp; m.fragmentShader = MUD(k !== 'blight'); m.needsUpdate = true; }
+      else if (m.isShaderMaterial && m.uniforms.pp && m.uniforms.L && !m.userData.kit) { m.userData.kit = 1; o.renderOrder = 1; m.uniforms.uCN = L.uCN; m.uniforms.uSMp = L.uSMp; m.fragmentShader = k === 'prison' ? MUD(true).replace('vec3(.013,.010,.008),mix(vec3(.020,.015,.010),vec3(.038,.029,.019),a.y)', 'mix(vec3(.030,.062,.060),vec3(.055,.105,.098),a.y),mix(vec3(.060,.115,.105),vec3(.130,.215,.195),a.y)') : MUD(k !== 'blight'); m.needsUpdate = true; }
       else if (m.isMeshBasicMaterial && o.geometry.type === 'SphereGeometry' && !o.isInstancedMesh && !m.userData.kit) { m.userData.kit = 1; m.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying float kq;').replace('#include <project_vertex>', '#include <project_vertex>\nkq=abs(dot(normalize(normalMatrix*normal),normalize(mvPosition.xyz)));'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float kq;').replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb=diffuseColor.rgb*mix(.35,1.25,kq)+pow(kq,18.)*.35;'); }; }
       else if (m.isMeshBasicMaterial && o.isInstancedMesh && !m.userData.kit) { m.userData.kit = 1; m.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying float kq;').replace('#include <begin_vertex>', '#include <begin_vertex>\nkq=position.y;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float kq;').replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb*=mix(1.7,.35,smoothstep(.0,1.,kq));'); }; }
     }

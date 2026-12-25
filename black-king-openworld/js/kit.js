@@ -1,10 +1,10 @@
-// 武器的取得與裝備欄：鐵匠鋪、插在石堆上的名器、四格快捷欄
-import * as T from './three.js?v=8011bcb2';
-import { scene, W, M, DYN, gm, lam, floorY, blocked } from './world.js?v=8011bcb2';
-import { loadModel } from './model.js?v=8011bcb2';
-import { G, S } from './state.js?v=8011bcb2';
-import { olMesh } from './foes.js?v=8011bcb2';
-import * as F from './fx.js?v=8011bcb2'; import { sfx } from './audio.js?v=8011bcb2'; import * as H from './hero.js?v=8011bcb2'; import { MW, SK } from './arms.js?v=8011bcb2';
+// 武器的取得與裝備欄：鐵匠鋪、插在石堆上的名器、兩格快捷欄
+import * as T from './three.js?v=90197d47';
+import { scene, W, M, DYN, gm, lam, floorY, blocked } from './world.js?v=90197d47';
+import { loadModel } from './model.js?v=90197d47';
+import { G, S } from './state.js?v=90197d47';
+import { olMesh } from './foes.js?v=90197d47';
+import * as F from './fx.js?v=90197d47'; import { sfx } from './audio.js?v=90197d47'; import * as H from './hero.js?v=90197d47'; import { MW, SK } from './arms.js?v=90197d47';
 const { P } = H, V = T.Vector3, { R } = F;
 export const info = k => H.WP[k] || MW[k], isGun = k => !!H.WP[k], has = k => isGun(k) ? S.weapons.includes(k) : S.mel.includes(k);
 export const ic = (k, c = '') => `<i class="ic i-${k} ${c}"></i>`;
@@ -14,21 +14,21 @@ let A; // main.js 給的工具：panel, closeP, talk, store, area, freeSpot, ELI
 export function grant(k) { if (has(k)) return false; (isGun(k) ? S.weapons : S.mel).push(k); if (k === 'sword') S.sword = true; if (isGun(k)) P.ammo[k] = H.WP[k].mag; A.store(); need(k); return true; }
 export async function gain(k, say, got) {
   if (!grant(k) && !got) return; sfx('win'); const q = info(k), e = S.eq;
-  await A.talk(q.n, [...(say || []), q.desc + '。', `戰技「${SK[k].n}」：${SK[k].d}。${G.touch ? '按發光的戰技鍵施放' : '按 T 施放'}，要消耗能量。`]);
+  await A.talk(q.n, [...(say || []), q.desc + '。', ...(SK[k] ? [`戰技「${SK[k].n}」：${SK[k].d}。${G.touch ? '按發光的戰技鍵施放' : '按 T 施放'}，要消耗能量。`] : [])]);
   let i = e.s.indexOf(k); if (i < 0) i = e.s.indexOf(null); if (i >= 0) { e.s[i] = k; e.i = i; H.sync(); A.store(); return; }
   await new Promise(ok => A.panel(`<h3>帶上${q.n}？</h3><p style="text-align:center">快捷欄滿了，要換下哪一把？換下的會收進裝備欄，隨時可以換回來。</p>${e.s.map((o, i) => `<button data-a="${i}" class="wr">${ic(o)}<span>換下${info(o).n}</span></button>`).join('')}<button data-a="x" class="go">先收著</button>`, a => { if (a !== 'x') { e.s[+a] = k; e.i = +a; H.sync(); } A.store(); A.closeP(); ok(); }));
 }
-// ---- 裝備欄：左邊四格快捷欄，中間所有武器，右邊說明。點一下或拖過去就換 ----
-const GUNS = ['gun1', 'gun2', 'gun3', 'gun4', 'gun5', 'gun6', 'gun7', 'gun8'], MELS = ['longsword', 'dagger', 'katana', 'greatsword', 'ultra', 'hammer', 'sword', 'scythe', 'spear', 'glaive'];
-const RT = { gun1: [4, 2, 2], gun2: [5, 1, 5], gun3: [3, 5, 1], gun4: [5, 1, 4], gun5: [3, 5, 2], gun6: [3, 3, 5], gun7: [4, 5, 4], gun8: [3, 2, 3], longsword: [2, 4, 2], dagger: [1, 5, 1], katana: [3, 4, 3], greatsword: [4, 2, 4], ultra: [5, 1, 5], hammer: [5, 1, 3], sword: [3, 4, 2], scythe: [3, 3, 3], spear: [3, 5, 4], glaive: [4, 2, 4] };
-const WHERE = { gun2: '突破腐木棋寨就能得到', gun3: '龍骨峽谷要塞的寶箱裡', gun4: '北岸邊境哨站的寶箱裡', gun5: '北岸科技實驗室的寶箱裡', sword: '風車高崖要塞的寶箱裡' };
+// ---- 裝備欄：左邊兩格快捷欄，中間所有武器，右邊說明。點一下或拖過去就換 ----
+const GUNS = ['gun1', 'gun2', 'gun3', 'gun4', 'gun5', 'gun6', 'gun7', 'gun8'], MELS = ['knife', 'longsword', 'dagger', 'katana', 'greatsword', 'ultra', 'hammer', 'sword', 'scythe', 'spear', 'glaive'];
+const RT = { gun1: [4, 2, 2], gun2: [5, 1, 5], gun3: [3, 5, 1], gun4: [5, 1, 4], gun5: [3, 5, 2], gun6: [3, 3, 5], gun7: [4, 5, 4], gun8: [3, 2, 3], longsword: [2, 4, 2], knife: [1, 5, 1], dagger: [1, 5, 1], katana: [3, 4, 3], greatsword: [4, 2, 4], ultra: [5, 1, 5], hammer: [5, 1, 3], sword: [3, 4, 2], scythe: [3, 3, 3], spear: [3, 5, 4], glaive: [4, 2, 4] };
+const WHERE = { gun1: '被典獄長沒收了，打倒他就能拿回來', knife: '一直藏在黑王的靴子裡', gun2: '突破腐木棋寨就能得到', gun3: '龍骨峽谷要塞的寶箱裡', gun4: '北岸邊境哨站的寶箱裡', gun5: '北岸科技實驗室的寶箱裡', sword: '風車高崖要塞的寶箱裡' };
 const where = k => WHERE[k] || (LORE[k] ? LORE[k][1] : `向黑鐵匠購買，${SHOP[k]} 金`);
 export function kit(back, sel = S.eq.i, cur = S.eq.s[sel] || S.eq.s[S.eq.i]) {
   const e = S.eq, bar = (t, n) => `<p class="rt"><span>${t}</span><i style="--n:${n}"></i></p>`, st = A.scroll();
   const slot = i => { const k = e.s[i]; return `<button data-a="s${i}" data-w="${k || ''}" class="sl ${sel === i ? 'on' : ''}"><kbd>${i + 1}</kbd>${k ? ic(k) : '<i class="ic no"></i>'}<span>${k ? info(k).n : '空格'}</span></button>`; };
   const tile = k => { const o = e.s.indexOf(k), h = has(k); return `<button data-a="${k}" ${h ? `data-w="${k}"` : ''} class="tl ${cur === k ? 'cu' : ''} ${o >= 0 ? 'eq' : ''} ${h ? '' : 'un'}">${o >= 0 ? `<kbd>${o + 1}</kbd>` : ''}${ic(k, h ? '' : 'dk')}<span>${h ? info(k).n : '？？？'}</span></button>`; };
   const q = info(cur), h = has(cur), r = RT[cur], on = e.s.indexOf(cur);
-  A.panel(`<h3>裝備欄</h3><div class="eqw"><div class="eqs">${[0, 1, 2, 3].map(slot).join('')}</div><div class="eqg"><h4>槍械</h4><div class="gr">${GUNS.map(tile).join('')}</div><h4>近戰武器</h4><div class="gr">${MELS.map(tile).join('')}</div></div><div class="eqi">${ic(cur, h ? 'big' : 'big dk')}<b>${h ? q.n : '還沒找到'}</b>${h ? `<p>${q.desc}。</p>${bar('傷害', r[0])}${bar('速度', r[1])}${bar('距離', r[2])}<p class="sk"><b>戰技　${SK[cur].n}</b>（能量 ${SK[cur].c}）<br>${SK[cur].d}。</p><p class="sk"><b>跳躍攻擊　${isGun(cur) ? '槍托墜擊' : q.j.nm}</b>${isGun(cur) ? '（跳起來按槍托）' : ''}</p>` : `<p>${where(cur)}</p>`}${on >= 0 && e.s.filter(Boolean).length > 1 ? '<button data-a="off">收起來</button>' : ''}</div></div><p class="tip">先點左邊的格子，再點想帶的武器；也可以直接拖過去。</p><button data-a="x" class="go">關閉</button>`, a => {
+  A.panel(`<h3>裝備欄</h3><div class="eqw"><div class="eqs">${[0, 1].map(slot).join('')}</div><div class="eqg"><h4>槍械</h4><div class="gr">${GUNS.map(tile).join('')}</div><h4>近戰武器</h4><div class="gr">${MELS.map(tile).join('')}</div></div><div class="eqi">${ic(cur, h ? 'big' : 'big dk')}<b>${h ? q.n : '還沒找到'}</b>${h ? `<p>${q.desc}。</p>${bar('傷害', r[0])}${bar('速度', r[1])}${bar('距離', r[2])}${SK[cur] ? `<p class="sk"><b>戰技　${SK[cur].n}</b>（能量 ${SK[cur].c}）<br>${SK[cur].d}。</p>` : '<p class="sk"><b>沒有戰技</b></p>'}<p class="sk"><b>跳躍攻擊　${isGun(cur) ? '槍托墜擊' : q.j.nm}</b>${isGun(cur) ? '（跳起來按槍托）' : ''}</p>` : `<p>${where(cur)}</p>`}${on >= 0 && e.s.filter(Boolean).length > 1 ? '<button data-a="off">收起來</button>' : ''}</div></div><p class="tip">一次帶兩把武器。先點左邊的格子，再點想帶的武器；也可以直接拖過去。</p><button data-a="x" class="go">關閉</button>`, a => {
     if (drag.t && performance.now() - drag.t < 400) return; if (a === 'x') return back(); if (/^s\d$/.test(a)) return kit(back, +a[1], e.s[+a[1]] || cur); if (a === 'off') { e.s[on] = null; H.sync(); A.store(); return kit(back, sel, cur); }
     if (!has(a)) return kit(back, sel, a); put(a, sel); kit(back, sel, a);
   }, 'eq'); A.scroll(st);

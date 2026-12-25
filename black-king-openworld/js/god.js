@@ -1,8 +1,8 @@
 // 真正的終局：棋神。左手太陽、右手新月、頭是一顆黑洞。四階段：棋魂 → 太陽 → 月亮 → 黑洞
-import * as T from './three.js?v=8011bcb2';
-import { scene, M, W, gm, lam, floorY } from './world.js?v=8011bcb2';
-import { G, S, HARD, clamp, damp, angd } from './state.js?v=8011bcb2';
-import * as F from './fx.js?v=8011bcb2'; import { sfx } from './audio.js?v=8011bcb2'; import { Foe } from './foes.js?v=8011bcb2'; import { Sov } from './sov.js?v=8011bcb2'; import { crumble, mend } from './void.js?v=8011bcb2';
+import * as T from './three.js?v=90197d47';
+import { scene, M, W, gm, lam, floorY } from './world.js?v=90197d47';
+import { G, S, HARD, clamp, damp, angd } from './state.js?v=90197d47';
+import * as F from './fx.js?v=90197d47'; import { sfx } from './audio.js?v=90197d47'; import { Foe } from './foes.js?v=90197d47'; import { Sov } from './sov.js?v=90197d47'; import { crumble, mend } from './void.js?v=90197d47';
 const { R } = F, V = T.Vector3, C = 5, N = 12, SU = [1, 0.66, 0.14], SD = [1, 0.32, 0.02], MO = [0.52, 0.76, 1], VI = [0.70, 0.36, 1], WH = [1, 0.95, 1], BLUE = [0.15, 0.65, 1];
 const ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 const LS = [['phantom', 'hurl', 'slam', 'phantom', 'summon', 'slam', 'hurl'], ['solar', 'hurl', 'flare', 'slam', 'phantom', 'solar', 'summon', 'slam'], ['cres', 'blink', 'eclipse', 'slam', 'solar', 'cres', 'summon', 'phantom', 'slam'], ['collapse', 'solar', 'cres', 'phantom', 'flare', 'collapse', 'eclipse', 'hurl']];

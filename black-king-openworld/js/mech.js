@@ -1,10 +1,10 @@
 // 魔王：飛天機甲。王城門前 5 公尺一格的棋盤；雷射兩格寬、轟炸九宮格會先亮格子，光束劍和飛踢看牠的動作
-import * as T from './three.js?v=0a2ba99c';
-import { scene, M, W, gm, floorY, DYN } from './world.js?v=0a2ba99c';
-import { G, S, HARD, BHP, clamp, damp, angd } from './state.js?v=0a2ba99c';
-import * as F from './fx.js?v=0a2ba99c'; import { sfx } from './audio.js?v=0a2ba99c';
-import { BRig, Anim } from './brig.js?v=0a2ba99c'; import { ME } from './bdef.js?v=0a2ba99c';
-import { Ribbon, swipe, lead, track, pick, healing, wave } from './bfx.js?v=0a2ba99c';
+import * as T from './three.js?v=ea65960b';
+import { scene, M, W, gm, floorY, DYN } from './world.js?v=ea65960b';
+import { G, S, HARD, BHP, clamp, damp, angd } from './state.js?v=ea65960b';
+import * as F from './fx.js?v=ea65960b'; import { sfx } from './audio.js?v=ea65960b';
+import { BRig, Anim } from './brig.js?v=ea65960b'; import { ME } from './bdef.js?v=ea65960b';
+import { Ribbon, swipe, lead, track, pick, healing, wave } from './bfx.js?v=ea65960b';
 const { R } = F, V = T.Vector3, SC = 0.05, FT = 120, ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, UP = new V(0, 1, 0);
 const ENDS = [[-57, 175, -36], [-112, 155, -28], [-130, 92, -19], [-103, 37, -26], [62, 165, -73], [110, 135, -95], [116, 72, -95], [84, 24, -80]];
 const BL = [0.35, 0.75, 1], DB = [0.10, 0.38, 1], RD = [1, 0.22, 0.10], OR = [1, 0.75, 0.3];

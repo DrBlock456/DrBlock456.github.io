@@ -1,8 +1,8 @@
 // 真正的終局：棋神。右手太陽、左手新月、頭是一顆黑洞。四階段：棋魂 → 太陽 → 月亮 → 黑洞
-import * as T from './three.js?v=0a2ba99c';
-import { scene, M, W, gm, lam, floorY } from './world.js?v=0a2ba99c';
-import { G, S, HARD, BHP, clamp, damp, angd } from './state.js?v=0a2ba99c';
-import * as F from './fx.js?v=0a2ba99c'; import { sfx } from './audio.js?v=0a2ba99c'; import { Foe } from './foes.js?v=0a2ba99c'; import { Sov } from './sov.js?v=0a2ba99c'; import { crumble, mend } from './void.js?v=0a2ba99c'; import { mir } from './brig.js?v=0a2ba99c'; import { GD } from './bdef.js?v=0a2ba99c'; import { ring, pool, wave, pick, healing, lead, track } from './bfx.js?v=0a2ba99c';
+import * as T from './three.js?v=ea65960b';
+import { scene, M, W, gm, lam, floorY } from './world.js?v=ea65960b';
+import { G, S, HARD, BHP, clamp, damp, angd } from './state.js?v=ea65960b';
+import * as F from './fx.js?v=ea65960b'; import { sfx } from './audio.js?v=ea65960b'; import { Foe } from './foes.js?v=ea65960b'; import { Sov } from './sov.js?v=ea65960b'; import { crumble, mend } from './void.js?v=ea65960b'; import { mir } from './brig.js?v=ea65960b'; import { GD } from './bdef.js?v=ea65960b'; import { ring, pool, wave, pick, healing, lead, track } from './bfx.js?v=ea65960b';
 const { R } = F, V = T.Vector3, C = 5, N = 12, SU = [1, 0.66, 0.14], SD = [1, 0.32, 0.02], MO = [0.52, 0.76, 1], VI = [0.70, 0.36, 1], WH = [1, 0.95, 1], BLUE = [0.15, 0.65, 1];
 const ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 const Q = GD.Q; for (const [a, b] of [['lu', 'ru'], ['ld', 'rd'], ['ls', 'rs'], ['lt', 'rt']]) Q[a] = mir(Q[b]);

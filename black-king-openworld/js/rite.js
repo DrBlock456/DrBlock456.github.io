@@ -1,11 +1,11 @@
 // 儀式：開寶箱、坐火、點火。主角的走位、姿勢、鏡頭和寶箱的蓋子都由這裡照時間表推動
-import * as T from './three.js?v=0a2ba99c';
-import { G, S, clamp, angd } from './state.js?v=0a2ba99c';
-import { W, floorY, blocked, ray } from './world.js?v=0a2ba99c';
-import * as F from './fx.js?v=0a2ba99c';
-import * as H from './hero.js?v=0a2ba99c';
-import { sfx } from './audio.js?v=0a2ba99c';
-import { OPEN } from './chest.js?v=0a2ba99c';
+import * as T from './three.js?v=ea65960b';
+import { G, S, clamp, angd } from './state.js?v=ea65960b';
+import { W, floorY, blocked, ray } from './world.js?v=ea65960b';
+import * as F from './fx.js?v=ea65960b';
+import * as H from './hero.js?v=ea65960b';
+import { sfx } from './audio.js?v=ea65960b';
+import { OPEN } from './chest.js?v=ea65960b';
 const { P, cam } = H, V = T.Vector3, { R } = F, sm = (a, b, t) => { t = clamp((t - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 let D = null, op = null; export const bind = d => { D = d; };
 const v = new V(), v2 = new V();

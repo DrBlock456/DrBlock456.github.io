@@ -1,10 +1,10 @@
 // 寶箱裡的東西：戒指、強化石；以及會咬人的寶箱
-import * as T from './three.js?v=0a2ba99c';
-import { G, S, HARD, clamp } from './state.js?v=0a2ba99c';
-import * as F from './fx.js?v=0a2ba99c';
-import * as H from './hero.js?v=0a2ba99c';
-import { sfx } from './audio.js?v=0a2ba99c';
-import { RINGS } from './stats.js?v=0a2ba99c';
+import * as T from './three.js?v=ea65960b';
+import { G, S, HARD, clamp } from './state.js?v=ea65960b';
+import * as F from './fx.js?v=ea65960b';
+import * as H from './hero.js?v=ea65960b';
+import { sfx } from './audio.js?v=ea65960b';
+import { RINGS } from './stats.js?v=ea65960b';
 const { P } = H, V = T.Vector3, { R } = F;
 let A = null; export const bindTrove = a => { A = a; };
 const rgb = h => { const c = new T.Color(h); return [c.r * 1.1 + 0.05, c.g * 1.1 + 0.05, c.b * 1.1 + 0.05]; };

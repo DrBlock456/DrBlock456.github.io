@@ -1,11 +1,11 @@
 // 各關卡專屬的內容：出入口、謎題、結尾
-import * as T from './three.js?v=0a2ba99c';
-import { gm, lam } from './world.js?v=0a2ba99c';
-import { G, S, clamp } from './state.js?v=0a2ba99c';
-import * as F from './fx.js?v=0a2ba99c';
-import { P } from './hero.js?v=0a2ba99c';
-import { sfx } from './audio.js?v=0a2ba99c';
-import { iceRoom } from './ice.js?v=0a2ba99c';
+import * as T from './three.js?v=ea65960b';
+import { gm, lam } from './world.js?v=ea65960b';
+import { G, S, clamp } from './state.js?v=ea65960b';
+import * as F from './fx.js?v=ea65960b';
+import { P } from './hero.js?v=ea65960b';
+import { sfx } from './audio.js?v=ea65960b';
+import { iceRoom } from './ice.js?v=ea65960b';
 export const EXTRA = {};
 // ---- 腐木棋寨：小卒升變 ----
 // 五個毒池排成一列，石卒從東邊往西走。三道水閘各自牽動幾個池；池號從石卒那頭數起

@@ -1,7 +1,7 @@
 // 地表：六層材質（草皮、泥土、碎石路、沙、龜裂土、岩壁）依分布圖交錯，加上細部起伏、天空露出量與遠山的影子
-import * as T from './three.js?v=0a2ba99c';
-import { getImg } from './model.js?v=0a2ba99c';
-import { L } from './shade.js?v=0a2ba99c';
+import * as T from './three.js?v=ea65960b';
+import { getImg } from './model.js?v=ea65960b';
+import { L } from './shade.js?v=ea65960b';
 const MEAN = [[0.1128, 0.1343, 0.035], [0.1776, 0.1172, 0.0527], [0.3143, 0.2255, 0.1126], [0.5783, 0.4634, 0.27], [0.3677, 0.2225, 0.1073], [0.2757, 0.2366, 0.1725]];
 const cv = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c.getContext('2d', { willReadFrequently: true }); };
 const px = (im, sx, sy, sw, sh, w, h, g) => { g ??= cv(w, h); g.drawImage(im, sx, sy, sw, sh, 0, 0, w, h); return g.getImageData(0, 0, w, h).data; };

@@ -1,5 +1,5 @@
 // 王的骨架：把一整塊的模型依部位分給骨頭，讓脖子、翅膀、手腳、披風、武器各自動起來
-import * as T from './three.js?v=0a2ba99c';
+import * as T from './three.js?v=ea65960b';
 const V = T.Vector3, D = Math.PI / 180, m1 = new T.Matrix4(), m2 = new T.Matrix4(), e1 = new T.Euler(), q1 = new T.Quaternion(), one = new V(1, 1, 1), v0 = new V(), cache = {};
 // 形狀：膠囊 [骨, x,y,z, x,y,z, 半徑] 或盒子 [骨, 'b', x0,y0,z0, x1,y1,z1]；點離哪個形狀最近就歸哪根骨頭
 function dist(s, x, y, z) {

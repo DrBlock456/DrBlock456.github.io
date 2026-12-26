@@ -1,10 +1,10 @@
 // 最終魔王：白色君王。王座廣場 12×12、5 公尺一格；審判、震波、騎士步、王車易位、兵線會先亮格子，揮劍和突刺看牠的動作
-import * as T from './three.js?v=0a2ba99c';
-import { M, W, gm, lam, floorY } from './world.js?v=0a2ba99c';
-import { G, S, HARD, BHP, clamp, damp, angd } from './state.js?v=0a2ba99c';
-import * as F from './fx.js?v=0a2ba99c'; import { sfx } from './audio.js?v=0a2ba99c'; import { Foe } from './foes.js?v=0a2ba99c';
-import { BRig, Anim } from './brig.js?v=0a2ba99c'; import { KG, GD, halo } from './bdef.js?v=0a2ba99c';
-import { Ribbon, swipe, lead, track, pick, healing, wave, dart, lightBlade } from './bfx.js?v=0a2ba99c';
+import * as T from './three.js?v=ea65960b';
+import { M, W, gm, lam, floorY } from './world.js?v=ea65960b';
+import { G, S, HARD, BHP, clamp, damp, angd } from './state.js?v=ea65960b';
+import * as F from './fx.js?v=ea65960b'; import { sfx } from './audio.js?v=ea65960b'; import { Foe } from './foes.js?v=ea65960b';
+import { BRig, Anim } from './brig.js?v=ea65960b'; import { KG, GD, halo } from './bdef.js?v=ea65960b';
+import { Ribbon, swipe, lead, track, pick, healing, wave, dart, lightBlade } from './bfx.js?v=ea65960b';
 const { R } = F, V = T.Vector3, SC0 = 0.042, C = 5, N = 12, AU = [1, 0.78, 0.30], AD = [1, 0.50, 0.06], WH = [1, 0.97, 0.85], HO = [0.55, 0.72, 1];
 const ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 const LB = 165, H = { h: 'sw', dm: 13 }, Q = KG.Q;

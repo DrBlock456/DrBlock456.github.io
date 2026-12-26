@@ -1,10 +1,10 @@
 // 魔王：毒龍。場地是 6 公尺一格的棋盤；爪、咬、尾是身體真的掃到才算，火焰類會先亮格子
-import * as T from './three.js?v=0a2ba99c';
-import { scene, M, W, gm, floorY, move } from './world.js?v=0a2ba99c';
-import { G, BHP, clamp, damp, angd } from './state.js?v=0a2ba99c';
-import * as F from './fx.js?v=0a2ba99c'; import { sfx } from './audio.js?v=0a2ba99c';
-import { BRig, Anim, mir, mixP } from './brig.js?v=0a2ba99c'; import { DR } from './bdef.js?v=0a2ba99c';
-import { swipe, lead, track, ring, pool, pick, healing } from './bfx.js?v=0a2ba99c';
+import * as T from './three.js?v=ea65960b';
+import { scene, M, W, gm, floorY, move } from './world.js?v=ea65960b';
+import { G, BHP, clamp, damp, angd } from './state.js?v=ea65960b';
+import * as F from './fx.js?v=ea65960b'; import { sfx } from './audio.js?v=ea65960b';
+import { BRig, Anim, mir, mixP } from './brig.js?v=ea65960b'; import { DR } from './bdef.js?v=ea65960b';
+import { swipe, lead, track, ring, pool, pick, healing } from './bfx.js?v=ea65960b';
 const { R } = F, V = T.Vector3, q0 = new V(), q1 = new V(), q2 = new V(), SC = 0.036, GR = [0.55, 0.95, 0.18], OR = [1, 0.35, 0.02], Q = DR.Q;
 Object.assign(Q, { cwL: mir(Q.cw), cmL: mir(Q.cm), ceL: mir(Q.ce), t0L: mir(Q.t0), t1L: mir(Q.t1) });
 // 招式：一段一段 [秒, 姿勢, 緩急, { h 用哪裡打, dm 傷害, go 往前衝的速度, tr 轉向快慢, f 這段開始時做的事, spin 轉幾圈 }]

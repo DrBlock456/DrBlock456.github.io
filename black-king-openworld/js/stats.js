@@ -1,5 +1,5 @@
 // 五項數值、職業、戒指、武器強化
-import { S, G, clamp } from './state.js?v=b4872b1b';
+import { S, G, clamp } from './state.js?v=0a2ba99c';
 export const CAP = 99, KEYS = ['hp', 'mp', 'st', 'gun', 'mel'];
 export const STAT = {
   hp: { n: '生命', d: '體力上限（紅條）', c: '#b3261e' }, mp: { n: '法力', d: '戰技能量上限（藍條）', c: '#2f62b8' }, st: { n: '耐力', d: '耐力上限（綠條）', c: '#4f8a3a' },
@@ -9,7 +9,9 @@ export const CLS = {
   king: { n: '君王', i: '♚', at: [10, 8, 10, 10, 10], w: ['gun1', 'longsword'], t: '槍和劍都會一點，沒有短處', hue: null },
   rook: { n: '城堡', i: '♜', at: [14, 5, 10, 5, 14], w: ['hammer'], t: '體力最厚、力氣最大，出手沉重', hue: 0.595, cape: ['#142338', '#24405f', '#0e1a2b'] },
   knight: { n: '騎士', i: '♞', at: [9, 7, 14, 7, 11], w: ['katana'], t: '耐力最長，靠閃避和快刀取勝', hue: 0.40, cape: ['#123022', '#1f5238', '#0c2318'] },
-  bishop: { n: '主教', i: '♝', at: [7, 14, 7, 13, 7], w: ['gun1', 'dagger'], t: '法力最深、槍法最準，但身子單薄', hue: 0.78, cape: ['#2a1540', '#4a2668', '#1c0d2c'] }
+  bishop: { n: '主教', i: '♝', at: [7, 14, 7, 13, 7], w: ['gun1', 'dagger'], t: '法力最深、槍法最準，但身子單薄', hue: 0.78, cape: ['#2a1540', '#4a2668', '#1c0d2c'] },
+  queen: { n: '皇后', i: '♛', at: [5, 9, 8, 12, 14], w: ['greatsword'], t: '出手最狠，血也最少。挨不了幾下', hue: 0.91, cape: ['#4a1030', '#7c2150', '#360b23'] },
+  pawn: { n: '小兵', i: '♟', at: [6, 6, 6, 6, 6], w: [], t: '什麼都不會，什麼都沒有。留給高手的考驗', hue: 0.07, cape: ['#33302b', '#4d4840', '#26231f'] }
 };
 export const base = k => Object.fromEntries(KEYS.map((q, i) => [q, CLS[k].at[i]]));
 export const cls = () => CLS[S.cls] || CLS.king;
@@ -33,5 +35,5 @@ export const ringIcon = (k, cl = '') => `<i class="ic rg ${cl}" style="--rc:${RI
 export const UPMAX = 5, NEED = [1, 1, 2, 3, 3], up = k => S.up[k] || 0, upk = k => 1 + 0.08 * up(k), plus = k => up(k) ? ` +${up(k)}` : '';
 // ---- 傷害與等級 ----
 export const power = (isGun, w) => F_[isGun ? 'gun' : 'mel'](val(isGun ? 'gun' : 'mel')) * (w ? upk(w) : 1), best = () => Math.max(power(1), power(0));
-export const level = () => KEYS.reduce((a, k) => a + S.at[k], 0) - 47;            // 剛開局是 1 級
+export const level = () => KEYS.reduce((a, k) => a + S.at[k], 0) - cls().at.reduce((a, b) => a + b) + 1;            // 剛開局是 1 級
 export const cost = () => { const l = level() - 1; return Math.round(25 + 2.2 * l + 0.045 * l * l); };

@@ -1,8 +1,8 @@
 // 由草圖轉成的關卡（自動產生）
-import { makeChest, OPEN } from '../chest.js?v=b4872b1b';
-import { flat } from './flat.js?v=b4872b1b';
-import * as T from '../three.js?v=b4872b1b';
-import { TOP, SHAFT, PLAT, RAMP, LAD, FRAG, JUMP, DROP, TUN, POST, FIRE, TORCH, CHEST, PAWN, ARCH, PEND, LIFT, LEVER, GATE, PUZ, POLE, LINKS, UP, wallR } from './blight_level.js?v=b4872b1b';
+import { makeChest, OPEN } from '../chest.js?v=0a2ba99c';
+import { flat } from './flat.js?v=0a2ba99c';
+import * as T from '../three.js?v=0a2ba99c';
+import { TOP, SHAFT, PLAT, RAMP, LAD, FRAG, JUMP, DROP, TUN, POST, FIRE, TORCH, CHEST, PAWN, ARCH, PEND, LIFT, LEVER, GATE, PUZ, POLE, LINKS, UP, wallR } from './blight_level.js?v=0a2ba99c';
 export default function (H) {
 
 

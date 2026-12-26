@@ -1,6 +1,6 @@
 // 天空、雲、日月星、水，以及一天的光線
-import * as T from './three.js?v=b4872b1b';
-import { L, FILMIC, FOG_GLSL, LIGHT_GLSL, withL } from './shade.js?v=b4872b1b';
+import * as T from './three.js?v=0a2ba99c';
+import { L, FILMIC, FOG_GLSL, LIGHT_GLSL, withL } from './shade.js?v=0a2ba99c';
 export const S = { zen: { value: new T.Color() }, hor: { value: new T.Color() }, uN: { value: 0 }, sunD: { value: new T.Vector3() }, cLit: { value: new T.Color() }, cShd: { value: new T.Color() }, sunK: { value: 1 } };
 const col = s => new T.Color(s);
 // 時刻：[遠方霧色, 逆光霧色, 天頂, 日光色, 日光強度, 天光色, 天光強度, 地面反光, 曝光]

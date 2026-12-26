@@ -1,7 +1,7 @@
 // 箱庭的材質：原本是一塊塊純色，這裡依顏色認出是石頭、木頭、金屬、繩子還是破布，貼上紋路、磨損的邊角和反光；
 // 鐵鍊、破布、水漬、火焰改成專用的畫法。只動外觀，碰撞和位置完全不變
-import * as T from './three.js?v=b4872b1b';
-import { L, RAW } from './shade.js?v=b4872b1b';
+import * as T from './three.js?v=0a2ba99c';
+import { L, RAW } from './shade.js?v=0a2ba99c';
 export const near = U0 => { U.uC.value.set(...U0); };   // 從洞外往裡看時，太遠的火不畫
 // 主角和附近敵人腳下的影子
 export const feet = (P, L) => { const b = U.uB.value; let n = 0; if (P) { b[n++].set(P.x, P.y, P.z, 0.85); for (const e of L.filter(e => !e.dead && e.g.visible).map(e => [Math.hypot(e.x - P.x, e.y - P.y, e.z - P.z), e]).filter(a => a[0] < 26).sort((a, c) => a[0] - c[0]).slice(0, 7)) b[n++].set(e[1].x, e[1].y, e[1].z, e[1].ty === 'e' ? 1.3 : e[1].ty === 'k' ? 1.05 : 0.85); } if (n < 8) b[n].w = 0; };
@@ -17,7 +17,7 @@ const PAL = Object.entries({
 // 顏色有隨機明暗，但紅綠藍的比例不變，用比例去認
 function kind(c, k) { const m = Math.max(c.r, 1e-6), g = c.g / m, b = c.b / m; let r = 0, e = 2e-3; for (const p of k === 'mirror' ? PMIR : PAL) { const d = Math.abs(p[1] - g) + Math.abs(p[2] - b); if (d < e) { e = d; r = p[0]; } } if (!r && Math.abs(g - 0.2077) < 0.004 && Math.abs(b - 0.1135) < 0.004) r = k === 'blight' ? RAG : STONE; return r; }
 let P; export const loadSkin = () => P ??= (async () => {
-  const i = new Image(); i.src = 'w/kit.webp?v=b4872b1b'; await i.decode(); const c = document.createElement('canvas'); c.width = S * N; c.height = S * 3; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(i, 0, 0); const o = new Uint8Array(S * S * N * 4);
+  const i = new Image(); i.src = 'w/kit.webp?v=0a2ba99c'; await i.decode(); const c = document.createElement('canvas'); c.width = S * N; c.height = S * 3; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(i, 0, 0); const o = new Uint8Array(S * S * N * 4);
   for (let l = 0; l < N; l++) for (let k = 0; k < 3; k++) { const d = g.getImageData(l * S, k * S, S, S).data, b = l * S * S * 4; for (let q = 0; q < S * S * 4; q += 4) o[b + q + k] = d[q]; }
   for (let q = 3; q < o.length; q += 4) o[q] = 255; c.width = 1; const t = U.uK.value = new T.DataArrayTexture(o, S, S, N); t.wrapS = t.wrapT = T.RepeatWrapping; t.minFilter = T.LinearMipmapLinearFilter; t.magFilter = T.LinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true;
 })();

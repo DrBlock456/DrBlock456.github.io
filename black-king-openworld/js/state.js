@@ -1,4 +1,4 @@
-import { reseal } from './loot.js?v=b4872b1b';
+import { reseal } from './loot.js?v=0a2ba99c';
 export const G = { p: null, en: [], shots: [], inter: [], cam: null, time: 0, slow: 1, shake: 0, mode: 'title', boss: null, combat: 0 };
 export const HARD = 3; // 敵人和頭目的血量、傷害倍率
 export const BHP = HARD * 2 / 3; // 頭目血量倍率（典獄長除外）

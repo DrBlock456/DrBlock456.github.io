@@ -1,13 +1,13 @@
 // 世界：地形、水、天空、草、樹、石頭、建築、晝夜、碰撞
-import { HOLE, holeAt, HH, MOUTHS } from './pit.js?v=b4872b1b';
-import * as T from './three.js?v=b4872b1b';
-import { getJSON, getImg, tex, loadModel, geo } from './model.js?v=b4872b1b';
-import { DECOR, PLANTED, cragGeo, terraceGeo, slabGeo, slabTex } from './nature.js?v=b4872b1b';
-import { LITTER, litterMat } from './litter.js?v=b4872b1b';
-import { L } from './shade.js?v=b4872b1b';
-import { loadLand, landMat, landNormals, initFar, farShadow, landU, LANDU, GROUND_GLSL, ROCK_GLSL, WALL_GLSL, THATCH_GLSL } from './land.js?v=b4872b1b';
-import { S as SK, makeSky, makeWater, timeOfDay } from './sky.js?v=b4872b1b';
-import { loadLeaf, leafMat, TREE, SZ, PLANT, shootTrees, farMat, makeGrass, updateGrass, trample, growBack, GR } from './flora.js?v=b4872b1b';
+import { HOLE, holeAt, HH, MOUTHS } from './pit.js?v=0a2ba99c';
+import * as T from './three.js?v=0a2ba99c';
+import { getJSON, getImg, tex, loadModel, geo } from './model.js?v=0a2ba99c';
+import { DECOR, PLANTED, cragGeo, terraceGeo, slabGeo, slabTex } from './nature.js?v=0a2ba99c';
+import { LITTER, litterMat } from './litter.js?v=0a2ba99c';
+import { L } from './shade.js?v=0a2ba99c';
+import { loadLand, landMat, landNormals, initFar, farShadow, landU, LANDU, GROUND_GLSL, ROCK_GLSL, WALL_GLSL, THATCH_GLSL } from './land.js?v=0a2ba99c';
+import { S as SK, makeSky, makeWater, timeOfDay } from './sky.js?v=0a2ba99c';
+import { loadLeaf, leafMat, TREE, SZ, PLANT, shootTrees, farMat, makeGrass, updateGrass, trample, growBack, GR } from './flora.js?v=0a2ba99c';
 
 export const W = { t: 0, day: 0.30 };          // day：0 午夜、0.5 正午
 export const scene = new T.Scene();
@@ -79,7 +79,7 @@ W.mv = move;
 // 射線打地形／障礙，回傳距離
 export function ray(o, d, max, step = 0.5) {
   if (W.dun) return W.dun.ray(o, d, max);
-  let s = 0.2; while (s < max) { const x = o.x + d.x * s, y = o.y + d.y * s, z = o.z + d.z * s, g = groundY(x, z), hy = W.void ? null : holeAt(x, z); if (hy !== null && y > hy && y < hy + HH) { s += 0.4; continue; } if (y < g || y < 0) break; const b = obst(x, z); if (b > 0.45 && b < 8.6 && y < g + b) break; if (b >= 8.6 && y < g + 7) break; for (const q of DYN) if (q.on && y < q.h && (q.hx ? Math.abs(x - q.x) < q.hx && Math.abs(z - q.z) < q.hz : Math.hypot(x - q.x, z - q.z) < q.r)) return s; s += Math.max(step, Math.min(3, (y - g) * 0.25)); if (y > g + 60 && !W.void) break; }
+  let s = 0.2; while (s < max) { const x = o.x + d.x * s, y = o.y + d.y * s, z = o.z + d.z * s, g = groundY(x, z), hy = W.void ? null : holeAt(x, z); if (hy !== null && y > hy && y < hy + HH) { s += 0.4; continue; } if (y < g || y < 0) break; const b = obst(x, z); if (b > 0.45 && b < 8.6 && y < g + b) break; if (b >= 8.6 && y < g + 7) break; for (const q of DYN) if (q.on && y < q.h && (q.hx ? Math.abs(x - q.x) < q.hx && Math.abs(z - q.z) < q.hz : Math.hypot(x - q.x, z - q.z) < q.r)) return s; s += step < 0.1 ? step : Math.max(step, Math.min(3, (y - g) * 0.25)); if (y > g + 60 && !W.void) break; }
   return Math.min(s, max);
 }
 

@@ -1,9 +1,9 @@
 // 典獄長：大監牢的頭目。手持巨鑰戟的鐵甲巨漢，打中與否由戟刃實際掃過的位置決定
-import * as T from './three.js?v=b4872b1b';
-import { M, W, gm, lam } from './world.js?v=b4872b1b';
-import { G, HARD, clamp, damp, angd } from './state.js?v=b4872b1b';
-import * as F from './fx.js?v=b4872b1b'; import { sfx } from './audio.js?v=b4872b1b'; import { olMesh } from './foes.js?v=b4872b1b';
-import { Rig, PARTS, REST, mix } from './wrig.js?v=b4872b1b';
+import * as T from './three.js?v=0a2ba99c';
+import { M, W, gm, lam } from './world.js?v=0a2ba99c';
+import { G, HARD, clamp, damp, angd } from './state.js?v=0a2ba99c';
+import * as F from './fx.js?v=0a2ba99c'; import { sfx } from './audio.js?v=0a2ba99c'; import { olMesh } from './foes.js?v=0a2ba99c';
+import { Rig, PARTS, REST, mix } from './wrig.js?v=0a2ba99c'; import { lead, track, healing } from './bfx.js?v=0a2ba99c';
 const { R } = F, V = T.Vector3, SC = 0.0192, FIRE = [1, 0.62, 0.2], EMB = [1, 0.28, 0.04], STL = [0.80, 0.86, 0.95], NR = 160, ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 export const WD_PARTS = PARTS;
 // 姿勢
@@ -23,8 +23,8 @@ const Q = {
 // 招式：一段一段 [秒, 姿勢, { h 這段有傷害, go 往前衝的速度, tr 轉向快慢, ez 1 先慢後快 / 2 先快後慢, f 這段開始時做的事 }]
 const ATK = {
   sweep: [[0.62, 'rw', { tr: 5, go: 1.5, ez: 2 }], [0.13, 'rm', { h: 9, go: 9, ez: 1, f: 'sw' }], [0.15, 're', { h: 9, go: 5, ez: 2 }], [0.42, 'lw', { tr: 4, go: 0.6 }], [0.13, 'lm', { h: 9, go: 9, ez: 1, f: 'sw' }], [0.15, 'le', { h: 9, go: 4, ez: 2 }], [0.75, 'le', {}]],
-  slam: [[0.80, 'ow', { tr: 6, go: 2, ez: 2 }], [0.12, 'ow', { tr: 1 }], [0.11, 'om', { h: 12, go: 9, ez: 1, f: 'sw' }], [0.10, 'oe', { h: 12, go: 6 }], [0.95, 'oe', { f: 'slam' }]],
-  combo: [[0.55, 'rw', { tr: 6, go: 1.5, ez: 2 }], [0.12, 'rm', { h: 9, go: 9, ez: 1, f: 'sw' }], [0.13, 're', { h: 9, go: 4 }], [0.30, 'lw', { tr: 4 }], [0.12, 'lm', { h: 9, go: 9, ez: 1, f: 'sw' }], [0.13, 'le', { h: 9, go: 4 }], [0.62, 'ow', { tr: 6, go: 1.5, ez: 2 }], [0.10, 'om', { h: 12, go: 9, ez: 1, f: 'sw' }], [0.10, 'oe', { h: 12, go: 5 }], [1.05, 'oe', { f: 'slam' }]],
+  slam: [[0.80, 'ow', { tr: 6, go: 2, ez: 2 }], [0.12, 'ow', { tr: 1.6, hold: 0.4 }], [0.11, 'om', { h: 12, go: 9, ez: 1, f: 'sw' }], [0.10, 'oe', { h: 12, go: 6 }], [0.95, 'oe', { f: 'slam' }]],
+  combo: [[0.55, 'rw', { tr: 6, go: 1.5, ez: 2 }], [0.12, 'rm', { h: 9, go: 9, ez: 1, f: 'sw' }], [0.13, 're', { h: 9, go: 4 }], [0.30, 'lw', { tr: 4 }], [0.12, 'lm', { h: 9, go: 9, ez: 1, f: 'sw' }], [0.13, 'le', { h: 9, go: 4 }], [0.62, 'ow', { tr: 6, go: 1.5, ez: 2 }], [0.02, 'ow', { tr: 1.6, hold: 0.4 }], [0.10, 'om', { h: 12, go: 9, ez: 1, f: 'sw' }], [0.10, 'oe', { h: 12, go: 5 }], [1.05, 'oe', { f: 'slam' }]],
   thrust: [[0.72, 'tw', { tr: 7, go: -2, ez: 2 }], [0.10, 'tw', { f: 'glint' }], [0.20, 'te', { h: 11, go: 27, ez: 2, f: 'sw' }], [0.12, 'te', { h: 11, go: 9 }], [0.72, 'te', {}]],
   spin: [[0.70, 'rw', { tr: 5, ez: 2 }], [0.12, 'sp', { h: 8, go: 4, f: 'sw' }], [1.55, 'sp', { h: 8, spin: 3, go: 5.4, tr: 2.2 }], [0.16, 're', { h: 8, go: 4 }], [1.15, 'st', { ez: 2 }]],
   chain: [[0.66, 'cw', { tr: 7, ez: 2 }], [0.14, 'ce', { ez: 1 }], [0.62, 'ce', { f: 'hook' }], [0.35, 'cp', { ez: 2 }]],
@@ -33,7 +33,7 @@ const ATK = {
 };
 export class Warden {
   constructor(hx, hz, y) {
-    Object.assign(this, { hx, hz, y, x: hx, z: hz, ar: 22, r: 1.15, h: 4.3, hp: 470 * HARD, mhp: 470 * HARD, name: '典獄長', cls: 'wd', dragon: 1, dead: true, on: false, yaw: 0, st: 'sleep', k: 0, air: 0, hit: 0, ph: 1, t: { king: 0, hp: 9999 }, wk: 0, sp: 0, run: 0, bag: [] });
+    Object.assign(this, { hx, hz, y, x: hx, z: hz, ar: 22, r: 1.15, h: 4.3, hp: 380 * HARD, mhp: 380 * HARD, name: '典獄長', cls: 'wd', dragon: 1, dead: true, on: false, yaw: 0, st: 'sleep', k: 0, air: 0, hit: 0, ph: 1, t: { king: 0, hp: 9999 }, wk: 0, sp: 0, run: 0, bag: [] });
     this.mats = []; const mk = n => { const g = new T.Group(), m = new T.MeshLambertMaterial({ map: M[n].map, side: n === 'wdb' ? T.DoubleSide : T.FrontSide }), a = new T.Mesh(gm(n), m); a.castShadow = true; a.frustumCulled = false; const o = olMesh(n, 0.8); o.frustumCulled = false; g.add(a, o); this.mats.push(m); return g; };
     this.rig = new Rig(mk); this.g = this.rig.g; this.g.scale.setScalar(SC); this.g.visible = false; G.scn.add(this.g); this.li = new T.PointLight(0xffa040, 0, 26, 1.5); G.scn.add(this.li);
     this.rbn = []; { const g = this.rg = new T.BufferGeometry(), I = []; g.setAttribute('position', new T.BufferAttribute(new Float32Array(NR * 6), 3)); g.setAttribute('a', new T.BufferAttribute(new Float32Array(NR * 6), 3)); for (let i = 0; i < NR - 1; i++) I.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); g.setIndex(I); const m = this.rm = new T.Mesh(g, new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, uniforms: { c: { value: new T.Color() } }, vertexShader: 'attribute vec3 a;varying vec3 v;void main(){v=a;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec3 v;uniform vec3 c;void main(){float e=pow(v.x,2.2),r=smoothstep(.86,.97,v.x)*smoothstep(1.,.985,v.x),s=.78+.22*sin(v.x*46.+sin(v.x*17.)*3.);gl_FragColor=vec4((c*(e*.85*s+.06)+vec3(1.,.96,.88)*r*.9)*v.y*v.y,1.);}' })); m.frustumCulled = false; m.renderOrder = 5; m.visible = false; G.scn.add(m); }
@@ -55,11 +55,12 @@ export class Warden {
   next() {
     if (this.want2 > this.ph) { this.ph = 2; this.st = 'roar'; this.k = 1.9; this.from = this.cur; this.t0 = 0; sfx('roar'); G.shake = 1; G.toast('提燈的火燒上了巨鑰'); return; }
     const d = this.d, back = Math.abs(angd(this.yaw, this.toP)) > 1.7, L = d < 2.5 ? ['kick', 'sweep', 'kick', 'slam'] : d < 5.2 ? ['sweep', 'slam', 'combo', 'sweep'] : d < 9 ? ['thrust', 'combo', 'chain', 'slam'] : ['chain', 'thrust', 'fire', 'thrust']; if (this.ph > 1) L.push('spin', d > 4 ? 'fire' : 'combo'); if (back && d < 3.4) L.push('spin');
-    let a = this.force || L[Math.floor(R(L.length))]; if (a === this.last && !this.force) a = L[(L.indexOf(a) + 1) % L.length]; this.force = null; this.last = a; this.play(a);
+    if (!this.force && healing()) this.force = d < 3.4 ? 'kick' : d < 9 ? 'thrust' : 'chain'; let a = this.force || L[Math.floor(R(L.length))]; if (a === this.last && !this.force) a = L[(L.indexOf(a) + 1) % L.length]; this.force = null; this.last = a; this.play(a);
   }
-  play(a) { this.st = 'atk'; this.A = ATK[a]; this.i = -1; this.sp = 0; this.sg = 0; this.q = this.ph > 1 ? 0.84 : 1; this.hitT = 0; this.seg(); }
-  seg() { this.i++; const s = this.A[this.i]; if (!s) return this.end(); this.k = this.k0 = s[0] * (s[2].h ? 1 : this.q); this.from = this.cur; this.o = s[2]; if (s[2].f) this['f_' + s[2].f](); if (s[2].h && !(this.A[this.i - 1]?.[2].h)) this.did = 0; }
-  end() { this.st = 'idle'; this.k = R(0.35, 0.8) * (this.ph > 1 ? 0.6 : 1); this.from = this.cur; this.t0 = 0; this.sp = 0; }
+  play(a) { this.st = 'atk'; this.A = ATK[a]; this.i = -1; this.sp = 0; this.sg = 0; this.q = this.ph > 1 ? 0.76 : 0.9; this.hitT = 0; this.seg(); }
+  seg() { this.i++; const s = this.A[this.i]; if (!s) return this.end(); this.k = this.k0 = s[0] * (s[2].h ? 1 : this.q) + (s[2].hold && Math.random() < 0.45 ? R(0.15, s[2].hold) : 0); this.from = this.cur; this.o = s[2]; if (s[2].f) this['f_' + s[2].f](); if (s[2].h && !(this.A[this.i - 1]?.[2].h)) this.did = 0; }
+  // 招式常常接著下一招，不一定每次都停下來
+  end() { const go = this.st === 'atk' && this.on && this.want2 <= this.ph && (this.nc = (this.nc || 0) + 1) <= this.ph && Math.random() < (this.ph > 1 ? 0.55 : 0.4); if (!go) this.nc = 0; this.st = 'idle'; this.k = go ? 0.04 : R(0.2, 0.5) * (this.ph > 1 ? 0.55 : 1); this.from = this.cur; this.t0 = 0; this.sp = 0; }
   // ---- 招式裡的效果 ----
   f_sw() { sfx('heavy'); this.tp = null; }
   f_glint() { const q = this.w(132); F.flash(q.x, q.y, q.z, 0.9, [1, 0.95, 0.8], 0.16, 2); sfx('warn'); }
@@ -72,7 +73,7 @@ export class Warden {
   f_kick() { const s = Math.sin(this.yaw), c = Math.cos(this.yaw), p = G.p, dx = p.x - this.x, dz = p.z - this.z, al = dx * s + dz * c, ac = dx * c - dz * s; sfx('bash'); F.puff(this.x + s * 1.8, this.y + 0.6, this.z + c * 1.8, 6, { v: 3 }); if (al > -0.3 && al < 3.3 && Math.abs(ac) < 1.3 && p.y - this.y < 2) G.hurtP(8, this, s * 17, c * 17); }
   // 鎖鏈：直直射出去，勾到就把人扯過來，接著一記重劈
   f_hook() {
-    const a0 = this.L.clone(), p = G.p, d = new V(p.x - a0.x, p.y + 1.1 - a0.y, p.z - a0.z), l = d.length(); d.divideScalar(l || 1); const fw = Math.sin(this.yaw) * d.x + Math.cos(this.yaw) * d.z; if (fw < 0.75) { d.set(Math.sin(this.yaw), -0.1, Math.cos(this.yaw)); } const q = a0.clone(); let s = 0, got = 0, bk = 0; sfx('cage'); sfx('slash'); this.ch.visible = this.hk.visible = true; this.hk.lookAt(d.x * 9 + this.hk.position.x, d.y * 9 + this.hk.position.y, d.z * 9 + this.hk.position.z);
+    const a0 = this.L.clone(), p = G.p, T0 = lead(this.d / 30, 0.8), d = new V(T0.x - a0.x, p.y + 1.1 - a0.y, T0.z - a0.z), l = d.length(); d.divideScalar(l || 1); const fw = Math.sin(this.yaw) * d.x + Math.cos(this.yaw) * d.z; if (fw < 0.75) { d.set(Math.sin(this.yaw), -0.1, Math.cos(this.yaw)); } const q = a0.clone(); let s = 0, got = 0, bk = 0; sfx('cage'); sfx('slash'); this.ch.visible = this.hk.visible = true; this.hk.lookAt(d.x * 9 + this.hk.position.x, d.y * 9 + this.hk.position.y, d.z * 9 + this.hk.position.z);
     this.shot((dt, end) => {
       if (end || this.st === 'stun') { this.ch.visible = this.hk.visible = false; return false; } if (!bk) { s += 30 * dt; if (s > 13.5) bk = 1; } else s -= (got ? 21 : 30) * dt; q.copy(this.L).addScaledVector(d, Math.max(0, s)); if (q.y < this.y + 0.25) q.y = this.y + 0.25; this.hk.position.copy(q); this.links(this.L, q, bk && !got ? 0.5 : 0.12);
       if (!bk && !got && Math.hypot(p.x - q.x, p.y + 1 - q.y, p.z - q.z) < 1.0) { if (p.inv > 0) { /* 閃過去了 */ } else { got = bk = 1; G.hurtP(5, this); sfx('hit'); F.spark(q.x, q.y, q.z, 18, STL, 8); this.A = [...ATK.slam]; this.pull = 1; } }
@@ -81,7 +82,7 @@ export class Warden {
   links(a, b, sag) { const n = this.ch.count, m = new T.Matrix4(), q = new T.Quaternion(), u = new V().subVectors(b, a), l = u.length() || 1, k = Math.min(n, Math.ceil(l / 0.24)), Y = new V(0, 1, 0), one = new V(1, 1, 1), tw = new T.Quaternion(); u.divideScalar(l); q.setFromUnitVectors(Y, u); for (let i = 0; i < n; i++) { const t = (i + 0.5) / k; if (i >= k) { m.makeScale(0, 0, 0); } else { tw.setFromAxisAngle(Y, i % 2 ? 1.571 : 0); m.compose(new V().copy(a).addScaledVector(u, l * t).add(new V(0, -sag * 4 * t * (1 - t), 0)), q.clone().multiply(tw), new V(1, Math.max(1, l / k / 0.24), 1)); } this.ch.setMatrixAt(i, m); } this.ch.instanceMatrix.needsUpdate = true; void one; }
   f_flare() { sfx('charge'); }
   f_fire() {
-    const L = this.L, n = this.ph > 1 ? 7 : 5, a0 = Math.atan2(G.p.x - L.x, G.p.z - L.z), D = Math.hypot(G.p.x - L.x, G.p.z - L.z); sfx('flame'); F.flash(L.x, L.y, L.z, 2.4, FIRE, 0.2, 2);
+    const L = this.L, n = this.ph > 1 ? 7 : 5, T0 = lead(0.6, 0.8), a0 = Math.atan2(T0.x - L.x, T0.z - L.z), D = Math.hypot(T0.x - L.x, T0.z - L.z); sfx('flame'); F.flash(L.x, L.y, L.z, 2.4, FIRE, 0.2, 2);
     for (let i = 0; i < n; i++) { const a = a0 + (i - (n - 1) / 2) * 0.24, r = clamp(D + R(-1, 1), 4, 12), t0 = 0.55 + r * 0.045, x0 = L.x, y0 = L.y - 0.9, z0 = L.z, x1 = clamp(x0 + Math.sin(a) * r, this.hx - 20, this.hx + 20), z1 = clamp(z0 + Math.cos(a) * r, this.hz - 5, this.hz + 19); let t = 0; this.shot((dt, end) => { if (end) return false; t += dt; const u = Math.min(1, t / t0), x = x0 + (x1 - x0) * u, z = z0 + (z1 - z0) * u, y = y0 + (this.y - y0) * u + 9 * u * (1 - u); for (let k = 0; k < 2; k++) F.glow.add({ x: x + R(-0.15, 0.15), y: y + R(-0.15, 0.15), z: z + R(-0.15, 0.15), s: R(0.3, 0.6), gs: -0.4, l: 0.28, c: [1, 0.8, 0.4], c2: EMB, k: 1, a: 0.9 }); const p = G.p; if (Math.hypot(p.x - x, p.y + 1 - y, p.z - z) < 0.9) { G.hurtP(7, this); this.burn(x, z, 1.4); return false; } if (u >= 1) { F.boom(x, this.y, z, 1.6); sfx('boom', x, z); if (Math.hypot(p.x - x, p.z - z) < 1.5 && p.y - this.y < 1.4) G.hurtP(7, this); this.burn(x, z, this.ph > 1 ? 4 : 2.6); return false; } return true; }); }
   }
   burn(x, z, l) { let t = 0, h = 0; this.shot((dt, end) => { if (end) return false; t += dt; h -= dt; if (Math.random() < 0.8) F.glow.add({ x: x + R(-0.8, 0.8), y: this.y + 0.1, z: z + R(-0.8, 0.8), vy: R(1.2, 2.8), s: R(0.25, 0.55), gs: -0.3, l: R(0.3, 0.6), c: [1, 0.72, 0.28], c2: EMB, k: 1, a: 0.8 }); const p = G.p; if (h <= 0 && Math.hypot(p.x - x, p.z - z) < 1.05 && p.y - this.y < 0.6) { h = 0.8; G.hurtP(4, this); } return t < l; }); }
@@ -94,12 +95,12 @@ export class Warden {
     if (this.did || p.hp <= 0) return; const t = new V(), P0 = tp ? [tp, [a, b]] : [[a, b]]; for (const [m, n] of P0.length > 1 ? [0, 0.34, 0.67, 1].map(k => [P0[0][0].clone().lerp(a, k), P0[0][1].clone().lerp(b, k)]) : P0) { for (let k = 0; k <= 1; k += 0.125) { t.copy(m).lerp(n, k); const y = clamp(t.y, p.y + 0.3, p.y + 1.75); if (Math.hypot(t.x - p.x, t.z - p.z) < 0.82 && Math.abs(t.y - y) < 0.55) { if (p.inv > 0) return; this.did = 1; const dx = p.x - this.x, dz = p.z - this.z, l = Math.hypot(dx, dz) || 1; G.hurtP(dm, this, dx / l * 11, dz / l * 11); sfx('hit'); F.spark(p.x, p.y + 1.2, p.z, 14, [1, 0.8, 0.5], 8); return; } } } void e; void dt;
   }
   update(dt) {
-    const p = G.p; if (this.dead) return; this.dx = p.x - this.x; this.dz = p.z - this.z; this.d = Math.hypot(this.dx, this.dz) || 1e-3; this.toP = Math.atan2(this.dx, this.dz); this.k -= dt; let v = 0, vs = 0, tr = 0; if (this.on) G.combat = 3.5; 
+    const p = G.p; if (this.dead) return; this.dx = p.x - this.x; this.dz = p.z - this.z; this.d = Math.hypot(this.dx, this.dz) || 1e-3; this.toP = Math.atan2(this.dx, this.dz); this.k -= dt; let v = 0, vs = 0, tr = 0; if (this.on) { G.combat = 3.5; track(dt); } 
     if (p.hp <= 0 && !['dying', 'intro', 'idle'].includes(this.st)) this.end();
     const go = (P, u) => { this.cur = mix(this.from, P, u); };
     switch (this.st) {
       case 'intro': { const u = 2.7 - this.k; if (u < 0.7) go(REST, u / 0.7); else if (u < 1.2) { if (!this.tr) { this.tr = 1; this.from = this.cur; sfx('roar'); G.shake = 0.9; } go(Q.ro, ss(0.7, 1.05, u)); } else if (u > 2.1) { if (this.tr === 1) { this.tr = 2; this.from = this.cur; } go(REST, ss(2.1, 2.7, u)); } if (this.k <= 0) this.end(); break; }
-      case 'idle': { this.t0 = (this.t0 || 0) + dt; this.cur = mix(this.cur, REST, 1 - Math.exp(-7 * dt)); tr = 4.5; const far = this.d > 7; v = far ? (this.ph > 1 ? 4.6 : 3.6) : this.d > 3.6 ? 2.1 : this.d < 2.2 ? -1.2 : 0; vs = far ? 0 : Math.sin(W.t * 0.7) * 0.9; if (this.k <= 0 && p.hp > 0) this.next(); break; }
+      case 'idle': { this.t0 = (this.t0 || 0) + dt; this.cur = mix(this.cur, REST, 1 - Math.exp(-7 * dt)); tr = 4.5; const far = this.d > 7; v = far ? (this.ph > 1 ? 5.6 : 4.6) : this.d > 3.6 ? 2.1 : this.d < 2.2 ? -1.2 : 0; vs = far ? 0 : Math.sin(W.t * 0.7) * 0.9; if (this.k <= 0 && p.hp > 0) this.next(); break; }
       case 'atk': { const s = this.A[this.i], o = this.o, u = clamp(1 - this.k / this.k0, 0, 1); go(Q[s[1]], o.ez === 1 ? u * u * 0.35 + u * 0.65 : o.ez === 2 ? 1 - (1 - u) ** 2.4 : ss(0, 1, u)); tr = o.tr || 0; v = (o.go || 0) * (o.go > 9 ? 1 - u * 0.5 : 1); if (o.go > 0 && !o.spin && this.d < 2.3) v = 0; if (o.spin) { this.sp = u * o.spin * Math.PI * 2; this.sg += dt; if (this.sg > 0.36) { this.sg = 0; this.did = 0; sfx('heavy'); } } if (this.k <= 0 && !this.pull) this.seg(); break; }
       case 'stun': { this.t0 += dt; go(Q.st, ss(0, 0.45, this.t0)); if (Math.random() < dt * 9) { const q = this.at(R(-20, 20), 215, 8); F.spark(q.x, q.y, q.z, 2, [1, 0.8, 0.4], 2.5); } if (this.k <= 0) this.end(); break; }
       case 'roar': { this.t0 += dt; tr = 3; go(Q.ro, ss(0, 0.5, this.t0)); const q = this.w(R(30, 130)); for (let i = 0; i < 3; i++) F.glow.add({ x: q.x, y: q.y, z: q.z, vy: 1.6, s: R(0.3, 0.8), gs: -0.2, l: 0.5, c: FIRE, c2: EMB, k: 1 }); if (this.k <= 0) { F.boom(this.x, this.y, this.z, 5); if (this.d < 5) G.hurtP(6, this, this.dx / this.d * 16, this.dz / this.d * 16); sfx('boom'); this.force = 'spin'; this.end(); this.k = 0.3; } break; }

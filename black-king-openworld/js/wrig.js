@@ -1,5 +1,5 @@
 // 典獄長的骨架：軀幹、手腳各自是硬的零件，用反向運動接起來
-import * as T from './three.js?v=b4872b1b';
+import * as T from './three.js?v=0a2ba99c';
 const V = T.Vector3, HIP = 92, L1 = 42, L2 = 50, A1 = 36, A2 = 40, ax = new V(), ay = new V(), az = new V(), m4 = new T.Matrix4();
 const orient = (o, d, f) => { ay.copy(d).multiplyScalar(-1).normalize(); az.copy(f).addScaledVector(ay, -f.dot(ay)); if (az.lengthSq() < 1e-6) az.set(0, 0, 1).addScaledVector(ay, -ay.z); az.normalize(); ax.crossVectors(ay, az); m4.makeBasis(ax, ay, az); o.quaternion.setFromRotationMatrix(m4); };
 export const PARTS = ['wdb', 'wdt', 'wds', 'wdu', 'wdf', 'wdw', 'wdl'];

@@ -1,8 +1,8 @@
 // 門面的裝飾：鐵籃火把、旗幟、窗、常春藤、金屬與齒輪
-import * as T from './three.js?v=b4872b1b';
-import { uniforms as UN } from './world.js?v=b4872b1b';
-import { L, RAW } from './shade.js?v=b4872b1b';
-import { flames } from './skin.js?v=b4872b1b';
+import * as T from './three.js?v=0a2ba99c';
+import { uniforms as UN } from './world.js?v=0a2ba99c';
+import { L, RAW } from './shade.js?v=0a2ba99c';
+import { flames } from './skin.js?v=0a2ba99c';
 const O = new T.Object3D(), TAU = Math.PI * 2;
 let sd = 7; const rn = (a = 1, b) => { sd = sd * 16807 % 2147483647; const u = sd / 2147483647; return b === undefined ? u * a : a + u * (b - a); };
 export const at = (x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = sx) => { O.position.set(x, y, z); O.rotation.set(rx, ry, rz); O.scale.set(sx, sy, sz); O.updateMatrix(); return O.matrix.clone(); };

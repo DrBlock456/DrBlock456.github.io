@@ -1,5 +1,5 @@
 // 聲音：全部用 WebAudio 即時合成
-import { OPT, G, S } from './state.js?v=b4872b1b'; import { W } from './world.js?v=b4872b1b';
+import { OPT, G, S } from './state.js?v=0a2ba99c'; import { W } from './world.js?v=0a2ba99c';
 let A, out, mus, nb, rev; const now = () => A.currentTime;
 export function initAudio() {
   if (A) { A.resume?.().catch(() => { }); return; } try { A = new (window.AudioContext || window.webkitAudioContext)(); } catch { return; }
@@ -14,6 +14,7 @@ function tone(v, a, d, f0, f1, ty = 'sine', t = 0, wet, to) { const o = A.create
 const bell = f => [[1, 0.3], [2.01, 0.16], [2.74, 0.12], [4.1, 0.06]].forEach(([m, v]) => tone(v, 0.002, 2.4 / m + 0.4, f * m, f * m * 0.998, 'sine', 0, 0.7));
 const X = {
   anvil() { const f = 1180 + Math.random() * 90; tone(0.20, 0.001, 0.55, f, f * 0.995, 'triangle', 0, 0.5); tone(0.11, 0.001, 0.8, f * 2.41, f * 2.4, 'sine', 0, 0.6); tone(0.06, 0.001, 0.4, f * 3.9, f * 3.88, 'sine', 0, 0.5); noise(0.30, 0.001, 0.05, 3400, 1200, 'bandpass', 2); tone(0.25, 0.001, 0.07, 210, 90); }, anvilf() { const f = 1180 + Math.random() * 90; tone(0.06, 0.002, 0.6, f, f * 0.995, 'triangle', 0, 0.9); tone(0.03, 0.002, 0.8, f * 2.41, f * 2.4, 'sine', 0, 0.9); },
+  clang() { const f = 1650 + Math.random() * 260; tone(0.26, 0.001, 0.38, f, f * 0.985, 'triangle', 0, 0.5); tone(0.16, 0.001, 0.5, f * 1.83, f * 1.82, 'sine', 0, 0.6); tone(0.08, 0.001, 0.25, f * 3.3, f * 3.25, 'sine', 0, 0.4); noise(0.42, 0.001, 0.045, 5200, 1700, 'bandpass', 1.6); tone(0.34, 0.001, 0.09, 190, 80); },
   latch() { noise(0.30, 0.001, 0.05, 2600, 1300, 'bandpass', 4); tone(0.22, 0.001, 0.10, 720, 420, 'triangle'); noise(0.34, 0.001, 0.07, 1500, 500, 'bandpass', 3, 0.09); tone(0.10, 0.001, 0.35, 1850, 1800, 'sine', 0.09, 0.6); }, sit() { noise(0.16, 0.08, 0.30, 700, 260, 'bandpass', 0.8); tone(0.16, 0.01, 0.16, 90, 46, 'sine', 0.28); },
   gun1() { noise(1.1, 0.001, 0.22, 5200, 260); noise(0.7, 0.002, 0.5, 900, 90, 'lowpass', 1, 0, 0.7); tone(0.9, 0.001, 0.2, 170, 38); },
   gun4() { tone(1, 0.001, 0.24, 130, 34); noise(0.8, 0.002, 0.28, 1500, 160); noise(0.25, 0.002, 0.08, 2400, 900, 'bandpass', 3, 0.12); }, zap() { noise(0.22, 0.002, 0.10, 5200, 2600, 'bandpass', 2.5); tone(0.10, 0.001, 0.09, 140 + Math.random() * 90, 90, 'sawtooth'); },
@@ -21,6 +22,7 @@ const X = {
   gun2() { noise(1.0, 0.001, 0.12, 8000, 700); noise(0.6, 0.002, 0.9, 1500, 100, 'lowpass', 1, 0, 1); tone(0.7, 0.001, 0.25, 320, 45); tone(0.12, 0.001, 0.4, 2400, 1200, 'triangle'); },
   flame() { noise(0.24, 0.02, 0.16, 900, 420, 'bandpass', 0.7); noise(0.18, 0.02, 0.2, 200, 120); },
   slash() { noise(0.42, 0.03, 0.16, 1200, 5200, 'bandpass', 1.6); tone(0.05, 0.01, 0.25, 2600, 3600, 'triangle'); }, frost() { for (let i = 0; i < 4; i++) tone(0.07, 0.002, 0.5, 1800 + i * 620, 1700 + i * 600, 'sine', i * 0.03, 0.8); },
+  quake() { tone(0.95, 0.002, 0.55, 95, 28, 'sine', 0, 0.35); tone(0.5, 0.001, 0.12, 210, 60, 'triangle'); noise(0.8, 0.002, 0.16, 900, 140, 'lowpass', 0.8, 0, 0.35); noise(0.32, 0.01, 0.5, 520, 170, 'lowpass', 0.7, 0.05, 0.4); for (let i = 0; i < 5; i++) noise(0.13, 0.001, 0.04, 1500 + Math.random() * 1500, 500, 'bandpass', 2, 0.12 + i * 0.07 + Math.random() * 0.05); },
   heavy() { noise(0.5, 0.06, 0.24, 260, 1300, 'bandpass', 1.1); tone(0.35, 0.05, 0.22, 90, 48); }, bolt() { noise(0.5, 0.001, 0.06, 3600, 900, 'bandpass', 1.6); tone(0.45, 0.001, 0.12, 300, 90, 'triangle'); tone(0.12, 0.001, 0.25, 820, 700, 'triangle', 0.01); }, mini() { noise(0.55, 0.001, 0.07, 4200, 420); tone(0.45, 0.001, 0.07, 190, 60); },
   spit() { noise(0.4, 0.01, 0.16, 700, 240, 'bandpass', 2.2); tone(0.35, 0.005, 0.2, 260, 70); }, splat() { for (let i = 0; i < 4; i++) noise(0.32, 0.002, 0.10, 900 + Math.random() * 700, 240, 'bandpass', 2.6, i * 0.035); }, mis() { noise(0.22, 0.02, 0.26, 700, 3200, 'bandpass', 1.1); }, pop() { noise(0.5, 0.001, 0.2, 1500, 120); tone(0.4, 0.001, 0.16, 120, 36); },
   bash() { noise(0.4, 0.01, 0.1, 500, 1500, 'bandpass', 1.5); }, hit() { noise(0.4, 0.001, 0.06, 3200, 900, 'bandpass', 1.2); tone(0.3, 0.001, 0.07, 700, 260, 'triangle'); }, crit() { X.hit(); tone(0.25, 0.001, 0.22, 1900, 1500, 'triangle'); tone(0.18, 0.001, 0.3, 2850, 2500, 'sine'); },

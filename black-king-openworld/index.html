@@ -7,12 +7,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&display=swap">
-<script id="ver">fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{t=t.trim();if(/^[0-9a-f]{8}$/.test(t)&&t!=='b4872b1b'&&!location.search.includes(t))location.replace(location.pathname+'?v='+t)}).catch(()=>{})</script>
-<link rel="stylesheet" href="style.css?v=b4872b1b">
+<script id="ver">fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{t=t.trim();if(/^[0-9a-f]{8}$/.test(t)&&t!=='0a2ba99c'&&!location.search.includes(t))location.replace(location.pathname+'?v='+t)}).catch(()=>{})</script>
+<link rel="stylesheet" href="style.css?v=0a2ba99c">
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="vig"></div><div id="red"></div><div id="dmg"></div><div id="bars"></div>
+<div id="vig"></div><div id="red"></div><div id="dmg"></div><div id="bars"></div><i id="lk" hidden></i>
 <div id="hud" hidden>
   <div id="scope"></div>
   <div id="stat"><div class="bar hp"><b></b><i></i></div><div class="bar en"><i></i></div><div class="bar st"><i></i></div><div id="gold"><span></span></div></div>
@@ -31,6 +31,7 @@
     <button data-k="aim" aria-label="瞄準"><svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
     <button data-k="swap" aria-label="換武器"><svg viewBox="0 0 24 24"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg></button>
     <button data-k="skg" data-sk="g" aria-label="戰技"><svg viewBox="0 0 24 24"><path d="M3 12h7M10 12l9-7M10 12l11 0M10 12l9 7M6 8v8"/></svg></button>
+    <button data-k="lock" aria-label="鎖定敵人"><svg viewBox="0 0 24 24"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4"/><circle cx="12" cy="12" r="3.2"/></svg></button>
     <button data-k="reload" aria-label="換彈"><svg viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2-5M17 3v4h-4"/></svg></button>
   </div>
   <div id="btnl">
@@ -48,6 +49,6 @@
 <div id="pick" hidden></div>
 <div id="fade"></div>
 <div id="title"><h1>黑王霰彈</h1><h2>失落的南境</h2><div id="load"><i></i></div><div id="lt">準備世界中…</div><nav hidden><button data-a="cont" hidden>繼續旅程</button><button data-a="new">踏上旅程</button><button data-a="opt">設定</button></nav><p id="keys" hidden></p></div>
-<script type="module" src="js/main.js?v=b4872b1b"></script>
+<script type="module" src="js/main.js?v=0a2ba99c"></script>
 </body>
 </html>

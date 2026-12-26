@@ -1,14 +1,14 @@
 // 五座地城的新棋子：每座三種，取代一部分原本的白兵、騎士和毒箭兵（總數不變）
 // 關卡引擎照樣管走路、跳落、擊退；這裡決定牠們的長相、招式和特別的規矩
-import * as T from './three.js?v=b4872b1b';
-import { G, S, clamp } from './state.js?v=b4872b1b';
-import { M, gm, lam } from './world.js?v=b4872b1b';
-import { TY, olMesh, outline } from './foes.js?v=b4872b1b';
-import { MW } from './arms.js?v=b4872b1b';
-import * as F from './fx.js?v=b4872b1b';
-import * as Hero from './hero.js?v=b4872b1b';
-import { sfx } from './audio.js?v=b4872b1b';
-import { loadModel } from './model.js?v=b4872b1b';
+import * as T from './three.js?v=0a2ba99c';
+import { G, S, clamp } from './state.js?v=0a2ba99c';
+import { M, gm, lam } from './world.js?v=0a2ba99c';
+import { TY, olMesh, outline } from './foes.js?v=0a2ba99c';
+import { MW } from './arms.js?v=0a2ba99c';
+import * as F from './fx.js?v=0a2ba99c';
+import * as Hero from './hero.js?v=0a2ba99c';
+import { sfx } from './audio.js?v=0a2ba99c';
+import { loadModel } from './model.js?v=0a2ba99c';
 const { R } = F, V = T.Vector3, PI = Math.PI, H0 = Hero.P;
 const P0 = { hp: 2, sp: 3, see: 9, r: 2.4, wind: 0.55, dash: 9, dt: 0.24, push: 12, up: 6, dmg: 9, rest: 1.1 }, K0 = { hp: 4, sp: 2.6, see: 13, r: 6, wind: 0.8, dash: 12.5, dt: 0.55, push: 17, up: 6.6, dmg: 16, rest: 1.6 };
 // m 用哪個模型、c 染色、ty 走路和受擊沿用哪一種、kw 被打退的程度、K 招式數值

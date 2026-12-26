@@ -1,74 +1,281 @@
 // 武器系統：近戰招式表、刀光、新槍的彈道、戰技、毒
-import * as T from './three.js?v=b4872b1b';
-import { scene, W, floorY, topY, ray } from './world.js?v=b4872b1b';
-import { G, S, clamp, damp } from './state.js?v=b4872b1b';
-import { RAW } from './shade.js?v=b4872b1b';
-import * as F from './fx.js?v=b4872b1b'; import { sfx } from './audio.js?v=b4872b1b'; import { cast } from './foes.js?v=b4872b1b';
-import * as H from './hero.js?v=b4872b1b'; import { worn } from './stats.js?v=b4872b1b';
+import * as T from './three.js?v=0a2ba99c';
+import { scene, W, gm, floorY, topY, ray } from './world.js?v=0a2ba99c';
+import { G, S, clamp, damp } from './state.js?v=0a2ba99c';
+import { RAW } from './shade.js?v=0a2ba99c';
+import * as F from './fx.js?v=0a2ba99c'; import { sfx } from './audio.js?v=0a2ba99c'; import { cast } from './foes.js?v=0a2ba99c';
+import * as H from './hero.js?v=0a2ba99c'; import { CLIP, FR } from './moves.js?v=0a2ba99c'; import { worn } from './stats.js?v=0a2ba99c';
 const { R } = F, V = T.Vector3, WS = 0.74, PS = 1.02, HS = 0.0095, PI2 = Math.PI * 2;
 // ---- 近戰 ----
 // 招式：a 動作（L/R 橫掃、O 劈、U 撩、T 刺、S 旋身、B 槍托）、t 時間、d 傷害、kb 擊退、h 打擊點、w 蓄勢比例、arc 半角
 const PL = [0.78, 0.84, 0.92]; // 普通武器的刀光
 export const MW = {
   butt: { n: '槍托', st: 9, r: 2.4, c: [1, 0.85, 0.5], j: { nm: '槍托墜擊', air: 'drop', a: 'O', t: 0.62, d: 34, kb: 8, arc: 1.1, w: 0.3, h: [0.4], fx: x => burst(x, 3, 36, [1, 0.72, 0.3]) }, mv: [{ a: 'B', t: 0.5, d: 18, kb: 9, arc: 1.25 }] },
-  longsword: { n: '劍', m: 'longsword', desc: '快慢剛好，攻守平均。第三下往前直刺', st: 11, r: 3.3, plain: 1, c: PL, s: 1, g: [-2, null], off: 30, hold: 'low', rho: [16, 104], j: { nm: '躍斬', air: 'drop', a: 'O', t: 0.6, d: 72, kb: 6, arc: 1.0, w: 0.3, h: [0.4], fin: 1, fx: x => dust(x, 1.6) }, mv: [{ a: 'L', t: 0.42, d: 30, kb: 4, arc: 1.25 }, { a: 'R', t: 0.42, d: 32, kb: 4, arc: 1.25 }, { a: 'T', t: 0.42, d: 48, kb: 6, arc: 0.4, w: 0.28, h: [0.4], fin: 1 }] },
-  knife: { n: '小刀', m: 'knife', desc: '藏在靴子裡帶進牢房的小刀。又短又輕，沒有戰技，但是出手很快', st: 7, r: 2.3, plain: 1, c: PL, s: 1.05, g: [-3, null], off: 30, hold: 'low', rho: [4, 32], kick: 0.1, j: { nm: '撲刺', air: 'dive', a: 'D', t: 0.42, d: 44, kb: 2, arc: 0.8, w: 0.3, h: [0.34], fin: 1, fx: x => dust(x, 0.8) }, mv: [{ a: 'R', t: 0.23, d: 13, kb: 1.5, arc: 1.05 }, { a: 'L', t: 0.23, d: 13, kb: 1.5, arc: 1.05 }, { a: 'T', t: 0.32, d: 26, kb: 3, arc: 0.45, w: 0.24, h: [0.36], o: 1, fin: 1 }] },
-  dagger: { n: '匕首', m: 'dagger', desc: '最短，但是出手最快，也最省耐力', st: 5, r: 2.6, plain: 1, c: PL, s: 1.05, g: [-1, null], off: 32, hold: 'low', rho: [12, 50], kick: 0.14, j: { nm: '飛燕刺', air: 'dive', a: 'D', t: 0.42, d: 62, kb: 3, arc: 0.8, w: 0.3, h: [0.34], fin: 1, fx: x => dust(x, 1) }, mv: [{ a: 'R', t: 0.24, d: 17, kb: 1.5, arc: 1.1 }, { a: 'L', t: 0.24, d: 17, kb: 1.5, arc: 1.1 }, { a: 'T', t: 0.22, d: 19, kb: 1.5, arc: 0.45, w: 0.2, h: [0.32] }, { a: 'T', t: 0.34, d: 36, kb: 3, arc: 0.45, w: 0.24, h: [0.36], o: 1, fin: 1 }] },
-  katana: { n: '太刀', m: 'katana', desc: '刀長又俐落，揮一刀能掃到一整排', st: 12, r: 3.8, plain: 1, c: PL, s: 1, g: [8, -14], off: 18, hold: 'mid', rho: [18, 120], j: { nm: '空中迴旋斬', air: 'sweep', a: 'S', n: 1, t: 0.6, d: 46, kb: 4, arc: 3.2, w: 0.1, h: [0.28, 0.6] }, mv: [{ a: 'R', t: 0.44, d: 37, kb: 3, arc: 1.5 }, { a: 'L', t: 0.40, d: 37, kb: 3, arc: 1.5 }, { a: 'U', t: 0.42, d: 42, kb: 4, arc: 0.9 }, { a: 'O', t: 0.56, d: 60, kb: 5, arc: 0.8, fin: 1 }] },
-  greatsword: { n: '大劍', m: 'greatsword', desc: '雙手揮的重劍，砍中會把敵人推開', st: 17, r: 4.3, plain: 1, c: PL, s: 1, g: [8, -16], off: 18, hold: 'shoulder', rho: [20, 148], kick: 0.42, j: { nm: '落崖斬', air: 'drop', a: 'O', t: 0.86, d: 118, kb: 10, arc: 0.95, w: 0.3, h: [0.4], fin: 1, slam: [2.6, 5, 36] }, mv: [{ a: 'L', t: 0.68, d: 62, kb: 8, arc: 1.5, w: 0.3, h: [0.42] }, { a: 'R', t: 0.66, d: 66, kb: 8, arc: 1.5, w: 0.3, h: [0.42] }, { a: 'O', t: 0.86, d: 100, kb: 9, arc: 0.85, w: 0.38, h: [0.5], fin: 1 }] },
-  ultra: { n: '特大劍', m: 'ultra', desc: '一整塊鐵打的巨劍，最慢也最痛。最後一下連地面都會裂開', st: 25, r: 4.9, plain: 1, heavy: 1, slam: [3.2, 6, 46], c: PL, s: 1, g: [6, -22], off: 18, hold: 'shoulder', rho: [22, 186], kick: 0.7, j: { nm: '隕擊', air: 'drop', a: 'O', t: 1.1, d: 190, kb: 15, arc: 1.0, w: 0.28, h: [0.38], fin: 1, slam: [4.4, 10, 80] }, mv: [{ a: 'R', t: 0.98, d: 108, kb: 13, arc: 1.6, w: 0.38, h: [0.48] }, { a: 'L', t: 0.96, d: 112, kb: 13, arc: 1.6, w: 0.38, h: [0.48] }, { a: 'O', t: 1.18, d: 165, kb: 14, arc: 0.9, w: 0.44, h: [0.56], fin: 1 }] },
-  sword: { n: '冰晶聖劍', m: 'sword', desc: '砍中的敵人會被凍慢，第三下放出冰霜劍氣', st: 13, r: 3.5, c: [0.35, 0.8, 1], ice: 1, s: 1, g: [-10, null], off: 30, hold: 'low', j: { nm: '冰河墜', air: 'drop', a: 'O', t: 0.66, d: 70, kb: 5, arc: 1.0, w: 0.3, h: [0.4], fx: x => frost(x, 3.6, 40) }, mv: [{ a: 'L', t: 0.42, d: 38, kb: 5, arc: 1.25 }, { a: 'R', t: 0.42, d: 42, kb: 5, arc: 1.25 }, { a: 'O', t: 0.55, d: 66, kb: 5, arc: 0.8, fin: 1 }] },
-  hammer: { n: '碎骨戰錘', m: 'hammer', desc: '又慢又重。第三下砸地，把周圍的敵人一起震飛', st: 20, r: 3.8, c: [1, 0.62, 0.25], rho: [70, 106], kick: 0.6, heavy: 1, slam: [3.6, 7, 44], hold: 'pole', j: { nm: '天崩', air: 'drop', a: 'O', t: 1.0, d: 130, kb: 14, arc: 1.0, w: 0.28, h: [0.38], fin: 1, slam: [4.8, 11, 90] }, mv: [{ a: 'L', t: 0.78, d: 78, kb: 10, arc: 1.3, w: 0.34, h: [0.46] }, { a: 'R', t: 0.76, d: 84, kb: 10, arc: 1.3, w: 0.34, h: [0.46] }, { a: 'O', t: 1.0, d: 118, kb: 13, arc: 0.9, w: 0.4, h: [0.52], fin: 1 }] },
+  longsword: { n: '劍', m: 'longsword', desc: '快慢剛好，攻守平均。第三下往前直刺', st: 11, r: 3.3, plain: 1, c: PL, s: 1, g: [-2, null], off: 30, rho: [16, 104], j: { nm: '躍斬', air: 'drop', a: 'O', t: 0.6, d: 72, kb: 6, arc: 1.0, w: 0.3, h: [0.4], fin: 1, fx: x => dust(x, 1.6) }, mv: [{ a: 'L', t: 0.42, d: 30, kb: 4, arc: 1.25 }, { a: 'R', t: 0.42, d: 32, kb: 4, arc: 1.25 }, { a: 'T', t: 0.42, d: 48, kb: 6, arc: 0.4, w: 0.28, h: [0.4], fin: 1 }] },
+  knife: { n: '小刀', m: 'knife', desc: '藏在靴子裡帶進牢房的小刀。又短又輕，沒有戰技，但是出手很快', st: 7, r: 2.3, plain: 1, c: PL, s: 1.05, g: [-3, null], off: 30, rho: [4, 32], kick: 0.1, j: { nm: '撲刺', air: 'dive', a: 'D', t: 0.42, d: 44, kb: 2, arc: 0.8, w: 0.3, h: [0.42], fin: 1, fx: x => dust(x, 0.8) }, mv: [{ a: 'L', t: 0.23, d: 13, kb: 1.5, arc: 1.05 }, { a: 'R', t: 0.23, d: 13, kb: 1.5, arc: 1.05 }, { a: 'T', t: 0.32, d: 26, kb: 3, arc: 0.45, w: 0.24, h: [0.36], o: 1, fin: 1 }] },
+  dagger: { n: '匕首', m: 'dagger', desc: '最短，但是出手最快，也最省耐力', st: 5, r: 2.6, plain: 1, c: PL, s: 1.05, g: [-1, null], off: 32, rho: [12, 50], kick: 0.14, j: { nm: '飛燕刺', air: 'dive', a: 'D', t: 0.42, d: 62, kb: 3, arc: 0.8, w: 0.3, h: [0.42], fin: 1, fx: x => dust(x, 1) }, mv: [{ a: 'L', t: 0.24, d: 17, kb: 1.5, arc: 1.1 }, { a: 'R', t: 0.24, d: 17, kb: 1.5, arc: 1.1 }, { a: 'T', t: 0.22, d: 19, kb: 1.5, arc: 0.45, w: 0.2, h: [0.32] }, { a: 'T', t: 0.34, d: 36, kb: 3, arc: 0.45, w: 0.24, h: [0.36], o: 1, fin: 1 }] },
+  katana: { n: '太刀', m: 'katana', desc: '刀長又俐落，揮一刀能掃到一整排', st: 12, r: 3.8, plain: 1, c: PL, s: 1, g: [8, -14], off: 18, rho: [18, 120], j: { nm: '空中迴旋斬', air: 'sweep', a: 'S', n: 1, t: 0.6, d: 46, kb: 4, arc: 3.2, w: 0.1, h: [0.28, 0.6] }, mv: [{ a: 'L', t: 0.44, d: 37, kb: 3, arc: 1.5 }, { a: 'R', t: 0.40, d: 37, kb: 3, arc: 1.5 }, { a: 'U', t: 0.42, d: 42, kb: 4, arc: 0.9 }, { a: 'O', t: 0.56, d: 60, kb: 5, arc: 0.8, fin: 1 }] },
+  greatsword: { n: '大劍', m: 'greatsword', desc: '雙手揮的重劍，砍中會把敵人推開', st: 17, r: 4.3, plain: 1, c: PL, s: 1, g: [8, -16], off: 18, rho: [20, 148], kick: 0.42, j: { nm: '落崖斬', air: 'drop', a: 'O', t: 0.86, d: 118, kb: 10, arc: 0.95, w: 0.3, h: [0.4], fin: 1, slam: [2.6, 5, 36] }, mv: [{ a: 'L', t: 0.68, d: 62, kb: 8, arc: 1.5, w: 0.3, h: [0.42] }, { a: 'R', t: 0.66, d: 66, kb: 8, arc: 1.5, w: 0.3, h: [0.42] }, { a: 'O', t: 0.86, d: 100, kb: 9, arc: 0.85, w: 0.38, h: [0.5], fin: 1 }] },
+  ultra: { n: '特大劍', m: 'ultra', desc: '一整塊鐵打的巨劍，最慢也最痛。最後一下連地面都會裂開', st: 25, r: 4.9, plain: 1, heavy: 1, slam: [3.2, 6, 46], c: PL, s: 1, g: [6, -22], off: 18, rho: [22, 186], kick: 0.7, j: { nm: '隕擊', air: 'drop', a: 'O', t: 1.1, d: 190, kb: 15, arc: 1.0, w: 0.28, h: [0.38], fin: 1, slam: [4.4, 10, 80] }, mv: [{ a: 'L', t: 0.98, d: 108, kb: 13, arc: 1.6, w: 0.38, h: [0.48] }, { a: 'R', t: 0.96, d: 112, kb: 13, arc: 1.6, w: 0.38, h: [0.48] }, { a: 'O', t: 1.18, d: 165, kb: 14, arc: 0.9, w: 0.44, h: [0.56], fin: 1 }] },
+  sword: { n: '冰晶聖劍', m: 'sword', desc: '砍中的敵人會被凍慢，第三下往下重劈', st: 13, r: 3.5, c: [0.35, 0.8, 1], ice: 1, s: 1, g: [-10, null], off: 30, j: { nm: '冰河墜', air: 'drop', a: 'O', t: 0.66, d: 70, kb: 5, arc: 1.0, w: 0.3, h: [0.4], fx: x => frost(x, 3.6, 40) }, mv: [{ a: 'L', t: 0.42, d: 38, kb: 5, arc: 1.25 }, { a: 'R', t: 0.42, d: 42, kb: 5, arc: 1.25 }, { a: 'O', t: 0.55, d: 100, kb: 5, arc: 0.8, fin: 1 }] },
+  hammer: { n: '碎骨戰錘', m: 'hammer', desc: '又慢又重。第三下砸地，把周圍的敵人一起震飛', st: 20, r: 3.8, c: [1, 0.62, 0.25], rho: [70, 106], kick: 0.6, heavy: 1, slam: [3.6, 7, 44], j: { nm: '天崩', air: 'drop', a: 'O', t: 1.0, d: 130, kb: 14, arc: 1.0, w: 0.28, h: [0.38], fin: 1, slam: [4.8, 11, 90] }, mv: [{ a: 'L', t: 0.78, d: 78, kb: 10, arc: 1.3, w: 0.34, h: [0.46] }, { a: 'R', t: 0.76, d: 84, kb: 10, arc: 1.3, w: 0.34, h: [0.46] }, { a: 'O', t: 1.0, d: 118, kb: 13, arc: 0.9, w: 0.4, h: [0.52], fin: 1 }] },
   scythe: { n: '血鐮刀', m: 'scythe', desc: '彎刃掃過半個圓，砍中會吸取體力。第三下旋身一整圈', st: 14, r: 4.1, c: [1, 0.08, 0.14], rho: [58, 130], leech: 0.05, kick: 0.3, j: { nm: '血輪', air: 'sweep', a: 'S', n: 2, t: 0.72, d: 38, kb: 3, arc: 3.2, w: 0.08, h: [0.22, 0.46, 0.7] }, mv: [{ a: 'L', t: 0.52, d: 46, kb: 4, arc: 1.75, w: 0.26 }, { a: 'R', t: 0.52, d: 50, kb: 4, arc: 1.75, w: 0.26 }, { a: 'S', n: 1, t: 0.74, d: 42, kb: 5, arc: 3.2, w: 0.12, h: [0.3, 0.62], fin: 1 }] },
-  spear: { n: '龍膽亮銀槍', m: 'spear', desc: '出手最快、刺得最遠。連刺三下後接一記橫掃', st: 9, r: 4.7, c: [0.72, 0.88, 1], rho: [90, 172], kick: 0.18, j: { nm: '流星槍', air: 'dive', a: 'D', t: 0.56, d: 96, kb: 6, arc: 0.7, w: 0.28, h: [0.32], fin: 1, fx: x => burst(x, 2.6, 34, MW.spear.c) }, mv: [{ a: 'T', t: 0.32, d: 32, kb: 3, arc: 0.32, w: 0.24, h: [0.34] }, { a: 'T', t: 0.30, d: 32, kb: 3, arc: 0.32, w: 0.2, h: [0.32], o: 1 }, { a: 'T', t: 0.32, d: 38, kb: 4, arc: 0.34, w: 0.24, h: [0.34] }, { a: 'L', t: 0.56, d: 62, kb: 9, arc: 1.5, w: 0.3, h: [0.42], fin: 1 }] },
-  glaive: { n: '鬼龍斬月刀', m: 'glaive', desc: '大開大闔的重刀。第三下劈出一道青龍刀氣，貫穿整排敵人', st: 17, r: 4.7, c: [0.25, 1, 0.58], rho: [84, 190], kick: 0.45, j: { nm: '青龍墜', air: 'drop', a: 'O', t: 0.92, d: 124, kb: 9, arc: 0.95, w: 0.3, h: [0.4], fin: 1, fx: x => dust(x, 2.4) }, mv: [{ a: 'R', t: 0.6, d: 64, kb: 6, arc: 1.5, w: 0.3, h: [0.4] }, { a: 'L', t: 0.6, d: 70, kb: 6, arc: 1.5, w: 0.3, h: [0.4] }, { a: 'O', t: 0.82, d: 112, kb: 8, arc: 0.85, w: 0.36, h: [0.48], fin: 1 }] }
+  spear: { n: '龍膽亮銀槍', m: 'spear', desc: '出手最快、刺得最遠。連刺三下後接一記橫掃', st: 9, r: 4.7, c: [0.72, 0.88, 1], rho: [90, 172], kick: 0.18, j: { nm: '流星槍', air: 'dive', a: 'D', t: 0.56, d: 96, kb: 6, arc: 0.7, w: 0.28, h: [0.4], fin: 1, fx: x => burst(x, 2.6, 34, MW.spear.c) }, mv: [{ a: 'T', t: 0.32, d: 32, kb: 3, arc: 0.32, w: 0.24, h: [0.34] }, { a: 'T', t: 0.30, d: 32, kb: 3, arc: 0.32, w: 0.2, h: [0.32], o: 1 }, { a: 'T', t: 0.32, d: 38, kb: 4, arc: 0.34, w: 0.24, h: [0.34] }, { a: 'L', t: 0.56, d: 62, kb: 9, arc: 1.5, w: 0.3, h: [0.42], fin: 1 }] },
+  glaive: { n: '鬼龍斬月刀', m: 'glaive', desc: '大開大闔的重刀。第三下高舉過頭，用全力劈下', st: 17, r: 4.7, c: [0.25, 1, 0.58], rho: [84, 190], kick: 0.45, j: { nm: '青龍墜', air: 'drop', a: 'O', t: 0.92, d: 170, kb: 9, arc: 0.95, w: 0.3, h: [0.4], fin: 1, fx: x => dust(x, 2.4) }, mv: [{ a: 'L', t: 0.6, d: 64, kb: 6, arc: 1.5, w: 0.3, h: [0.4] }, { a: 'R', t: 0.6, d: 70, kb: 6, arc: 1.5, w: 0.3, h: [0.4] }, { a: 'O', t: 0.82, d: 158, kb: 8, arc: 0.85, w: 0.36, h: [0.48], fin: 1 }] }
 };
 // 跳躍攻擊落地的效果
 const spot = d => { const p = H.P, x = p.x + d.x * 1.7, z = p.z + d.z * 1.7; return { x, z, y: floorY(x, z) }; };
-const dust = (d, s) => { const q = spot(d); F.puff(q.x, q.y, q.z, 5 + s * 4, { s: 0.7 + s * 0.3, v: 2 + s * 1.5 }); G.shake = Math.max(G.shake, 0.2 + s * 0.12); };
-const burst = (d, r, dm, c) => { const q = spot(d); sfx('boom', q.x, q.z); G.shake = Math.max(G.shake, 0.5); F.arc({ x: q.x, y: q.y + 0.3, z: q.z, full: 1, s0: 0.5, s1: r * 1.2, l: 0.4, c }); F.flash(q.x, q.y + 0.5, q.z, 1.3, c, 0.14, 5); F.spark(q.x, q.y + 0.4, q.z, 26, c, 8); F.puff(q.x, q.y, q.z, 8, { s: 1, v: r }); around(q.x, q.z, r, (e, l, v) => H.hit(e, dm * H.atk(), { x: e.x, y: e.y + 0.8, z: e.z }, v, false, 7)); };
-const frost = (d, r, dm) => { const q = spot(d); burst(d, r, dm, [0.4, 0.85, 1]); sfx('frost'); for (let i = 0; i < 9; i++) { const a = i / 9 * PI2 + R(0.3), k = r * R(0.45, 0.85), x = q.x + Math.cos(a) * k, z = q.z + Math.sin(a) * k, y = floorY(x, z); if (Math.abs(y - q.y) < 1.4) prop('ice', x, y, z, R(0.8, 1.4), R(0.9, 1.3), Math.sin(a) * 0.35, -Math.cos(a) * 0.35); } around(q.x, q.z, r, e => { if (!e.dragon) e.frost = 3.4; }); };
-// 跳躍攻擊要落在哪裡：有目標就落在牠面前，沒有就往前一點；不會衝出懸崖
-export function landing(w, q, a) { const p = H.P, dv_ = w.j.air === 'dive', y = p.y; let l = q ? clamp(Math.hypot(q.x - p.x, q.z - p.z) - q.r - (dv_ ? 1.1 : w.r * 0.45), 0, 7) : dv_ ? 3.4 : 1.8; p.y = floorY(p.x, p.z) + 0.05; l = safe(a, l); p.y = y; return [p.x + Math.sin(a) * l, p.z + Math.cos(a) * l]; }
+const dust = (d, s) => { const q = spot(d); if (!bare()) F.puff(q.x, q.y, q.z, 5 + s * 4, { s: 0.7 + s * 0.3, v: 2 + s * 1.5 }); G.shake = Math.max(G.shake, 0.2 + s * 0.12); };
+const burst = (d, r, dm, c) => { const q = spot(d); sfx('boom', q.x, q.z); G.shake = Math.max(G.shake, 0.5); if (!bare()) { F.arc({ x: q.x, y: q.y + 0.3, z: q.z, full: 1, s0: 0.5, s1: r * 1.2, l: 0.4, c }); F.flash(q.x, q.y + 0.5, q.z, 1.3, c, 0.14, 5); F.spark(q.x, q.y + 0.4, q.z, 26, c, 8); F.puff(q.x, q.y, q.z, 8, { s: 1, v: r }); } around(q.x, q.z, r, (e, l, v) => H.hit(e, dm * H.atk(), { x: e.x, y: e.y + 0.8, z: e.z }, v, false, 7)); };
+const frost = (d, r, dm) => { const q = spot(d); burst(d, r, dm, [0.4, 0.85, 1]); sfx('frost'); if (!bare()) for (let i = 0; i < 9; i++) { const a = i / 9 * PI2 + R(0.3), k = r * R(0.45, 0.85), x = q.x + Math.cos(a) * k, z = q.z + Math.sin(a) * k, y = floorY(x, z); if (Math.abs(y - q.y) < 1.4) prop('ice', x, y, z, R(0.8, 1.4), R(0.9, 1.3), Math.sin(a) * 0.35, -Math.cos(a) * 0.35); } around(q.x, q.z, r, e => { if (!e.dragon) e.frost = 3.4; }); };
+// 跳躍攻擊要落在哪裡：固定往前一小段，不會飛向敵人，也不會衝出懸崖
+export function landing(w, q, a) { const p = H.P, dv_ = w.j.air === 'dive', y = p.y; let l = dv_ ? 3.4 : 1.8; if (q) l = clamp(Math.hypot(q.x - p.x, q.z - p.z) - q.r - (dv_ ? 1.1 : w.r * 0.45), 0, l); p.y = floorY(p.x, p.z) + 0.05; l = safe(a, l); p.y = y; return [p.x + Math.sin(a) * l, p.z + Math.cos(a) * l]; }
 const thr = mv => mv.a === 'T' || mv.a === 'D';
 export const mel = () => MW[H.P.mh] || MW.butt;
-// 揮動進度：蓄勢 → 出刀 → 收勢
-const ease = (mv, u) => { const w = mv.w || 0.22; if (mv.a === 'S') return clamp((u - w * 0.5) / (1 - w), 0, 1); return u < w ? -0.12 * Math.sin(u / w * 1.57) : u < w + 0.34 ? -0.12 + 1.12 * (1 - Math.pow(1 - (u - w) / 0.34, 2.4)) : 1; };
-// 進度 e 時，武器指的方向 d、身體扭轉 tw、手的基準點 c（主角自己的座標，z 朝前、-x 是右手）
-function at(mv, e, o) {
-  const d = o.d, c = o.c; let tw = 0; c.set(-4, 114, 20);
-  if (mv.a === 'L' || mv.a === 'R') { const s = mv.a === 'L' ? -1 : 1, f = s * (1.95 - e * 3.5); d.set(Math.sin(f), 0.30 * (1 - 2 * e) - 0.04, Math.cos(f)); tw = -s * -1 * (0.55 - e * 1.1); c.x = -4 - s * (1 - 2 * e) * -3; }
-  else if (mv.a === 'O' || mv.a === 'U') { const q = mv.a === 'O' ? e : 1 - e, f = 2.35 - q * 3.0; d.set(-0.16, Math.sin(f), Math.cos(f)); c.set(-4, 122 + 14 * (1 - Math.max(0, q)), 22); tw = 0.1; }
-  else if (mv.a === 'S') { d.set(-0.42, 0.04, 1); tw = e * PI2 * (mv.n || 1); }
-  else if (mv.a === 'D') { d.set(-0.06, -0.92, 0.62); c.set(-13, 128 - Math.max(-0.2, e) * 22, 10 + Math.max(-0.2, e) * 16); tw = -0.3 + e * 0.25; }
-  else { d.set(mv.o ? 0.10 : -0.05, mv.o ? 0.10 : 0.02, 1); c.set(-15, 112, 4 + Math.max(-0.2, e) * 34); tw = -0.35 + e * 0.3; }
-  d.normalize(); o.tw = tw; return o;
+// ---- 招式的關鍵姿勢 ----
+// 每個姿勢：右手 x y z、武器水平角 a、仰角 e、身體轉向 tw、前傾 ln、左手 x y z（單手武器用）、這一刻的進度
+// 角度都是相對身體：a = 0 朝正前方，正的往左；實際揮的方向 = a + tw。揮動由身體帶著走，柄尾永遠從身側過，不會穿過胸口
+const K1 = { // 單手：劍、小刀、匕首、冰晶聖劍
+  L: [[-86, 156, -24, -1.95, 0.62, -1.0, -0.1, 40, 120, 60, 0], [-14, 130, 73, 0.1, 0.05, -0.05, 0.13, 60, 112, 16, 0.5], [12, 112, 55, 1.3, -0.2, 0.95, 0.17, 68, 108, -30, 1], [10, 108, 51, 1.5, -0.34, 1.02, 0.12, 66, 102, -30]],
+  R: [[12, 120, 53, 1.55, 0.08, 1.0, 0.0, 64, 104, -28, 0], [-18, 128, 73, 0.0, 0.05, 0.0, 0.12, 60, 108, 10, 0.5], [-92, 128, 26, -1.35, 0.18, -0.88, 0.13, 48, 108, 44, 1], [-94, 122, 14, -1.6, 0.12, -0.98, 0.08, 46, 104, 40]],
+  T: [[-64, 112, -34, 0.85, 0.03, -0.85, -0.08, 34, 122, 58, 0], [-36, 124, 46, 0.12, 0.02, -0.1, 0.13, 56, 112, 14, 0.5], [-72, 138, 63, -0.6, 0, 0.6, 0.24, 64, 104, -30, 1], [-66, 128, 48, -0.45, -0.05, 0.45, 0.13, 62, 100, -24]],
+  O: [[-46, 211, -6, 0.35, 2.3, -0.4, -0.15, 44, 140, 56, 0], [-26, 170, 65, 0, 0.65, 0, 0.1, 60, 118, 16, 0.5], [-16, 104, 62, 0, -0.42, 0.2, 0.26, 66, 104, -26, 1], [-16, 98, 57, 0, -0.5, 0.2, 0.19, 62, 98, -24]],
+  D: [[-56, 156, 12, 0, -0.75, -0.3, 0, 36, 120, 34, 0], [-54, 130, 34, 0, -0.85, -0.2, 0.1, 42, 108, 20, 0.5], [-52, 108, 40, 0, -0.9, 0, 0.18, 46, 98, 0, 1], [-52, 106, 38, 0, -0.9, 0, 0.12, 46, 94, 0]],
+  S: [[-34, 126, 75, -0.05, 0.02, 0, 0.07, 68, 122, -20, 0]]
+};
+const K2 = { // 雙手劍：太刀、大劍、特大劍。右肩起手的斜劈、身體帶著掃回來、由下往上撩、過頂劈
+  L: [[-46, 152, 30, -2.3, 0.9, -0.95, -0.1, 0, 0, 0, 0], [-26, 160, 53, -0.6, 1.2, -0.8, 0, 0, 0, 0, 0.3], [-10, 124, 67, 0.62, 0.15, -0.57, 0.14, 0, 0, 0, 0.55], [12, 110, 56, 1.45, -0.25, 0.7, 0.2, 0, 0, 0, 1], [12, 106, 54, 1.6, -0.36, 0.85, 0.13, 0, 0, 0]],
+  R: [[13, 118, 54, 1.6, 0.08, 0.95, 0, 0, 0, 0, 0], [-8, 118, 66, 0.6, 0.04, -0.55, 0.12, 0, 0, 0, 0.5], [-8, 118, 67, 0.5, 0.1, -1.65, 0.15, 0, 0, 0, 1], [-8, 116, 65, 0.5, 0.12, -1.85, 0.09, 0, 0, 0]],
+  U: [[-12, 92, 57, 0.6, -0.5, -1.6, 0.12, 0, 0, 0, 0], [-7, 118, 67, 0.55, 0.12, -0.5, 0.1, 0, 0, 0, 0.5], [0, 174, 58, 0.6, 1.1, 0.2, -0.06, 0, 0, 0, 1], [0, 180, 52, 0.7, 1.25, 0.28, -0.07, 0, 0, 0]],
+  O: [[-18, 196, 28, 0.4, 2.15, -0.3, -0.16, 0, 0, 0, 0], [-13, 186, 52, 0.3, 1.2, -0.3, -0.02, 0, 0, 0, 0.32], [-8, 144, 69, 0.55, 0.35, -0.55, 0.12, 0, 0, 0, 0.6], [-9, 102, 60, 0.8, -0.36, -0.8, 0.25, 0, 0, 0, 1], [-9, 98, 58, 0.82, -0.42, -0.82, 0.18, 0, 0, 0]],
+  D: K1.D, T: K1.T, S: [[-8, 118, 64, 0.5, 0.02, 0, 0.07, 0, 0, 0, 0]]
+};
+const K3 = { // 長柄：右手在後、左手在前，整個身體轉過去橫掃；下劈時換成右手在前
+  L: [[-36, 106, 26, 0.7, 0.1, -2.0, -0.07, 0, 0, 0, 0], [-32, 106, 34, 0.75, 0, -0.8, 0.12, 0, 0, 0, 0.5], [4, 114, 58, 1.3, -0.1, 0.55, 0.17, 0, 0, 0, 1], [6, 111, 58, 1.4, -0.16, 0.75, 0.1, 0, 0, 0]],
+  R: [[6, 113, 58, 1.35, -0.02, 0.95, 0, 0, 0, 0, 0], [-32, 106, 34, 0.8, 0.02, -0.85, 0.12, 0, 0, 0, 0.5], [-36, 106, 26, 0.7, 0.1, -2.0, 0.14, 0, 0, 0, 1], [-36, 106, 26, 0.7, 0.14, -2.15, 0.08, 0, 0, 0]],
+  O: [[-18, 174, 48, 0.45, 2.05, -0.25, -0.16, 0, 0, 0, 0], [-12, 174, 60, 0.4, 1.2, -0.3, -0.03, 0, 0, 0, 0.32], [-9, 142, 68, 0.45, 0.4, -0.45, 0.12, 0, 0, 0, 0.6], [-6, 102, 58, 0.75, -0.36, -0.75, 0.25, 0, 0, 0, 1], [-6, 98, 57, 0.78, -0.42, -0.78, 0.18, 0, 0, 0]],
+  T: [[-62, 108, -28, 0.85, 0.04, -0.85, -0.08, 34, 120, 58, 0], [-46, 114, 40, 0.3, 0.03, -0.3, 0.13, 52, 112, 18, 0.5], [-62, 122, 68, -0.4, 0.02, 0.4, 0.24, 64, 104, -28, 1], [-54, 114, 50, -0.22, 0, 0.22, 0.12, 60, 100, -22]],
+  D: K1.D, S: [[-18, 108, 32, 0.75, -0.02, 0, 0.05, 0, 0, 0, 0]]
+};
+K3.U = K2.U;
+// 長柄武器的握點（模型的 z）：[橫掃右, 橫掃左, 下劈右, 下劈左]；LEN 是柄尾到尖端
+const PG = { hammer: [-44, -12, -52, -74], scythe: [-56, -20, -60, -84], spear: [-60, -24, -74, -98], glaive: [-64, -30, -74, -98] };
+const LEN = { knife: [-14, 32], dagger: [-19, 49], longsword: [-19, 103], sword: [-28, 109], katana: [-26, 119], greatsword: [-35, 147], ultra: [-43, 185], hammer: [-86, 106], scythe: [-103, 120], spear: [-122, 170], glaive: [-116, 187] };
+// 一般攻擊的時間分配；戰技與跳躍攻擊保留自己的節奏
+const soft = mv => !H.P.sk && !mv.air, W0 = mv => soft(mv) ? (mv.w || 0.22) * 0.85 : Math.max(0.03, mv.w || 0.22), D0 = mv => soft(mv) ? 0.46 : 0.34;
+const prog = (mv, u) => { const x = clamp((u - W0(mv)) / D0(mv), 0, 1); return 1 - Math.pow(1 - Math.pow(x, 1.5), 2.6); };
+const spin = (mv, u) => { if (soft(mv)) return 0.45 * u + 0.55 * u * u * (3 - 2 * u); const w = mv.w || 0.22; return clamp((u - w * 0.5) / (1 - w), 0, 1); };
+// 打擊點：刀刃剛好掃到正前方的那一刻
+export const hits = mv => soft(mv) && mv.a !== 'S' && mv.a !== 'B' ? [W0(mv) + (mv.a === 'T' ? 0.25 : 0.2)] : mv.h || [0.3];
+// 短刀的揮動幅度小一點
+const K0 = Object.fromEntries(Object.entries(K1).map(([k, L]) => [k, k === 'L' || k === 'R' ? L.map(q => q.map((v, i) => i === 3 ? v * 0.76 : i === 5 ? v * 0.75 : v)) : L]));
+const kind = w => w.g ? w.g[1] === null ? w.st < 8 ? K0 : K1 : K2 : K3, A0 = new Float64Array(10), A1 = new Float64Array(10);
+// 時間 u 的姿勢：關鍵姿勢之間用平滑曲線連起來
+function pz(mv, w, u, o) {
+  const L = kind(w)[mv.a] || K1.L; if (mv.a === 'S') { for (let i = 0; i < 10; i++) o[i] = L[0][i]; o[5] = spin(mv, u) * PI2 * (mv.n || 1); return o; }
+  const n = L.length - 1, g = prog(mv, u), t = k => L[k][10]; let k = 0; while (k < n - 2 && g > t(k + 1)) k++;
+  const a = L[k], b = L[k + 1], h = b[10] - a[10], x = (g - a[10]) / h, x2 = x * x, x3 = x2 * x, m = (j, i) => j <= 0 ? (L[1][i] - L[0][i]) / (t(1) - t(0)) : j >= n - 1 ? (L[n - 1][i] - L[n - 2][i]) / (t(n - 1) - t(n - 2)) : (L[j + 1][i] - L[j - 1][i]) / (t(j + 1) - t(j - 1));
+  const z0 = W0(mv) + D0(mv) * 0.75, z = clamp((u - z0) / (1 - z0), 0, 1), q = z * z * (3 - 2 * z);
+  for (let i = 0; i < 10; i++) o[i] = a[i] * (2 * x3 - 3 * x2 + 1) + b[i] * (3 * x2 - 2 * x3) + (m(k, i) * (x3 - 2 * x2 + x) + m(k + 1, i) * (x3 - x2)) * h + (L[n][i] - L[n - 1][i]) * q; return o;
 }
-const A0 = { d: new V(), c: new V(), tw: 0 }, A1 = { d: new V(), c: new V(), tw: 0 }, mt = new T.Matrix4(), x_ = new V(), y_ = new V(), v_ = new V();
-// 長兵器的姿勢：右手在後、左手在前，刃口（模型的 -y）朝著揮的方向
-export function poseSwing(wh, arm, mv, u, w) {
-  const e = ease(mv, u); at(mv, e, A0); at(mv, e + 0.02, A1); const d = A0.d;
-  if (mv.a === 'T') v_.set(0, -1, 0); else if (mv.a === 'D') v_.set(0, -0.6, -1); else if (mv.a === 'S') v_.set(1, 0, 0.4); else v_.copy(A1.d).sub(d);
-  y_.copy(v_).addScaledVector(d, -v_.dot(d)).normalize().negate(); x_.crossVectors(y_, d); mt.makeBasis(x_, y_, d); wh.quaternion.setFromRotationMatrix(mt);
-  H.P.tw = A0.tw; if (w.g) { const [r, l] = w.g, h = A0.c.clone().addScaledVector(d, thr(mv) ? 16 : w.off); wh.position.copy(h).addScaledVector(d, -r * w.s); hs.copy(h); arm(0, h, d, new V(-1, -0.7, -0.5)); if (l !== null) arm(1, h.clone().addScaledVector(d, (l - r) * w.s), d, new V(1, -0.7, 0)); else arm(1, new V(34, 100, 18 - 20 * e), new V(0, 0, 1), new V(1, -0.4, -0.6)); return; }
-  const f = A0.c.clone().addScaledVector(d, 22), b = A0.c.clone().addScaledVector(d, -21); wh.position.copy(f).addScaledVector(d, -4 * WS);
-  arm(0, b, d, new V(-1, -0.7, -0.5)); arm(1, f, d, new V(1, -0.7, 0)); hs.copy(b);
+const dirOf = (a, e, o) => o.set(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e));
+// 刃口朝揮動的方向
+const EG = { L: [1, -0.35], R: [-1, 0], O: [0, -1], U: [0, 1], T: [0, -1], D: [0, -1], S: [1, 0] }, edge = (k, a, e, o) => { const [p, q] = EG[k] || EG.L; return o.set(Math.cos(a) * p - Math.sin(a) * Math.sin(e) * q, Math.cos(e) * q, -Math.sin(a) * p - Math.cos(a) * Math.sin(e) * q); };
+const mt = new T.Matrix4(), x_ = new V(), y_ = new V(), v_ = new V();
+// ---- 動作銜接 ----
+// 換動作時記住「現在的姿勢」和新姿勢差多少、正在往哪動，再讓這個差距平滑地消失；所以每一招都從上一招停下的地方接著動，不會跳格
+const PO = () => ({ h: new V(), q: new T.Quaternion(), o: 0, w: 0, l: new V(), lr: new V(), lh: new V(), rh: new V() });
+const G_ = PO(), O_ = PO(), S_ = PO(), xh = new V(), vh = new V(), xl = new V(), vl = new V(), xr = new V(), vr = new V(), nh = new V(), nl = new V(), nr = new V(), wr = new V(), pq = new T.Quaternion(), dq = new T.Quaternion(); let key, wpn, jt = 0, lam = 20, xo = 0, xw = 0, vw = 0, nw = 0, fr = -9;
+const rvec = (q, o) => { const s = q.w < 0 ? -1 : 1, l = Math.hypot(q.x, q.y, q.z), a = 2 * Math.atan2(l, q.w * s); return o.set(q.x, q.y, q.z).multiplyScalar(l > 1e-6 ? a / l * s : 0); };
+const lim = (v, m) => { const l = v.length(); if (l > m) v.multiplyScalar(m / l); }, rel = (a, b, o, t) => o.copy(a).sub(b).multiplyScalar(t), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+let sway_ = 0, sk_ = 0, l1 = 0, l2 = 0, l3 = 0; const lw = new V(), lv = new V(), tw_ = new V(), up_ = new V(0, 1, 0);
+function drag(o, dt) {
+  const p = H.P, a = p.yaw + o.w, W1 = MW[p.mh]?.st || 11, k = 1500 / (W1 * 0.35 + 1), c = 2 * 0.42 * Math.sqrt(k); tw_.set(0, 0, 1).applyQuaternion(o.q).applyAxisAngle(up_, a); if (lw.lengthSq() < 0.5 || lw.dot(tw_) < 0.2 || sway_ === 0) { lw.copy(tw_); lv.set(0, 0, 0); }
+  const h = Math.min(dt, 0.05) / 3; for (let i = 0; i < 3; i++) { lv.addScaledVector(v_.copy(tw_).sub(lw), k * h).multiplyScalar(Math.exp(-c * h)); lw.addScaledVector(lv, h); } lw.normalize();
+  sk_ += (sway_ - sk_) * (1 - Math.exp(-9 * dt)); if (sk_ > 0.01) { v_.copy(lw).applyAxisAngle(up_, -a); dv.set(0, 0, 1).applyQuaternion(o.q); ax_.crossVectors(dv, v_); const m = ax_.length(); if (m > 1e-4) F_.q.premultiply(dq.setFromAxisAngle(ax_.multiplyScalar(1 / m), Math.min(0.42, Math.asin(Math.min(1, m))) * sk_)); }
+  const e = 1 - Math.exp(-7 * dt), vf = p.lf || 0, vs = p.ls || 0, vy = p.ground || p.fl ? 0 : clamp(p.vy || 0, -12, 9); l1 += (vf - l1) * e; l2 += (vs - l2) * e; l3 += ((vy ? -vy * 1.9 : 0) - (p.land || 0) * 16 - l3) * (1 - Math.exp(-14 * dt)); const z = clamp((l1 - vf) * 3.4, -15, 15) * sk_, x = clamp((l2 - vs) * 2.6, -11, 11) * sk_, y = clamp(l3, -16, 24) * sk_;
+  F_.h.x += x; F_.h.y += y; F_.h.z += z; F_.l.x += x * 1.2; F_.l.y += y * 1.2; F_.l.z += z * 1.2; reach(F_.l, 30, 83.7);
 }
-// 近戰武器平常拿著的樣子：長柄拄在身邊、單手劍斜垂、太刀雙手在前、大劍扛在肩上
-const HOLD = { low: [[-37, 94, 10], [-0.10, -0.40, 0.91], [0, -1, 0]], mid: [[-13, 105, 28], [0.05, 0.50, 0.86], [0, -1, 0.3]], shoulder: [[-42, 104, 20], [-0.20, 0.80, -0.56], [0, 1, 0.6]], pole: [[-39, 101, 17], [-0.05, 0.985, 0.16], [0, 0, 1]] };
-const hs = new V(-39, 101, 17), qa = new T.Quaternion(), qb = new T.Quaternion(), dv = new V(); const quat = (o, d, v) => { y_.copy(v).addScaledVector(d, -v.dot(d)).normalize().negate(); x_.crossVectors(y_, d); mt.makeBasis(x_, y_, d); return o.setFromRotationMatrix(mt); };
+const QZ = new T.Quaternion(0, 0, Math.SQRT1_2, Math.SQRT1_2); // 冰晶聖劍的刃在模型的左右兩側
+function flow(wh, arm, id, k, dt) {
+  const g = G_, o = O_, f = H.P.frm || 0; if (wpn !== H.P.mh || f - fr > 1) { wpn = H.P.mh; key = id; jt = 9; nh.set(0, 0, 0); nl.copy(nh); nr.copy(nh); nw = 0; }
+  if (key !== id) { key = id; jt = 0; lam = k; xh.copy(o.h).sub(g.h); xl.copy(o.l).sub(g.l); xo = o.o - g.o; xw = wrap(o.w - g.w); rvec(dq.copy(g.q).invert().premultiply(o.q), xr); vh.copy(nh); vl.copy(nl); vr.copy(nr); vw = clamp(nw, -7, 7); lim(vh, 420); lim(vl, 420); lim(vr, 9); S_.lr.copy(o.lr); S_.lh.copy(o.lh); S_.rh.copy(o.rh); }
+  fr = f; jt += dt; const E = Math.exp(-lam * jt), a = (1 + lam * jt) * E, b = jt * E, on_ = E > 1e-3; nh.copy(o.h); nl.copy(o.l); pq.copy(o.q); const w0 = o.w;
+  o.h.copy(g.h); o.l.copy(g.l); o.q.copy(g.q); o.o = g.o; o.w = g.w; o.lr.copy(g.lr); o.lh.copy(g.lh); o.rh.copy(g.rh);
+  if (on_) { o.h.addScaledVector(xh, a).addScaledVector(vh, b); o.l.addScaledVector(xl, a).addScaledVector(vl, b); o.o += xo * a; o.w += xw * a + vw * b; wr.copy(xr).multiplyScalar(a).addScaledVector(vr, b); const t = wr.length(); if (t > 1e-5) o.q.premultiply(dq.setFromAxisAngle(wr.multiplyScalar(1 / t), t)); o.lr.lerp(S_.lr, a); o.lh.lerp(S_.lh, a); o.rh.lerp(S_.rh, a); }
+  if (dt > 1e-4) { rel(o.h, nh, nh, 1 / dt); rel(o.l, nl, nl, 1 / dt); rvec(dq.copy(pq).invert().premultiply(o.q), nr).multiplyScalar(1 / dt); nw = wrap(o.w - w0) / dt; }
+  F_.h.copy(o.h); F_.l.copy(o.l); F_.q.copy(o.q); drag(o, dt); H.P.g.rotation.y = H.P.yaw + o.w; H.P.g.children[0].updateWorldMatrix(true, false); H.P.tw = o.w; fit(F_, o.o, g.tl);
+  hk_ += (hk - hk_) * (1 - Math.exp(-(hk ? 22 : 9) * dt)); const d = dw_, want = () => { d.set(0, 0, 1).applyQuaternion(F_.q); if (hk_ < 0.03) return null; hw_.set(0, -1, 0).applyQuaternion(F_.q); if (hk_ < 0.97) { const J = H.joint[0].h; hw_.multiplyScalar(hk_).addScaledVector(J, 1 - hk_); } return hw_; };
+  let G1 = arm(0, F_.h, d, o.rh, want()); 
+  wh.quaternion.copy(F_.q); if (H.P.mh === 'sword') wh.quaternion.multiply(QZ); wh.position.copy(G1).addScaledVector(d.set(0, 0, 1).applyQuaternion(F_.q), o.o); arm(1, F_.l, o.lr, o.lh);
+}
+// ---- 不穿模 ----
+// 身體當成一根粗細會變的柱子加兩個肩甲；武器任何一段碰到就往外推、往外轉，尖端也不會插進地裡
+const F_ = PO(), BR = [[0, 45], [8, 42], [16, 37], [24, 33], [40, 29], [56, 27], [72, 23], [96, 21], [124, 23], [140, 25], [154, 24], [164, 17], [190, 17], [204, 19], [212, 9], [226, 8]], SR = 20, pn = new V(), sp_ = new V(), ax_ = new V(), fd = new V(), rz_ = new V();
+export function pen(p, m = 3.5) { // 碰進去多深；方向放在 pn
+  let d = 0; if (p.y > 0 && p.y < 226) { let i = 1; while (i < BR.length - 1 && BR[i][0] < p.y) i++; const [y0, r0] = BR[i - 1], [y1, r1] = BR[i], r = r0 + (r1 - r0) * (p.y - y0) / (y1 - y0) + m, l = Math.hypot(p.x, p.z); if (l < r) { d = r - l; pn.set(p.x / (l || 1), 0, p.z / (l || 1)); if (l < 0.5) pn.set(0, 0, 1); } }
+  for (const x of [-33, 33]) { const X = p.x - x, Y = p.y - 136, l = Math.hypot(X, Y, p.z), q = SR + m - l; if (q > d) { d = q; pn.set(X / l, Y / l, p.z / l); } } return d;
+}
+function reach(h, x, m) { const X = h.x - x, Y = h.y - 139, Z = h.z - 1, l = Math.hypot(X, Y, Z); if (l > m) h.set(x + X * m / l, 139 + Y * m / l, 1 + Z * m / l); }
+// 武器的外形：每一小段取最外側的幾個點
+const shapes = {}; function shape(n) {
+  if (shapes[n]) return shapes[n]; const p = gm(n)?.attributes.position; if (!p) return null; const B = new Map(), q = new V(); for (let i = 0; i < p.count; i++) { q.fromBufferAttribute(p, i); const k = Math.round(q.z / 9), e = B.get(k) || B.set(k, []).get(k); [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([x, y], j) => { const v = q.x * x + q.y * y; if (!e[j] || v > e[j].v) e[j] = { v, p: q.clone() }; }); }
+  const L = []; for (const e of B.values()) for (const o of e) if (!L.some(v => v.distanceToSquared(o.p) < 4)) L.push(o.p); L.w = Math.max(...L.map(v => Math.hypot(v.x, v.y))); return shapes[n] = L;
+}
+export const raw = { d: 0, t: 0, x: 0, y: 0, z: 0 }; let flo = 0, wl_ = 0; const gp = new V(), gn = new V(), gw = new V(), wm = new T.Matrix4();
+const turn = (f, dir, lever, amt) => { ax_.crossVectors(gp, dir); const m = ax_.length(); if (m < 1e-3) return; f.q.premultiply(dq.setFromAxisAngle(ax_.multiplyScalar(1 / m), Math.min(0.4, amt / lever))); };
+// 揮到牆、樹、石頭：看下一格武器會到哪裡，快碰到就彈開（地面不算）
+const pvd = new V(), cd1 = new V(), cd2 = new V(), cp = new V(), pvh = new V(), pvq = new T.Quaternion(); let pvk = 0, pvw = 0;
+function clash(f, M, wr) {
+  const p = H.P; gw.copy(f.h).applyMatrix4(wm); cd1.copy(fd).transformDirection(wm); cd2.copy(cd1); if (pvk) cd2.addScaledVector(cd1, 1).sub(pvd).normalize(); pvd.copy(cd1); pvk = 1;
+  for (const k of [0, 0.5, 1]) { cp.copy(cd1).lerp(cd2, k).normalize(); const q = ray(gw, cp, M + 0.1, 0.05); if (q > M - 0.1 + wr * 0.4 || gw.y + cp.y * q < 0.05) continue; const x = gw.x + cp.x * q, y = gw.y + cp.y * q, z = gw.z + cp.z * q, l = Math.hypot(cp.x, cp.z) || 1; const fy = floorY(x, z); if (y - fy < 0.3 && floorY(x + cp.x / l * 0.4, z + cp.z / l * 0.4) < Math.max(y, fy) + 0.62) continue; H.recoil(x, y, z); return; }
+}
+function fit(f, off, tl) {
+  const n = H.P.mh, L = LEN[n], Q = shape(n); if (!L || !Q) return; const s = MW[n].s || PS, z1 = off + L[1] * s, on2 = tl !== null && tl !== undefined; let t2 = 0; fd.set(0, 0, 1).applyQuaternion(f.q); if (on2) { t2 = rz_.copy(f.l).sub(f.h).dot(fd); rz_.addScaledVector(fd, -t2); } reach(f.h, -30, 83.7);
+  const put = v => gp.copy(v).multiplyScalar(s).applyQuaternion(f.q).addScaledVector(fd, off), body = () => { for (let k = 0; k < 7; k++) {
+    let b = 0.3, c = null; for (const v of Q) { const q = pen(sp_.copy(put(v)).add(f.h), -9); if (q > b) { b = q; c = v; gn.copy(pn); } } { const q = pen(sp_.copy(f.h), 2); if (q > b) { b = q; c = null; gn.copy(pn); f.h.addScaledVector(gn, b); continue; } } if (!k) raw.d = b; if (!c) break;
+    put(c); const l = gp.length(), w = l / (l + 26); f.h.addScaledVector(gn, b * (1 - w)); turn(f, gn, Math.max(l, 8), b * w); fd.set(0, 0, 1).applyQuaternion(f.q); reach(f.h, -30, 83.7);
+  } };
+  if (H.P.mount) { // 騎馬：只在馬的右側揮，不掃過馬脖子
+    const c = Math.cos(H.P.tw), k = Math.sin(H.P.tw), X = f.h.x * c + f.h.z * k, Z = f.h.z * c - f.h.x * k, x = Z > 5 ? Math.min(X, -44 - Math.min(14, (Z - 5) * 0.5)) : X; f.h.x = x * c - Z * k; f.h.z = Z * c + x * k;
+    fd.set(0, 0, 1).applyQuaternion(f.q); const z = Math.atan2(fd.x * c + fd.z * k, fd.z * c - fd.x * k), hz = Math.hypot(fd.x, fd.z), m = z > -0.16 && z < 2.5 ? (z < 1.6 ? -0.16 - z : (-0.16 - z) * (2.5 - z) / 0.9) : 0; if (m && hz > 0.05) { f.q.premultiply(dq.setFromAxisAngle(ax_.set(0, 1, 0), m)); fd.set(0, 0, 1).applyQuaternion(f.q); }
+  }
+  body(); wm.copy(H.P.g.children[0].matrixWorld); const p = H.P;
+  // 牆：前面不夠寬就把武器往上立起來
+  const act = p.slc && p.sl >= 0 && p.ua && p.sl / p.slT > p.ua[0] && p.sl / p.slT < p.ua[1]; if (act) clash(f, z1 * HS, Math.min(0.4, Q.w * s * HS)); else pvk = 0;
+  const hit = act && p.bn && !p.bn.t; if (hit) { f.q.copy(pvq); f.h.copy(pvh); fd.set(0, 0, 1).applyQuaternion(f.q); p.tw = pvw; p.g.rotation.y = p.yaw + pvw; p.g.children[0].updateWorldMatrix(true, false); wm.copy(p.g.children[0].matrixWorld); }
+  // 地面：照著腳邊真正的地形，整把武器都要在地面上
+  if (!p.fl) for (let k = 0; k < 4; k++) { let b = 0.4, c = null; for (const v of Q) { gw.copy(put(v)).add(f.h).applyMatrix4(wm); if (gw.y > p.y + 1.1) continue; const e = (floorY(gw.x, gw.z) - 0.16 - gw.y) / HS; if (e < 95 && e > b) { const l = put(v).length(); if (l > 6) { b = e; c = v; } } } if (!c) break; put(c); gn.set(0, 1, 0).transformDirection(mi_.copy(wm).invert()); if (gp.dot(fd) < 0) { f.h.addScaledVector(gn, b * 1.03); reach(f.h, -30, 83.7); continue; } turn(f, gn, Math.max(12, Math.sqrt(Math.max(1, gp.lengthSq() - gp.dot(gn) ** 2))), b * 1.03); fd.set(0, 0, 1).applyQuaternion(f.q); if (k === 1) body(); }
+  pvq.copy(f.q); pvh.copy(f.h); pvw = p.tw; if (on2) f.l.copy(f.h).addScaledVector(fd, t2).add(rz_);
+}
+// 柄尾不穿過自己的前臂；另一隻手避開武器
+const mi_ = new T.Matrix4(), sA_ = new V(), sB_ = new V(); function segs(a, b, c, d) { // 兩線段最近點：sA_ 在 ab、sB_ 在 cd
+  const u = v_.copy(b).sub(a), v = y_.copy(d).sub(c), w = x_.copy(a).sub(c), A = u.dot(u), B = u.dot(v), C = v.dot(v), E = u.dot(w), F = v.dot(w), q = A * C - B * B; let s1 = q > 1e-4 ? clamp((B * F - C * E) / q, 0, 1) : 0, t = clamp((B * s1 + F) / C, 0, 1); s1 = clamp((B * t - E) / A, 0, 1); sA_.copy(a).addScaledVector(u, s1); sB_.copy(c).addScaledVector(v, t); return sA_.distanceTo(sB_);
+}
+const e0 = new V(), e1 = new V();
+const segd = (p, a, b, o) => { v_.copy(b).sub(a); return o.copy(a).addScaledVector(v_, clamp(y_.copy(p).sub(a).dot(v_) / v_.lengthSq(), 0, 1)).distanceTo(p); };
+function ownArm(f, off) {
+  const n = H.P.mh, Q = shape(n); if (!Q) return false; const s = MW[n].s || PS, J = H.joint[0], G1 = e1.copy(J.w).addScaledVector(J.h, 11); fd.set(0, 0, 1).applyQuaternion(f.q); let b = 0.3, c = null, fa = 0;
+  for (const v of Q) { const z = off + v.z * s; if (Math.abs(z) < 12.5) continue; e0.copy(v).multiplyScalar(s).applyQuaternion(f.q).addScaledVector(fd, off).add(G1); for (let k = 0; k < 2; k++) { const l = segd(e0, k ? J.s : J.e, k ? J.e : J.w, sp_), q = 8.4 - l; if (q > b) { b = q; c = v; fa = !k; gn.copy(e0).sub(sp_); } } }
+  if (!c) return false; gp.copy(c).multiplyScalar(s).applyQuaternion(f.q).addScaledVector(fd, off); if (fa && off + c.z * s < 0) gn.addScaledVector(J.h, 6); gn.addScaledVector(fd, -gn.dot(fd)); if (gn.lengthSq() < 1e-3) return false; turn(f, gn.normalize(), Math.max(10, gp.length()), b * 1.1); return true;
+}
+function offArm(f, G1, off) {
+  const n = H.P.mh, L = LEN[n]; if (!L) return; const s = MW[n].s || PS; fd.set(0, 0, 1).applyQuaternion(f.q); e0.copy(G1).addScaledVector(fd, off + L[0] * s); e1.copy(G1).addScaledVector(fd, off + L[1] * s); const J = H.joint[1], l = segs(e0, e1, J.e, sp_.copy(f.l)); if (l < 16) { gn.copy(sB_).sub(sA_); if (gn.lengthSq() < 0.01) gn.set(0, -1, 0); f.l.addScaledVector(gn.normalize(), 16 - l); reach(f.l, 30, 83.7); }
+}
+// 起手：從現在拿著的位置，由身體前方繞到蓄勢的位置（不會從身體裡面抄近路）；之後照著關鍵姿勢揮
+const st = { id: 0, a: 0, e: 0, h: new V(), f: 1, t: 0 }, polar = (q, o) => { v_.set(0, 0, 1).applyQuaternion(q); o.a = Math.atan2(v_.x, v_.z); o.e = Math.asin(clamp(v_.y, -1, 1)); }, sm = k => k * k * (3 - 2 * k), DE = { longsword: 1, dagger: 1, sword: 1, greatsword: 1, ultra: 1, spear: 1, hammer: 1 };
+let bz = 16; function sway(a1, e1, h1, k, up, o) { // 角度正規化後走前方
+  if (Math.cos(e1) < 0) { a1 = a1 > 0 ? a1 - Math.PI : a1 + Math.PI; e1 = Math.PI - e1; } const c = 4 * k * (1 - k), D = Math.abs(a1 - st.a); o[3] = st.a + (a1 - st.a) * k; o[4] = st.e + (e1 - st.e) * k + (up && D > 0.8 ? c * Math.min(1.15, 0.38 * D) : 0); o[0] = st.h.x + (h1[0] - st.h.x) * k - (bz > 20 ? c * 9 : 0); o[1] = st.h.y + (h1[1] - st.h.y) * k; o[2] = st.h.z + (h1[2] - st.h.z) * k + c * Math.min(bz, D * bz * 0.4);
+}
+// ---- 普攻：照著動作資料揮。蓄力慢慢壓到底、一口氣甩直、停在伸直的地方 ----
+const LT = { L: 'A', R: 'B', O: 'X', T: 'T', D: 'T', U: 'A', S: 'H' }, HY = { L: 'H', R: 'J', O: 'K', T: 'T', U: 'A', S: 'H' };
+const CM = { knife: LT, dagger: LT, longsword: LT, sword: LT, katana: { L: 'X', R: 'B', U: 'A', O: 'C', S: 'H' }, spear: { ...LT, L: 'H' }, glaive: HY, scythe: HY, hammer: HY, greatsword: HY, ultra: HY };
+const fv = Array.from({ length: 6 }, () => new V()), qb = new T.Quaternion(), U_ = new V(), L_ = new V(), AL = [36, 33];
+const fvec = (i, j, o) => { const k = i * 21 + 3 + j * 3; return o.set(FR[k], FR[k + 1], FR[k + 2]).normalize(); };
+// 上臂、前臂的方向 → 手的位置（手伸遠時肩膀會跟著往前送，一起算進去）
+function fk(i, a, b, o, hint, hv = b) { o.copy(a).multiplyScalar(AL[0]).addScaledVector(b, AL[1]); let l = o.length(); const m = l > 46 ? ((l - 9.2) / 0.8 > 66 ? l + 4 : (l - 9.2) / 0.8) : l; o.multiplyScalar(m / (l || 1)).addScaledVector(hv, 11); o.x += i ? 30 : -30; o.y += 139; o.z += 1; hint.copy(a); hint.x += i ? 0.08 : -0.08; hint.y -= 0.08; return o; }
+// 空手時拇指那一側的方向：跟前臂垂直，手腕才會是直的
+const thumb = (f, o) => { const q = Math.hypot(f.y, f.z); return q < 0.25 ? o.set(0, 1, 0) : o.set(0, f.z / q, -f.y / q); };
+const OFF = {};
+// 從姿勢 (q0,h0) 到 (q1,h1)：先移到身體右側，再從上方翻過去，刃口繞著武器自己的軸轉
+const a0_ = new V(), a1_ = new V(), lift = d => { const e = Math.atan2(d.y, d.z); return e < -1.75 ? e + PI2 : e; };
+function arc(k, q0, h0, q1, h1, oq, oh, rev) {
+  const q = sm(clamp(k, 0, 1)), qx = rev ? 1 - sm(clamp((1 - k) * 1.9, 0, 1)) : sm(clamp(k * 1.9, 0, 1)); a0_.set(0, 0, 1).applyQuaternion(q0); a1_.set(0, 0, 1).applyQuaternion(q1); const s0 = clamp((Math.abs(a0_.x) - 0.75) / 0.2, 0, 1), e1 = lift(a1_); let e0 = lift(a0_); e0 += (Math.min(1.2, e1) - e0) * s0;
+  const e = e0 + (e1 - e0) * q, x = a0_.x + (a1_.x - a0_.x) * qx, m = Math.sqrt(Math.max(0, 1 - x * x)), f0 = roll(q0, a0_, e0), f1 = roll(q1, a1_, e1); d1_.set(x, Math.sin(e) * m, Math.cos(e) * m).normalize(); d2_.set(0, -Math.cos(e), Math.sin(e)); d2_.addScaledVector(d1_, -d2_.dot(d1_)).normalize().applyAxisAngle(d1_, f0 + wrap(f1 - f0) * q);
+  oh.set(h0.x + (h1.x - h0.x) * qx, h0.y + (h1.y - h0.y) * q, h0.z + (h1.z - h0.z) * q); quat(oq, d1_, d2_); return e;
+}
+// 武器最低點離地多高（公尺）
+const lq_ = new V(); function clear(h, q, off, ln = null) { // ln：身體最後會前傾到多少
+  const Q = shape(H.P.mh), s = MW[H.P.mh].s || PS, M = H.P.g.children[0].matrixWorld, tl = ln === null ? 0 : ln - (H.P.lnx || 0), c = Math.cos(tl), k = Math.sin(tl), dw = 0.28 - (H.P.tw || 0), wc = Math.cos(dw), ws = Math.sin(dw); let d = 99; if (!Q) return d;
+  for (const v of Q) { if (off + v.z * s < 30) continue; lq_.copy(v).multiplyScalar(s); lq_.z += off; lq_.applyQuaternion(q).add(h); if (tl) lq_.set(lq_.x, lq_.y * c - lq_.z * k, lq_.y * k + lq_.z * c); lq_.applyMatrix4(M); if (ln !== null) { const X = lq_.x - H.P.x, Z = lq_.z - H.P.z; lq_.x = H.P.x + X * wc + Z * ws; lq_.z = H.P.z + Z * wc - X * ws; } d = Math.min(d, lq_.y - floorY(lq_.x, lq_.z)); } return d - Math.max(0, H.P.y - floorY(H.P.x, H.P.z));
+}
+// 武器碰到地了嗎：最低點離地小於 gap 就回傳碰到的位置、刀刃方向和貼地的長度
+const gm4 = new T.Matrix4(); export function ground(gap) {
+  const p = H.P, Q = shape(p.mh); if (!Q || !CH.wh) return null; let m = null; CH.wh.children.find(c => c.visible && c.type !== 'PointLight')?.traverse(c => { if (c.isMesh && !m) m = c; }); if (!m) return null; m.updateWorldMatrix(true, false); gm4.copy(m.matrixWorld);
+  let d = 9, x = 0, z = 0; const near = []; for (const v of Q) { lq_.copy(v).applyMatrix4(gm4); const k = lq_.y - floorY(lq_.x, lq_.z); if (k < 0.4) near.push([lq_.x, lq_.z]); if (k < d) { d = k; x = lq_.x; z = lq_.z; } } if (d > gap) return null;
+  const a = p.yaw + (p.tw || 0) * 0.5, s = Math.sin(a), c = Math.cos(a), L = near.map(n => (n[0] - p.x) * s + (n[1] - p.z) * c), l0 = Math.min(...L), l1 = Math.max(...L), o = (l0 + l1) / 2, w = (x - p.x) * c - (z - p.z) * s; if (LEN[p.mh] && p.mh !== 'hammer') { x = p.x + s * o + c * w; z = p.z + c * o - s * w; } return { x, z, y: floorY(x, z), a, len: l1 - l0 };
+}
+// ---- 下劈：舉過頭，前臂先下、手腕再放開，一路劈到碰地才停 ----
+const CH = { id: -1, q: new T.Quaternion(), h: new V(), w: 0, e: 0, t: 0 }, cq_ = new T.Quaternion(), ch_ = new V(), RAD = Math.PI / 180, dirE = (x, e, o) => { const m = Math.sqrt(1 - x * x); return o.set(x, Math.sin(e) * m, Math.cos(e) * m); };
+const armC = (a, b, x, y, o, hint) => { dirE(x, a, fv[0]); dirE(y, b, fv[1]); return fk(0, fv[0], fv[1], o, hint); };
+function chop(wh, arm, mv, u, w, dt) {
+  const p = H.P, g = G_, T_ = p.slT, h = hits(mv)[0], u1 = mv.air ? mv.w : Math.min(mv.w || 0.3, h - 0.1 / T_), off = -(HOLD[p.mh]?.g ?? 0) * (w.s || PS);
+  if (CH.id !== p.slI) { CH.id = p.slI; CH.q.copy(O_.q); CH.h.copy(O_.h); CH.w = wrap(O_.w); CH.e = -0.5; CH.t = 0; } CH.wh = wh;
+  p.sho = 0; p.bnd = p.bn ? 1 : 0; p.sln = 0; p.ua = p.mount || p.fl || p.bn ? null : [u1 + (h - u1) * 0.25, h + 0.02];
+  const A0 = 98 * RAD, B0 = 158 * RAD, W0_ = 212 * RAD, AE = d => (-24 - 22 * d) * RAD, BE = d => (-54 - 28 * d) * RAD, k0 = clamp(u / u1, 0, 1), k = clamp((u - u1) / (h - u1), 0, 1), up = k * k * (1.6 - 0.6 * k);
+  // 碰地的角度：由當下的地形算，手腕最多放開到 28 度
+  if (u >= u1) {  const e_ = CH.t ? CH.e : 0; if (!CH.t) CH.d = 0, CH.l = 0.26; const arm9 = () => armC(AE(CH.d), BE(CH.d), 0, 0.14, ch_, x_); arm9(); const at = m => { quat(cq_, dirE(0, m, d1_), d2_.set(0, -Math.cos(m), Math.sin(m))); return clear(ch_, cq_, off, CH.l); }; if (!CH.t) while (CH.d < 0.99 && at(BE(CH.d) + 28 * RAD) > 0) { CH.d += 0.125; CH.l += 0.0425; arm9(); } const A9 = AE(CH.d), B9 = BE(CH.d); let lo = B9 + 28 * RAD, hi = 1.2; for (let i = 0; i < 12; i++) { const m = (lo + hi) / 2; if (at(m) > -0.03) hi = m; else lo = m; } CH.e = CH.t ? e_ + (hi - e_) * (1 - Math.exp(-(k < 1 ? 30 : 5) * dt)) : hi; CH.t = 1; }
+  if (k <= 0) { armC(A0, B0, -0.26, -0.16, ch_, g.rh); quat(cq_, dirE(-0.06, W0_, d1_), d2_.set(0, -Math.cos(W0_), Math.sin(W0_))); d1_.set(0, 0, 1).applyQuaternion(cq_); arc(k0, CH.q, CH.h, cq_, ch_, g.q, g.h); g.w = CH.w + (-0.45 - CH.w) * sm(k0); p.slx = -0.16 * sm(k0); }
+  else { const A9 = AE(CH.d), B9 = BE(CH.d), ar = 1 - (1 - k) ** 1.9, br = k ** 1.45, a = A0 + (A9 - A0) * ar, b = Math.min(a + 100 * RAD, B0 + (B9 - B0) * br), e = Math.max(W0_ + (CH.e - W0_) * up, b + 26 * RAD); armC(a, b, -0.26 + 0.24 * ar, -0.16 + 0.30 * br, g.h, g.rh); quat(g.q, dirE(-0.06 * (1 - up), e, d1_), d2_.set(0, -Math.cos(e), Math.sin(e))); g.w = -0.45 + 0.73 * ar; p.slx = -0.16 + (CH.l + 0.16) * (0.35 * ar + 0.65 * up); }
+  p.slz = 0; hk = 1; if (p.bn) { const q = p.bn.t; g.q.premultiply(dq.setFromAxisAngle(ax_.set(1, 0, 0), Math.exp(-q * 11) * Math.sin(q * 62) * 0.06)); p.slx -= 0.12 * Math.sin(Math.min(1, q / 0.36) * Math.PI); }
+  fk(1, U_.set(0.24, -0.93, -0.26 + 0.3 * up).normalize(), L_.set(-0.16, -0.50, 0.85).normalize(), g.l, g.lh); thumb(L_, g.lr); g.tl = null; g.o = off; p.slc = true;
+  flo = 0; sway_ = 0; flow(wh, arm, p.slI, 26, dt); still = 0; ret = 1; rt = wt = 0;
+}
+const off_ = w => -(HOLD[H.P.mh]?.g ?? 0) * (w.s || PS); let dva = 0.6, dvh = null;
+function dvA(u, h, mv, ck, off) { if (u < mv.w || H.P.bn && dvh === null) { dvh = null; return dva = 0.6; } if (dvh === null) { const i = CLIP[ck][0] + CLIP[ck][3] | 0; dvh = 0.4; for (; dvh < 1; dvh += 0.04) { ax_.set(1, 0, 0); quat(cq_, fvec(i, 2, d1_), fvec(i, 3, d2_)); cq_.premultiply(qa.setFromAxisAngle(ax_, dvh)); fvec(i, 0, d3_).applyAxisAngle(ax_, dvh); fvec(i, 1, d4_).applyAxisAngle(ax_, dvh); fk(0, d3_, d4_, ch_, x_, d5_.set(0, -1, 0).applyQuaternion(cq_)); if (clear(ch_, cq_, off) < 0) break; } } return dva = 0.6 + (dvh - 0.6) * clamp((u - mv.w) / (h - mv.w), 0, 1); }
+function clipSwing(wh, arm, mv, u, w, dt, ck) {
+  const p = H.P, dn = mv.a === 'D', g = G_, [o, n, c1, ch, c2] = CLIP[ck]; p.sho = 0; const T_ = p.slT, hv = w.st >= 17 ? 1.3 : 1, h = hits(mv)[0], u1 = Math.max(h * 0.45, h - (ch - c1) / 60 * hv / T_, dn ? mv.w : 0), u2 = Math.min(h + (c2 - ch) / 60 * hv / T_, h + (1 - h) * 0.6);
+  p.ua = p.mount || p.fl || p.bn ? null : mv.a === 'S' && mv.air ? [0.12, 0.8] : [Math.max(u1 + (h - u1) * 0.3, mv.air ? mv.w + 0.004 : 0), u2]; p.bnd = p.bn ? 1 : 0; const f0 = Math.max(0, c1 - u1 * T_ * 60 * 1.1); let f; if (u < u1) { const x = 1 - u / u1; f = c1 - (c1 - f0) * x * x * (0.6 + 0.4 * x); } else if (u < h) f = c1 + (ch - c1) * (u - u1) / (h - u1); else if (u < u2) f = ch + (c2 - ch) * (u - h) / (u2 - h); else { const x = 1 - (u - u2) / (1 - u2); f = c2 + (n - 1 - c2) * (1 - x * x); }
+  const spn = mv.a === 'S'; if (spn) f = c2; f = clamp(f, 0, n - 1.001); const i = o + (f | 0), t = f - (f | 0), S1 = k => (FR[i * 21 + k] * (1 - t) + FR[(i + 1) * 21 + k] * t) / 3000;
+  for (const j of [0, 1, 4, 5]) fvec(i, j, fv[j]).lerp(fvec(i + 1, j, x_), t).normalize();
+  quat(g.q, fvec(i, 2, dv), fvec(i, 3, v_)); quat(qb, fvec(i + 1, 2, dv), fvec(i + 1, 3, v_)); g.q.slerp(qb, t); if (dn) { for (const j of [0, 1]) fv[j].applyAxisAngle(ax_.set(1, 0, 0), dvA(u, h, mv, ck, off_(w))); g.q.premultiply(qb.setFromAxisAngle(ax_.set(1, 0, 0), dva)); } // 空中往下刺
+  // 手不會轉到背後：超過側後方的角度交給身體去轉，武器在空中的位置不變
+  let tn = 0; { U_.copy(fv[0]).multiplyScalar(36).addScaledVector(fv[1], 44); const q = Math.hypot(U_.x, U_.z), a = Math.atan2(-U_.x, U_.z); if (a > 1.25) { const x = a - 1.25; tn = x * x / (x + 0.45) * clamp((q - 22) / 26, 0, 1); for (const j of [0, 1]) fv[j].applyAxisAngle(up_, tn); g.q.premultiply(qb.setFromAxisAngle(up_, tn)); } }
+  g.w = spn ? spin(mv, u) * PI2 * (mv.n || 1) : S1(0) * (p.mount ? 0.3 : 1); if (!p.mount) g.w -= tn; p.sln = 0; p.slx = S1(1); p.slz = S1(2); fk(0, fv[0], fv[1], g.h, g.rh, v_.set(0, -1, 0).applyQuaternion(g.q)); hk = 1; if (CH.id !== p.slI) { CH.id = p.slI; CH.q.copy(O_.q); CH.h.copy(O_.h); } if ((dn || mv.a === 'T') && HOLD[p.mh]?.sh && u < u1 && !p.bn) { cq_.copy(g.q); ch_.copy(g.h); arc(u / u1, CH.q, CH.h, cq_, ch_, g.q, g.h, 1); } if (p.bn) { const q = p.bn.t, a = Math.exp(-q * 11) * Math.sin(q * 62) * 0.075; g.q.premultiply(dq.setFromAxisAngle(ax_.set(0.6, 0.8, 0), a)); g.h.z -= 9 * Math.sin(Math.min(1, q / 0.3) * Math.PI); p.slx -= 0.16 * Math.sin(Math.min(1, q / 0.42) * Math.PI); } { const k = OFF[ck] ?? 0.62; fv[4].lerp(U_.set(0.24, -0.93, -0.26), k).normalize(); fv[5].lerp(L_.set(-0.16, -0.50, 0.85), k).normalize(); } fk(1, fv[4], fv[5], g.l, g.lh); thumb(fv[5], g.lr); g.tl = null; g.o = -(HOLD[p.mh]?.g ?? 0) * (w.s || PS);
+  flo = 0; sway_ = 0; flow(wh, arm, p.slI, clamp(4.2 / (h * T_), 12, 30), dt); still = 0; ret = 1; rt = wt = 0;
+}
+let hk = 0, hk_ = 0; const dw_ = new V(), hw_ = new V();
+export function poseSwing(wh, arm, mv, u, w, dt) {
+  if (mv.a === 'O' && !H.P.sk && CM[H.P.mh]) return chop(wh, arm, mv, u, w, dt);
+  { const ck = !H.P.sk && CM[H.P.mh]?.[mv.a]; H.P.slc = !!ck; if (ck) return clipSwing(wh, arm, mv, u, w, dt, ck); sway_ = 0; }
+  const g = G_, p = H.P, T_ = p.slT, one = w.g && w.g[1] === null || mv.a === 'T' || mv.a === 'D', s = w.s || PS, A = pz(mv, w, u, A0); H.P.sln = A[6]; const fresh = wpn === p.mh && (p.frm || 0) - fr <= 1;
+  if (st.id !== p.slI) { st.id = p.slI; polar(O_.q, st); st.h.copy(O_.h); st.t = fresh ? 0 : 1; st.t0 = !st.up; st.up = 1; st.f = 1; if (DE[p.mh] && fresh) { const fo = Math.cos(A[4]) < 0 ? -1 : 1; quat(qa, dirOf(st.a, st.e, dv), edge(mv.a, st.a, st.e, v_).multiplyScalar(fo)); const c = Math.abs(qa.dot(O_.q)); quat(qa, dirOf(st.a, st.e, dv), edge(mv.a, st.a, st.e, v_).multiplyScalar(-fo)); if (Math.abs(qa.dot(O_.q)) > c) st.f = -1; } }
+  const k = st.t ? 1 : clamp(p.sl / Math.max(W0(mv) * T_, one ? 0.1 : 0.13), 0, 1); bz = one ? 16 : 30; const fold = k < 1 && Math.cos(A[4]) < 0 ? -1 : 1; if (k < 1) sway(A[3], A[4], A, sm(k), !one && (w.g || mv.a === 'O'), A);
+  const d = dirOf(A[3], A[4], dv); quat(g.q, d, edge(mv.a, A[3], A[4], v_).multiplyScalar(st.f * fold)); g.w = A[5]; g.h.set(A[0], A[1], A[2]); g.rh.set(-1, -0.7, -0.5); g.rh.lerp(y_.set(-1, -0.2, 0.3), clamp((A[1] - 125) / 40, 0, 1));
+  const G2 = PG[p.mh] || PG.spear, O = mv.a === 'O' || mv.a === 'U' || mv.a === 'D', r = w.g ? w.g[0] : mv.a === 'T' || mv.a === 'D' ? -24 : O ? G2[2] : G2[0]; g.o = -r * s; g.tl = null;
+  if (one) { g.l.set(A[7], A[8], A[9]); g.lr.set(0, 0.35, 1); g.lh.set(1, -0.4, -0.6); }
+  else { g.lh.set(1, -0.55, 0.3); let t = ((w.g ? w.g[1] : O ? G2[3] : G2[1]) - r) * s; for (let i = 0; i < 14; i++) { g.l.copy(g.h).addScaledVector(d, t); if (Math.hypot(g.l.x - 30, g.l.y - 139, g.l.z - 1) < 77 || Math.abs(t) < 11) break; t *= 0.93; } g.tl = t; if (st.t0 && k < 1) { const q = sm(k); g.l.lerpVectors(y_.set(26 + 10 * (1 - k), 108, 42 + 8 * k), g.l, q * q); if (q < 0.7) g.tl = null; } g.lr.copy(d); }
+  flo = 0; flow(wh, arm, p.slI, clamp(4 / (W0(mv) * T_), 12, 30), dt); still = 0; ret = 1; rt = wt = 0;
+}
+// 近戰武器平常拿著的樣子：手臂自然垂在身側，武器斜斜往外、往下，尖端快要碰到地面；跑起來拖在身後，旁邊有牆就收起來直立
+// g 握柄位置、z 尖端位置、c 尖端離地、a 往外張開的角度、v 刃口方向
+const HOLD = { knife: { g: -5, z: 32, e: 0.10, a: -0.05, w: 0.10 }, dagger: { g: -3, z: 50, e: 0.06, a: -0.04, w: 0.10 }, longsword: { g: -9, z: 104, e: -0.10, a: 0.02, w: 0.08 }, sword: { g: -12, z: 110, e: -0.10, a: 0.02, w: 0.08 }, katana: { g: -4, z: 120, e: -0.10, a: 0.02, w: 0.08 }, greatsword: { sh: 1, g: -8, z: 148, e: -0.20, a: 0.04, w: 0.10 }, ultra: { sh: 1, g: -10, z: 186, e: -0.18, a: 0.05, w: 0.10 }, hammer: { sh: 1, g: -48, z: 90, e: -0.10, a: 0.05, w: 0.10 }, scythe: { sh: 1, g: -76, z: 122, e: 0.02, a: 0.06, w: 0.10 }, spear: { sh: 1, g: -72, z: 170, e: 0.04, a: 0.04, w: 0.10 }, glaive: { sh: 1, g: -80, z: 160, e: -0.02, a: 0.05, w: 0.10 } };
+const pl_ = { a: 0, e: 0 }, hs = new V(-46, 79, 6), hq = new T.Quaternion(), qa = new T.Quaternion(), dv = new V(), hw = new V(), wd = new V(); let still = 0, ret = 0, rt = 0, run_ = 0, upk = 0, wall = 0, wn = 0; const quat = (o, d, v) => { y_.copy(v).addScaledVector(d, -v.dot(d)).normalize().negate(); x_.crossVectors(y_, d); mt.makeBasis(x_, y_, d); return o.setFromRotationMatrix(mt); };
+// 大型武器斜扛在右肩上：手在胸前握柄，武器往後上方靠著肩甲；SV 是刃口的方向
+const SV_ = [0.33, 0.69, 0.65], SV = { greatsword: SV_, ultra: SV_, hammer: SV_, scythe: SV_, glaive: SV_, spear: SV_ };
+// 跑步：[武器往外的角度, 往上的角度, 上臂往後, 手肘彎多少]
+const RUN = { knife: [-0.25, 0.52, -0.34, 1.16], dagger: [-0.22, 0.52, -0.34, 1.16], longsword: [-0.12, 0.50, -0.36, 1.08], sword: [-0.12, 0.50, -0.36, 1.08], katana: [-0.14, 0.48, -0.36, 1.08], spear: [0.06, 0.10, -0.30, 0.78] };
+const rh_ = new V(-1, -0.15, -0.75);
+// 大型武器：站定時朝前拿低，走動、騎馬才扛上肩
+let shT = 0, shO = 0, shP = 0, shK = 1; const shoulder = () => 1;
+const d0_ = new V(), d1_ = new V(), d2_ = new V(), d3_ = new V(), d4_ = new V(), d5_ = new V(), q0_ = new T.Quaternion(); let wt = 0;
+// 刃口繞著武器自己的軸轉了多少（以前後平面為準）
+const roll = (q, d, e) => { d5_.copy(d); d3_.set(0, -Math.cos(e), Math.sin(e)); d3_.addScaledVector(d5_, -d3_.dot(d5_)).normalize(); d4_.set(0, -1, 0).applyQuaternion(q); return Math.atan2(x_.crossVectors(d3_, d4_).dot(d5_), d3_.dot(d4_)); };
 export function poseHold(wh, arm, dt) {
-  const p = H.P, w = MW[p.mh], h = HOLD[w.hold || 'pole'], mvn = Math.min(1, (p.sp || 0) / 5) * (p.ground ? 1 : 0.3), sw = Math.sin(p.ph) * mvn, bob = Math.sin(p.ph * 2) * 1.2 * mvn; p.tw = 0;
-  dv.set(...h[1]); if (h === HOLD.pole) dv.z += 0.14 * mvn; dv.normalize(); quat(qa, dv, v_.set(...h[2])); wh.quaternion.slerp(qa, 1 - Math.exp(-15 * dt));
-  v_.set(...h[0]); v_.y += bob; if (h !== HOLD.mid && h !== HOLD.shoulder) v_.z -= sw * 7; hs.lerp(v_, 1 - Math.exp(-17 * dt)); const s = w.s || PS, gr = w.g ? w.g[0] : -4, d = dv.set(0, 0, 1).applyQuaternion(wh.quaternion); wh.position.copy(hs).addScaledVector(d, -gr * s); arm(0, hs, d, new V(-1, -0.8, -0.3));
-  const two = h === HOLD.mid, L = two ? hs.clone().addScaledVector(d, (w.g[1] - gr) * s) : new V(37, 88 + bob, 8 + sw * 11); if (p.drink > 0) L.lerp(v_.set(9, 164, 26), Math.sin(Math.min(1, p.drink / 0.9) * Math.PI)); arm(1, L, two ? d : new V(0, 0.2, 1), new V(1, -0.6, -0.5));
+  { const p = H.P; p.hold = 0; if (ret === 1 && wpn === p.mh && !(p.dodge > 0) && !(p.drink > 0) && !p.ri && (wt += dt) < (p.mv?.air || p.bnd ? 0.03 : p.running ? 0.18 : MW[p.mh].st >= 17 ? 0.7 : 0.55)) { p.hold = 1; return flow(wh, arm, key, lam, dt); } }
+  const p = H.P, w = MW[p.mh], h = HOLD[p.mh] || HOLD.longsword, SH = h.sh && shoulder(p, dt), s = w.s || PS, sp = p.sp || 0, K = r => 1 - Math.exp(-r * dt), mvn = Math.min(1, sp / 5) * (p.ground ? 1 : 0.3), sw = Math.sin(p.ph) * mvn, br = Math.sin(W.t * 1.7) * (1 - mvn), bob = Math.sin(p.ph * 2) * 1.2 * mvn + Math.sin(W.t * 1.7) * 0.7 * (1 - mvn), free = p.mount || p.fl;
+  run_ += (clamp((sp - 3.5) / 3, 0, 1) * (free || p.lk && !p.running ? 0 : 1) - run_) * K(7); const L = (h.z - h.g) * s, R_ = RUN[p.mh] || RUN.longsword, az = SH ? 0 : h.a + run_ * (R_[0] - h.a), cy = Math.cos(p.yaw), sy = Math.sin(p.yaw);
+  if (SH) v_.set(-34, 140 + bob + br * 0.8, 37 + sw * 1.2); else { const mo = p.mount ? 1 : 0, th = mo * 0.35 + (-0.04 + br * 0.02) * (1 - run_) + R_[2] * run_ - sw * (0.30 - 0.04 * run_), fx = (0.24 + 0.05 * br + 0.16 * Math.max(0, -sw)) * (1 - run_) + (R_[3] - sw * 0.10) * run_ + mo * 0.75; U_.set(-0.22 - mo * 0.5, -Math.cos(th), Math.sin(th)).normalize(); L_.set(-0.09, -Math.cos(th + fx), Math.sin(th + fx)).normalize(); fk(0, U_, L_, v_, rh_); v_.y += bob; } if (h.sh) { if (shP !== SH) { shP = SH; shK = 0; } shK = Math.min(1, shK + dt / 0.55); } const kk = h.sh && !ret ? 3 + 14 * shK * shK : 17; if (still) hs.lerp(v_, K(kk)); else hs.copy(v_);
+  // 尖端底下的地面高低
+  let fl = 0; const hx = -Math.sin(az), hz = Math.cos(az), hr = L * 0.9; if (!free) { const x = hs.x + hx * hr, z = hs.z + hz * hr; fl = (floorY(p.x + (x * cy + z * sy) * HS, p.z + (z * cy - x * sy) * HS) - p.y) / HS; if (!(Math.abs(fl) < 70)) fl = 0; }
+  flo = fl; const dy = SH ? 0 : clamp(Math.max((fl + 14 - hs.y) / L, (Math.sin(h.e) + bob * 0.006) * (1 - run_) + run_ * (Math.sin(R_[1]) + bob * 0.012)), -0.72, 0.55), q = Math.sqrt(1 - dy * dy); dv.set(hx * q, dy, hz * q); if (SH) { flo = 0; dv.set(0, 0.58 - 0.04 * run_ + sw * 0.02 + br * 0.006, -0.81).normalize(); }
+  if (!(wn++ % 4)) { wd.set(dv.x * cy + dv.z * sy, Math.max(0, dv.y), dv.z * cy - dv.x * sy).normalize(); hw.set(p.x + (hs.x * cy + hs.z * sy) * HS, p.y + hs.y * HS + 0.1, p.z + (hs.z * cy - hs.x * sy) * HS); const m = L * HS; wall = 0; }
+  upk += (wall - upk) * K(9); if (upk > 0.01) dv.lerp(v_.set(-0.22, 0.92, -0.18), upk).normalize();
+  if (SH) v_.set(...SV[p.mh]); else if (h.v === 1) v_.set(dv.z, 0, -dv.x); else if (h.v === 2) v_.set(-0.25, 1, 0.1); else v_.set(0, -1, 0); if (upk > 0.01) v_.lerp(y_.set(0, 0, 1), upk);
+  quat(qa, dv, v_); if (still) hq.slerp(qa, K(h.sh && !ret ? 2.5 + 11 * shK * shK : 13)); else hq.copy(qa); still = 1; const g = G_, d = g.lr.set(0, 0, 1).applyQuaternion(hq); g.q.copy(hq); g.h.copy(hs); g.o = -h.g * s; g.w = (SH ? -0.10 : h.w * (1 - run_)) + sw * (0.09 + 0.12 * run_); sway_ = SH ? 0.3 : 1; hk = SH ? 1 : 0; p.sho = hk; if (!p.hold) p.slc = false; g.tl = null; g.rh.copy(rh_); if (SH) g.rh.set(-0.5, -1, -0.2);
+  // 收刀：從收勢的位置由身體前方繞回身側
+  if (ret) { if (rt > 0.12) st.up = 0; if (ret === 1) { ret = 2; rt = 0; polar(O_.q, st); st.h.copy(O_.h); q0_.copy(O_.q); d0_.set(0, 0, 1).applyQuaternion(O_.q); } rt += dt; const k = rt / clamp((p.slT || 0.4) * 0.75, 0.3, 0.6); if (k >= 1 || p.dodge > 0) ret = 0; else { bz = w.g?.[1] === null ? 16 : 26; polar(hq, pl_); A1[0] = hs.x; A1[1] = hs.y; A1[2] = hs.z; const dr = !SH && p.bnd; if (SH || dr && p.mv?.a === 'O') { arc(k, q0_, st.h, hq, hs, g.q, g.h); dv.set(0, 0, 1).applyQuaternion(g.q); }
+    else if (dr) { const q = sm(k); g.h.lerpVectors(st.h, hs, q); d1_.set(0, 0, 1).applyQuaternion(hq); qb.setFromUnitVectors(d0_, d1_); d2_.set(0, -1, 0).applyQuaternion(qa.copy(qb).multiply(q0_)); d3_.set(0, -1, 0).applyQuaternion(hq); const f = Math.atan2(d4_.crossVectors(d2_, d3_).dot(d1_), d2_.dot(d3_)); g.q.identity().slerp(qb, q).multiply(q0_); dv.set(0, 0, 1).applyQuaternion(g.q); g.q.premultiply(qa.setFromAxisAngle(dv, f * q)); }
+    else { sway(pl_.a, pl_.e, A1, sm(k), 0, A1); g.h.set(A1[0], A1[1], A1[2]); dirOf(A1[3], A1[4], dv); v_.set(0, -1, 0); quat(qa, dv, v_); g.q.copy(qa).slerp(hq, sm(k)); quat(g.q, dv, v_.set(0, -1, 0).applyQuaternion(g.q)); } g.lr.copy(dv); } }
+  { const th = 0.02 + br * 0.03 - 0.20 * run_ + sw * (0.42 + 0.20 * run_), fx = 0.34 + 0.04 * br + run_ * 1.06 + (0.3 - 0.08 * run_) * Math.max(0, sw); U_.set(0.22, -Math.cos(th), Math.sin(th)).normalize(); L_.set(0.08 - run_ * 0.16, -Math.cos(th + fx), Math.sin(th + fx)).normalize(); fk(1, U_, L_, g.l, g.lh); g.l.y += bob; thumb(L_, g.lr); } if (p.drink > 0) g.l.lerp(v_.set(9, 164, 26), Math.sin(Math.min(1, p.drink / 0.9) * Math.PI)); if (p.drink > 0) { g.lr.lerp(v_.set(0, 0.2, 1), Math.min(1, p.drink * 5, (0.9 - p.drink) * 5 + 0.05)); g.lh.set(1, -0.6, -0.8); }
+  flow(wh, arm, 0, p.dodge > 0 ? 18 : 9.5, dt);
 }
 // 刀光：直接由揮動的算式畫出來的弧面，跟畫面張數無關
 const RN = 34; let rib, ribU, grp, barrel = null;
 function ribbon() {
-  const p = H.P, mv = p.mv, w = p.mw; rib.visible = false; if (!(p.sl >= 0) || !mv || !w?.rho || thr(mv)) return;
-  const u = p.sl / p.slT, lag = mv.a === 'S' ? 0.30 : 0.20, a = rib.geometry.attributes.position, m = p.y; let n = 0; const c = Math.cos(p.yaw), s = Math.sin(p.yaw), r0 = w.g ? w.off + (w.rho[0] - w.g[0]) * w.s : 22 + (w.rho[0] - 4) * PS, r1 = w.plain ? (w.g ? w.off + (w.rho[1] + 8 - w.g[0]) * w.s : 22 + (w.rho[1] + 8) * PS) * 1.12 : Math.max(22 + (w.rho[1] + 8) * PS, w.r * (p.sk ? 0.80 : 0.66) / HS), e0 = ease(mv, u), eT = ease(mv, Math.max(0, u - lag)); if (e0 - eT < 0.02 || e0 < 0) return;
-  for (let i = 0; i <= RN; i++) { const e = Math.max(0, eT) + (e0 - Math.max(0, eT)) * i / RN; at(mv, e, A0); const k = Math.cos(A0.tw), q = Math.sin(A0.tw); const h = i / RN; for (const r of [r1 - (r1 - r0) * Math.pow(h, 0.7) * 0.95 - 4, r1 - (1 - h) * (1 - h) * 24]) { let x = A0.c.x + A0.d.x * r, y = A0.c.y + A0.d.y * r, z = A0.c.z + A0.d.z * r; const x2 = x * k + z * q, z2 = z * k - x * q; x = x2; z = z2; a.setXYZ(n++, p.x + (x * c + z * s) * HS, m + y * HS, p.z + (z * c - x * s) * HS); } }
+  const p = H.P, mv = p.mv, w = p.mw; rib.visible = false; if (!(p.sl >= 0) || !p.sk || !mv || !w?.rho || mv.a === 'T' || mv.a === 'D') return;
+  const u = p.sl / p.slT, S = mv.a === 'S', lag = S ? 0.30 : 0.20, a = rib.geometry.attributes.position, m = p.y, g = q => S ? spin(mv, q) : prog(mv, q); let n = 0; const c = Math.cos(p.yaw), s = Math.sin(p.yaw), gz = w.g ? w.g[0] : PG[p.mh]?.[mv.a === 'O' ? 2 : 0] ?? -40, ws = w.s || PS, r0 = (w.rho[0] - gz) * ws, r1 = w.plain ? (w.rho[1] + 8 - gz) * ws * 1.12 : Math.max((w.rho[1] + 8 - gz) * ws, w.r * 0.80 / HS), uT = Math.max(S ? 0 : W0(mv), u - lag), e0 = g(u), eT = g(uT); if (e0 - eT < 0.02) return;
+  for (let i = 0; i <= RN; i++) { const h = i / RN; pz(mv, w, uT + (u - uT) * h, A1); const k = Math.cos(A1[5]), q = Math.sin(A1[5]), d = dirOf(A1[3], A1[4], v_); for (const r of [r1 - (r1 - r0) * Math.pow(h, 0.7) * 0.95 - 4, r1 - (1 - h) * (1 - h) * 24]) { let x = A1[0] + d.x * r, y = A1[1] + d.y * r, z = A1[2] + d.z * r; const x2 = x * k + z * q, z2 = z * k - x * q; x = x2; z = z2; a.setXYZ(n++, p.x + (x * c + z * s) * HS, m + y * HS, p.z + (z * c - x * s) * HS); } }
   a.needsUpdate = true; rib.visible = true; ribU.c.value.setRGB(...w.c); ribU.k.value = clamp((e0 - eT) * 3, 0, 1) * (w.plain && !p.sk ? 0.55 : 1); ribU.t.value = W.t;
 }
 // ---- 地上長出來的東西：冰柱、碎岩、鐵釘 ----
@@ -91,29 +298,31 @@ const sk = f => { quiet++; try { return f(); } finally { quiet--; } }, qhit = (.
 const dy = e => W.dun ? Math.abs(e.y - H.P.y) < 3 : (e.air || 0) < 4, big = e => e.dragon || e.t?.king || e.t?.elite, live = e => !e.dead && e.st !== 'sleep' && e.st !== 'spawn';
 export const stun = (e, t) => { if (e.dead || big(e) || !live(e)) return; e.cancel?.(0); e.st = 'stun'; e.k = t; };
 const around = (x, z, r, f, y = null) => { for (const e of [...G.en]) { if (!live(e) || (y === null ? !dy(e) : Math.abs(e.y - y) > 3.5 + (e.dragon ? 9 : 0))) continue; const dx = e.x - x, dz = e.z - z, l = Math.hypot(dx, dz); if (l < r + e.r) f(e, l, { x: dx / (l || 1), z: dz / (l || 1) }); } };
-const near = (r, no) => { let b = null, bs = 1e9; around(H.P.x, H.P.z, r, (e, l) => { const s = l + (no?.get(e) || 0) * 9 - (big(e) ? 1 : 0); if (s < bs) { bs = s; b = e; } }); return b; };
+const near = (r, no) => { const k = H.P.lk; if (k && !no && live(k) && Math.hypot(k.x - H.P.x, k.z - H.P.z) < r + k.r) return k; let b = null, bs = 1e9; around(H.P.x, H.P.z, r, (e, l) => { const s = l + (no?.get(e) || 0) * 9 - (big(e) ? 1 : 0); if (s < bs) { bs = s; b = e; } }); return b; };
 const poison = new Map(); export function venom(e, t, d) { const q = poison.get(e) || { t: 0, k: 0, d }; q.t = Math.max(q.t, t); q.d = Math.max(q.d, d); poison.set(e, q); }
 // 揮中：i 是這一招的第幾次打擊
 // 這一下的削韌倍率：重武器高、短刀低；跳躍攻擊再加五成；戰技與槍比較低
 const HV = { knife: 1, dagger: 0.85, spear: 0.95, katana: 1, longsword: 1.15, sword: 1.1, scythe: 1.05, glaive: 1.15, greatsword: 1.2, ultra: 1.15, hammer: 1.3 }; let on = 0;
 export const heft = cls => cls === 'pois' ? 0 : quiet ? 0.6 : on ? (HV[H.P.mh] ?? 1.3) * (H.P.mv?.air ? 1.5 : 1) : cls === 'fire' ? 0.35 : 0.65;
+// 普通攻擊（含跳躍攻擊）不放任何特效，只有戰技才有
+const bare = () => on && !H.P.sk;
 export function strike(i) { on = 1; try { swing(i); } finally { on = 0; } }
 function swing(i) {
   const p = H.P, mv = p.mv, w = p.mw, a = p.yaw, dir = new V(Math.sin(a), 0, Math.cos(a)), sword = w === MW.sword, r = w.r * (mv.r || 1), fc = p.y + 1.35; let any = 0;
-  if (sword) { F.arc({ x: p.x + dir.x * 0.2, y: fc, z: p.z + dir.z * 0.2, rot: a - Math.PI / 2, tilt: mv.a === 'O' ? 1.35 : mv.a === 'R' ? 0.22 : -0.22, s0: 2.6, s1: 3.6, l: 0.28, c: w.c }); sfx('slash'); sfx('frost'); } else if (w.m) sfx(w.heavy ? 'heavy' : 'slash'); else sfx('bash');
-  if (mv.a === 'T') { const s = p.y + 1.2, tip = new V(p.x + dir.x * r, s, p.z + dir.z * r), b = new V(p.x + dir.x * 0.7, s, p.z + dir.z * 0.7); F.trail(b, tip, 0.05, [...w.c, 0.9], 0.16, 0.16); F.trail(b, tip, 0.018, [1, 1, 1], 0.12, 0.05); for (let k = 0; k < 2; k++) { const o = new V(R(-0.3, 0.3), R(-0.3, 0.3), R(-0.3, 0.3)); F.trail(b.clone().add(o), tip.clone().add(o.multiplyScalar(0.3)), 0.02, [...w.c, 0.6], 0.2); } }
+  const no = bare(); if (sword) { if (!no) F.arc({ x: p.x + dir.x * 0.2, y: fc, z: p.z + dir.z * 0.2, rot: a - Math.PI / 2, tilt: mv.a === 'O' ? 1.35 : mv.a === 'R' ? 0.22 : -0.22, s0: 2.6, s1: 3.6, l: 0.28, c: w.c }); sfx('slash'); sfx('frost'); } else if (w.m) sfx(w.heavy ? 'heavy' : 'slash'); else sfx('bash');
+  if (mv.a === 'T' && !no) { const s = p.y + 1.2, tip = new V(p.x + dir.x * r, s, p.z + dir.z * r), b = new V(p.x + dir.x * 0.7, s, p.z + dir.z * 0.7); F.trail(b, tip, 0.05, [...w.c, 0.9], 0.16, 0.16); F.trail(b, tip, 0.018, [1, 1, 1], 0.12, 0.05); for (let k = 0; k < 2; k++) { const o = new V(R(-0.3, 0.3), R(-0.3, 0.3), R(-0.3, 0.3)); F.trail(b.clone().add(o), tip.clone().add(o.multiplyScalar(0.3)), 0.02, [...w.c, 0.6], 0.2); } }
   let heal = 0;
-  around(p.x, p.z, r, (e, l, d) => { if ((e.air || 0) > 3) return; if (Math.abs(ang(a, Math.atan2(d.x, d.z))) > mv.arc && l > e.r + 0.8) return; any++; const q = { x: e.x - d.x * e.r, y: p.y + 1.5, z: e.z - d.z * e.r }, dm = mv.d * H.atk(!p.mh); H.hit(e, dm, q, d, !!mv.fin && mv.a !== 'S', mv.kb); if (w.ice && !e.dragon) e.frost = 2.8; if (w.leech) { heal += Math.min(9, dm * w.leech); blood(q); } F.spark(q.x, q.y, q.z, w.heavy ? 18 : w.plain ? 7 : 12, w.plain ? [1, 0.88, 0.6] : w.c, w.heavy ? 11 : 8); if (w.m && !sword && !w.plain) F.flash(q.x, q.y, q.z, 0.5, w.c, 0.08, 2); });
-  if (heal) mend(heal); if (any) { G.shake = Math.max(G.shake, w.kick || 0.28); G.slowmo(0.08, w.heavy ? 0.1 : w === MW.dagger || w === MW.knife ? 0.025 : 0.06); }
+  around(p.x, p.z, r, (e, l, d) => { if ((e.air || 0) > 3) return; if (Math.abs(ang(a, Math.atan2(d.x, d.z))) > mv.arc && l > e.r + 0.8) return; any++; const q = { x: e.x - d.x * e.r, y: p.y + 1.5, z: e.z - d.z * e.r }, dm = mv.d * H.atk(!p.mh); H.hit(e, dm, q, d, !!mv.fin && mv.a !== 'S', mv.kb); if (w.ice && !e.dragon) e.frost = 2.8; if (w.leech) { heal += Math.min(9, dm * w.leech); if (!no) blood(q); } if (no) return; F.spark(q.x, q.y, q.z, w.heavy ? 18 : w.plain ? 7 : 12, w.plain ? [1, 0.88, 0.6] : w.c, w.heavy ? 11 : 8); if (w.m && !sword && !w.plain) F.flash(q.x, q.y, q.z, 0.5, w.c, 0.08, 2); });
+  if (heal) mend(heal); if (any) { G.shake = Math.max(G.shake, w.kick || 0.28); if (no) G.slowmo(0.45, w.heavy ? 0.06 : 0.03); else G.slowmo(0.08, w.heavy ? 0.1 : 0.06); }
   if (!i) mv.fx?.(dir); if (!mv.fin && !mv.slam || i) return;
-  if (sword && mv.fin) wave({ x: p.x + dir.x, z: p.z + dir.z, dir, v: 21, l: 0.72, s0: 1.4, s1: 3, c: [0.4, 0.85, 1], r: 1.6, d: 34, kb: 4, ice: 3 });
-  if (w === MW.glaive) wave({ x: p.x + dir.x, z: p.z + dir.z, dir, v: 24, l: 0.7, s0: 2, s1: 3.6, c: w.c, r: 2, d: 46, kb: 5, dragon: 1 });
+  if (sword && mv.fin && !no) wave({ x: p.x + dir.x, z: p.z + dir.z, dir, v: 21, l: 0.72, s0: 1.4, s1: 3, c: [0.4, 0.85, 1], r: 1.6, d: 34, kb: 4, ice: 3 });
+  if (w === MW.glaive && !no) wave({ x: p.x + dir.x, z: p.z + dir.z, dir, v: 24, l: 0.7, s0: 2, s1: 3.6, c: w.c, r: 2, d: 46, kb: 5, dragon: 1 });
   const sl = mv.air ? mv.slam : w.slam; if (sl) { const [sr, sn, sd] = sl, x = p.x + dir.x * 2.3, z = p.z + dir.z * 2.3; slam(x, z, sr, sn); around(x, z, sr, (e, l, d) => { H.hit(e, sd * H.atk(), { x: e.x, y: e.y + 0.8, z: e.z }, d, false, 9); stun(e, 0.9); }); }
 }
 const ang = (a, b) => { let d = (b - a) % PI2; if (d > Math.PI) d -= PI2; if (d < -Math.PI) d += PI2; return d; };
 const mend = v => { const p = H.P; if (p.hp <= 0) return; p.hp = Math.min(p.mhp, p.hp + v); };
 const blood = q => { for (let i = 0; i < 5; i++) { const o = { x: q.x + R(-0.3, 0.3), y: q.y + R(-0.3, 0.3), z: q.z + R(-0.3, 0.3), t: -R(0.1) }; G.shots.push({ up(dt) { const p = H.P; o.t += dt; const k = 1 - Math.exp(-dt * (4 + Math.max(0, o.t) * 26)); const ox = o.x, oy = o.y, oz = o.z; o.x += (p.x - o.x) * k; o.y += (p.y + 1.2 - o.y) * k; o.z += (p.z - o.z) * k; F.trail(new V(ox, oy, oz), new V(o.x, o.y, o.z), 0.05, [1, 0.06, 0.1], 0.18, 0.09); return o.t < 0.45; } }); } };
-const slam = (x, z, r, n) => { const y = floorY(x, z); sfx('boom', x, z); G.shake = Math.max(G.shake, 0.85); F.arc({ x, y: y + 0.25, z, full: 1, s0: 0.6, s1: r * 1.25, l: 0.45, c: [1, 0.66, 0.3] }); F.arc({ x, y: y + 0.4, z, full: 1, s0: 0.3, s1: r * 0.8, l: 0.3, c: [1, 0.85, 0.6] }); F.puff(x, y, z, 14, { s: 1.6, v: r * 1.2, l: 1.3 }); F.shatter(x, y, z, 0.8, 18, [[0.45, 0.38, 0.3], [0.3, 0.26, 0.22]], 1.3); for (let i = 0; i < n; i++) { const a = i / n * PI2 + R(0.4), q = r * R(0.5, 0.9), X = x + Math.cos(a) * q, Z = z + Math.sin(a) * q, Y = floorY(X, Z); if (Math.abs(Y - y) < 1.6) prop('rock', X, Y + 0.05, Z, R(0.5, 0.95), R(0.9, 1.4), Math.sin(a) * 0.6, -Math.cos(a) * 0.6); } };
+const slam = (x, z, r, n) => { if (bare()) return; const y = floorY(x, z); sfx('boom', x, z); G.shake = Math.max(G.shake, 0.85); F.arc({ x, y: y + 0.25, z, full: 1, s0: 0.6, s1: r * 1.25, l: 0.45, c: [1, 0.66, 0.3] }); F.arc({ x, y: y + 0.4, z, full: 1, s0: 0.3, s1: r * 0.8, l: 0.3, c: [1, 0.85, 0.6] }); F.puff(x, y, z, 14, { s: 1.6, v: r * 1.2, l: 1.3 }); F.shatter(x, y, z, 0.8, 18, [[0.45, 0.38, 0.3], [0.3, 0.26, 0.22]], 1.3); for (let i = 0; i < n; i++) { const a = i / n * PI2 + R(0.4), q = r * R(0.5, 0.9), X = x + Math.cos(a) * q, Z = z + Math.sin(a) * q, Y = floorY(X, Z); if (Math.abs(Y - y) < 1.6) prop('rock', X, Y + 0.05, Z, R(0.5, 0.95), R(0.9, 1.4), Math.sin(a) * 0.6, -Math.cos(a) * 0.6); } };
 // 貼地飛出去的刀氣
 export function wave(o) {
   const hs = new Set(), q = { x: o.x, z: o.z, t: 0, y: H.P.y }, f = o.quiet ? qhit : H.hit; F.arc({ x: o.x, y: q.y + (o.hy || 1), z: o.z, rot: Math.atan2(o.dir.x, o.dir.z) - Math.PI / 2, tilt: o.tilt || 0, s0: o.s0, s1: o.s1, l: o.l + 0.03, c: o.c, vx: o.dir.x * o.v, vz: o.dir.z * o.v, hy: o.hy || 0.9 });
@@ -171,7 +380,7 @@ function lunge(a, l, sp, c, on, end) {
   G.shots.push({ up(dt) { if (p.hp <= 0) { p.skv = null; return false; } t -= dt; const q = new V(p.x, p.y + 1.1, p.z); F.trail(o, q, 0.10, [...c, 0.8], 0.36); F.trail(o, q, 0.03, [1, 1, 1], 0.26); o = q; if (on) around(p.x, p.z, 1.7, (e, l, v) => { if (hs_.has(e)) return; hs_.add(e); on(e, d); }); if (t > 0) return true; p.skv = null; end(); p.dash = 0; return false; } });
 }
 // 往 a 方向最多能安全走多遠（不衝出懸崖、不穿牆）
-function safe(a, l) { const p = H.P, d = new V(Math.sin(a), 0, Math.cos(a)), far = ray(new V(p.x, p.y + 0.9, p.z), d, l + 0.6) - 0.6; l = Math.min(l, Math.max(0, far)); let y = p.y; for (let s = 0.4; s <= l; s += 0.4) { const x = p.x + d.x * s, z = p.z + d.z * s, f = Math.max(floorY(x, z), W.dun || W.void ? -1e9 : topY(x, z, 0.4, y + 0.5)); if (f < y - 1.3 || f > y + 1.6 || !W.dun && !W.void && f < 0.1) return Math.max(0, s - 0.6); y = f; } return l; }
+export function safe(a, l) { const p = H.P, d = new V(Math.sin(a), 0, Math.cos(a)), far = ray(new V(p.x, p.y + 0.9, p.z), d, l + 0.6) - 0.6; l = Math.min(l, Math.max(0, far)); let y = p.y; for (let s = 0.4; s <= l; s += 0.4) { const x = p.x + d.x * s, z = p.z + d.z * s, f = Math.max(floorY(x, z), W.dun || W.void ? -1e9 : topY(x, z, 0.4, y + 0.5)); if (f < y - 1.3 || f > y + 1.6 || !W.dun && !W.void && f < 0.1) return Math.max(0, s - 0.6); y = f; } return l; }
 function act(mv) { return H.begin(mv, mel(), 1); }
 export const price = q => worn('mirage') ? Math.round(q.c * 0.8) : q.c;
 export function skill() {
@@ -179,7 +388,7 @@ export function skill() {
   if (gun) { p.rl = 0; p.skg = { q, t: 0, id }; p.face = 1.8; p.en -= C; } else { p.en -= C; aimNear(); cry(q); q.f(H.atk()); }
 }
 const cry = q => { F.num(H.P.x, H.P.y + 2.7, H.P.z, q.n, 'skill'); };
-function aimNear() { const p = H.P, d = H.camDir().setY(0).normalize(); let b = null, bs = 1e9; around(p.x, p.z, 14, (e, l, v) => { const k = 1 - (v.x * d.x + v.z * d.z), s = l * (0.6 + k * 1.4); if (s < bs) { bs = s; b = e; } }); const a = b ? Math.atan2(b.x - p.x, b.z - p.z) : H.cam.yaw; p.yaw = p.mYaw = a; }
+function aimNear() { const p = H.P, d = H.camDir().setY(0).normalize(); let b = null, bs = 1e9; around(p.x, p.z, 14, (e, l, v) => { const k = 1 - (v.x * d.x + v.z * d.z), s = l * (0.6 + k * 1.4); if (s < bs) { bs = s; b = e; } }); if (p.lk && live(p.lk)) b = p.lk; const a = b ? Math.atan2(b.x - p.x, b.z - p.z) : H.cam.yaw; p.yaw = p.mYaw = a; }
 let ang7 = 0;
 export function update(dt, firing) {
   const p = H.P; if (p.skg) { const s = p.skg; s.t += dt; p.face = Math.max(p.face, 0.9); if (p.wi !== s.id || p.mh || p.hp <= 0) { p.skg = null; } else if (p.aimK > 0.75 || s.t > 0.35) { p.skg = null; cry(s.q); s.q.f(H.atk()); p.cd = Math.max(p.cd, 0.45); } }

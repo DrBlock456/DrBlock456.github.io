@@ -1,9 +1,9 @@
 // 重武器砸到地面：地裂、掀起的土塊、碎石和塵土（不發光）。武器真的碰到地的那一刻才出現
-import * as T from './three.js?v=f0757242';
-import { scene, floorY, W } from './world.js?v=f0757242';
-import { RAW } from './shade.js?v=f0757242';
-import { G } from './state.js?v=f0757242';
-import * as F from './fx.js?v=f0757242'; import * as H from './hero.js?v=f0757242'; import { ground } from './arms.js?v=f0757242'; import { sfx } from './audio.js?v=f0757242';
+import * as T from './three.js?v=8e88a9e7';
+import { scene, floorY, W } from './world.js?v=8e88a9e7';
+import { RAW } from './shade.js?v=8e88a9e7';
+import { G } from './state.js?v=8e88a9e7';
+import * as F from './fx.js?v=8e88a9e7'; import * as H from './hero.js?v=8e88a9e7'; import { ground } from './arms.js?v=8e88a9e7'; import { sfx } from './audio.js?v=8e88a9e7';
 const { R } = F, V = T.Vector3, PI2 = Math.PI * 2, NS = 72;
 // p：力道，r：裂痕範圍，bl：刀刃（沿著刃裂開），沒有就是鎚頭（往四周裂開）
 const KIND = { ultra: { p: 1.15, r: 2.7, bl: 1 }, hammer: { p: 1.2, r: 2.5 }, coffin: { p: 1.2, r: 2.6, bl: 1 }, pick: { p: 1.2, r: 2.4 }, greatsword: { p: 0.8, r: 1.9, bl: 1 }, glaive: { p: 0.85, r: 2.1, bl: 1 } };
@@ -50,7 +50,7 @@ export function impact(x, z, y, A, K, pw, len = 0) {
   G.shake = Math.max(G.shake, 0.75 + 0.45 * pw); G.slowmo(0.05, 0.045 + 0.035 * pw); sfx('quake', x, z);
 }
 export function stepImpact(dt) {
-  const P = H.P; if (P.sl >= 0 && P.slI !== done && P.mv?.a === 'O' && !P.sk && !P.bn && KIND[P.mh]) { const t = P.sl / P.slT, h = P.mv.h?.[0] ?? 0.5; if (t > h - 0.03 && t < h + 0.22) { const q = ground(t > h + 0.07 ? 0.4 : 0.12); if (q) { done = P.slI; const K = KIND[P.mh]; impact(q.x, q.z, q.y, q.a, K, K.p * (P.mv.air ? 1.25 : 1), q.len); } } }
+  const P = H.P; if (P.sl >= 0 && P.slI !== done && P.mv?.a === 'O' && !P.sk && !P.bn && KIND[P.mh] && (P.ground || !P.mv.air)) { const t = P.sl / P.slT, h = P.mv.h?.[0] ?? 0.5; if (t > h - 0.03 && t < h + 0.22) { const q = ground(t > h + 0.07 ? 0.4 : 0.12); if (q) { done = P.slI; const K = KIND[P.mh]; impact(q.x, q.z, q.y, q.a, K, K.p * (P.mv.air ? 1.25 : 1), q.len); } } }
   const lm = Math.min(1, 0.22 + (W.lum || 1) * 0.78); for (const s of slots) { if (!s.m.visible) continue; s.t += dt; const u = s.m.material.uniforms; u.k.value = Math.min(1.01, 0.25 + s.t * 9); u.o.value = Math.min(1, Math.max(0, (4.2 - s.t) / 1.4)); u.l.value = lm; if (s.t > 4.2) s.m.visible = false; }
   let n = 0; for (const b of slabs) { b.t += dt; if (b.t > b.l) continue; slabs[n] = b; const t = Math.max(0, b.t), e = Math.min(1, t / 0.07), pop = e < 1 ? e * 1.25 : 1 + 0.25 * Math.exp(-(t - 0.07) * 14), out = Math.max(0, (b.t - b.l + 0.9) / 0.9), k = pop * (1 - out); q4.setFromAxisAngle(v.set(-Math.cos(b.a), 0, Math.sin(b.a)), b.tilt * k).multiply(qa.setFromAxisAngle(UP, b.r)); sm.setMatrixAt(n, m4.compose(v.set(b.x, b.y - 0.06 + (b.up + 0.06) * k - out * b.s * 0.9 - (1 - e) * 0.3, b.z), q4, s3.set(b.s, b.s * b.h, b.s))); sm.setColorAt(n, col.setRGB(...b.c)); n++; } slabs.length = n; sm.count = n; if (n) { sm.instanceMatrix.needsUpdate = true; sm.instanceColor.needsUpdate = true; }
 }

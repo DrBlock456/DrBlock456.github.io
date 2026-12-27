@@ -1,16 +1,16 @@
 // 南境地面上的謎題：鐘聲暗號、騎士之路、光之對角，以及風車高崖的木柵門、水井與棋寨的兩個隧道口
-import { PIT as CAVE } from './pit.js?v=f0757242';
-import { buildNorth, syncNorth, stepNorth } from './north.js?v=f0757242';
-import { buildJail, stepJail } from './jail.js?v=f0757242'; import { buildCellar, stepCellar } from './cellar.js?v=f0757242';
-import { buildMate, syncMate } from './mate.js?v=f0757242';
-import { buildMirror, syncMirror } from './mirrorgate.js?v=f0757242';
-import { torches, ivy, LAMPS, metal, bronze, iron, fuse, at as mx, column, plinth, bellGeo, shingles, crystalMat, crystalGeo, claws, rings, turntable, arrow, beamMat, stele } from './deco.js?v=f0757242';
-import * as T from './three.js?v=f0757242';
-import { scene, W, TX, GLSL, uniforms as UN, gm, lam, blend, floorY, groundY, DYN, PL } from './world.js?v=f0757242';
-import { G, S, clamp } from './state.js?v=f0757242';
-import * as F from './fx.js?v=f0757242';
-import { P } from './hero.js?v=f0757242';
-import { sfx } from './audio.js?v=f0757242';
+import { PIT as CAVE } from './pit.js?v=8e88a9e7';
+import { buildNorth, syncNorth, stepNorth } from './north.js?v=8e88a9e7';
+import { buildJail, stepJail } from './jail.js?v=8e88a9e7'; import { buildCellar, stepCellar } from './cellar.js?v=8e88a9e7';
+import { buildMate, syncMate } from './mate.js?v=8e88a9e7';
+import { buildMirror, syncMirror } from './mirrorgate.js?v=8e88a9e7';
+import { torches, ivy, LAMPS, metal, bronze, iron, fuse, at as mx, column, plinth, bellGeo, shingles, crystalMat, crystalGeo, claws, rings, turntable, arrow, beamMat, stele } from './deco.js?v=8e88a9e7';
+import * as T from './three.js?v=8e88a9e7';
+import { scene, W, TX, GLSL, uniforms as UN, gm, lam, blend, floorY, groundY, DYN, PL } from './world.js?v=8e88a9e7';
+import { G, S, clamp } from './state.js?v=8e88a9e7';
+import * as F from './fx.js?v=8e88a9e7';
+import { P } from './hero.js?v=8e88a9e7';
+import { sfx } from './audio.js?v=8e88a9e7';
 const { R } = F, L = (c, o) => new T.MeshLambertMaterial({ color: c, ...o }), box = (g, m, x, y, z, w, h, d, ry = 0) => { const q = new T.Mesh(new T.BoxGeometry(w, h, d), m); if (m.userData.wd) grain(q.geometry, w, h, d); else if (m.normalMap) flip(q.geometry); q.position.set(x, y, z); q.rotation.y = ry; q.castShadow = q.receiveShadow = true; g.add(q); return q; };
 const glyph = (t, o = {}) => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.fillStyle = o.bg || '#3b2c1c'; g.fillRect(0, 0, 128, 128); g.strokeStyle = '#d9a441'; g.lineWidth = 6; g.strokeRect(7, 7, 114, 114); g.fillStyle = '#ffd98a'; g.font = `900 ${o.s || 84}px "Noto Serif TC", serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, 64, 68); const q = new T.CanvasTexture(c); q.colorSpace = T.SRGBColorSpace; return new T.MeshLambertMaterial({ map: q, emissive: 0x3a2a10 }); };
 // 石頭表面：斑駁、裂縫與石磚縫
@@ -56,14 +56,15 @@ function buildBells() {
 let singer;
 function strike(n) { if (S.pz.bell) return; if (S.stage < 1) return void setTimeout(() => G.toast('鐘聲傳得很遠。先去找黑主教問問吧'), 500); ring.push(n); const i = ring.length - 1; if (ring[i] !== SONG[i]) { ring = n === SONG[0] ? [n] : []; for (const b of bells) b.bad = 1; sfx('no'); fail('bell'); G.toast('順序不對，鐘聲散掉了。再聽聽村民唱的歌'); return; } if (ring.length === 4) { ring = []; S.pz.bell = 1; openGate(); sfx('win'); A.area('鐘聲暗號　解開'); G.toast('風車高崖的木柵門打開了'); A.opened('mill'); } else G.toast(`鐘聲接上了（${ring.length}／4）`); }
 // ---- ② 騎士之路 ----
-const KX = -203.4, KZ = -5, PIT = 2.3, KR = ['#.###', '.#.##', '##..#', '##...', '.#..#', '#####', '####.', '...#.'], TH = 1.6, tiles = []; let fell = 0, cur = null, sink = 0, kb = 0, kg, goal;
+const KX = -203.4, KZ = -5, PIT = 2.3, KR = ['#.###', '.#.##', '##..#', '##...', '.#..#', '#####', '####.', '...#.'], TH = 1.6, tiles = []; let told = 0, fell = 0, cur = null, sink = 0, kb = 0, kg, goal;
 function buildKnight() {
   const y1 = groundY(KX, 1.5) + 0.12; kb = y1 - TH; const st = [RK(0xb8ad94, 0.16, 0.1), RK(0x857a68, 0.16, 0.1)]; const g = kg = new T.Group(); scene.add(g); all.push(Object.assign(g, { userData: { x: KX, z: -13, far: 1 } }));
-  KR.forEach((row, w) => [...row].forEach((c, i) => { if (c !== '#') return; const x = KX + (i - 2) * PIT, z = KZ - w * PIT, m = new T.Mesh(pillar(), RK((i + w) & 1 ? 0xd8c9a6 : 0x6f6254)), gl = new T.Mesh(new T.PlaneGeometry(1.4, 1.4).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: 0xffd04a, map: edge(), transparent: true, opacity: 0, depthWrite: false })); m.castShadow = m.receiveShadow = true; gl.position.y = 0.03; m.add(gl); g.add(m); const p = { x, z, w: 1.55, d: 1.55, y: y1, y0: y1, m, gl, i, r: w, gone: 0, o: 0 }; m.position.set(x, y1, z); PL.push(p); tiles.push(p); }));
+  KR.forEach((row, w) => [...row].forEach((c, i) => { if (c !== '#') return; const x = KX + (i - 2) * PIT, z = KZ - w * PIT, m = new T.Mesh(pillar(), RK((i + w) & 1 ? 0xd8c9a6 : 0x6f6254)), gl = new T.Mesh(new T.PlaneGeometry(1.5, 1.5).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: new T.Color(1.35, 1.12, 0.75), map: edge(), transparent: true, opacity: 0, depthWrite: false })), up = new T.Mesh(wallG(), new T.MeshBasicMaterial({ color: new T.Color(1.6, 1.15, 0.48), map: wall(), transparent: true, opacity: 0, depthWrite: false, side: T.DoubleSide })); m.castShadow = m.receiveShadow = true; gl.position.y = 0.03; up.position.y = 0.03; up.visible = gl.visible = false; m.add(gl, up); g.add(m); const p = { x, z, w: 1.55, d: 1.55, y: y1, y0: y1, m, gl, up, i, r: w, gone: 0, o: 0 }; m.position.set(x, y1, z); PL.push(p); tiles.push(p); }));
   // 兩岸的踏台：幾塊大小不一的石板疊在崖邊，和路面齊平
   const slab = (z, d, sg) => { const p = { x: KX, z, w: 13, d, y: y1 }; PL.push(p); let x = -6.5; for (const w of [2.3, 2.9, 2.6, 2.1, 3.1]) { const o = R(0, 0.5), q = tileUV(box(g, st[Math.random() < 0.6 ? 0 : 1], KX + x + w / 2, y1 - 1.2 - R(0, 0.03), z + sg * o * 0.4, w - 0.06, 2.4, d + o, R(-0.012, 0.012)), w, 2.4, d); x += w; } return p; }; slab(-1.8, 3, 1); goal = slab(-24.8, 3.6, -1);
   // 崖邊散落的碎柱與倒下的石板
   for (const [dx, z, w, h, d, ry, rz] of [[-8.6, -2.2, 1.5, 0.5, 1.5, 0.5, 0.18], [8.4, -1.4, 1.5, 1.5, 1.5, 0.3, 0.1], [9.6, -23.6, 1.4, 2.2, 1.4, 0.2, -0.08], [-9, -25.6, 1.5, 0.6, 1.5, 1, 0.2]]) { const x = KX + dx, q = tileUV(box(g, st[0], x, groundY(x, z) + h / 2 - 0.25, z, w, h, d, ry), w, h, d); q.rotation.z = rz; }
+  { const q = new T.Mesh(new T.PlaneGeometry(1.95, 2.6).rotateX(-Math.PI / 2), new T.MeshLambertMaterial({ map: LMAP(), emissive: 0x6a5028, emissiveMap: LMAP(), polygonOffset: true, polygonOffsetFactor: -2 })); q.position.set(KX, y1 + 0.035, -1.75); q.receiveShadow = true; g.add(q); }
   stone(KX + 5.2, 2.6, 0, '騎'); it({ x: KX + 5.2, z: 2.6, r: 3, t: '看石碑', act: () => sign('騎士之路', ['山路塌了以後，要到山的另一邊，只剩山腳下的腐木棋寨這一條路。先走過這條山溝。', '只能照<b>騎士的走法</b>踩：直走兩格，再橫走一格。中間的石板要<b>跳過去</b>。', '第一步踩最近的一排。站上去之後，下一步能踩的石板會發亮；踩過的石板會沉下去。', '走錯了，或掉到地上，整排石板會塌掉重來。'], 'knight', '照圖上的號碼踩：<br>' + KPIC()) });
   // 棋寨入口
   // 棋寨的三個洞口：南邊的寨門、東邊往峽谷、西邊的捷徑
@@ -85,8 +86,14 @@ function portal(px, ez, ry) {
 }
 // 石柱：頂面方正，往下越來越粗糙，一直插進溝底
 let pg; const pillar = () => pg ??= (() => { const g = new T.BoxGeometry(1.55, 13, 1.55, 2, 7, 2).translate(0, -6.5, 0), a = g.attributes.position, u = g.attributes.uv; for (let i = 0; i < a.count; i++) { const y = a.getY(i), k = Math.min(1, -y / 2.5), n = Math.sin(a.getX(i) * 9 + y * 2.3) * Math.cos(a.getZ(i) * 7 - y * 1.7); if (y < -0.1) { const s = 1 + n * 0.10 * k + k * 0.10; a.setX(i, a.getX(i) * s); a.setZ(i, a.getZ(i) * s); if (Math.abs(g.attributes.normal.getY(i)) < 0.5) u.setY(i, y / 1.9); } } g.computeVertexNormals(); return g; })();
-// 石板發亮：四邊亮、中間淡
-let eg; const edge = () => eg ??= (() => { const N = 64, d = new Uint8Array(N * N * 4); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const a = Math.max(Math.abs(x - 31.5), Math.abs(y - 31.5)) / 31.5, k = Math.min(1, (1 - a) * 14) * (0.20 + 0.80 * Math.exp(-(((a - 0.90) * 9) ** 2)) + 0.25 * a * a), i = (y * N + x) * 4; d[i] = 255; d[i + 1] = 255; d[i + 2] = 255; d[i + 3] = Math.min(255, k * 255); } const t = new T.DataTexture(d, N, N); t.magFilter = t.minFilter = T.LinearFilter; t.needsUpdate = true; return t; })();
+// 能踩的石板：整面亮起來，中間一匹騎士；四邊再升起一圈往上淡掉的光，站在平地也看得到
+const horse = (g, x, y, k) => { g.save(); g.translate(x, y); g.scale(k, k); g.beginPath(); g.moveTo(-26, 44); g.lineTo(30, 44); g.lineTo(30, 36); g.bezierCurveTo(34, 8, 34, -30, 2, -38); g.lineTo(-4, -48); g.lineTo(-10, -36); g.bezierCurveTo(-24, -28, -30, -10, -38, 4); g.lineTo(-32, 14); g.lineTo(-22, 12); g.bezierCurveTo(-14, 6, -6, 6, 2, 0); g.bezierCurveTo(2, 14, -22, 20, -26, 36); g.closePath(); g.fill(); g.restore(); };
+const cvs = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d')); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t; };
+let eg, wg, wgeo; const edge = () => eg ??= cvs(256, 256, g => { g.fillStyle = 'rgba(255,214,120,.62)'; g.fillRect(0, 0, 256, 256); g.strokeStyle = '#fff6d8'; g.lineWidth = 22; g.strokeRect(11, 11, 234, 234); g.fillStyle = '#5a2c00'; horse(g, 128, 132, 1.75); });
+const wall = () => wg ??= cvs(4, 128, g => { const q = g.createLinearGradient(0, 128, 0, 0); q.addColorStop(0, 'rgba(255,236,170,.70)'); q.addColorStop(0.25, 'rgba(255,214,110,.34)'); q.addColorStop(1, 'rgba(255,190,70,0)'); g.fillStyle = q; g.fillRect(0, 0, 4, 128); });
+const wallG = () => wgeo ??= new T.CylinderGeometry(1.06, 1.06, 1, 4, 1, true).rotateY(Math.PI / 4).translate(0, 0.5, 0);
+// 起點地上的走法圖：直走兩格、橫走一格
+const LMAP = () => cvs(384, 512, g => { g.fillStyle = '#2f2418'; g.fillRect(0, 0, 384, 512); g.strokeStyle = '#d9a441'; g.lineWidth = 10; g.strokeRect(8, 8, 368, 496); const X = i => 44 + i * 148, Y = j => 34 + j * 148; for (let i = 0; i < 2; i++) for (let j = 0; j < 3; j++) { const on = i === 1 && j === 0, st = i === 0 && j === 2; g.fillStyle = on ? '#ffd76a' : st ? '#c9b48a' : (i + j) & 1 ? '#5d4c36' : '#4a3c2a'; g.fillRect(X(i), Y(j), 140, 140); } g.strokeStyle = g.fillStyle = '#ffe9ae'; g.lineWidth = 16; g.lineJoin = 'round'; g.beginPath(); g.moveTo(X(0) + 70, Y(2) - 6); g.lineTo(X(0) + 70, Y(0) + 70); g.lineTo(X(1) - 14, Y(0) + 70); g.stroke(); g.beginPath(); g.moveTo(X(1) + 18, Y(0) + 70); g.lineTo(X(1) - 22, Y(0) + 40); g.lineTo(X(1) - 22, Y(0) + 100); g.fill(); g.fillStyle = '#2a1606'; horse(g, X(0) + 70, Y(2) + 74, 1.15); horse(g, X(1) + 80, Y(0) + 74, 1.0); });
 const KSOL = [[3, 0], [1, 1], [0, 3], [1, 5], [3, 6], [4, 4], [2, 5], [3, 7]];
 const KPIC = () => { let s = '<span style="display:inline-grid;grid-template-columns:repeat(5,26px);gap:3px;margin-top:8px">'; for (let w = 7; w >= 0; w--) for (let i = 0; i < 5; i++) { const n = KSOL.findIndex(q => q[0] === i && q[1] === w); s += `<i style="height:26px;line-height:26px;text-align:center;font-style:normal;background:${KR[w][i] === '#' ? (n < 0 ? '#5d5449' : '#d9a441') : 'transparent'};color:#1a120a">${n < 0 ? '' : n + 1}</i>`; } return s + '</span><br>（最下面一排是起點）'; };
 const isN = (a, b) => { const x = Math.abs(a.i - b.i), y = Math.abs(a.r - b.r); return x + y === 3 && x && y; };
@@ -94,12 +101,13 @@ function crash(why) { if (sink) return; sink = 0.01; cur = null; sfx('gate2'); G
 function stepKnight(dt) {
   const near = Math.hypot(P.x - KX, P.z + 13) < 60; if (!near) return; if (sink) { sink += dt; if (sink > 2.4) { sink = 0; for (const t of tiles) t.gone = 0; } }
   const on = G.mode === 'play' && P.hp > 0 && P.ground && !P.mount, t = on ? tiles.find(t => Math.abs(P.x - t.x) < 0.8 && Math.abs(P.z - t.z) < 0.8 && Math.abs(P.y - t.y) < 0.35) : null, won = S.pz.knight;
-  if (!won && !sink && on) { if (t && t !== cur) { if (t.gone) crash(); else if (!cur ? t.r !== 0 : !isN(cur, t)) crash(cur ? '騎士不是這樣走的，石板塌了' : '第一步要踩最近的那一排'); else { if (cur) cur.gone = 1; cur = t; sfx('bell' + (t.r % 3)); F.spark(t.x, t.y + 0.2, t.z, 10, [1, 0.8, 0.3], 4); } } else if (!t && cur && P.y < kb + 0.6) crash('掉下去了，石板重新排好');
+  if (!won && on && !told && Math.hypot(P.x - KX, P.z + 1) < 9) { told = 1; G.toast('騎士之路：先踩最近一排發亮的石板'); }
+  if (!won && !sink && on) { if (t && t !== cur) { if (t.gone) crash(); else if (!cur ? t.r !== 0 : !isN(cur, t)) crash(cur ? '騎士不是這樣走的，石板塌了' : '第一步要踩最近的那一排'); else { if (cur) cur.gone = 1; cur = t; if (!S.pz.kt) { S.pz.kt = 1; G.toast('亮起來的石板都能踩：直走兩格，再橫走一格'); } else if (t.r < 7 && !tiles.some(q => !q.gone && isN(t, q))) G.toast('這裡走不下去了。跳下去，石板會重新排好'); sfx('bell' + (t.r % 3)); F.spark(t.x, t.y + 0.2, t.z, 10, [1, 0.8, 0.3], 4); } } else if (!t && cur && P.y < kb + 0.6) crash('掉下去了，石板重新排好');
     if (0) ;
     else if (!t && Math.abs(P.z - goal.z) < 1.8 && Math.abs(P.x - KX) < 6.5 && Math.abs(P.y - goal.y) < 0.3) { if (cur?.r === 7) { S.pz.knight = 1; cur = null; for (const q of tiles) q.gone = 0; sfx('win'); A.area('騎士之路　解開'); G.toast('石板停住了。山腳下就是腐木棋寨的入口'); A.opened('ring'); } else if (cur) crash('要從最後一排踏上對岸'); } }
   // 掉進山溝：送回最近的崖邊
   if (G.mode === 'play' && P.hp > 0 && Math.abs(P.x - KX) < 34 && Math.abs(P.z + 14) < 16 && P.y < kb - 2.2) { fell += dt; if (P.ground || fell > 1.1) { fell = 0; if (cur) crash('掉下去了，石板重新排好'); F.puff(P.x, P.y, P.z, 14); const n = won && P.z < -13; P.x = KX; P.z = n ? -25 : -1.6; P.y = floorY(P.x, P.z); P.vy = 0; P.mvx = P.mvz = 0; P.ground = true; sfx('step'); } } else fell = 0;
-  for (const q of tiles) { const dn = (sink && sink < 1.7) || (q.gone && !won), y = q.y0 - (dn ? 3.4 : 0); q.y += clamp(y - q.y, -dt * 9, dt * 7); q.m.position.y = q.y; const lit = won ? 0 : cur ? (isN(cur, q) && !q.gone ? 0.75 : 0) : q.r === 0 && !sink ? 0.4 : 0; q.gl.material.opacity += (lit * (0.8 + 0.2 * Math.sin(G.time * 5)) - q.gl.material.opacity) * Math.min(1, dt * 7); }
+  for (const q of tiles) { const dn = (sink && sink < 1.7) || (q.gone && !won), y = q.y0 - (dn ? 3.4 : 0); q.y += clamp(y - q.y, -dt * 9, dt * 7); q.m.position.y = q.y; const lit = won ? 0 : cur ? (isN(cur, q) && !q.gone ? 1 : 0) : q.r === 0 && !sink ? 1 : 0; q.o += (lit - q.o) * Math.min(1, dt * 7); const o = q.o * (0.82 + 0.18 * Math.sin(G.time * 4.5)); q.gl.visible = q.up.visible = q.o > 0.02; q.gl.material.opacity = o; q.up.material.opacity = o * 0.9; q.up.scale.set(1, 1.5 + 0.2 * Math.sin(G.time * 3), 1); }
 }
 // ---- ④ 光之對角 ----
 const O4 = [[1, 0], [0, 1], [-1, 0], [0, -1]], D4 = [[1, 1], [-1, 1], [-1, -1], [1, -1]], LS = [[2, 6, 0], [6, 6, 1], [3, 3, 1], [1, 1, 0], [6, 1, 1]], LC = [[2, 1], [2, 2], [2, 5], [3, 6]], ROW = 6, CX = 60, CZ = 76.2, gxz = (a, b) => [CX + (a - 3.5) * 4, CZ + (b - 3.5) * 4], stat = [], crys = [], beams = []; let lampM, ly = 0, solvedT = 0;

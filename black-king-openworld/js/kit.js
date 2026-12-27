@@ -1,10 +1,10 @@
 // 武器的取得與裝備欄：鐵匠鋪、插在石堆上的名器、兩格快捷欄
-import * as T from './three.js?v=f0757242';
-import { scene, W, M, DYN, gm, lam, floorY, blocked } from './world.js?v=f0757242';
-import { loadModel } from './model.js?v=f0757242'; import { RELIC } from './relic.js?v=f0757242';
-import { G, S } from './state.js?v=f0757242';
-import { olMesh } from './foes.js?v=f0757242';
-import * as F from './fx.js?v=f0757242'; import { sfx } from './audio.js?v=f0757242'; import * as H from './hero.js?v=f0757242'; import { MW, SK } from './arms.js?v=f0757242'; import * as Q from './stats.js?v=f0757242'; import { KEY_IC, KEYQ, STONE_IC } from './trove.js?v=f0757242';
+import * as T from './three.js?v=8e88a9e7';
+import { scene, W, M, DYN, gm, lam, floorY, blocked } from './world.js?v=8e88a9e7';
+import { loadModel } from './model.js?v=8e88a9e7'; import { RELIC } from './relic.js?v=8e88a9e7';
+import { G, S } from './state.js?v=8e88a9e7';
+import { olMesh } from './foes.js?v=8e88a9e7';
+import * as F from './fx.js?v=8e88a9e7'; import { sfx } from './audio.js?v=8e88a9e7'; import * as H from './hero.js?v=8e88a9e7'; import { MW, SK } from './arms.js?v=8e88a9e7'; import * as Q from './stats.js?v=8e88a9e7'; import { KEY_IC, KEYQ, STONE_IC } from './trove.js?v=8e88a9e7';
 const { P } = H, V = T.Vector3, { R } = F;
 export const info = k => H.WP[k] || MW[k], isGun = k => !!H.WP[k], has = k => isGun(k) ? S.weapons.includes(k) : S.mel.includes(k);
 export const ic = (k, c = '') => `<i class="ic i-${k} ${c}"></i>`;

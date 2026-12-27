@@ -1,35 +1,35 @@
 // 主程式：載入、任務、互動、操作、介面、主迴圈
-import { stepPoise } from './poise.js?v=f0757242'; import { initImpact, stepImpact } from './impact.js?v=f0757242';
-import * as T from './three.js?v=f0757242';
-import { L } from './shade.js?v=f0757242';
-import { post } from './post.js?v=f0757242';
-import { GR, A2C } from './flora.js?v=f0757242';
-import { loadWorld, loadNorth, loadPalace, loadVoid, NN, setRealm, showRealm, updateWorld, SHD, scene, W, M, sun, floorY, groundY, blocked, DYN, gm, lam, uniforms, ray } from './world.js?v=f0757242';
-import { loadModel } from './model.js?v=f0757242';
-import { G, S, OPT, setSave, newSave, load, store, hasSave, saveOpt, clamp, angd, testKey } from './state.js?v=f0757242';
-import * as F from './fx.js?v=f0757242'; import { initVfx, stepVfx, stepBoss, setQ } from './vfx.js?v=f0757242';
-import { Foe, olMesh, TY } from './foes.js?v=f0757242';
-import { Dragon } from './dragon.js?v=f0757242';
-import { Mech } from './mech.js?v=f0757242';
-import { Sov } from './sov.js?v=f0757242';
-import { God } from './god.js?v=f0757242';
-import { GraveBishop } from './gravebishop.js?v=f0757242'; import { FERRY } from './cellar.js?v=f0757242';
-import { Warden } from './warden.js?v=f0757242';
-import { TILES, PATHS, VX, VZ, VF, ISLE, ARENA, isV, inVoid, buildVoid, updateVoid, mirrorGate, setSafe, vmp, drawMap, SEAL } from './void.js?v=f0757242';
-import * as H from './hero.js?v=f0757242'; import * as LK from './lockon.js?v=f0757242'; import * as Q from './stats.js?v=f0757242'; import { what } from './loot.js?v=f0757242'; import { WILD, bindWild, stepWild, wildNear } from './wild.js?v=f0757242'; import { bindTrove, stones, keyGain, ringRise, ringGain } from './trove.js?v=f0757242';
-import { SK, MW, skill, price } from './arms.js?v=f0757242';
-import { need, kit, gain, grant, info, ic, buildKit, updateKit, loadArms, spots } from './kit.js?v=f0757242';
-import { D, DUN, isD, dn, sealed as lostIn } from './dungeon.js?v=f0757242';
-import { flames } from './skin.js?v=f0757242';
-import * as Rite from './rite.js?v=f0757242';
-import { makeChest, OPEN } from './chest.js?v=f0757242';
-import { LAMPS } from './deco.js?v=f0757242';
-import { ISL, PIT, GAL, CEL, VAULT, NOOK, mouth } from './pit.js?v=f0757242';
-import { stepMate, podium, doors } from './mate.js?v=f0757242';
-import { stepMirror, sill, reflectOut, mg } from './mirrorgate.js?v=f0757242';
-import { buildPuzzles, stepPuzzles, sealed, goalPos, goalText, sign, fail } from './puzzle.js?v=f0757242';
-import { northPos, northText } from './north.js?v=f0757242';
-import { sfx, initAudio, music, vol } from './audio.js?v=f0757242';
+import { stepPoise } from './poise.js?v=8e88a9e7'; import { initImpact, stepImpact } from './impact.js?v=8e88a9e7';
+import * as T from './three.js?v=8e88a9e7';
+import { L } from './shade.js?v=8e88a9e7';
+import { post } from './post.js?v=8e88a9e7';
+import { GR, A2C } from './flora.js?v=8e88a9e7';
+import { loadWorld, loadNorth, loadPalace, loadVoid, NN, setRealm, showRealm, updateWorld, SHD, scene, W, M, sun, floorY, groundY, blocked, DYN, gm, lam, uniforms, ray } from './world.js?v=8e88a9e7';
+import { loadModel } from './model.js?v=8e88a9e7';
+import { G, S, OPT, setSave, newSave, load, store, hasSave, saveOpt, clamp, angd, testKey } from './state.js?v=8e88a9e7';
+import * as F from './fx.js?v=8e88a9e7'; import { initVfx, stepVfx, stepBoss, setQ } from './vfx.js?v=8e88a9e7';
+import { Foe, olMesh, TY } from './foes.js?v=8e88a9e7';
+import { Dragon } from './dragon.js?v=8e88a9e7';
+import { Mech } from './mech.js?v=8e88a9e7';
+import { Sov } from './sov.js?v=8e88a9e7';
+import { God } from './god.js?v=8e88a9e7';
+import { GraveBishop } from './gravebishop.js?v=8e88a9e7'; import { FERRY } from './cellar.js?v=8e88a9e7';
+import { Warden } from './warden.js?v=8e88a9e7';
+import { TILES, PATHS, VX, VZ, VF, ISLE, ARENA, isV, inVoid, buildVoid, updateVoid, mirrorGate, setSafe, vmp, drawMap, SEAL } from './void.js?v=8e88a9e7';
+import * as H from './hero.js?v=8e88a9e7'; import * as LK from './lockon.js?v=8e88a9e7'; import * as Q from './stats.js?v=8e88a9e7'; import { what } from './loot.js?v=8e88a9e7'; import { WILD, bindWild, stepWild, wildNear } from './wild.js?v=8e88a9e7'; import { bindTrove, stones, keyGain, ringRise, ringGain } from './trove.js?v=8e88a9e7';
+import { SK, MW, skill, price } from './arms.js?v=8e88a9e7';
+import { need, kit, gain, grant, info, ic, buildKit, updateKit, loadArms, spots } from './kit.js?v=8e88a9e7';
+import { D, DUN, isD, dn, sealed as lostIn } from './dungeon.js?v=8e88a9e7';
+import { flames } from './skin.js?v=8e88a9e7';
+import * as Rite from './rite.js?v=8e88a9e7';
+import { makeChest, OPEN } from './chest.js?v=8e88a9e7';
+import { LAMPS } from './deco.js?v=8e88a9e7';
+import { ISL, PIT, GAL, CEL, VAULT, NOOK, mouth } from './pit.js?v=8e88a9e7';
+import { stepMate, podium, doors } from './mate.js?v=8e88a9e7';
+import { stepMirror, sill, reflectOut, mg } from './mirrorgate.js?v=8e88a9e7';
+import { buildPuzzles, stepPuzzles, sealed, goalPos, goalText, sign, fail } from './puzzle.js?v=8e88a9e7';
+import { northPos, northText } from './north.js?v=8e88a9e7';
+import { sfx, initAudio, music, vol } from './audio.js?v=8e88a9e7';
 const { P, cam } = H, { R } = F, V = T.Vector3, $ = s => document.querySelector(s), X = x => (x - 1200) * 0.6, Z = y => (y - 1400) * 0.6;
 const FN = { shore: '破船灘', village: '黑兵村', millroad: '風車路口', hills: '石丘山口', canyonmouth: '峽谷入口', river: '河岸廢墟', gateroad: '龍門古道', eastcape: '東岬', northbank: '北岸橋頭', townroad: '溪谷小路', bordercamp: '邊境營地', labroad: '齒輪小徑', citygate: '王城門前', courtyard: '王城中庭', hallroad: '王宮長廊', moonpath: '月影小徑', thronestep: '王座階前', voidshore: '鏡之岸', voidhub: '碎格渡口', voidheart: '深淵階前', jailgate: '監牢門前' }; for (const k in DUN) for (let i = 0; i < DUN[k].fires; i++) FN[k + ':' + i] = DUN[k].fn ? `${DUN[k].n}．${DUN[k].fn[i]}` : i ? `${DUN[k].n}．第${'一二三四五六七八九十'[i - 1]}營火` : `${DUN[k].n}．入口`;
 const mx_ = x => (x + VX) / 0.6 + 1200, mz_ = z => (z + VZ) / 0.6 + 1400, vc = k => [mx_(ISLE[k][0]), mz_(ISLE[k][1])];
@@ -114,7 +114,7 @@ function menu() {
     if (['snd', 'mus', 'shake', 'inv'].includes(a)) { OPT[a] = OPT[a] ? 0 : 1; vol(); } else if (a === 'sens') OPT.sens = sn[(sn.indexOf(OPT.sens) + 1) % 4]; else if (a === 'q') { OPT.q = { auto: 'hi', hi: 'lo', lo: 'auto' }[OPT.q]; quality(true); } else if (a === 'fs') { full(); return; } else if (a === 'test') return testMenu(); else if (a === 'help') { panel(`<h3>操作</h3>${HELP().map(t => `<p>${t}</p>`).join('')}<button class="go" data-a="b">返回</button>`, menu); return; } else if (a === 'unstuck') { closeP(); if (G.boss?.on) { G.boss.reset?.(); G.boss = null; } travel(S.cp); return; } else { closeP(); return; } saveOpt(); menu();
   });
 }
-const HELP = () => G.touch ? ['左半邊拖曳：移動；推到底會衝刺', '右半邊拖曳：轉視角；攻擊鍵按住也能拖著轉', '準星圖示的「鎖定」鍵會鎖住眼前的敵人，再按一次解除。鎖定時往左右一撥就換下一個；附近沒有敵人時，會把鏡頭轉到背後', '手上一次只拿一把武器。點下面的快捷欄就能換，右上角的方格圖示是裝備欄', '暖陽瓶補體力，星辰瓶補戰技能量，在營火可以分配各帶幾瓶', '跳起來再按攻擊就是跳躍攻擊，每種武器都不一樣；拿槍時按槍托', '發光的那顆鍵是手上這把武器的戰技。打中和擊碎白棋會累積能量，在營火補滿', '準星橘色代表打得到，紅色代表打得死', '地上亮起的格子就是白棋要走的路，填滿前離開', '機械兵會拋射炸彈，看亮格移動；白砲只打直線', '城堡撞牆會暈眩，機甲落地會過熱，這時傷害 1.5 倍', '御林衛的塔盾擋正面，等牠出招後再打，或打頭','虛界的石板之間要跳過去，掉下去會損失一些體力', '擊碎白王指揮官，整座要塞的白棋會跟著崩解'] : ['WASD 移動　Shift 衝刺　空白鍵 跳　Ctrl／C 閃避', 'Q 或滑鼠中鍵 鎖定敵人，再按一次解除。鎖定時滑鼠往左右一甩就換下一個', '左鍵 攻擊（按住會連續揮）　右鍵 瞄準　R 換彈　V 拿槍時用槍托砸', '1、2 或滾輪 換武器　I／Tab 裝備欄　F 喝暖陽瓶（體力）　X 喝星辰瓶（能量）　E 互動　H 騎馬　M 地圖　Esc 暫停', '跳起來再按左鍵就是跳躍攻擊，每種武器都不一樣；拿槍時按 V', 'T 手上這把武器的戰技。打中和擊碎白棋會累積能量，在營火補滿', '準星橘色代表打得到，紅色代表打得死', '地上亮起的格子就是白棋要走的路，填滿前離開', '機械兵會拋射炸彈，看亮格移動；白砲只打直線', '城堡撞牆會暈眩，機甲落地會過熱，這時傷害 1.5 倍', '御林衛的塔盾擋正面，等牠出招後再打，或打頭', '虛界的石板之間要跳過去，掉下去會損失一些體力', '擊碎白王指揮官，要塞的白棋會跟著崩解'];
+const HELP = () => G.touch ? ['左半邊拖曳：移動；推到底會衝刺', '右半邊拖曳：轉視角；攻擊鍵按住也能拖著轉', '準星圖示的「鎖定」鍵會鎖住眼前的敵人，再按一次解除。鎖定時往左右一撥就換下一個；附近沒有敵人時，會把鏡頭轉到背後', '手上一次只拿一把武器。點下面的快捷欄就能換，右上角的方格圖示是裝備欄', '暖陽瓶補體力，星辰瓶補戰技能量，在營火可以分配各帶幾瓶', '跳起來再按攻擊就是跳躍攻擊，每種武器都不一樣；拿槍時按槍托', '發光的那顆鍵是手上這把武器的戰技。打中和擊碎白棋會累積能量，在營火補滿', '準星橘色代表打得到，紅色代表打得死', '地上亮起的格子就是白棋要走的路，填滿前離開', '機械兵會拋射炸彈，看亮格移動；白砲只打直線', '城堡撞牆會暈眩，機甲落地會過熱，這時傷害 1.5 倍', '御林衛的塔盾擋正面，等牠出招後再打，或打頭','虛界的石板之間要跳過去，掉下去會損失一些體力', '擊碎白王指揮官，整座要塞的白棋會跟著崩解'] : ['WASD 移動　Shift 衝刺　空白鍵 跳　Ctrl／C 閃避', 'Q 鎖定敵人，再按一次解除。鎖定時滑鼠往左右一甩就換下一個', '左鍵 攻擊（按住會連續揮）　右鍵 瞄準　R 換彈　V 拿槍時用槍托砸', '1、2 或滾輪 換武器　I／Tab 裝備欄　F 喝暖陽瓶（體力）　X 喝星辰瓶（能量）　E 互動　H 騎馬　M 地圖　Esc 暫停', '跳起來再按左鍵就是跳躍攻擊，每種武器都不一樣；拿槍時按 V', 'T 手上這把武器的戰技。打中和擊碎白棋會累積能量，在營火補滿', '準星橘色代表打得到，紅色代表打得死', '地上亮起的格子就是白棋要走的路，填滿前離開', '機械兵會拋射炸彈，看亮格移動；白砲只打直線', '城堡撞牆會暈眩，機甲落地會過熱，這時傷害 1.5 倍', '御林衛的塔盾擋正面，等牠出招後再打，或打頭', '虛界的石板之間要跳過去，掉下去會損失一些體力', '擊碎白王指揮官，要塞的白棋會跟著崩解'];
 function full() { try { const d = document; const p = d.fullscreenElement ? d.exitFullscreen() : (d.documentElement.requestFullscreen || d.documentElement.webkitRequestFullscreen)?.call(d.documentElement); p?.catch?.(() => G.toast('這個瀏覽器不支援全螢幕')); if (!p && !d.documentElement.requestFullscreen) G.toast('這個瀏覽器不支援全螢幕'); } catch { } }
 
 // ---- 地圖 ----
@@ -326,18 +326,22 @@ const wdir = () => { const f = [Math.sin(cam.yaw), Math.cos(cam.yaw)]; return [f
 const KM = { KeyR: 'reload', KeyV: 'melee', KeyC: 'dodge', ControlLeft: 'dodge', Space: 'jump', KeyF: 'drink', KeyX: 'blue', KeyH: 'mount', KeyM: 'map', KeyE: 'use', Escape: 'menu', KeyQ: 'lock', KeyT: 'skg', KeyG: 'skg', KeyZ: 'fly', Digit1: 'w1', Digit2: 'w2', KeyI: 'bag', KeyB: 'bag', Tab: 'bag' };
 addEventListener('keydown', e => { if (e.repeat) { if (e.code === 'Space') e.preventDefault(); return; } if (talkNext && ['Space', 'Enter', 'KeyE'].includes(e.code)) { talkNext(); e.preventDefault(); return; } K[e.code] = 1; if (G.started && KM[e.code]) { if (!P.fl || !/jump|dodge/.test(KM[e.code])) act(KM[e.code], true); e.preventDefault(); } });
 addEventListener('keyup', e => { K[e.code] = 0; }); addEventListener('blur', () => { for (const k in K) K[k] = 0; I.fire = I.aim = false; mb0 = 0; });
+// 有些電腦鎖住游標時會突然回報一次很大的假移動，畫面會自己甩開；跟前後差太多的那一下不算
+let msA = 0, msN = 0, msT = 0, msL = 0; const steady = (x, y) => { const m = Math.hypot(x, y), n = performance.now(); if (n - msT < 60) return false; if (n - msL > 120) msA = 0; msL = n; if (m > 260 && m > msA * 6 + 60 && msN < 2) { msN++; return false; } msN = 0; msA += (m - msA) * 0.4; return true; };
+document.addEventListener('pointerlockchange', () => { msT = performance.now(); msA = msN = 0; look = null; });
 const lock = () => { try { canvas.requestPointerLock?.()?.catch?.(() => { }); } catch { } };
 // 滑鼠：按住一鍵再按另一鍵時瀏覽器只送 pointermove，所以改看 buttons；button 為 -1 的只是移動，不能拿來判斷
-let mb0 = 0; const mbtn = e => { const n = e.type === 'pointercancel' ? 0 : e.buttons, d = n ^ mb0; mb0 = n; if (!d) return; for (const [b, k] of [[1, 'fire'], [2, 'aim'], [4, 'lock']]) if (d & b) { if (n & b) act(k, true); else if (b === 1) I.fire = false; else if (b === 2) I.aim = false; } };
+let mb0 = 0; const mbtn = e => { const n = e.type === 'pointercancel' ? 0 : e.buttons, d = n ^ mb0; mb0 = n; if (!d) return; for (const [b, k] of [[1, 'fire'], [2, 'aim']]) if (d & b) { if (n & b) act(k, true); else if (b === 1) I.fire = false; else if (b === 2) I.aim = false; } };
 canvas.addEventListener('pointerdown', e => { initAudio(); if (e.pointerType !== 'mouse') setTouch(true); if (G.mode !== 'play') return; e.preventDefault(); if (e.pointerType === 'mouse') { setTouch(false); if (document.pointerLockElement !== canvas) lock(); mbtn(e); look = { id: e.pointerId, x: e.clientX, y: e.clientY, m: 1 }; return; } if (e.clientX < innerWidth * 0.45 && !joy) { joy = { id: e.pointerId, x: e.clientX, y: e.clientY }; const s = $('#stick'); s.style.left = e.clientX + 'px'; s.style.top = e.clientY + 'px'; s.firstElementChild.style.transform = ''; s.classList.add('show'); } else if (!look) look = { id: e.pointerId, x: e.clientX, y: e.clientY }; });
-addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && e.button >= 0 && (mb0 || e.target === canvas)) mbtn(e); if (G.mode !== 'play') return; if (document.pointerLockElement === canvas) { if (e.pointerType === 'mouse') lookBy(e.movementX, e.movementY, 0.0022); return; } if (joy?.id === e.pointerId) { let dx = e.clientX - joy.x, dy = e.clientY - joy.y; const l = Math.hypot(dx, dy), m = 54; I.run = l > m * 1.12; if (l > m) { dx *= m / l; dy *= m / l; } $('#stick i').style.transform = `translate(${dx}px,${dy}px)`; const u = Math.min(1, l / m); I.mx = u < 0.12 ? 0 : dx / m; I.my = u < 0.12 ? 0 : -dy / m; } else if (look?.id === e.pointerId) { lookBy(e.clientX - look.x, e.clientY - look.y, look.m ? 0.004 : 0.0062); look.x = e.clientX; look.y = e.clientY; } });
+addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && e.button >= 0 && (mb0 || e.target === canvas)) mbtn(e); if (G.mode !== 'play') return; if (document.pointerLockElement === canvas) { if (e.pointerType === 'mouse' && steady(e.movementX, e.movementY)) { padA = padR = 0; lookBy(e.movementX, e.movementY, 0.0022); } return; } if (joy?.id === e.pointerId) { let dx = e.clientX - joy.x, dy = e.clientY - joy.y; const l = Math.hypot(dx, dy), m = 54; I.run = l > m * 1.12; if (l > m) { dx *= m / l; dy *= m / l; } $('#stick i').style.transform = `translate(${dx}px,${dy}px)`; const u = Math.min(1, l / m); I.mx = u < 0.12 ? 0 : dx / m; I.my = u < 0.12 ? 0 : -dy / m; } else if (look?.id === e.pointerId) { lookBy(e.clientX - look.x, e.clientY - look.y, look.m ? 0.004 : 0.0062); look.x = e.clientX; look.y = e.clientY; } });
 const up = e => { if (joy?.id === e.pointerId) { joy = null; I.mx = I.my = 0; I.run = false; $('#stick').classList.remove('show'); } if (look?.id === e.pointerId) look = null; if (e.pointerType === 'mouse') mbtn(e); }; addEventListener('pointerup', up); addEventListener('pointercancel', e => { up(e); I.fire = false; });
 addEventListener('contextmenu', e => e.preventDefault()); addEventListener('wheel', e => { if (G.mode === 'play' && Math.abs(e.deltaY) > 4 && performance.now() - (I.wt || 0) > 180) { I.wt = performance.now(); H.next(e.deltaY > 0 ? 1 : -1); } }, { passive: true });
 for (const b of document.querySelectorAll('#btns button,#btnl button')) { const k = b.dataset.k; b.addEventListener('pointerdown', e => { e.preventDefault(); initAudio(); if (e.pointerType !== 'mouse') setTouch(true); b.classList.add('on'); act(k, true); if (k === 'fire') { try { b.setPointerCapture(e.pointerId); } catch { } look = { id: e.pointerId, x: e.clientX, y: e.clientY }; } }); const off = e => { b.classList.remove('on'); act(k, false); if (look?.id === e.pointerId) look = null; }; b.addEventListener('pointerup', off); b.addEventListener('pointercancel', off); b.addEventListener('keydown', e => e.preventDefault()); }
 el.use.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); initAudio(); if (G.mode === 'play') usable?.act(); });
 function setTouch(v) { if (G.touch === v) return; G.touch = v; document.body.classList.toggle('touch', v); if (!v) I.aim = false; }
 function pollKeys() { if (G.touch && !K.any) { const any = K.KeyW || K.KeyA || K.KeyS || K.KeyD; if (!any) return pad(); } if (!joy) { I.mx = (K.KeyD || K.ArrowRight ? 1 : 0) - (K.KeyA || K.ArrowLeft ? 1 : 0); I.my = (K.KeyW || K.ArrowUp ? 1 : 0) - (K.KeyS || K.ArrowDown ? 1 : 0); I.run = !!(K.ShiftLeft || K.ShiftRight); } pad(); }
-const pb = {}; let padOn = false; function pad() { const g = navigator.getGamepads?.()[0]; if (!g) return; const [a, b, c, d] = g.axes, z = v => Math.abs(v) < 0.16 ? 0 : v; if (z(a) || z(b)) { I.mx = z(a); I.my = -z(b); padOn = true; } if (z(c) || z(d)) lookBy(z(c) * 16, z(d) * 11, 0.0026); const B = (i, k) => { const v = !!g.buttons[i]?.pressed; if (v !== !!pb[i]) { pb[i] = v; if (k === 'aim') I.aim = v; else if (talkNext) { if (v) talkNext(); } else act(k, v); } }; [[7, 'fire'], [6, 'aim'], [5, 'melee'], [1, 'dodge'], [0, 'jump'], [2, 'use'], [3, 'swap'], [4, 'reload'], [12, 'drink'], [11, 'lock'], [14, 'skg'], [15, 'bag'], [8, 'map'], [9, 'menu']].forEach(q => B(...q)); if (g.buttons[10]?.pressed) I.run = true; { const v = !!g.buttons[13]?.pressed, n = performance.now(); if (v && !pb.h) pb.h = n; else if (v && pb.h > 0 && n - pb.h > 500) { pb.h = -1; act('mount', true); } else if (!v) { if (pb.h > 0) act('blue', true); pb.h = 0; } } }
+// 手把：真的拿起來用（按鈕，或搖桿先回正再推）才會動鏡頭；放在旁邊飄移的不算
+const pb = {}; let padOn = false, padA = 0, padR = 0; function pad() { const g = navigator.getGamepads?.()[0]; if (!g) return; const [a, b, c, d] = g.axes, z = v => Math.abs(v) < 0.16 ? 0 : v; { const m = Math.max(...[a, b, c, d].map(v => Math.abs(v || 0))); if (m < 0.2) padR = 1; if (g.buttons.some(q => q.pressed) || padR && m > 0.5) padA = 1; } if (padA && (z(a) || z(b))) { I.mx = z(a); I.my = -z(b); padOn = true; } if (padA && g.mapping === 'standard' && (z(c) || z(d))) lookBy(z(c) * 16, z(d) * 11, 0.0026); const B = (i, k) => { const v = !!g.buttons[i]?.pressed; if (v !== !!pb[i]) { pb[i] = v; if (k === 'aim') I.aim = v; else if (talkNext) { if (v) talkNext(); } else act(k, v); } }; [[7, 'fire'], [6, 'aim'], [5, 'melee'], [1, 'dodge'], [0, 'jump'], [2, 'use'], [3, 'swap'], [4, 'reload'], [12, 'drink'], [11, 'lock'], [14, 'skg'], [15, 'bag'], [8, 'map'], [9, 'menu']].forEach(q => B(...q)); if (g.buttons[10]?.pressed) I.run = true; { const v = !!g.buttons[13]?.pressed, n = performance.now(); if (v && !pb.h) pb.h = n; else if (v && pb.h > 0 && n - pb.h > 500) { pb.h = -1; act('mount', true); } else if (!v) { if (pb.h > 0) act('blue', true); pb.h = 0; } } }
 
 // ---- 畫面 ----
 const ren = new T.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }); ren.toneMapping = T.CustomToneMapping;  ren.shadowMap.enabled = true; ren.shadowMap.type = T.PCFShadowMap; G.cam = new T.PerspectiveCamera(60, 1, 0.12, 1500); scene.add(G.cam);

@@ -1,8 +1,8 @@
 // 鎖定敵人：鏡頭跟著牠、主角面向牠；左右快速一撥就換下一個
-import * as T from './three.js?v=f0757242';
-import { G, clamp, angd } from './state.js?v=f0757242';
-import { W, ray } from './world.js?v=f0757242';
-import { P, cam, WP } from './hero.js?v=f0757242'; import { sfx } from './audio.js?v=f0757242';
+import * as T from './three.js?v=8e88a9e7';
+import { G, clamp, angd } from './state.js?v=8e88a9e7';
+import { W, ray } from './world.js?v=8e88a9e7';
+import { P, cam, WP } from './hero.js?v=8e88a9e7'; import { sfx } from './audio.js?v=8e88a9e7';
 const V = T.Vector3, v = new V(), o = new V(), s = new V(), HOLD = 2.2; let fl = 0, cd = 0, hid = 0, tk = 0, rec = 0, nxt = 0, vp = 0.16, dot, last; // vp：鎖定時鏡頭的俯角，跟平常走路時一樣
 // 還沒現身的敵人不能鎖：睡著的、躲在水裡的、裝死還沒起身的、假裝成寶箱的
 const ok = e => !e.dead && !e.mute && e.st !== 'sleep' && e.st !== 'spawn' && e.on !== false && !(e.e?.nk === 'sham' && !e.e.wk);
@@ -12,7 +12,8 @@ function see(e) { o.set(P.x, P.y + 1.8, P.z); v.copy(e.aim).sub(o); const l = v.
 function scr(e, m = 1) { s.copy(e.aim).applyMatrix4(G.cam.matrixWorldInverse); if (s.z > -0.5) return null; s.applyMatrix4(G.cam.projectionMatrix); return Math.abs(s.x) < m && Math.abs(s.y) < m * 1.4 ? [s.x, s.y] : null; }
 function pick(dir = 0, max = 0) {
   const cur = P.lk, x0 = cur && scr(cur, 9)?.[0] || 0; let b = null, bs = 1e9;
-  for (const e of G.en) { if (e === cur || !ok(e)) continue; const l = dist(e); if (l > (max || far(e) - 3) || !W.dun && Math.abs(e.y - P.y) > 26 || W.dun && Math.abs(e.y - P.y) > 9) continue; const q = scr(e, dir ? 1.3 : 1.02); if (!q && !(max && l < 7)) continue; let k; if (dir) { const dx = (q[0] - x0) * dir; if (dx < 0.02) continue; k = dx + l * 0.012; } else k = (q ? Math.abs(q[0]) * 1.1 + Math.abs(q[1]) * 0.3 : 1.5) + l * 0.045 - (big(e) ? 0.6 : 0); if (k < bs && see(e)) { bs = k; b = e; } }
+  for (const e of G.en) { if (e === cur || !ok(e)) continue; const l = dist(e); if (l > (max || far(e) - 3) || !W.dun && Math.abs(e.y - P.y) > 26 || W.dun && Math.abs(e.y - P.y) > 9) continue; const q = scr(e, dir ? 1.3 : max ? 0.6 : 1.02); if (!q) continue; // 打倒目標後只接著鎖眼前的，不會把鏡頭甩到旁邊或背後
+    let k; if (dir) { const dx = (q[0] - x0) * dir; if (dx < 0.02) continue; k = dx + l * 0.012; } else k = (q ? Math.abs(q[0]) * 1.1 + Math.abs(q[1]) * 0.3 : 1.5) + l * 0.045 - (big(e) ? 0.6 : 0); if (k < bs && see(e)) { bs = k; b = e; } }
   return b;
 }
 const set = e => { if (e && !P.lk) vp = clamp(cam.pit, 0.12, 0.34); P.lk = e; P.lp = 0; hid = fl = nxt = 0; for (const b of document.querySelectorAll('[data-k=lock]')) b.classList.toggle('lk', !!e); };

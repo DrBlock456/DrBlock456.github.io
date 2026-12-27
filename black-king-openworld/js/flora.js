@@ -1,7 +1,7 @@
 // 草木：樹的模型用枝葉圖拼出來，遠處換成現拍的看板；草一叢叢依視角挑著畫
-import * as T from './three.js?v=f0757242';
-import { getImg } from './model.js?v=f0757242';
-import { L, FILMIC, FOG_GLSL, LIGHT_GLSL, withL } from './shade.js?v=f0757242';
+import * as T from './three.js?v=8e88a9e7';
+import { getImg } from './model.js?v=8e88a9e7';
+import { L, FILMIC, FOG_GLSL, LIGHT_GLSL, withL } from './shade.js?v=8e88a9e7';
 export const LEAF = {}, A2C = [];
 // ---- 枝葉圖集：顏色＋輪廓合成一張，遠處的縮圖補回變薄的葉子 ----
 export async function loadLeaf() {

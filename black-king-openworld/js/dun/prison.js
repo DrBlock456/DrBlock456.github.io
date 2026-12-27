@@ -1,8 +1,8 @@
 // 由草圖轉成的關卡（自動產生）
-import { makeChest, OPEN } from '../chest.js?v=ea65960b';
-import { flat } from './flat.js?v=ea65960b';
-import * as T from '../three.js?v=ea65960b';
-import { ROOF, ROOM, PLAT, RAMP, LAD, GEAR, MOV, AXE, CRUSH, ROLL, PLATE, FRAG, DROP, FIRE, SWITCH, CHEST, TORCH, WALL, COL, LIFT, GRID, CELL, STEP, HOLE, GATE, BARS, JAIL, WATER } from './prison_level.js?v=ea65960b';
+import { makeChest, OPEN } from '../chest.js?v=23c9e0b1';
+import { flat } from './flat.js?v=23c9e0b1';
+import * as T from '../three.js?v=23c9e0b1';
+import { ROOF, ROOM, PLAT, RAMP, LAD, GEAR, MOV, AXE, CRUSH, ROLL, PLATE, FRAG, DROP, FIRE, SWITCH, CHEST, TORCH, WALL, COL, LIFT, GRID, CELL, STEP, HOLE, GATE, BARS, JAIL, WATER } from './prison_level.js?v=23c9e0b1';
 export default function (H) {
 
 

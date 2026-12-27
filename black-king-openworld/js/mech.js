@@ -1,10 +1,10 @@
 // 魔王：飛天機甲。王城門前 5 公尺一格的棋盤；雷射兩格寬、轟炸九宮格會先亮格子，光束劍和飛踢看牠的動作
-import * as T from './three.js?v=ea65960b';
-import { scene, M, W, gm, floorY, DYN } from './world.js?v=ea65960b';
-import { G, S, HARD, BHP, clamp, damp, angd } from './state.js?v=ea65960b';
-import * as F from './fx.js?v=ea65960b'; import { sfx } from './audio.js?v=ea65960b';
-import { BRig, Anim } from './brig.js?v=ea65960b'; import { ME } from './bdef.js?v=ea65960b';
-import { Ribbon, swipe, lead, track, pick, healing, wave } from './bfx.js?v=ea65960b';
+import * as T from './three.js?v=23c9e0b1';
+import { scene, M, W, gm, floorY, DYN } from './world.js?v=23c9e0b1';
+import { G, S, HARD, BHP, clamp, damp, angd } from './state.js?v=23c9e0b1';
+import * as F from './vfx.js?v=23c9e0b1'; import { sfx } from './audio.js?v=23c9e0b1';
+import { BRig, Anim } from './brig.js?v=23c9e0b1'; import { ME } from './bdef.js?v=23c9e0b1';
+import { Ribbon, swipe, lead, track, pick, healing, wave } from './bfx.js?v=23c9e0b1';
 const { R } = F, V = T.Vector3, SC = 0.05, FT = 120, ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, UP = new V(0, 1, 0);
 const ENDS = [[-57, 175, -36], [-112, 155, -28], [-130, 92, -19], [-103, 37, -26], [62, 165, -73], [110, 135, -95], [116, 72, -95], [84, 24, -80]];
 const BL = [0.35, 0.75, 1], DB = [0.10, 0.38, 1], RD = [1, 0.22, 0.10], OR = [1, 0.75, 0.3];
@@ -74,7 +74,7 @@ export class Mech {
   blades(dt) {
     let on = 0; const p = G.p, C = this.rage ? RD : BL, X = new V(), Z = new V(0, 0, 1); for (const b of this.bl) { if (!b.st) continue; on++; b.t += dt; const o0 = b.p.clone(); let hot = 0;
       if (b.st === 1) { const a = b.a + W.t * 0.9, r = 5.2; X.set(this.x + Math.sin(a) * r, this.y + this.air + 9.5 + Math.sin(a * 2 + W.t * 3) * 0.6, this.z + Math.cos(a) * r); b.p.lerp(X, 1 - Math.exp(-5 * dt)); const l = lead(clamp(this.d / 44, 0.1, 0.5), 0.9); b.g = new V(l.x, p.y + 0.7, l.z); if (b.t < b.go - 0.12) b.d.lerp(b.g.clone().sub(b.p).normalize(), 1 - Math.exp(-9 * dt)).normalize(); if (b.t > b.go) { b.st = 2; b.t = 0; b.did = 0; sfx('laser', b.p.x, b.p.z); F.flash(b.p.x, b.p.y, b.p.z, 1.6, C, 0.1); } }
-      else if (b.st === 2) { hot = 1; b.p.addScaledVector(b.d, 46 * dt); const y = floorY(b.p.x, b.p.z); if (b.p.y + b.d.y * 2.4 < y || b.t > 1.6) { b.st = 3; b.t = 0; F.shatter(b.p.x, y, b.p.z, 0.6, 9, [[0.6, 0.56, 0.47], [0.3, 0.26, 0.22]], 1.2); F.puff(b.p.x, y, b.p.z, 5, { s: 1.4, v: 4 }); sfx('bash', b.p.x, b.p.z); G.shakeAt(b.p.x, b.p.z, 0.3); } }
+      else if (b.st === 2) { hot = 1; b.p.addScaledVector(b.d, 46 * dt); const y = floorY(b.p.x, b.p.z); if (b.p.y + b.d.y * 2.4 < y || b.t > 1.6) { b.st = 3; b.t = 0; F.impact(b.p.x, y, b.p.z, 1.9, C); F.shatter(b.p.x, y, b.p.z, 0.6, 9, [[0.6, 0.56, 0.47], [0.3, 0.26, 0.22]], 1.2); F.puff(b.p.x, y, b.p.z, 5, { s: 1.4, v: 4 }); sfx('bash', b.p.x, b.p.z); G.shakeAt(b.p.x, b.p.z, 0.3); } }
       else if (b.st === 3) { if (b.t > 0.75 + b.go * 0.25) { b.st = 4; b.t = 0; b.did = 0; sfx('slash', b.p.x, b.p.z); } }
       else { hot = b.p.y < this.y + 5 ? 1 : 0; const q = this.rig.pt(b.k, ...b.c), e = this.rig.pt(b.k, ...b.e); X.copy(q).add(e).multiplyScalar(0.5).sub(b.p); const l = X.length(); X.normalize(); if (l > 7) b.d.lerp(X, 1 - Math.exp(-8 * dt)).normalize(); else b.d.lerp(e.sub(q).normalize(), 1 - Math.exp(-14 * dt)).normalize(); b.p.addScaledVector(X, Math.min(l, 38 * Math.min(1, b.t * 3) * dt)); if (l < 0.7) { b.st = 0; b.o.visible = false; delete this.rig.sc[b.k]; F.flash(b.p.x, b.p.y, b.p.z, 1, C, 0.08); continue; } }
       if (hot) { const u = b.p.clone().addScaledVector(b.d, -2), v = b.p.clone().addScaledVector(b.d, 2.6); swipe(this, b, u, v, 0.75, 11, 7); F.trail(o0.addScaledVector(b.d, -2.4), u, 0.34, C, 0.22, 0.42); } else b.tp = null; b.o.position.copy(b.p); b.o.quaternion.setFromUnitVectors(Z, b.d); } return on;

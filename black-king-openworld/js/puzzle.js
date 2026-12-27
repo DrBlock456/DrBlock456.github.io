@@ -1,16 +1,16 @@
 // 南境地面上的謎題：鐘聲暗號、騎士之路、光之對角，以及風車高崖的木柵門、水井與棋寨的兩個隧道口
-import { PIT as CAVE } from './pit.js?v=ea65960b';
-import { buildNorth, syncNorth, stepNorth } from './north.js?v=ea65960b';
-import { buildJail, stepJail } from './jail.js?v=ea65960b';
-import { buildMate, syncMate } from './mate.js?v=ea65960b';
-import { buildMirror, syncMirror } from './mirrorgate.js?v=ea65960b';
-import { torches, ivy, LAMPS, metal, bronze, iron, fuse, at as mx, column, plinth, bellGeo, shingles, crystalMat, crystalGeo, claws, rings, turntable, arrow, beamMat, stele } from './deco.js?v=ea65960b';
-import * as T from './three.js?v=ea65960b';
-import { scene, W, TX, GLSL, uniforms as UN, gm, lam, blend, floorY, groundY, DYN, PL } from './world.js?v=ea65960b';
-import { G, S, clamp } from './state.js?v=ea65960b';
-import * as F from './fx.js?v=ea65960b';
-import { P } from './hero.js?v=ea65960b';
-import { sfx } from './audio.js?v=ea65960b';
+import { PIT as CAVE } from './pit.js?v=23c9e0b1';
+import { buildNorth, syncNorth, stepNorth } from './north.js?v=23c9e0b1';
+import { buildJail, stepJail } from './jail.js?v=23c9e0b1'; import { buildCellar, stepCellar } from './cellar.js?v=23c9e0b1';
+import { buildMate, syncMate } from './mate.js?v=23c9e0b1';
+import { buildMirror, syncMirror } from './mirrorgate.js?v=23c9e0b1';
+import { torches, ivy, LAMPS, metal, bronze, iron, fuse, at as mx, column, plinth, bellGeo, shingles, crystalMat, crystalGeo, claws, rings, turntable, arrow, beamMat, stele } from './deco.js?v=23c9e0b1';
+import * as T from './three.js?v=23c9e0b1';
+import { scene, W, TX, GLSL, uniforms as UN, gm, lam, blend, floorY, groundY, DYN, PL } from './world.js?v=23c9e0b1';
+import { G, S, clamp } from './state.js?v=23c9e0b1';
+import * as F from './fx.js?v=23c9e0b1';
+import { P } from './hero.js?v=23c9e0b1';
+import { sfx } from './audio.js?v=23c9e0b1';
 const { R } = F, L = (c, o) => new T.MeshLambertMaterial({ color: c, ...o }), box = (g, m, x, y, z, w, h, d, ry = 0) => { const q = new T.Mesh(new T.BoxGeometry(w, h, d), m); if (m.userData.wd) grain(q.geometry, w, h, d); else if (m.normalMap) flip(q.geometry); q.position.set(x, y, z); q.rotation.y = ry; q.castShadow = q.receiveShadow = true; g.add(q); return q; };
 const glyph = (t, o = {}) => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.fillStyle = o.bg || '#3b2c1c'; g.fillRect(0, 0, 128, 128); g.strokeStyle = '#d9a441'; g.lineWidth = 6; g.strokeRect(7, 7, 114, 114); g.fillStyle = '#ffd98a'; g.font = `900 ${o.s || 84}px "Noto Serif TC", serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, 64, 68); const q = new T.CanvasTexture(c); q.colorSpace = T.SRGBColorSpace; return new T.MeshLambertMaterial({ map: q, emissive: 0x3a2a10 }); };
 // 石頭表面：斑駁、裂縫與石磚縫
@@ -122,12 +122,12 @@ export let WELL = [0, 0]; function buildWell() { const [vx, vz] = W.P.village, [
   for (let c = 0; c < 3; c++) for (let i = 0; i < 12; i++) { const a = (i + (c & 1) * 0.5) / 12 * 6.283, q = box(g, s[(i * 5 + c * 3) % 7 < 4 ? 0 : 1], Math.sin(a) * 1.5, 0.12 + c * 0.36, Math.cos(a) * 1.5, 0.80, 0.35, 0.42 + (c === 2 ? 0.12 : 0), a + R(-0.03, 0.03)); q.rotation.z = R(-0.02, 0.02); }
   for (const q of [-1, 1]) { box(g, w, q * 1.5, 1.7, 0, 0.18, 3.2, 0.18); for (let i = 0; i < 6; i++) { const p = box(g, w, (i - 2.5) * 0.66, 3.32, q * 0.55, 0.62, 0.07, 1.35 - (i * 3 % 4) * 0.06); p.rotation.x = q * 0.62; } } { const d = new T.Mesh(new T.CylinderGeometry(0.13, 0.13, 3.1, 8).rotateZ(Math.PI / 2), w); d.position.y = 2.4; g.add(d); const rp = box(g, L(0xb89a64), 0.2, 1.75, 0, 0.04, 1.3, 0.04), bk = new T.Mesh(new T.CylinderGeometry(0.24, 0.18, 0.36, 10), w); bk.position.set(0.2, 1.05, 0); g.add(bk); }
   g.position.set(x, y, z); scene.add(g); all.push(g); DYN.push({ x, z, r: 1.7, h: y + 1.2, on: true }); WELL[0] = x; WELL[1] = z; }
-export function buildPuzzles(api) { A = api; buildGate(); buildBells(); buildKnight(); buildLight(); buildWell(); buildNorth({ A, rock, rockN, RK, wood, box, glyph, stone, it, sign, fail, all }); buildJail({ RK, wood, box, glyph, all }); buildMate({ A, RK, wood, box, stone, it, sign, fail, all }); buildMirror({ A, RK, wood, box, stone, it, sign, fail, all }); return () => { syncMist(); syncNorth(); syncMate(); syncMirror(); }; }
+export function buildPuzzles(api) { A = api; buildGate(); buildBells(); buildKnight(); buildLight(); buildWell(); buildNorth({ A, rock, rockN, RK, wood, box, glyph, stone, it, sign, fail, all }); buildJail({ RK, wood, box, glyph, all }); buildCellar({ A, rock, rockN, wood, all, RK, box, it }); buildMate({ A, RK, wood, box, stone, it, sign, fail, all }); buildMirror({ A, RK, wood, box, stone, it, sign, fail, all }); return () => { syncMist(); syncNorth(); syncMate(); syncMirror(); }; }
 // 任務目標與文字（南境）
 export const goalPos = () => !S.pz.bell ? [singer.x, singer.z] : !S.camps.mill ? null : !S.pz.knight ? [KX, 0] : !S.camps.ring ? [KX, -33] : null;
 export const goalText = () => !S.pz.bell ? '聽村民唱歌，照順序敲響三口鐘' : !S.camps.mill ? '登上風車高崖，擊碎白王指揮官' : !S.pz.knight ? '照騎士的走法，走過騎士之路' : !S.camps.ring ? '走進腐木棋寨，一路下到谷底' : '奪回龍骨峽谷，擊碎白王指揮官';
 export function stepPuzzles(dt) {
   if (S.pz.bell && gk < 1) gk = Math.min(1, gk + dt * 0.45); { const e = gk * gk * (3 - 2 * gk); for (const [L, s] of leaf) L.rotation.y = s * e * 1.75; }
   for (const b of bells) { b.k = Math.max(0, b.k - dt); b.b.rotation.x = Math.sin(b.k * 11) * b.k * 0.28; const on = !S.pz.bell && ring.length && ring.includes(b.n); b.bm.emissive.setRGB(on ? 0.35 : b.bad ? 0.4 * b.bad : 0, on ? 0.22 : 0, 0); if (b.bad) b.bad = Math.max(0, b.bad - dt); } if (singer && Math.hypot(P.x - singer.x, P.z - singer.z) < 40) { singer.g.position.y = floorY(singer.x + 1.2, singer.z) + Math.abs(Math.sin(G.time * 4)) * 0.16; if (Math.random() < dt * 1.4) F.num(singer.x, floorY(singer.x, singer.z) + 2.3, singer.z, '♪', 'gold'); }
-  for (const g of all) if (!g.userData.far) g.visible = Math.hypot(g.position.x - P.x, g.position.z - P.z) < 170; stepKnight(dt); stepLight(dt); stepNorth(dt); stepJail(dt, P);
+  for (const g of all) if (!g.userData.far) g.visible = Math.hypot(g.position.x - P.x, g.position.z - P.z) < 170; stepKnight(dt); stepLight(dt); stepNorth(dt); stepJail(dt, P); stepCellar(dt, P);
 }

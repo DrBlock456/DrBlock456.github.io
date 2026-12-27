@@ -1,13 +1,14 @@
 // 世界：地形、水、天空、草、樹、石頭、建築、晝夜、碰撞
-import { HOLE, holeAt, HH, MOUTHS } from './pit.js?v=ea65960b';
-import * as T from './three.js?v=ea65960b';
-import { getJSON, getImg, tex, loadModel, geo } from './model.js?v=ea65960b';
-import { DECOR, PLANTED, cragGeo, terraceGeo, slabGeo, slabTex } from './nature.js?v=ea65960b';
-import { LITTER, litterMat } from './litter.js?v=ea65960b';
-import { L } from './shade.js?v=ea65960b';
-import { loadLand, landMat, landNormals, initFar, farShadow, landU, LANDU, GROUND_GLSL, ROCK_GLSL, WALL_GLSL, THATCH_GLSL } from './land.js?v=ea65960b';
-import { S as SK, makeSky, makeWater, timeOfDay } from './sky.js?v=ea65960b';
-import { loadLeaf, leafMat, TREE, SZ, PLANT, shootTrees, farMat, makeGrass, updateGrass, trample, growBack, GR } from './flora.js?v=ea65960b';
+import { ISL, HOLE, holeAt, HH, MOUTHS } from './pit.js?v=23c9e0b1';
+import { moldIsle, moldVaults, moldNooks, tintIsle, buildIsle } from './isle.js?v=23c9e0b1';
+import * as T from './three.js?v=23c9e0b1';
+import { getJSON, getImg, tex, loadModel, geo } from './model.js?v=23c9e0b1';
+import { DECOR, PLANTED, cragGeo, terraceGeo, slabGeo, slabTex } from './nature.js?v=23c9e0b1';
+import { LITTER, litterMat } from './litter.js?v=23c9e0b1';
+import { L } from './shade.js?v=23c9e0b1';
+import { loadLand, landMat, landNormals, initFar, farShadow, landU, LANDU, GROUND_GLSL, ROCK_GLSL, WALL_GLSL, THATCH_GLSL } from './land.js?v=23c9e0b1';
+import { S as SK, makeSky, makeWater, timeOfDay } from './sky.js?v=23c9e0b1';
+import { loadLeaf, leafMat, TREE, SZ, PLANT, shootTrees, farMat, makeGrass, updateGrass, trample, growBack, GR } from './flora.js?v=23c9e0b1';
 
 export const W = { t: 0, day: 0.30 };          // day：0 午夜、0.5 正午
 export const scene = new T.Scene();
@@ -111,9 +112,10 @@ export async function loadWorld(on, ren) {
   ({ nx, ny, x0, z0, dw, dh, cell } = W); st = W.step;
   { const b = atob(w[4].h), n = nx * ny; hs = new Float32Array(n); for (let i = 0; i < n; i++) hs[i] = (b.charCodeAt(i * 2) | b.charCodeAt(i * 2 + 1) << 8) / 65535 * 140 - 12; }
   { const c = document.createElement('canvas'); c.width = dw; c.height = dh; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(di, 0, 0); const d = g.getImageData(0, 0, dw, dh).data; ob = new Uint8Array(dw * dh); fl = new Uint8Array(dw * dh); for (let i = 0; i < dw * dh; i++) { ob[i] = d[i * 4]; fl[i] = d[i * 4 + 1]; } }
+  moldIsle(hs, W); for (const [x, z, r, h_ = 0] of [...moldVaults(hs, W), ...moldNooks(hs, W)]) for (let j = Math.ceil((z - r - z0) / cell); z0 + j * cell < z + r; j++) for (let i = Math.ceil((x - r - x0) / cell); x0 + i * cell < x + r; i++) if (Math.hypot(x0 + i * cell - x, z0 + j * cell - z) < r) ob[j * dw + i] = h_;
   const ht = new T.DataTexture(hs, nx, ny, T.RedFormat, T.FloatType); ht.minFilter = ht.magFilter = T.NearestFilter; ht.needsUpdate = true; UN.hT.value = ht; UN.uH.value.set(x0, z0, st, 0);
   const dt = tex(di, { linear: 1 }); dt.generateMipmaps = false; dt.minFilter = T.LinearFilter; UN.dT.value = dt; UN.uD.value.set(x0, z0, dw * cell, dh * cell); GLSL = HGLSL.replace('DW', dw.toFixed(1)).replace('DH', dh.toFixed(1));
-  const gt = tex(gi, { an: 4 }); UN.gT.value = gt;
+  const gt = tex(tintIsle(gi, W), { an: 4 }); UN.gT.value = gt;
   for (const t of W.trees) if (t[0] === 11) t[0] = 9; W.trees.push(...PLANTED); initFar(groundY, ob, dw, dh, cell, x0, z0, W.trees, SZ);
   terrain(gt); water(wi); sky(); grass(); trees(ren); decor(w[5].dec); props(); boards(); shadowMap();
   scene.fog = new T.FogExp2(0xcdb988, 0.0032); scene.add(sun, sun.target, hemi);
@@ -258,7 +260,7 @@ W.tramp = trample; let smI = 0; W.pre = ren => { if (!smI && sun.shadow.map) { s
 
 // ---- 晝夜 ----
 const cT = new T.Color(), warm = new T.Color('#5a2c20'), CL = new T.Vector2(); W.drift = 0;
-export let lairK = 0;
+export let lairK = 0; let isleStep = null; const GREY = new T.Color(), mistK = p => 1 - T.MathUtils.smoothstep(Math.max(ISL.ring(p.x, p.z), 1 + (p.y - ISL.top) / 90), 1.06, 1.42);
 export function updateWorld(dt, p, cam) {
   W.t += dt; UN.uT.value = W.t; UN.uP.value.set(p.x, p.y, p.z); if (!W.hold) W.day = (W.day + dt / 780) % 1; const d = W.day, n = timeOfDay(d);
   const B = W.lair, q = Math.hypot(p.x - B[0], p.z - B[1]); lairK += ((q < 90 ? Math.min(1, (90 - q) / 45) : 0) - lairK) * Math.min(1, dt * 2);
@@ -271,7 +273,8 @@ export function updateWorld(dt, p, cam) {
   L.uSunW.value.copy(LD); L.uSunC.value.copy(sun.color).multiplyScalar(sun.intensity); L.uSkyC.value.copy(hemi.color).multiplyScalar(hemi.intensity); L.uGndC.value.copy(hemi.groundColor).multiplyScalar(hemi.intensity);
   cT.copy(warm).multiplyScalar(0.25 + 0.75 * Math.min(1, n.si / 4)); L.uFogA.value.copy(n.a).lerp(cT, lk * 0.7); L.uFogB.value.copy(n.b).lerp(cT, lk * 0.6); SK.zen.value.copy(n.z).lerp(cT, lk * 0.6); L.uFogG.value.set(0.00105 + 0.0004 * night + 0.0016 * lk, 0.030, 2, 0.0011 + 0.0009 * night + 0.0010 * T.MathUtils.smoothstep(ad, 0.16, 0.24) * (1 - night)); scene.fog.color.copy(L.uFogA.value); scene.fog.density = 0.003;
   SK.uN.value = night; SK.sunD.value.copy(v); SK.cLit.value.copy(n.s).multiplyScalar(night > 0.5 ? 0.16 : 0.35 + 0.65 * Math.min(1, n.si / 4)); SK.cShd.value.copy(n.h).multiplyScalar(n.hi * (0.42 - 0.20 * night)).lerp(cT, lk * 0.5); SK.sunK.value = night > 0.5 ? swap : swap;
-  W.drift = W.t; L.uCl.value.set(W.drift * 0.00052, W.drift * 0.00023, 0.44 + 0.06 * Math.sin(W.t * 0.004), 0.62 * (1 - night * 0.4)); W.ev = n.ev; const lu = (n.hi * 0.80 + n.si * 0.55) / Math.PI; W.lum = Math.min(1, lu); growBack(dt); if (cam) updateGrass(cam, groundY, hasGrass);
+  const mk = W.mk = mistK(p); if (mk > 0) { const g = GREY.setRGB(0.262, 0.309, 0.309).multiplyScalar(0.16 + 0.84 * (1 - night)); L.uFogA.value.lerp(g, mk); L.uFogB.value.lerp(g, mk); SK.zen.value.lerp(g, mk); SK.cLit.value.lerp(g, mk); SK.cShd.value.lerp(g, mk); SK.sunK.value *= 1 - mk; L.uFogG.value.x += 0.030 * mk * mk; sun.intensity *= 1 - 0.6 * mk; L.uSunC.value.multiplyScalar(1 - 0.6 * mk); scene.fog.color.copy(L.uFogA.value); }
+  isleStep ??= buildIsle(scene); isleStep(dt, p, 1 - night, L.uFogA.value); W.drift = W.t; L.uCl.value.set(W.drift * 0.00052, W.drift * 0.00023, 0.44 + 0.06 * Math.sin(W.t * 0.004), 0.62 * (1 - night * 0.4)); W.ev = n.ev; const lu = (n.hi * 0.80 + n.si * 0.55) / Math.PI; W.lum = Math.min(1, lu); growBack(dt); if (cam) updateGrass(cam, groundY, hasGrass);
   updateNear(p, cam); if ((W.fc = (W.fc || 0) + 1) % 12 === 0) { const on = {}; for (const m of farP) { const d = Math.hypot(m.position.x - p.x, m.position.z - p.z); m.visible = d < Math.min(720, m.userData.R); if (d < m.userData.R + 80) on[m.name] = 1; } for (const n of ['l1', 'l2', 'l3', 'l5', 'l6', 'l7', 'l8', 'l9', 'l10', 'l11']) if (!on[n] && M[n] && inGpu[n]) { M[n].map.dispose(); inGpu[n] = 0; } else if (on[n]) inGpu[n] = 1; for (const b of W.slabs) b.visible = Math.hypot(b.userData.B[0] - p.x, b.userData.B[1] - p.z) < 260; for (const c of W.terr) { const s = c.geometry.boundingSphere, q = c.userData.d = Math.hypot(s.center.x - p.x, s.center.z - p.z); c.visible = q < 640 + s.radius; } }
 }
 // 虛界的光：左後方一盞冷白的月光，四周是紫色的天光

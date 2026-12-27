@@ -1,7 +1,7 @@
 // 特效：粒子、曳光、光暈、地面預警格、碎片、傷害數字
-import * as T from './three.js?v=ea65960b';
-import { scene, uniforms, GLSL, floorY, groundY, withU, W } from './world.js?v=ea65960b';
-import { RAW } from './shade.js?v=ea65960b';
+import * as T from './three.js?v=23c9e0b1';
+import { scene, uniforms, GLSL, floorY, groundY, withU, W } from './world.js?v=23c9e0b1';
+import { RAW } from './shade.js?v=23c9e0b1';
 const V = T.Vector3, R = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a);
 export { R };
 function sprite() { const c = document.createElement('canvas'); c.width = 256; c.height = 64; const g = c.getContext('2d'); const rg = (x, f) => { const q = g.createRadialGradient(x, 32, 0, x, 32, 31); f(q); g.fillStyle = q; g.fillRect(x - 32, 0, 64, 64); };
@@ -27,7 +27,7 @@ export function initFx() {
   // 碎片
   const g = new T.IcosahedronGeometry(1, 0); g.scale(1, 0.7, 0.8); shards = new T.InstancedMesh(g, new T.MeshLambertMaterial({ color: 0xffffff, flatShading: true }), 260); shards.frustumCulled = false; shards.castShadow = true; shards.count = 0; shards.setColorAt(0, col); scene.add(shards);
   // 曳光：兩點拉出的面
-  const b = new T.InstancedBufferGeometry(); b.setAttribute('position', new T.Float32BufferAttribute([0, -1, 0, 1, -1, 0, 1, 1, 0, 0, 1, 0], 3)); b.setIndex([0, 1, 2, 0, 2, 3]); tr = { n: 220, a: new Float32Array(880), b: new Float32Array(880), c: new Float32Array(880), g: b }; for (const k of ['a', 'b', 'c']) { const q = new T.InstancedBufferAttribute(tr[k], 4); q.setUsage(T.DynamicDrawUsage); b.setAttribute(k, q); } b.instanceCount = 0;
+  const b = new T.InstancedBufferGeometry(); b.setAttribute('position', new T.Float32BufferAttribute([0, -1, 0, 1, -1, 0, 1, 1, 0, 0, 1, 0], 3)); b.setIndex([0, 1, 2, 0, 2, 3]); tr = { n: 420, a: new Float32Array(1680), b: new Float32Array(1680), c: new Float32Array(1680), g: b }; for (const k of ['a', 'b', 'c']) { const q = new T.InstancedBufferAttribute(tr[k], 4); q.setUsage(T.DynamicDrawUsage); b.setAttribute(k, q); } b.instanceCount = 0;
   const m = new T.Mesh(b, new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, vertexShader: `attribute vec4 a,b,c;varying vec4 vc;varying vec2 u;void main(){vec4 A=viewMatrix*vec4(a.xyz,1.),B=viewMatrix*vec4(b.xyz,1.);vec4 p=mix(A,B,position.x);vec2 d=normalize(B.xy/max(.3,-B.z)-A.xy/max(.3,-A.z)+1e-5);p.xy+=vec2(-d.y,d.x)*position.y*mix(a.w,b.w,position.x);vc=c;u=position.xy;gl_Position=projectionMatrix*p;}`, fragmentShader: `${RAW}varying vec4 vc;varying vec2 u;void main(){float e=1.-abs(u.y);float k=smoothstep(0.,.35,u.x);gl_FragColor=vec4(glowOut(mix(vc.rgb,vec3(1.),pow(e,3.)*.7)),e*vc.a*k);}` })); m.frustumCulled = false; m.renderOrder = 7; scene.add(m);
   // 地面格子（貼著地形）
   const d = new T.InstancedBufferGeometry(), pg = new T.PlaneGeometry(1, 1, 5, 5).rotateX(-Math.PI / 2); d.setAttribute('position', pg.attributes.position); d.setAttribute('uv', pg.attributes.uv); d.setIndex(pg.index); decal = { n: 460, a: new Float32Array(1840), c: new Float32Array(1840), r: new Float32Array(1840), g: d }; for (const k of ['a', 'c', 'r']) { const q = new T.InstancedBufferAttribute(decal[k], 4); q.setUsage(T.DynamicDrawUsage); d.setAttribute(k, q); } d.instanceCount = 0;
@@ -44,7 +44,7 @@ const arcG = new T.RingGeometry(0.62, 1, 40, 1, -1.15, 2.3).rotateX(-Math.PI / 2
 export function arc(o) { // {x,y,z,rot,tilt,s0,s1,l,c,full,vx,vz}
   const m = new T.Mesh(o.full ? ringG : arcG, new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, blending: o.nb ? T.NormalBlending : T.AdditiveBlending, uniforms: { c: { value: new T.Color(...o.c) }, k: { value: 0 }, f: { value: o.full ? 1 : 0 } }, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: `${RAW}varying vec2 u;uniform vec3 c;uniform float k,f;void main(){float r=(u.y-.62)/.38;float e=smoothstep(0.,.75,r)*smoothstep(1.02,.9,r);float a=f>.5?1.:smoothstep(1.15,.55,abs(u.x))*smoothstep(-1.15+k*2.2-1.6,-1.15+k*2.6,u.x+1.0);float s=.75+.25*sin(u.x*26.+r*7.);${o.wet ? 'r=(u.y-.86)/.14;e=smoothstep(0.,.8,r)*smoothstep(1.,.86,r)+.30*exp(-pow((u.y-.76)*26.,2.));s=.42+.16*sin(u.x*3.+k*4.)+.10*sin(u.x*7.-k*3.);' : ''}gl_FragColor=vec4(${o.nb ? 'rawOut' : 'glowOut'}(mix(c,vec3(1.),pow(e,4.)*.75)),e*a*s*(1.-k*k)*1.1);}` })); m.position.set(o.x, o.y, o.z); m.rotation.set(0, 0, 0); m.rotation.order = 'YXZ'; m.rotation.y = o.rot || 0; m.rotation.z = o.tilt || 0; m.renderOrder = 7; hs.add(m); arcs.push({ m, o, t: 0 });
 }
-export function trail(a, b, w, c, l = 0.12, wb) { if (trs.length > 215) trs.shift(); trs.push({ a: [a.x, a.y, a.z], b: [b.x, b.y, b.z], w, wb: wb ?? w, c, l, t: 0 }); }
+export function trail(a, b, w, c, l = 0.12, wb) { if (trs.length > 415) trs.shift(); trs.push({ a: [a.x, a.y, a.z], b: [b.x, b.y, b.z], w, wb: wb ?? w, c, l, t: 0 }); }
 // 閃電／光束：每幀重畫用 l 很小的 trail
 export function bolt(a, b, w, c, j = 0.5, n = 9, l = 0.06) { let p = a.clone(); for (let i = 1; i <= n; i++) { const q = a.clone().lerp(b, i / n); if (i < n) q.add(new V(R(-j, j), R(-j, j), R(-j, j))); trail(p, q, w, c, l); p = q; } }
 // 預警格：{x,z,w,h,rot,t(總時長),c,shape:0方1圓}

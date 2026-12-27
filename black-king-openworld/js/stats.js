@@ -1,5 +1,5 @@
 // 五項數值、職業、戒指、武器強化
-import { S, G, clamp } from './state.js?v=ea65960b';
+import { S, G, clamp } from './state.js?v=23c9e0b1';
 export const CAP = 99, KEYS = ['hp', 'mp', 'st', 'gun', 'mel'];
 export const STAT = {
   hp: { n: '生命', d: '體力上限（紅條）', c: '#b3261e' }, mp: { n: '法力', d: '戰技能量上限（藍條）', c: '#2f62b8' }, st: { n: '耐力', d: '耐力上限（綠條）', c: '#4f8a3a' },
@@ -27,7 +27,11 @@ export const RINGS = {
   wood: { n: '腐木指環', d: '從高處摔下的傷害減半', c: '#8a6a3a', w: '腐木棋寨', t: '朽木又軟又輕，掉到井底也不會碎。' }, hunter: { n: '獵人指環', d: '集中力 +5', at: { gun: 5 }, c: '#d98e2b', w: '腐木棋寨', t: '獵人把它套在扣扳機的手指上。' }, fang: { n: '毒牙指環', d: '不會中毒', c: '#7dbb2c', w: '腐木棋寨', t: '毒蛇從來不會被自己的牙毒死。' },
   cog: { n: '齒輪指環', d: '耐力恢復加快五成', c: '#b08a3c', w: '齒輪古城', t: '古城停了三百年，只有這枚小齒輪還在轉。' }, forge: { n: '鍛爐指環', d: '力氣 +5', at: { mel: 5 }, c: '#e2571e', w: '齒輪古城', t: '貼著皮膚的那一面，永遠是熱的。' },
   crown: { n: '王冠指環', d: '五項數值各 +2', at: { hp: 2, mp: 2, st: 2, gun: 2, mel: 2 }, c: '#ffd24a', w: '王城', t: '加冕那天，王冠上缺了一小塊金子。原來在這裡。' }, greed: { n: '貪婪指環', d: '得到的金幣多兩成', c: '#f2b32e', w: '王城', t: '稅務官臨死前還緊緊握著它。' }, breach: { n: '破城指環', d: '削韌效果提高三成', c: '#8e9aa8', w: '王城', t: '攻破城門的那支撞鎚，鎚頭上的鐵打成的。' },
-  star: { n: '星辰指環', d: '法力 +5', at: { mp: 5 }, c: '#6ea8ff', w: '蒼月鏡廊', t: '把它舉到月光下，裡面有一片會流動的夜空。' }, mirage: { n: '鏡影指環', d: '戰技消耗的能量少兩成', c: '#b9c8ff', w: '蒼月鏡廊', t: '鏡子裡的那隻手，也戴著一枚一樣的。' }
+  twin: { n: '雙子指環', d: '喝一種藥水，另一種也會恢復三成', c: '#d9a6ff', w: '北岸溪谷', t: '一枚戒指，兩道刻痕。戴上它的人總覺得身邊還站著一個人。' },
+  newmoon: { n: '新月指環', d: '閃避之後的兩秒內，攻擊力提高一成五', c: '#8f86ff', w: '東岸土丘', t: '新月的夜裡什麼都看不見。正適合從暗處出手。' }, fullmoon: { n: '滿月指環', d: '生命全滿時，攻擊力提高一成', c: '#ffd9a0', w: '北方高地', t: '月亮一缺，它就冷下來。' },
+  star: { n: '星辰指環', d: '法力 +5', at: { mp: 5 }, c: '#6ea8ff', w: '蒼月鏡廊', t: '把它舉到月光下，裡面有一片會流動的夜空。' }, mirage: { n: '鏡影指環', d: '戰技消耗的能量少兩成', c: '#b9c8ff', w: '蒼月鏡廊', t: '鏡子裡的那隻手，也戴著一枚一樣的。' },
+  grave: { n: '守墓指環', d: '增加戰技傷害', c: '#8fd0c4', w: '沉沒的棋墓', t: '每一位守墓人下葬時都戴著它。墓滿了，戒指只剩下一枚。' },
+  tide: { n: '潮汐指環', d: '閃避與跳躍消耗的體力少三成', c: '#3fc7b8', w: '淹水的水道', t: '水閘守衛數了一輩子的漲潮和退潮。戴上它，腳步會跟著水走。' }, pale: { n: '白王指環', d: '倒下時，身上的金幣只會掉一半', c: '#e9e2d0', w: '白棋墓穴', t: '國王下葬時該有的東西都有，只少了一塊王冠。沒有人敢問是誰拿走的。' }
 };
 export const worn = k => S.rw.includes(k), val = k => S.at[k] + S.rw.reduce((a, r) => a + (RINGS[r]?.at?.[k] || 0), 0);
 export const ringIcon = (k, cl = '') => `<i class="ic rg ${cl}" style="--rc:${RINGS[k]?.c || '#555'}"><svg viewBox="0 0 48 48" aria-hidden="true"><ellipse cx="24" cy="30" rx="13" ry="13.5" fill="none" stroke="#3a1f0a" stroke-width="7.5"/><ellipse cx="24" cy="30" rx="13" ry="13.5" fill="none" stroke="#c8963a" stroke-width="5"/><path d="M13.5 23.5A13 13.5 0 0 1 24 16.6" fill="none" stroke="#ffe9a8" stroke-width="1.8" stroke-linecap="round"/><path d="M15.5 13 19 5.5h10l3.5 7.5L24 22z" fill="var(--rc)" stroke="#3a1f0a" stroke-width="1.8" stroke-linejoin="round"/><path d="M19 5.5 21.5 12 24 22 26.5 12 29 5.5M15.5 13h17" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1"/></svg></i>`;

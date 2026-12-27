@@ -1,14 +1,16 @@
 // 削韌：連續打中 boss 會累積，滿了就破勢，跪倒兩秒
-import { G } from './state.js?v=ea65960b';
-import { floorY } from './world.js?v=ea65960b';
-import * as F from './fx.js?v=ea65960b'; import { sfx } from './audio.js?v=ea65960b';
+import { G } from './state.js?v=23c9e0b1';
+import { floorY } from './world.js?v=23c9e0b1';
+import * as F from './vfx.js?v=23c9e0b1'; import { sfx } from './audio.js?v=23c9e0b1';
 // 上限、破勢幾秒、哪些招式中不會倒（先記著，招式一結束就倒）
 const BOSS = {
   wd: { m: 340, t: 2, no: ['roar', 'intro'] },
   dr: { m: 700, t: 2, no: ['dive', 'roar', 'pounce', 'strafe'] },
   me: { m: 740, t: 2, no: ['slam', 'dash', 'roar', 'enter'] },
   sv: { m: 740, t: 2, no: ['crown', 'intro', 'quake', 'knight', 'flash'] },
-  gd: { m: 480, t: 2, no: ['crown', 'intro', 'slam', 'blink', 'collapse'] }
+  gd: { m: 480, t: 2, no: ['crown', 'intro', 'slam', 'blink', 'collapse'] },
+  wb: { m: 300, t: 2, no: ['roar', 'intro', 'leap', 'charge', 'ram', 'daze'] },
+  gb: { m: 520, t: 2, no: ['roar', 'intro', 'rise'] }
 }, KING = { m: 360, t: 2, no: ['act', 'spawn'] }, ELITE = { m: 460, t: 2, no: ['act', 'spawn'] }, SKY = ['fall', 'hover', 'jump', 'crouch', 'wait'];
 const cf = e => e.dragon ? BOSS[e.cls || 'dr'] : e.t?.king ? KING : e.t?.elite ? ELITE : null;
 const REC = 6; // 破勢結束後，韌性要花幾秒恢復；恢復完之前打不掉

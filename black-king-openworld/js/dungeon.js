@@ -1,40 +1,44 @@
 // 箱庭關卡：把關卡模組接上遊戲的主角、鏡頭、武器、敵人模型與存檔
-import { kneel } from './poise.js?v=ea65960b'; import { power, worn, RINGS } from './stats.js?v=ea65960b'; import { what } from './loot.js?v=ea65960b'; import { Mimic, stones, ringRise, ringGain, seam, stepSeams } from './trove.js?v=ea65960b'; import { makeChest } from './chest.js?v=ea65960b'; import { NK, NAMES, need, convert, look, brood } from './brood.js?v=ea65960b';
-import * as Rite from './rite.js?v=ea65960b';
-import * as T from './three.js?v=ea65960b';
-import { WD_PARTS } from './warden.js?v=ea65960b';
-import { loadModel } from './model.js?v=ea65960b';
-import { scene, W, M, SHD, gm, lam, sun, hemi, groundY, floorY } from './world.js?v=ea65960b';
-import { G, S, HARD, clamp, damp } from './state.js?v=ea65960b';
-import * as F from './fx.js?v=ea65960b';
-import * as Hero from './hero.js?v=ea65960b';
-import { TY, olMesh } from './foes.js?v=ea65960b';
-import { sfx } from './audio.js?v=ea65960b';
-import { EXTRA } from './dunx.js?v=ea65960b';
-import { PIT, MOUTHS, tf } from './pit.js?v=ea65960b';
-import { SHAFT, wallR } from './dun/blight_level.js?v=ea65960b';
-import { L } from './shade.js?v=ea65960b';
-import { post } from './post.js?v=ea65960b';
-import { archGeo } from './moon.js?v=ea65960b';
-import { skin, loadSkin, near as lit, feet } from './skin.js?v=ea65960b';
+import { kneel } from './poise.js?v=23c9e0b1'; import { power, worn, RINGS } from './stats.js?v=23c9e0b1'; import { what } from './loot.js?v=23c9e0b1'; import { Mimic, stones, ringRise, ringGain, seam, stepSeams, keyGain } from './trove.js?v=23c9e0b1'; import { makeChest } from './chest.js?v=23c9e0b1'; import { NK, NAMES, need, convert, look, brood } from './brood.js?v=23c9e0b1';
+import * as Rite from './rite.js?v=23c9e0b1';
+import * as T from './three.js?v=23c9e0b1';
+import { WD_PARTS } from './warden.js?v=23c9e0b1';
+import { loadModel } from './model.js?v=23c9e0b1';
+import { scene, W, M, SHD, gm, lam, sun, hemi, groundY, floorY } from './world.js?v=23c9e0b1';
+import { G, S, HARD, clamp, damp } from './state.js?v=23c9e0b1';
+import * as F from './fx.js?v=23c9e0b1';
+import * as Hero from './hero.js?v=23c9e0b1';
+import { TY, olMesh } from './foes.js?v=23c9e0b1';
+import { sfx } from './audio.js?v=23c9e0b1';
+import { EXTRA } from './dunx.js?v=23c9e0b1';
+import { PIT, MOUTHS, tf, ISL } from './pit.js?v=23c9e0b1';
+import { SHAFT, wallR } from './dun/blight_level.js?v=23c9e0b1';
+import { L } from './shade.js?v=23c9e0b1';
+import { post } from './post.js?v=23c9e0b1';
+import { archGeo } from './moon.js?v=23c9e0b1';
+import { skin, loadSkin, near as lit, feet } from './skin.js?v=23c9e0b1';
 const { P, cam } = Hero, { R } = F, V = T.Vector3, WHITE = [[0.86, 0.80, 0.68], [0.72, 0.66, 0.55], [0.92, 0.88, 0.78], [0.82, 0.58, 0.20]];
 // n 名稱、at 入口在地面的位置、hp／dmg 敵人強度、gold 寶箱金幣
-export const DUN = { prison: { n: '南境大監牢', fn: ['最底層', '地下二層', '地下一層', '守衛大廳', '典獄長門前'], at: PIT.prison.at, hp: 0.42, dmg: 0.6, gold: [40, 90], fires: 5, yaw: Math.PI }, blight: { n: '腐木棋寨', at: PIT.blight.at, hp: 1.25, dmg: 1, gold: [110, 190], fires: 9 }, gear: { n: '齒輪古城', at: PIT.gear.at, hp: 1.7, dmg: 1.3, gold: [240, 400], fires: 5, yaw: Math.PI }, castle: { n: '王城', at: PIT.castle.at, hp: 2, dmg: 1.45, gold: [420, 700], fires: 10, yaw: Math.PI }, mirror: { n: '蒼月鏡廊', at: PIT.mirror.at, hp: 2.2, dmg: 1.55, gold: [600, 950], fires: 6, yaw: Math.PI } };
+export const DUN = { prison: { n: '南境大監牢', fn: ['最底層', '地下二層', '地下一層', '守衛大廳', '典獄長門前'], at: PIT.prison.at, hp: 0.42, dmg: 0.6, gold: [40, 90], fires: 5, yaw: Math.PI }, blight: { n: '腐木棋寨', at: PIT.blight.at, hp: 1.25, dmg: 1, gold: [110, 190], fires: 9 }, gear: { n: '齒輪古城', at: PIT.gear.at, hp: 1.7, dmg: 1.3, gold: [240, 400], fires: 5, yaw: Math.PI }, castle: { n: '王城', at: PIT.castle.at, hp: 2, dmg: 1.45, gold: [420, 700], fires: 10, yaw: Math.PI }, mirror: { n: '蒼月鏡廊', at: PIT.mirror.at, hp: 2.2, dmg: 1.55, gold: [600, 950], fires: 6, yaw: Math.PI }, tomb: { n: '沉沒的棋墓', fn: ['墓原營火', '大廳入口', '岔路前', '軌道暗道', '棋盤前', '升降亭'], at: PIT.tomb.at, hp: 2.7, dmg: 1.9, gold: [560, 900], fires: 6, yaw: Math.PI }, vault: { n: '彎月寶庫', at: [0, 0, 0], hp: 1.6, dmg: 1.3, gold: [600, 900], fires: 0, yaw: Math.PI },
+  mine: { n: '廢棄礦坑', fn: ['裝礦大廳'], at: PIT.mine.at, hp: 1.45, dmg: 1.15, gold: [260, 420], fires: 1, yaw: Math.PI }, sluice: { n: '淹水的水道', fn: ['沉沙池'], at: PIT.sluice.at, hp: 1.55, dmg: 1.2, gold: [280, 450], fires: 1, yaw: Math.PI }, crypt: { n: '白棋墓穴', fn: ['前室'], at: PIT.crypt.at, hp: 2.05, dmg: 1.5, gold: [420, 640], fires: 1, yaw: Math.PI } };
+const NK3 = k => k === 'mine' || k === 'sluice' || k === 'crypt';
+// 被灰霧送進棋墓以後，點燃地面上的營火之前，不能看地圖也不能傳送
+export const sealed = () => D.k === 'tomb' && P.x > -200 && !S.fires['tomb:0'] && !S.fires['tomb:5'];
 G.push = (dx, dz) => { const q = D.k ? D.d.P : P; if (D.k && !D.d.inside(q.x + dx, q.y + 0.6, q.z + dz, 0.5)) return; q.x += dx; q.z += dz; if (D.k) { P.x = q.x; P.z = q.z; } };
 export const isD = id => String(id).includes(':'), dn = id => { const [k, i] = String(id).split(':'); return [k, +i]; };
 export const D = { k: null, d: null, objs: [], api: null, ren: null, safe: null };
 const cache = {}; const pit = () => PIT[D.k];
-Rite.bind(D); D.has = k => !!cache[k]; D.refresh = () => { for (const k in cache) cache[k].fresh = 1; };
+Rite.bind(D); D.has = k => !!cache[k]; D.can = k => !!mods[k]; D.refresh = () => { for (const k in cache) cache[k].fresh = 1; };
 // 關卡模組原本的網頁介面用不到，給它一個什麼都接得住的空殼
 const nil = new Proxy(function () { }, { get: (t, k) => k === Symbol.toPrimitive ? () => 0 : k === Symbol.iterator ? function* () { } : nil, set: () => true, apply: () => nil, construct: () => nil, has: () => true });
 const save = () => { if (D.d) { S.dun[D.k] = { ...(S.dun[D.k] || {}), ...D.d.save() }; } }; D.save = save;
 function host(k) {
   const q = DUN[k], H = { ren: D.ren, $: () => nil, window: {}, addEventListener() { }, requestAnimationFrame() { }, document: { createElement: t => document.createElement(t), body: nil, addEventListener() { } }, sp: 1, py: 0, off: 0.6, camD: 5.2, sun, hemi, sv: new V(), day: 0,
-    say: s => G.toast(s), dodge: () => P.dodge > 0 && P.inv > 0 || G.mode === 'act', calm: () => !!P.sit, iced: () => S.ice || S.sword && !S.test, frost(x, y, z, r) { F.arc({ x, y: y + 0.2, z, full: 1, s0: 0.8, s1: r, l: 0.5, c: [0.16, 0.42, 0.8] }); for (let i = 0; i < 26; i++) { const a = i / 26 * 6.283, q = r * (0.35 + 0.6 * Math.random()); F.shatter(x + Math.sin(a) * q, y, z + Math.cos(a) * q, 0.5, 1, [[0.6, 0.85, 1], [0.85, 0.95, 1]], 0.7); } F.puff(x, y + 0.2, z, 16, { c: [0.75, 0.88, 1], s: 0.8 }); sfx('shatter'); },
+    say: s => G.toast(s), dodge: () => P.dodge > 0 && P.inv > 0 || G.mode === 'act', calm: () => !!P.sit, immortal: () => S.test && S.inv, iced: () => S.ice || S.sword && !S.test, frost(x, y, z, r) { F.arc({ x, y: y + 0.2, z, full: 1, s0: 0.8, s1: r, l: 0.5, c: [0.16, 0.42, 0.8] }); for (let i = 0; i < 26; i++) { const a = i / 26 * 6.283, q = r * (0.35 + 0.6 * Math.random()); F.shatter(x + Math.sin(a) * q, y, z + Math.cos(a) * q, 0.5, 1, [[0.6, 0.85, 1], [0.85, 0.95, 1]], 0.7); } F.puff(x, y + 0.2, z, 16, { c: [0.75, 0.88, 1], s: 0.8 }); sfx('shatter'); },
     hurt(d, why) { if (P.hp > 0 && Rite.busy()) return P.hp / P.mhp * 100; if (P.hp <= 0 || S.test && S.inv) return 0; if (/摔/.test(why) && worn('wood')) d *= 0.5; if (/騎士|白兵|毒箭|城堡|白后/.test(why) || NAMES.test(why)) d = Hero.foeDmg(d * q.dmg) / q.dmg; if (d < 1.2) { P.hp -= d * q.dmg * (S.armor ? 0.75 : 1); G.ui.hurt(null, 0); if (P.hp <= 0) { P.hp = 0.01; P.inv = 0; Hero.hurtP(99); } } else { P.inv = 0; Hero.hurtP(d > 900 ? 9999 : d * q.dmg); } if (P.hp <= 0 && why) G.toast(why); return Math.max(0, P.hp / P.mhp * 100); },
     fireT: i => S.fires[k + ':' + i] ? '在營火休息' : '點燃營火', fire(i) { D.api.fire(k + ':' + i); save(); },
     chest(i, c) { Rite.openChest({ x: c.x, y: c.y, z: c.z, a: c.a, c, ring: RINGS[c.kind]?.c, done: () => { if (c.mimic) return eaten(); c.open = 1; H.loot(i, c); } }); },
-    loot(i, c) { const g = q.gold, n = Math.round((g[0] + (i * 37 % 100) / 100 * (g[1] - g[0])) / 10) * 10; G.drop(c.x, c.y + 1, c.z, n); const L = D.d.chests.filter(c => !c.del && !c.mimic); if (RINGS[c.kind]) { ringRise(c.kind, c.x, c.y + 0.6, c.z, D.d.scene); ringGain(c.kind); } else if (c.kind === 'stone') stones(1, c.x, c.y + 0.8, c.z); else if (i % 5 === 2) { S.pot++; P.pot++; G.toast('藥水瓶 +1（每次休息會補滿）'); } else G.toast(`寶箱裡有 ${n} 金（${L.filter(c => c.open).length}／${L.length}）`); save(); D.api.store(); },
+    loot(i, c) { if (D.x?.loot) { D.x.loot(i, c); save(); D.api.store(); return; } const g = q.gold, n = Math.round((g[0] + (i * 37 % 100) / 100 * (g[1] - g[0])) / 10) * 10; if (c.kind !== 'key') G.drop(c.x, c.y + 1, c.z, n); const L = D.d.chests.filter(c => !c.del && !c.mimic); if (RINGS[c.kind]) { ringRise(c.kind, c.x, c.y + 0.6, c.z, D.d.scene); ringGain(c.kind); } else if (c.kind === 'key') keyGain(c.x, c.y + 0.6, c.z, D.d.scene); else if (c.kind === 'stone') stones(1, c.x, c.y + 0.8, c.z); else if (i % 5 === 2) { S.pot++; P.pot++; G.toast('藥水瓶 +1（每次休息會補滿）'); } else G.toast(`寶箱裡有 ${n} 金（${L.filter(c => c.open).length}／${L.length}）`); save(); D.api.store(); },
     warp() { if (D.d !== cache[k]?.d || !D.k) return; const b = Math.sin(P.yaw), a = Math.cos(P.yaw); F.flash(P.x + b, P.y + 1.8, P.z + a, 3.2, [0.6, 0.8, 1.2], 0.35, 2); F.spark(P.x, P.y + 1.4, P.z, 26, [0.7, 0.85, 1.2], 7); sfx('charge'); G.ui.warp?.(); },
     gate(g, n) { D.x?.gate?.(g, n); }, winch(i, n) { sfx('gate2'); save(); D.api.store(); D.x?.winch?.(i, n); },
     end() { D.x?.end?.(); }, opts(add, p) { D.x?.opts?.(add, p); } };
@@ -78,7 +82,7 @@ D.respawn = () => { cache[D.k].fresh = 0; D.H.brood.clear(); D.d.foes.forEach(D.
 const glide = (d, q, wx, wz, dt) => {
   const x = q.x, y = q.y, z = q.z, v = Math.hypot(wx, wz); q.vy = 0; q.lad = null; q.top = y; d.step(dt); if (!D.k) return; Object.assign(q, { x, y, z, vy: 0, kx: 0, kz: 0, fly: 0, psn: 0, lad: null, on: null, g: true, top: y, axe: undefined, shove: undefined });
   const n = Math.max(1, Math.ceil(v * dt / 0.2)); for (let i = 0; i < n; i++) { const X = q.x + wx * dt / n, Z = q.z + wz * dt / n; if (!d.hitWall(X, q.y, q.z)) q.x = X; if (!d.hitWall(q.x, q.y, Z)) q.z = Z; }
-  const ny = q.y + P.flv * dt, up = P.flv <= 0 || !d.inside(q.x, q.y + 1.4, q.z, 0.3) || d.inside(q.x, ny + 1.6, q.z, 0.3) || d.inside(q.x, ny + 4.5, q.z, 0.3); q.y = Math.max(up ? ny : q.y, d.under(q.x, q.y + 0.1, q.z)[0]); if (v > 0.1) q.yaw = P.yaw; P.x = q.x; P.y = q.y; P.z = q.z; P.vy = 0; P.ground = true; return Math.hypot(q.x - x, q.z - z) / Math.max(dt, 1e-3);
+  const ny = q.y + P.flv * dt, up = P.flv <= 0 || !d.inside(q.x, q.y + 1.4, q.z, 0.3) || d.inside(q.x, ny + 1.6, q.z, 0.3) || d.inside(q.x, ny + 4.5, q.z, 0.3); q.y = Math.max(up ? ny : q.y, d.under(q.x, q.y + 0.1, q.z)[0]); if (D.k === 'tomb' && q.y < 0.4 && q.y > -3 && d.land(q.x, q.z) < 0) q.y = 0.4; if (v > 0.1) q.yaw = P.yaw; P.x = q.x; P.y = q.y; P.z = q.z; P.vy = 0; P.ground = true; return Math.hypot(q.x - x, q.z - z) / Math.max(dt, 1e-3);
 };
 // ---- 主角移動：交給關卡引擎，再把結果同步回來 ----
 const hook = {
@@ -89,7 +93,7 @@ const hook = {
     d.step(dt); if (!D.k) return; if (q.fly > 0.35) P.mvx = P.mvz = 0; P.x = q.x; P.y = q.y; P.z = q.z; P.vy = q.vy; P.ground = q.g || !!q.lad; if (P.ground && !g0) { P.dj = 0; P.land = 1; F.puff(P.x, P.y, P.z, 4); sfx('thud'); } if (q.lad) { P.yaw = P.mYaw = q.yaw; P.sl = -1; P.ph += Math.abs(q.y - oy) * 2.4; } if (q.g && P.hp > 0 && !q.on?.g) D.safe = [q.x, q.y, q.z];
     return Math.hypot(q.x - ox, q.z - oz) / Math.max(dt, 1e-3);
   },
-  safe() { const q = D.d.P; return D.d.under(q.x, q.y + 0.1, q.z)[0] > -50; },
+  safe() { const q = D.d.P; return D.d.under(q.x, q.y + 0.1, q.z)[0] > (D.k === 'tomb' ? -96.5 : -50); },
   jump(v) { const q = D.d.P; if (q.lad) { q.lad = null; P.ground = false; return; } q.vy = v > 9 ? 8.8 : 7.6; q.g = false; q.on = null; q.top = q.y; },
   vel(v) { D.d.P.vy = v; },
   floor: (x, z) => { const [h] = D.d.under(x, P.y + 1, z); return h > -900 ? h : P.y - 30; },
@@ -98,10 +102,11 @@ const hook = {
 const sync = yaw => { const q = D.d.P; Object.assign(q, { vy: 0, kx: 0, kz: 0, psn: 0, inv: 1, fly: 0, lad: null, on: null, g: true, hp: 100, top: q.y, axe: undefined, shove: undefined }); P.x = q.x; P.y = q.y; P.z = q.z; P.vx = P.vz = P.vy = P.mvx = P.mvz = 0; P.ground = true; P.capeInit = 1; if (yaw !== undefined) P.yaw = q.yaw = cam.yaw = yaw; cam.pit = 0.2; D.H.py = P.y; D.H.o2 = undefined; D.safe = [q.x, q.y, q.z]; };
 // 站到第 i 座營火旁，或指定的 [x, y, z, yaw]
 D.put = at => { Rite.clear(); const d = D.d; if (Array.isArray(at)) { d.put(0); Object.assign(d.P, { x: at[0], y: at[1], z: at[2] }); sync(at[3]); } else { d.put(at); const f = d.FIRE[at]; sync(at ? Math.atan2(f[0] - d.P.x, f[1] - d.P.z) : DUN[D.k].yaw ?? Math.PI / 2); } D.respawn(); };
-const mods = {}; D.fetch = async k => { const [m] = await Promise.all([mods[k] ? 0 : import(`./dun/${k}.js?v=ea65960b`), loadSkin(), need(k), ...(k === 'prison' ? [...WD_PARTS, 'cage'].map(async n => { M[n] ??= await loadModel(n); }) : [])]); mods[k] ??= m.default; };
+const FERRY0 = [341.5, -605]; // 在島外的海上停止飛行時，回到對面的海崖
+const mods = {}; D.ready = k => !!mods[k] && !D.lazy[k]; D.lazy = {}; D.prep = k => D.lazy[k] === 1 && (D.lazy[k] = 2, D.fetch(k)); D.fetch = async (k, lazy) => { const [m] = await Promise.all([mods[k] ? 0 : import(`./dun/${k}.js?v=23c9e0b1`), loadSkin(), need(k), ...(k === 'prison' ? [...WD_PARTS, 'cage'].map(async n => { M[n] ??= await loadModel(n); }) : [])]); mods[k] ??= m.default; const f = preps[k] ??= m.prep; if (lazy) { D.lazy[k] = 1; return; } if (f) await f(); D.lazy[k] = 0; }; const preps = {};
 D.make = k => {
   if (cache[k]) return cache[k];
-  const H = host(k), d = mods[k](H); H.door = () => { sfx('gate2'); save(); D.api.store(); }; convert(d, k); d.foes.forEach(dress); H.brood = brood(d, k, H); d.fill = new T.PointLight(k === 'mirror' ? 0xc4d6ff : 0xffd9a8, 5, 11, 1.4); d.scene.add(d.fill); d.load(S.dun[k] || {}); stock(d, k); if (k === 'blight') d.scene.add(rim(d)); cache[k] = { d, H, x: EXTRA[k]?.(d, D), fresh: 1 }; skin(d, k); return cache[k];
+  const H = host(k), d = mods[k](H); H.door = () => { sfx('gate2'); save(); D.api.store(); }; convert(d, k); d.foes.forEach(dress); H.brood = brood(d, k, H); d.fill = new T.PointLight(k === 'mirror' || k === 'vault' ? 0xc4d6ff : k === 'sluice' ? 0xd2ece4 : k === 'crypt' ? 0xe2e2ea : 0xffd9a8, 5, 11, 1.4); d.scene.add(d.fill); d.load(S.dun[k] || {}); stock(d, k); if (k === 'blight') d.scene.add(rim(d)); cache[k] = { d, H, x: EXTRA[k]?.(d, D), fresh: 1 }; if (k !== 'tomb' && k !== 'vault' && !NK3(k)) skin(d, k); return cache[k];
 };
 D.scene = k => cache[k]?.d.scene; D.build = async k => { await D.fetch(k); return D.make(k); };
 // 井頂：岩壁往上收攏成一座封死的石穹頂，看不到外面
@@ -117,12 +122,18 @@ D.forget = () => { D.leave(); D.stale = 0; uns.clear(); for (const o in cache) {
 // ---- 走過洞口：位置、速度、視角一起換算，畫面不中斷 ----
 const turn = a => { const c = Math.cos(a), s = Math.sin(a); for (const [x, z] of [['vx', 'vz'], ['mvx', 'mvz'], ['ddx', 'ddz']]) { const u = P[x] || 0, v = P[z] || 0; P[x] = u * c + v * s; P[z] = v * c - u * s; } P.yaw += a; if (P.mYaw !== undefined) P.mYaw += a; cam.yaw += a; P.capeInit = 1; };
 D.cross = () => {
-  if (W.void || P.hp <= 0 || G.mode !== 'play') return;
+  if (W.void || P.hp <= 0 || G.mode !== 'play') return; if (D.k === 'tomb' && P.x < -200) G.cellarIn?.();
+  // 飛進灰島四周的霧就到了墓原，飛出去就回到海上
+  if (P.fl && (!D.k || D.k === 'tomb' && P.x > -200 && P.y > -3)) {
+    const x = D.k ? P.x + ISL.x : P.x, z = D.k ? P.z + ISL.z : P.z, r = ISL.ring(x, z);
+    if (!D.k && r < 1.06 && P.y < ISL.top - 3 && mods.tomb) { const cd = cam.cd; if (P.mount) Hero.mount(false); attach('tomb'); const q = D.d.P; P.capeInit = 1; Object.assign(q, { x: x - ISL.x, y: P.y, z: z - ISL.z, vy: 0, kx: 0, kz: 0, psn: 0, fly: 0, lad: null, on: null, g: true, hp: 100, yaw: P.yaw, shove: undefined }); q.top = q.y; P.x = q.x; P.z = q.z; P.ground = true; D.d.view.o = undefined; D.d.cd = cd ?? 5; D.H.o2 = cam.off; D.H.py = q.y; D.safe = D.d.spot(0); D.api.area(DUN.tomb.n); return; }
+    if (D.k && (r > 1.1 || P.y > ISL.top)) { const cd = D.d.cd, y = P.y; D.leave(); P.capeInit = 1; P.x = x; P.z = z; P.y = y; P.vy = 0; P.dry = [FERRY0[0], FERRY0[1]]; P.sunk = 0; cam.cd = cd; cam.py = y; D.api.out('isle'); return; }
+  }
   for (const m of D.k ? pit().MOUTH : MOUTHS) {
     if (!D.k && (!cache[m.d] || m.shut?.())) continue; const p = tf(m), hw = m.hw || 2.15, [x, y, z] = D.k ? p.toW(P.x, P.y, P.z) : [P.x, P.y, P.z];
     const dx = x - m.x, dz = z - m.z, s = dx * m.ix + dz * m.iz, l = Math.abs(dx * m.iz - dz * m.ix); if (l > hw + 1.25 || Math.abs(y - m.y) > 4 || Math.abs(s) > 4) continue;
-    if (!D.k && s > 0.1) { if (l > hw || y - m.y > 3.5) continue; if (P.mount) Hero.mount(false); const cd = cam.cd; attach(m.d); const q = D.d.P, [X, Y, Z] = p.toL(x, y, z); if (p.TURN) turn(-p.TURN); Object.assign(q, { x: X, y: Math.max(Y, p.toL(m.x, m.y, m.z)[1]), z: Z, vy: 0, kx: 0, kz: 0, psn: 0, fly: 0, lad: null, on: null, g: true, hp: 100, yaw: P.yaw, shove: undefined }); q.top = q.y; P.x = q.x; P.y = q.y; P.z = q.z; P.ground = true; D.d.cd = cd ?? 5; D.H.o2 = cam.off; D.H.py = q.y; D.safe = [q.x, q.y, q.z]; if (m.k === 'east') D.d.upTo = 130.7; D.d.mount?.(X, Y, Z); D.api.area(DUN[m.d].n); D.api.in?.(m.k); return; }
-    if (D.k && s < -0.1) { const cd = D.d.cd, a = p.TURN; D.leave(); if (a) turn(a); P.x = x; P.z = z; P.y = Math.max(y, (m.T ? floorY : groundY)(x, z)); D.was = m.T ? m : null; P.vy = 0; P.ground = true; P.dry = [x, z]; P.sunk = 0; cam.cd = cd; cam.py = P.y; D.api.out(m.k); return; }
+    if (!D.k && s > 0.1) { if (l > hw || y - m.y > 3.5) continue; if (P.mount) Hero.mount(false); const cd = cam.cd; attach(m.d); const q = D.d.P, [X, Y, Z] = p.toL(x, y, z); P.capeInit = 1; if (p.TURN) turn(-p.TURN); Object.assign(q, { x: X, y: Math.max(Y, p.toL(m.x, m.y, m.z)[1]), z: Z, vy: 0, kx: 0, kz: 0, psn: 0, fly: 0, lad: null, on: null, g: true, hp: 100, yaw: P.yaw, shove: undefined }); q.top = q.y; P.x = q.x; P.y = q.y; P.z = q.z; P.ground = true; D.d.cd = cd ?? 5; D.H.o2 = cam.off; D.H.py = q.y; D.safe = [q.x, q.y, q.z]; if (m.k === 'east') D.d.upTo = 130.7; D.d.mount?.(X, Y, Z); D.api.area(m.n || DUN[m.d].n); D.api.in?.(m.k); return; }
+    if (D.k && s < -0.1) { const cd = D.d.cd, a = p.TURN; D.leave(); P.capeInit = 1; if (a) turn(a); P.x = x; P.z = z; P.y = Math.max(y, (m.T ? floorY : groundY)(x, z)); D.was = m.T ? m : null; P.vy = 0; P.ground = true; P.dry = [x, z]; P.sunk = 0; cam.cd = cd; cam.py = P.y; D.api.out(m.k); return; }
   }
 };
 D.pos = () => D.k ? pit().toW(P.x, P.y, P.z) : [P.x, P.y, P.z]; D.turn = () => D.k ? pit().TURN : 0;
@@ -149,10 +160,14 @@ const over = (ren, fn) => { ren.clearDepth(); ren.autoClear = false; fn(); ren.a
 function doorway(ren, c, m) {   // 主角在王城裡、靠近門洞
   const d = D.d, sm = ren.shadowMap, nu = sm.needsUpdate, t = tf(m), w = new V(...t.toW(c.position.x, c.position.y, c.position.z)), out = side(w, m) < 0; d.fill.intensity = 5; ren.setClearColor(0x060503);
   if (out) { sm.autoUpdate = false; sm.needsUpdate = nu; feet(P, d.foes); inner(ren, d, other(c, false, INV(t))); hang(scene, m, false); over(ren, () => world(ren, other(c, true, t))); return; }
-  sm.autoUpdate = false; sm.needsUpdate = false; const o = other(c, true, t); clipAt(o, m, 0.8); world(ren, o); hang(d.scene, m, true); sm.autoUpdate = false; sm.needsUpdate = nu; feet(P, d.foes); over(ren, () => inner(ren, d, c));
+  sm.autoUpdate = false; sm.needsUpdate = false; const o = other(c, true, t); clipAt(o, m, 0.8); world(ren, o); hang(d.scene, m, true); sm.autoUpdate = false; sm.needsUpdate = nu; feet(P, d.foes); over(ren, () => bare(ren, d, c));
 }
 const same = { TURN: 0, toL: (x, y, z) => [x, y, z] }, INV = () => same;
 D.pre = null; const world = (ren, c) => { L.uW.value = W.void ? 0 : 1; ren.shadowMap.autoUpdate = SHD.on || W.void; ren.render(scene, c); }, inner = (ren, d, c) => { L.uW.value = 0; ren.render(d.scene, c); };
+// 疊在外面的畫面上時不能有底色，不然洞口外的天光會被整片蓋掉
+// 門洞以外的縫隙用一個暗色的大球補起來：遮片先寫好深度，球畫不進門洞裡
+const veil = new T.Mesh(new T.SphereGeometry(70, 16, 12), new T.MeshBasicMaterial({ side: T.BackSide, fog: false })); veil.renderOrder = -99; veil.frustumCulled = false;
+const bare = (ren, d, c) => { const b = d.scene.background; if (b) { d.scene.background = null; veil.material.color.copy(b); veil.position.copy(c.position); d.scene.add(veil); veil.updateMatrixWorld(); } inner(ren, d, c); if (b) { d.scene.remove(veil); d.scene.background = b; } };
 // 鏡廊的鏡子：先把鏡中的樣子畫到貼圖上。省電時畫小一點、隔幾張才畫一次
 let rn = 0; const RQ = { skip: false, n: 2, w: 640, h: 400 }, refl = (ren, d, c) => { const lv = post.lv, k = lv > 3 ? 1.5 : lv > 2 ? 1.2 : lv > 1 ? 0.9 : 0.6, h = Math.round(400 * k); RQ.skip = lv < 2 && rn++ % 2 > 0; RQ.n = lv > 1 ? 2 : 1; RQ.h = h; RQ.w = Math.round(h * Math.min(2.2, Math.max(0.6, c.aspect)) / 8) * 8; const w = L.uW.value, t = ren.getRenderTarget(); L.uW.value = 0; ren.autoClear = true; d.reflect(ren, c, RQ); ren.setRenderTarget(t); L.uW.value = w; };
 D.draw = (ren, c) => {
@@ -163,7 +178,7 @@ D.draw = (ren, c) => {
     if (!see) { world(ren, c); return; }
     const o = d.P, k = [o.x, o.y, o.z, o.yaw], t = tf(m), [a, b, e] = t.toL(m.x + m.ix * 3, m.y, m.z + m.iz * 3); o.x = a; o.y = b; o.z = e; const cd = d.cd; daylight(m.d, a, b, e); d.view(0); d.cd = cd; [o.x, o.y, o.z, o.yaw] = k; for (const q of d.chunks) q.m.visible = Math.abs((q.y0 + q.y1) / 2 - b) < 18 && Math.hypot(q.x - a, q.z - e) < 60; d.fill.intensity = 0; for (const e of d.foes) e.g.visible = false;
     sm.autoUpdate = false; sm.needsUpdate = false; for (const o of unseen(d, m, a, b, e)) if (o.visible) { o.visible = false; hid.push(o); } ren.setClearColor(0x060503); lit([a, b, e, m.far]); feet(); const on = () => { for (const o of hid) o.visible = true; hid.length = 0; lit([0, 0, 0, 1e9]); };
-    if (back) { const c1 = c.clone(); clipAt(c1, m, 0.8); world(ren, c1); sm.autoUpdate = false; hang(d.scene, m, true); over(ren, () => inner(ren, d, other(c, false, t))); on(); return; }
+    if (back) { const c1 = c.clone(); clipAt(c1, m, 0.8); world(ren, c1); sm.autoUpdate = false; hang(d.scene, m, true); over(ren, () => bare(ren, d, other(c, false, t))); on(); return; }
     if (d.reflect) refl(ren, d, other(c, false, t)); inner(ren, d, other(c, false, t)); on(); if (m.T) { hang(scene, m, false); over(ren, () => world(ren, c)); return; } ren.autoClear = false; world(ren, c); ren.autoClear = true; return;
   }
   if (D.d.reflect) refl(ren, D.d, c);

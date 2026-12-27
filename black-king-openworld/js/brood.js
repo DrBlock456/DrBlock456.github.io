@@ -1,14 +1,14 @@
 // 五座地城的新棋子：每座三種，取代一部分原本的白兵、騎士和毒箭兵（總數不變）
 // 關卡引擎照樣管走路、跳落、擊退；這裡決定牠們的長相、招式和特別的規矩
-import * as T from './three.js?v=ea65960b';
-import { G, S, clamp } from './state.js?v=ea65960b';
-import { M, gm, lam } from './world.js?v=ea65960b';
-import { TY, olMesh, outline } from './foes.js?v=ea65960b';
-import { MW } from './arms.js?v=ea65960b';
-import * as F from './fx.js?v=ea65960b';
-import * as Hero from './hero.js?v=ea65960b';
-import { sfx } from './audio.js?v=ea65960b';
-import { loadModel } from './model.js?v=ea65960b';
+import * as T from './three.js?v=23c9e0b1';
+import { G, S, clamp } from './state.js?v=23c9e0b1';
+import { M, gm, lam } from './world.js?v=23c9e0b1';
+import { TY, olMesh, outline } from './foes.js?v=23c9e0b1';
+import { MW } from './arms.js?v=23c9e0b1';
+import * as F from './fx.js?v=23c9e0b1';
+import * as Hero from './hero.js?v=23c9e0b1';
+import { sfx } from './audio.js?v=23c9e0b1';
+import { loadModel } from './model.js?v=23c9e0b1';
 const { R } = F, V = T.Vector3, PI = Math.PI, H0 = Hero.P;
 const P0 = { hp: 2, sp: 3, see: 9, r: 2.4, wind: 0.55, dash: 9, dt: 0.24, push: 12, up: 6, dmg: 9, rest: 1.1 }, K0 = { hp: 4, sp: 2.6, see: 13, r: 6, wind: 0.8, dash: 12.5, dt: 0.55, push: 17, up: 6.6, dmg: 16, rest: 1.6 };
 // m 用哪個模型、c 染色、ty 走路和受擊沿用哪一種、kw 被打退的程度、K 招式數值
@@ -27,14 +27,23 @@ export const NK = {
   xbow: { n: '屋頂弩手', m: 'pawn', c: [0.46, 0.44, 0.52], ty: 'a', hp: 30, g: 26, kw: 0, K: { hp: 2, sp: 0, see: 34, r: 0, wind: 0, push: 6, dmg: 14 } },
   dopp: { n: '鏡中黑王', m: 'hero', s: 0.0092, r: 0.55, c: [1.05, 1.5, 2.5], ty: 'p', hp: 120, g: 60, kw: 0.4, K: { ...P0, see: 16, sp: 4.2 } },
   shard: { n: '碎鏡主教', m: 'bishop', c: [0.74, 0.88, 1.14], ty: 'a', hp: 55, g: 36, kw: 0, K: { hp: 2, sp: 0, see: 15, r: 0, wind: 0, push: 6, dmg: 9 } },
-  moonk: { n: '月光騎士', m: 'knight', c: [0.74, 0.86, 1.16], ty: 'k', hp: 90, g: 38, kw: 0.4, K: { ...K0, sp: 3 } }
+  moonk: { n: '月光騎士', m: 'knight', c: [0.74, 0.86, 1.16], ty: 'k', hp: 90, g: 38, kw: 0.4, K: { ...K0, sp: 3 } },
+  digger: { n: '掘墓兵', m: 'pawn', s: 0.0172, c: [0.74, 0.72, 0.64], ty: 'p', hp: 40, g: 17, K: { ...P0 } },
+  monk: { n: '提燈修士', m: 'bishop', c: [0.50, 0.56, 0.58], ty: 'a', hp: 46, g: 28, kw: 0.5, K: { ...P0 } },
+  headless: { n: '無頭騎士', m: 'headless', s: 0.0172, r: 0.85, c: [0.52, 0.56, 0.60], ty: 'k', hp: 125, g: 46, kw: 0.12, K: { ...K0 } },
+  miner: { n: '礦工兵', m: 'pawn', s: 0.0172, c: [0.78, 0.68, 0.56], ty: 'p', hp: 46, g: 20, K: { ...P0 } },
+  blast: { n: '火藥礦工', m: 'pawn', s: 0.0168, c: [0.62, 0.50, 0.42], ty: 'a', hp: 40, g: 26, kw: 0.8, K: { ...P0 } },
+  drown: { n: '溺水兵', m: 'pawn', s: 0.0175, c: [0.46, 0.62, 0.58], ty: 'p', hp: 50, g: 22, K: { ...P0 } }
 };
 for (const k in NK) { const q = NK[k], b = TY[q.m] || TY.pawn; q.t = { ...b, n: q.n, hp: q.hp, g: q.g, s: q.s || b.s, r: q.r || b.r, c: q.c }; }
 NK.dopp.t.hs = 1;
-const NEED = { prison: ['pawn'], blight: ['pawn', 'bishop'], gear: ['mpawn', 'rook'], castle: ['guard', 'knight', 'pawn'], mirror: ['hero', 'arm1', 'arm2', 'bishop', 'knight'] };
-export const need = k => Promise.all(NEED[k].map(async n => { M[n] ??= await loadModel(n); }));
+const NEED = { prison: ['pawn'], blight: ['pawn', 'bishop'], gear: ['mpawn', 'rook'], castle: ['guard', 'knight', 'pawn'], mirror: ['hero', 'arm1', 'arm2', 'bishop', 'knight'], tomb: ['pawn', 'bishop', 'guard'], vault: [], mine: ['pawn', 'rook'], sluice: ['pawn', 'knight', 'bishop', 'rook'], crypt: ['pawn', 'bishop', 'guard', 'knight', 'rook'] };
+export const need = k => Promise.all(NEED[k].map(async n => { M[n] ??= await loadModel(n); })).then(() => { if (k === 'tomb' || k === 'crypt') behead(); });
+// 無頭騎士：把守衛的頭整個拿掉
+function behead() { if (M.headless) return; const m = M.guard, y = HEAD_Y(m), I = []; for (let i = 0; i < m.I.length; i += 3) if (Math.max(m.P[m.I[i] * 3 + 1], m.P[m.I[i + 1] * 3 + 1], m.P[m.I[i + 2] * 3 + 1]) < y) I.push(m.I[i], m.I[i + 1], m.I[i + 2]); M.headless = { ...m, n: 'headless', I: new Uint16Array(I) }; }
+const HEAD_Y = m => { let h = 0; for (let i = 1; i < m.P.length; i += 3) h = Math.max(h, m.P[i]); return h * 0.74; };
 // 傷害說明裡有這些字的，都算敵人打的（吃難度倍率）
-export const NAMES = /鎖鏈|獄卒|裝死|毒孢|倒吊|蛀木|發條|滾輪|磁鐵|盾牆|潛伏|弩手|鏡中黑王|碎鏡|月光騎士/;
+export const NAMES = /鎖鏈|獄卒|裝死|毒孢|倒吊|蛀木|發條|滾輪|磁鐵|盾牆|潛伏|弩手|鏡中黑王|碎鏡|月光騎士|掘墓兵|提燈修士|無頭騎士|守墓主教|礦工|溺水兵|工頭|閘|碎冠/;
 
 // ---- 零件：幾塊幾何合成一塊，一隻只多一兩次繪製 ----
 const col = (h, k = 1) => new T.Color(h).multiplyScalar(k), mt = {}, mm = (n, h, k, o) => mt[n] ??= new T.MeshLambertMaterial({ color: col(h, k), ...o });
@@ -97,8 +106,40 @@ const LOOK = {
     e.gm.emissive = new T.Color(0.02, 0.06, 0.16); const am = e.am = new T.MeshLambertMaterial({ map: lam('arm1').map }); am.color.setRGB(...NK.dopp.c); e.arm = [-1, 1].map(s => { const L = ['arm1', 'arm2'].map(n => { const q = new T.Group(), b = new T.Mesh(gm(n), am); b.castShadow = true; q.add(b, olMesh(n, 0.8)); q.scale.x = s > 0 ? -1 : 1; e.gx.add(q); return q; }); return L; }); e.wp = new T.Group(); e.gx.add(e.wp);
   },
   shard(e, a) { a.add(shards(e)); const m = e.shw = new T.Mesh(once('shw', () => { const g = new T.CircleGeometry(1, 40).rotateX(-PI / 2), n = g.attributes.position.count, c = new Float32Array(n * 4); for (let i = 0; i < n; i++) c[i * 4 + 3] = i ? 0 : 0.95; g.setAttribute('color', new T.BufferAttribute(c, 4)); return g; }), mt.shw ??= new T.MeshBasicMaterial({ color: 0x05070f, vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })); m.renderOrder = 2; e.g.add(m); },
+  digger(e, a) {
+    const w = e.arm = new T.Group(); w.position.set(-0.46, 0.80, 0.16); a.add(w); w.add(part('dg1', () => merge([at(cyl(0.026, 0.030, 1.5, 8), 0, 0.28, 0), at(cyl(0.022, 0.022, 0.22, 8), 0, -0.47, 0, 0, 0, PI / 2)]), WOOD(), 0.008));
+    w.add(part('dg2', () => { const s = new T.Shape(); s.moveTo(-0.15, 0); s.lineTo(0.15, 0); s.lineTo(0.16, 0.26); s.quadraticCurveTo(0.12, 0.42, 0, 0.50); s.quadraticCurveTo(-0.12, 0.42, -0.16, 0.26); s.lineTo(-0.15, 0); return merge([at(new T.ExtrudeGeometry(s, { depth: 0.03, bevelEnabled: true, bevelSize: 0.008, bevelThickness: 0.008, bevelSegments: 1 }), 0, 1.0, -0.015), at(cyl(0.045, 0.05, 0.2, 8), 0, 0.98, 0)]); }, IRON(), 0.008));
+    a.add(part('dg3', () => merge([at(tor(0.30, 0.05, 18), 0, 0.98, 0, PI / 2), at(box(0.12, 0.34, 0.03), 0.18, 0.82, 0.28, -0.25, 0.5, 0.1), at(box(0.10, 0.26, 0.03), -0.1, 0.84, -0.31, 0.25, 0, -0.1)]), mt.shroud ??= new T.MeshLambertMaterial({ color: 0x55574d, emissive: 0x020202 }), 0.008));
+  },
+  monk(e, a) {
+    const w = e.arm = new T.Group(); w.position.set(-0.52, 0.95, 0.22); a.add(w); w.add(part('mo1', () => merge([at(cyl(0.026, 0.032, 2.3, 8), 0, 0.42, 0), at(tor(0.17, 0.022, 14, 3.6), 0.13, 1.60, 0, 0, 0, 0.1), at(cyl(0.010, 0.010, 0.16, 5), 0.27, 1.50, 0)]), DARK(), 0.008));
+    const l = new T.Group(); l.position.set(0.27, 1.22, 0); w.add(l); l.add(part('mo2', () => merge([at(lathe([[0, 0.34], [0.05, 0.28], [0.17, 0.18], [0.155, 0.155], [0, 0.155]], 8)), at(lathe([[0, -0.18], [0.14, -0.18], [0.15, -0.14], [0, -0.14]], 8)), ...[0, 1, 2, 3].map(i => at(cyl(0.011, 0.011, 0.32, 5), Math.cos(i * PI / 2 + PI / 4) * 0.125, 0, Math.sin(i * PI / 2 + PI / 4) * 0.125))]), DARK(), 0.008), new T.Mesh(once('mo3', () => at(ball(0.09, 10), 0, 0, 0, 0, 0, 0, [1, 1.3, 1])), glo('ghost', [0.75, 1.25, 1.18]))); e.tip = new T.Object3D(); l.add(e.tip);
+    a.add(part('mo4', () => at(lathe([[0.03, 0.50], [0.15, 0.43], [0.30, 0.24], [0.38, 0.02], [0.40, -0.20], [0.50, -0.46], [0.56, -0.90]], 26, 0.62, PI * 2 - 1.24), 0, 1.34, -0.04, -0.06), mt.cowl ??= new T.MeshLambertMaterial({ color: 0x3a4345, emissive: 0x010202, side: T.DoubleSide })));
+  },
+  headless(e, a) {
+    const y = e.gh; a.add(new T.Mesh(once('hl0', () => at(cyl(0.15, 0.18, 0.05, 16), 0, 0, 0)), mt.stump ??= new T.MeshLambertMaterial({ color: 0x1a1c1f }))); a.children.at(-1).position.y = y - 0.01; a.add(part('hl1', () => at(tor(0.19, 0.035, 20), 0, 0, 0, PI / 2), BRASS(), 0.008)); a.children.at(-1).position.y = y; e.neck = y + 0.05;
+    const w = e.arm = new T.Group(); w.position.set(-0.68, y * 0.62, 0.24); a.add(w); w.add(part('hl2', () => { const s = new T.Shape(); s.moveTo(-0.11, 0.1); s.lineTo(0.11, 0.1); s.lineTo(0.10, 1.9); s.lineTo(0, 2.2); s.lineTo(-0.10, 1.9); s.lineTo(-0.11, 0.1); return merge([at(new T.ExtrudeGeometry(s, { depth: 0.02, bevelEnabled: true, bevelSize: 0.022, bevelThickness: 0.018, bevelSegments: 1 }), 0, 0, -0.01, 0, PI / 2)]); }, mt.steel2 ??= new T.MeshLambertMaterial({ color: 0x9aa4ac, emissive: 0x030405 }), 0.010)); w.add(part('hl3', () => merge([at(box(0.10, 0.09, 0.62), 0, 0.06, 0), at(cyl(0.032, 0.032, 0.46, 8), 0, -0.20, 0), at(ball(0.065, 10), 0, -0.45, 0)]), BRASS(), 0.008));
+  },
+  miner(e, a) {
+    helmet(a); const w = e.arm = new T.Group(); w.position.set(-0.46, 0.80, 0.16); a.add(w); w.add(part('mi1', () => merge([at(cyl(0.028, 0.034, 1.42, 8), 0, 0.30, 0)]), WOOD(), 0.008));
+    w.add(part('mi2', () => { const s = new T.Shape(); s.moveTo(-0.62, -0.24); s.quadraticCurveTo(-0.34, 0.02, -0.07, 0.07); s.lineTo(0.07, 0.07); s.quadraticCurveTo(0.34, 0.02, 0.60, -0.20); s.lineTo(0.64, -0.13); s.quadraticCurveTo(0.34, 0.15, 0.07, 0.17); s.lineTo(-0.07, 0.17); s.quadraticCurveTo(-0.36, 0.13, -0.62, -0.24); return merge([at(new T.ExtrudeGeometry(s, { depth: 0.05, bevelEnabled: true, bevelSize: 0.012, bevelThickness: 0.014, bevelSegments: 1 }), 0.025, 0.86, 0, 0, -PI / 2), at(box(0.13, 0.19, 0.17), 0, 0.97, 0)]); }, IRON(), 0.008));
+    a.add(part('mi3', () => merge([at(tor(0.335, 0.045, 20), 0, 0.66, 0, PI / 2), at(box(0.17, 0.17, 0.10), 0.20, 0.60, 0.30, 0, 0.6), at(tor(0.40, 0.032, 24), 0, 0.92, 0, PI / 2 - 0.1, 0.75)]), mt.lea ??= new T.MeshLambertMaterial({ color: 0x4a3322, emissive: 0x020100 }), 0.008));
+  },
+  blast(e, a) {
+    helmet(a); const K_ = () => merge([lathe([[0, -0.26], [0.17, -0.26], [0.22, -0.1], [0.22, 0.1], [0.17, 0.26], [0, 0.26]], 14)]), H_ = () => merge([at(tor(0.216, 0.022, 18), 0, 0.13, 0, PI / 2), at(tor(0.216, 0.022, 18), 0, -0.13, 0, PI / 2), at(cyl(0.012, 0.012, 0.16, 5), 0.05, 0.32, 0, 0.3)]);
+    const w = e.arm = new T.Group(); w.position.set(0, 0.92, 0.04); a.add(w); const g = e.keg = new T.Group(); g.position.set(0, 0, 0.52); g.add(part('bl1', K_, mt.kg ??= new T.MeshLambertMaterial({ color: 0x8a5228, emissive: 0x040100 }), 0.008), part('bl2', H_, IRON(), 0.006)); w.add(g);
+    for (const [x, y, z, r] of [[-0.17, 0.98, -0.42, 0.12], [0.19, 0.98, -0.42, -0.12], [0.01, 1.32, -0.36, 0]]) { const q = new T.Group(); q.position.set(x, y, z); q.rotation.set(0.12, 0, r); q.scale.setScalar(0.78); q.add(part('bl1', K_, mt.kg, 0.008), part('bl2', H_, IRON(), 0.006)); a.add(q); }
+    a.add(part('bl3', () => merge([at(tor(0.37, 0.036, 24), 0, 0.90, -0.02, PI / 2 - 0.25, 0.5), at(tor(0.37, 0.036, 24), 0, 0.90, -0.02, PI / 2 - 0.25, -0.5)]), mt.lea ??= new T.MeshLambertMaterial({ color: 0x4a3322, emissive: 0x020100 }), 0.008));
+  },
+  drown(e, a) {
+    const w = e.arm = new T.Group(); w.position.set(-0.47, 0.86, 0.18); a.add(w); w.add(part('dr1', () => merge([at(cyl(0.024, 0.030, 2.0, 8), 0, 0.25, 0)]), WOOD(), 0.008)); w.add(part('dr2', () => merge([at(tor(0.15, 0.024, 14, PI), 0, 1.40, 0, 0, 0, PI), ...[-0.15, 0, 0.15].map(x => at(cyl(0.004, 0.026, x ? 0.30 : 0.42, 6), x, x ? 1.55 : 1.46, 0)), at(cyl(0.045, 0.045, 0.14, 10), 0, 1.24, 0)]), mt.verd ??= new T.MeshLambertMaterial({ color: 0x7fa595, emissive: 0x020403 }), 0.008));
+    a.add(part('dr3', () => merge(Array.from({ length: 15 }, (_, i) => { const an = i * 2.39, y = 1.0 + 0.62 * (i % 5) / 5, r = 0.33 - 0.10 * (i % 5) / 5; return at(new T.PlaneGeometry(0.11, 0.48 + 0.2 * (i % 3), 1, 3), Math.cos(an) * r, y - 0.22, Math.sin(an) * r, 0.14, PI / 2 - an, 0.25 * Math.sin(i * 2)); })), mt.weed ??= new T.MeshLambertMaterial({ color: 0x24401c, emissive: 0x010200, side: T.DoubleSide }), 0.004));
+    a.add(part('dr4', () => merge(Array.from({ length: 9 }, (_, i) => { const an = i * 1.9 + 0.4, y = 0.28 + 0.1 * (i % 4), r = 0.40 - 0.10 * (i % 4) / 4; return at(lathe([[0.02, 0.05], [0.035, 0.045], [0.06, 0], [0, 0]], 8), Math.cos(an) * r, y, Math.sin(an) * r, 0, -an, -PI / 2, 0.9 + 0.5 * (i % 3)); })), STONE(), 0.005));
+  },
   moonk(e, a) { a.add(new T.Mesh(once('mk1', () => merge([at(tor(0.30, 0.03, 20, 4.2), 0, 2.36, 0, 0, 0, -0.53 - 0.52)])), mt.mkg ??= new T.MeshBasicMaterial({ color: new T.Color(0.9, 1.25, 2.0) }))); e.halo = a.children.at(-1); }
 };
+// 礦工的鐵盔：帽沿、額前一盞小燈
+function helmet(a) { a.add(part('hm1', () => merge([at(lathe([[0, 0.24], [0.10, 0.225], [0.20, 0.16], [0.265, 0.05], [0.28, 0], [0.37, -0.03], [0.365, -0.05], [0.26, -0.03]], 24), 0, 1.44, -0.01, -0.06), at(box(0.035, 0.05, 0.50), 0, 1.655, -0.02, -0.06), at(cyl(0.062, 0.072, 0.09, 12), 0, 1.53, 0.27, PI / 2)]), mt.helm ??= new T.MeshLambertMaterial({ color: 0x8f8468, emissive: 0x030201 }), 0.010)); a.add(new T.Mesh(once('hm2', () => at(ball(0.052, 10), 0, 1.53, 0.315, 0, 0, 0, [1, 1, 0.6])), glo('hmg', [2.6, 1.75, 0.75]))); }
 const glass = () => mt.glass ??= new T.MeshLambertMaterial({ color: 0xa9c4ee, emissive: 0x1c2c50 });
 function shards(e) { const o = e.orb = new T.Group(); o.position.y = 1.35; for (let i = 0; i < 6; i++) { const s = part('sd' + i % 3, () => { const g = new T.CylinderGeometry(0.11, 0.05, 0.42 + 0.08 * (i % 3), 3 + i % 2); g.scale(1, 1, 0.22); return merge([g]); }, glass(), 0.010), an = i * PI / 3; s.position.set(Math.cos(an) * 0.78, 0.26 * Math.sin(i * 2.1), Math.sin(an) * 0.78); s.rotation.set(0.3 * Math.sin(i * 3), -an, 0.35 * Math.cos(i * 2)); o.add(s); } return o; }
 export function look(e) {
@@ -306,6 +347,7 @@ export function brood(d, k, H) {
       case 'xbow': e.gun.position.z = 0.42 - 0.16 * Math.max(0, e.rec || 0); e.rec = Math.max(0, (e.rec || 0) - dt * 2.5); e.gun.rotation.x = e.gl > 0 ? clamp(-Math.atan2(P.y + 1 - e.y - 0.9, Math.hypot(P.x - e.x, P.z - e.z)), -0.9, 0.9) : 0.25; break;
       case 'dopp': wield(e); hold(e); { const h = e.hit > 0 ? 0.35 : 0; e.am.emissive.setRGB(h, h, h); } if (e.g.visible && Math.random() < dt * 7) F.glow.add({ x: e.x + R(-0.4, 0.4), y: e.y + R(0.1, 1.9), z: e.z + R(-0.4, 0.4), vy: 0.5, s: 0.045, l: 0.8, c: [0.3, 0.45, 0.9], k: 0 }); break;
       case 'shard': { const a = 0.7 - e.yaw; e.shw.rotation.y = a; if (e.shx !== e.x) { e.shx = e.x; let l = 0; while (l < 2.6 && Math.abs(d.under(e.x + Math.sin(0.7) * (l + 0.3), e.y + 0.3, e.z + Math.cos(0.7) * (l + 0.3))[0] - e.y) < 0.12) l += 0.2; e.shl = l; } const l = Math.max(1, (e.shl + 0.9) / 2), o = l - 0.9; e.shw.scale.set(1.3, 1, l + 0.2); e.shw.position.set(Math.sin(a) * o, 0.045, Math.cos(a) * o); } e.orb.rotation.y = t * 0.9; for (const g of e.gs) if (!g.dead) { const a = Math.atan2(P.x - g.x, P.z - g.z); g.g.position.set(g.x, g.y, g.z); g.g.rotation.set(e.lean || 0, a, 0, 'YXZ'); g.orb.rotation.y = t * 0.9; g.g.visible = e.g.visible; } break;
+      case 'headless': if (e.g.visible && Math.random() < dt * 26) { const y = e.y + (e.neck || 1.9), s = Math.sin(e.yaw) * e.lean * 1.6, c = Math.cos(e.yaw) * e.lean * 1.6; F.glow.add({ x: e.x + s + R(-0.1, 0.1), y, z: e.z + c + R(-0.1, 0.1), vy: R(0.7, 1.7), s: R(0.10, 0.2), gs: -0.2, l: R(0.3, 0.6), c: [0.45, 0.78, 0.74], c2: [0.08, 0.2, 0.24], k: 1, a: 0.7 }); } break;
       case 'moonk': { const on = e.inl !== false && !e.dead; e.gl = ease(e.gl || 0, on ? 1 : 0, 4); e.halo.material = mt.mkg; e.halo.visible = e.gl > 0.3; e.halo.position.y = 0.05 * Math.sin(t * 2); const g = 0.45 + 0.55 * e.gl; e.gm.color.setRGB(0.74 * g, 0.86 * g, 1.16 * g); if (on && e.wd_ && Math.random() < dt * 14) F.glow.add({ x: e.x + R(-0.7, 0.7), y: e.y + R(0.2), z: e.z + R(-0.7, 0.7), vy: R(0.8, 1.8), s: 0.06, l: 0.9, c: [0.35, 0.55, 1.1], k: 0 }); break; }
     }
   };

@@ -1,11 +1,12 @@
 // 各關卡專屬的內容：出入口、謎題、結尾
-import * as T from './three.js?v=ea65960b';
-import { gm, lam } from './world.js?v=ea65960b';
-import { G, S, clamp } from './state.js?v=ea65960b';
-import * as F from './fx.js?v=ea65960b';
-import { P } from './hero.js?v=ea65960b';
-import { sfx } from './audio.js?v=ea65960b';
-import { iceRoom } from './ice.js?v=ea65960b';
+import * as T from './three.js?v=23c9e0b1';
+import { gm, lam } from './world.js?v=23c9e0b1';
+import { G, S, clamp } from './state.js?v=23c9e0b1';
+import * as F from './fx.js?v=23c9e0b1';
+import { P } from './hero.js?v=23c9e0b1';
+import { sfx } from './audio.js?v=23c9e0b1';
+import { iceRoom } from './ice.js?v=23c9e0b1';
+import * as Rite from './rite.js?v=23c9e0b1'; import { makeGuard, GUARD } from './elite.js?v=23c9e0b1'; import { makeLair, LAIR } from './lair.js?v=23c9e0b1'; import { RINGS } from './stats.js?v=23c9e0b1'; import { stones, ringRise, ringGain } from './trove.js?v=23c9e0b1';
 export const EXTRA = {};
 // ---- 腐木棋寨：小卒升變 ----
 // 五個毒池排成一列，石卒從東邊往西走。三道水閘各自牽動幾個池；池號從石卒那頭數起
@@ -83,5 +84,57 @@ EXTRA.castle = (d, D) => {
       if (S.stage === 9 && !G.boss && P.hp > 0 && G.mode === 'play' && P.y > 5 && P.y < 9 && P.z < -40 && P.z > -98 && Math.abs(P.x) < 33) D.api.king();
       D.api.stand(dt, S.stage < 11 && P.z < 40 && P.y > 4 && P.y < 12);
     }
+  };
+};
+// ---- 沉沒的棋墓：灰霧寶箱、兩把武器、渡船、守墓主教 ----
+EXTRA.tomb = (d, D) => {
+  const c = d.trap; let ot = 0; D.api.gbmake(d); const G3 = [0.62, 0.68, 0.68];
+  const open = () => { ot = 0; if (Rite.openChest({ x: c.x, y: c.y, z: c.z, a: c.a, c, ring: 0xaeb9b8, done: () => D.api.mist(() => { c.busy = c.open = 0; D.put([d.START[0], d.START[2], d.START[1], Math.PI]); }) }) === false) return; };
+  const take = (k, w) => { if (d.got[w]) return; d.got[w] = 1; d.sync(); D.save(); D.api.weapon(k); };
+  return {
+    enter() { c.busy = c.open = 0; },
+    opts(q) {
+      if (!c.busy) q(c.x, c.y, c.z, 1.9, '打開寶箱', open);
+      if (!d.got.axe) q(d.AXEAT[0], d.AXEAT[2], d.AXEAT[1], 3.4, '拔起裂棺巨斧', () => take('coffin', 'axe'));
+      if (d.staff.visible && !d.got.staff) { const p = d.staff.position; q(p.x, p.y, p.z, 2.6, '拾起送葬燈杖', () => take('lampstaff', 'staff')); }
+      q(d.DOCK[0] - 8, 0.9, d.DOCK[1] + 10, 6, '搭上渡船', () => D.api.ferry());
+    },
+    step(dt) {
+      // 蓋子掀開以後，灰霧湧出來把人包住
+      if (c.busy && c.li.rotation.x < -0.25) { ot += dt; for (let i = 0; i < 5; i++) { const a = Math.random() * 6.283, r = Math.random() * 0.4; F.dust.add({ x: c.x + Math.cos(a) * r, y: c.y + 0.7, z: c.z + Math.sin(a) * r, vx: Math.cos(a) * 1.6, vy: 0.8 + Math.random() * 1.6, vz: Math.sin(a) * 1.6 + 1.6, s: 0.6, gs: 3.4, l: 1.5, c: G3, a: 0.5, k: 1, dr: 1.2 }); } }
+      const b = G.boss?.cls === 'gb' && G.boss.on, dn = S.camps.bishop; if (!dn && !G.boss && P.hp > 0 && G.mode === 'play' && P.x > 95 && P.x < 153 && P.z > -66 && P.z < -14 && P.y < -80) D.api.gbishop(); if (!b) d.dim = Math.min(1, d.dim + dt * 0.5);
+      D.api.gbstand(dt, !dn && P.y < -60 && P.x > 60);
+    }
+  };
+};
+// ---- 彎月寶庫：走進圓廳，霧門升起；守衛倒下，鐵柵打開 ----
+EXTRA.vault = (d, D) => {
+  const won = (k, x, y, z) => { const i = +k[1]; S.wild[k] = 1; S.kills++; G.drop(x, y + 1, z, GUARD[i].g); d.doors(false); d.halls[i].on = 0; D.api.store(); D.api.area(GUARD[i].n + '　倒下'); sfx('win'); setTimeout(() => d.raise(i), 1400); };
+  const L = GUARD.map((q, i) => { if (S.wild['v' + i]) { d.raise(i, 1); return null; } return makeGuard(i, d.scene, won); }); for (const e of L) if (e) { e.g.visible = true; e.pose(0); }
+  return {
+    guards: L,
+    loot(i, c) { const p = [c.x, c.y + 0.6, c.z]; if (i === 0 || i === 3) stones(i ? 4 : 3, ...p); else if (i === 2) D.api.weapon('khopesh'); else { ringRise(c.kind, ...p, d.scene); ringGain(c.kind); } void RINGS; },
+    step() {
+      const h = d.hall(P.x), e = L[h], on = G.boss?.on && G.boss.vault; d.halls.forEach((q, i) => { q.on = on && i === h ? 1 : 0; }); d.doors(!!on && P.hp > 0);
+      if (e && !e.dead) { if (!G.en.includes(e)) G.en.push(e); if (!G.boss && P.hp > 0 && G.mode === 'play' && !P.fl && P.y < -3 && e.far(P.x, P.z) < 13.4) e.start(); }
+    }
+  };
+};
+// ---- 三座小型地牢：走進圓廳，霧門升起；頭目倒下以後有近路回洞口。盡頭的彎月石門要多花一把黑夜鑰匙 ----
+const DEN = {
+  mine: { a: Math.PI / 2, lost: [31, -26, -82.6], out: '坐礦車回到洞口', back: '廢棄礦坑　入口', loot: { 3: 'pick' } },
+  sluice: { a: 0, lost: [30, -8, -104.6], out: '順著水流出去', back: '淹水的水道　入口' },
+  crypt: { a: -Math.PI / 2, lost: [60, -13, -106], out: '點亮石燈，走回地面', back: '白棋墓穴　入口' }
+};
+for (const k in DEN) EXTRA[k] = (d, D) => {
+  const q = DEN[k], A = d.Lv.arena, id = 'l' + k, m = d.moon, X = d.K.exit; if (S.pz[id]) m.raise(1);
+  const won = (_, x, y, z) => { S.wild[id] = 1; S.kills++; G.drop(x, y + 1, z, LAIR[k].g); d.doors(false); D.api.store(); D.api.area(LAIR[k].n + '　倒下'); sfx('win'); };
+  const [lx, ly, lz] = q.lost, h = d.under(lx, ly, lz)[0], e = S.wild[id] ? null : makeLair(k, A, d.scene, won, { a: q.a, toss: d.toss, lost: { x: lx, y: h > -900 ? h : ly, z: lz } }); if (e) { e.g.visible = true; e.pose(0); }
+  const door = () => { if (!(S.key > 0)) { sfx('no'); return G.toast('門上刻著彎月，中間有一個鎖孔。需要「黑夜鑰匙」'); } S.key--; S.pz[id] = 1; D.api.store(); G.toast(`用掉一把黑夜鑰匙（剩 ${S.key} 把）`); m.raise(); };
+  return {
+    boss: e,
+    ...(q.loot ? { loot(i, c) { const p = [c.x, c.y + 0.6, c.z]; if (q.loot[i]) D.api.weapon(q.loot[i]); else if (c.kind === 'stone') stones(2, ...p); else G.drop(c.x, c.y + 1, c.z, 340); } } : {}),
+    opts(add) { if (!m.open) add(m.x + m.f[0] * 1.1, m.y, m.z + m.f[1] * 1.1, 2.2, S.key > 0 ? '使用黑夜鑰匙' : '查看石門', door); if (S.wild[id] && X) add(X[0], X[1], X[2], 2.6, q.out, () => D.api.home([0, 0.1, -4, 0], q.back)); },
+    step() { const on = G.boss?.on && G.boss.lair; d.doors(!!on && P.hp > 0); if (e && !e.dead) { if (!G.en.includes(e)) G.en.push(e); if (!G.boss && P.hp > 0 && G.mode === 'play' && !P.fl && Math.abs(P.y - A.y) < 3 && e.far(P.x, P.z) < A.R - 1.4) e.start(); } }
   };
 };

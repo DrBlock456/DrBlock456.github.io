@@ -1,10 +1,10 @@
 // 武器的取得與裝備欄：鐵匠鋪、插在石堆上的名器、兩格快捷欄
-import * as T from './three.js?v=ea65960b';
-import { scene, W, M, DYN, gm, lam, floorY, blocked } from './world.js?v=ea65960b';
-import { loadModel } from './model.js?v=ea65960b';
-import { G, S } from './state.js?v=ea65960b';
-import { olMesh } from './foes.js?v=ea65960b';
-import * as F from './fx.js?v=ea65960b'; import { sfx } from './audio.js?v=ea65960b'; import * as H from './hero.js?v=ea65960b'; import { MW, SK } from './arms.js?v=ea65960b'; import * as Q from './stats.js?v=ea65960b'; import { STONE_IC } from './trove.js?v=ea65960b';
+import * as T from './three.js?v=23c9e0b1';
+import { scene, W, M, DYN, gm, lam, floorY, blocked } from './world.js?v=23c9e0b1';
+import { loadModel } from './model.js?v=23c9e0b1'; import { RELIC } from './relic.js?v=23c9e0b1';
+import { G, S } from './state.js?v=23c9e0b1';
+import { olMesh } from './foes.js?v=23c9e0b1';
+import * as F from './fx.js?v=23c9e0b1'; import { sfx } from './audio.js?v=23c9e0b1'; import * as H from './hero.js?v=23c9e0b1'; import { MW, SK } from './arms.js?v=23c9e0b1'; import * as Q from './stats.js?v=23c9e0b1'; import { KEY_IC, KEYQ, STONE_IC } from './trove.js?v=23c9e0b1';
 const { P } = H, V = T.Vector3, { R } = F;
 export const info = k => H.WP[k] || MW[k], isGun = k => !!H.WP[k], has = k => isGun(k) ? S.weapons.includes(k) : S.mel.includes(k);
 export const ic = (k, c = '') => `<i class="ic i-${k} ${c}"></i>`;
@@ -19,13 +19,13 @@ export async function gain(k, say, got) {
   await new Promise(ok => A.panel(`<h3>帶上${q.n}？</h3><p style="text-align:center">快捷欄滿了，要換下哪一把？換下的會收進裝備欄，隨時可以換回來。</p>${e.s.map((o, i) => `<button data-a="${i}" class="wr">${ic(o)}<span>換下${info(o).n}</span></button>`).join('')}<button data-a="x" class="go">先收著</button>`, a => { if (a !== 'x') { e.s[+a] = k; e.i = +a; H.sync(); } A.store(); A.closeP(); ok(); }));
 }
 // ---- 裝備欄：左邊兩格快捷欄，中間所有武器，右邊說明。點一下或拖過去就換 ----
-const GUNS = ['gun1', 'gun2', 'gun3', 'gun4', 'gun5', 'gun6', 'gun7', 'gun8'], MELS = ['knife', 'longsword', 'dagger', 'katana', 'greatsword', 'ultra', 'hammer', 'sword', 'scythe', 'spear', 'glaive'];
-const RT = { gun1: [4, 2, 2], gun2: [5, 1, 5], gun3: [3, 5, 1], gun4: [5, 1, 4], gun5: [3, 5, 2], gun6: [3, 3, 5], gun7: [4, 5, 4], gun8: [3, 2, 3], longsword: [2, 4, 2], knife: [1, 5, 1], dagger: [1, 5, 1], katana: [3, 4, 3], greatsword: [4, 2, 4], ultra: [5, 1, 5], hammer: [5, 1, 3], sword: [3, 4, 2], scythe: [3, 3, 3], spear: [3, 5, 4], glaive: [4, 2, 4] };
+const GUNS = ['gun1', 'gun2', 'gun3', 'gun4', 'gun5', 'gun6', 'gun7', 'gun8'], MELS = ['knife', 'longsword', 'dagger', 'katana', 'greatsword', 'ultra', 'hammer', 'sword', 'scythe', 'spear', 'glaive', 'coffin', 'lampstaff', 'oath', 'khopesh', 'pick'];
+const RT = { gun1: [4, 2, 2], gun2: [5, 1, 5], gun3: [3, 5, 1], gun4: [5, 1, 4], gun5: [3, 5, 2], gun6: [3, 3, 5], gun7: [4, 5, 4], gun8: [3, 2, 3], longsword: [2, 4, 2], knife: [1, 5, 1], dagger: [1, 5, 1], katana: [3, 4, 3], greatsword: [4, 2, 4], ultra: [5, 1, 5], hammer: [5, 1, 3], sword: [3, 4, 2], scythe: [3, 3, 3], spear: [3, 5, 4], glaive: [4, 2, 4], coffin: [5, 1, 4], lampstaff: [4, 3, 4], oath: [3, 4, 3], khopesh: [4, 3, 3], pick: [5, 1, 4] };
 const isR = k => !!Q.RINGS[k];
 // 裝備欄共用的格子：左邊兩把武器、兩枚戒指；中間是全部的武器和戒指
 const LEFT = (e, sel) => [0, 1].map(i => { const k = e.s[i]; return `<button data-a="s${i}" data-w="${k || ''}" class="sl ${sel === i ? 'on' : ''}"><kbd>${i + 1}</kbd>${k ? ic(k) : '<i class="ic no"></i>'}<span>${k ? info(k).n + Q.plus(k) : '空格'}</span></button>`; }).join('') + `<div class="rs">${[0, 1].map(i => { const k = S.rw[i]; return `<button data-a="r${i}" class="rl ${sel === 'r' + i ? 'on' : ''}">${k ? Q.ringIcon(k) : '<i class="ic rg no"></i>'}<span>${k ? Q.RINGS[k].n : '戒指'}</span></button>`; }).join('')}</div>`;
 const GRID = (e, cur) => { const tile = k => { const o = e.s.indexOf(k), h = has(k); return `<button data-a="${k}" ${h ? `data-w="${k}"` : ''} class="tl ${cur === k ? 'cu' : ''} ${o >= 0 ? 'eq' : ''} ${h ? '' : 'un'}">${o >= 0 ? `<kbd>${o + 1}</kbd>` : ''}${ic(k, h ? '' : 'dk')}<span>${h ? info(k).n + Q.plus(k) : '？？？'}</span></button>`; }, rt = k => { const h = S.rings.includes(k); return `<button data-a="${k}" class="tl ${cur === k ? 'cu' : ''} ${Q.worn(k) ? 'eq' : ''} ${h ? '' : 'un'}">${Q.ringIcon(k, h ? '' : 'dk')}<span>${h ? Q.RINGS[k].n : '？？？'}</span></button>`; };
-  return `<h4>槍械</h4><div class="gr">${GUNS.map(tile).join('')}</div><h4>近戰武器</h4><div class="gr">${MELS.map(tile).join('')}</div><h4>戒指　${S.rings.length}／12</h4><div class="gr">${Object.keys(Q.RINGS).map(rt).join('')}</div>`; };
+  return `<h4>槍械</h4><div class="gr">${GUNS.map(tile).join('')}</div><h4>近戰武器</h4><div class="gr">${MELS.map(tile).join('')}</div><h4>戒指　${S.rings.length}／${Object.keys(Q.RINGS).length}</h4><div class="gr">${Object.keys(Q.RINGS).map(rt).join('')}</div><h4>道具</h4><p class="lo">${KEY_IC}<span><b>${KEYQ.n}　×${S.key}</b><br>${KEYQ.d}</span></p>`; };
 const TIP = '<p class="tip">一次帶兩把武器、戴兩枚戒指。先點左邊的格子，再點想換上的東西；武器也可以直接拖過去。</p><button data-a="x" class="go">關閉</button>';
 // 選到戒指時的畫面。sel 是 'r0' 或 'r1'
 function ringKit(back, sel, cur) {
@@ -54,18 +54,19 @@ addEventListener('pointerdown', e => { const b = e.target.closest?.('.card.eq [d
 addEventListener('pointermove', e => { if (!drag.k || e.pointerId !== drag.id) return; if (!drag.g) { if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 9) return; drag.g = document.createElement('div'); drag.g.className = 'dg'; drag.g.innerHTML = ic(drag.k); document.body.append(drag.g); } drag.g.style.transform = `translate(${e.clientX}px,${e.clientY}px) translate(-50%,-50%)`; const s = document.elementFromPoint(e.clientX, e.clientY)?.closest('.eqs .sl'); for (const q of document.querySelectorAll('.eqs .sl')) q.classList.toggle('dr', q === s); });
 const drop = e => { if (e.pointerId !== drag.id) return; const k = drag.k, g = drag.g; drag.k = drag.g = null; if (!g) return; g.remove(); drag.t = performance.now(); const s = e.type === 'pointerup' && document.elementFromPoint(e.clientX, e.clientY)?.closest('.eqs .sl'); if (s) drag.done(k, +s.dataset.a[1]); }; addEventListener('pointerup', drop); addEventListener('pointercancel', drop);
 // ---- 模型在背景慢慢下載 ----
-const LIST = ['smith', 'cairn', 'longsword', 'dagger', 'katana', 'greatsword', 'ultra', 'hammer', 'gun6', 'scythe', 'spear', 'glaive', 'gun7b', 'gun7', 'gun8'], P_ = {}, wait = [];
-export const need = k => P_[k] ??= (async () => { if (k === 'gun7') await need('gun7b'); if (!M[k] && LIST.includes(k)) M[k] = await loadModel(k); if (info(k)) H.addGuns([k]); else if (!M[k]) return; })().catch(() => { delete P_[k]; });
+const LIST = ['smith', 'cairn', 'longsword', 'dagger', 'katana', 'greatsword', 'ultra', 'hammer', 'gun6', 'scythe', 'spear', 'glaive', 'gun7b', 'gun7', 'gun8', 'coffin', 'lampstaff', 'oath', 'khopesh', 'pick'], P_ = {}, wait = [];
+export const need = k => P_[k] ??= (async () => { if (k === 'gun7') await need('gun7b'); if (!M[k] && LIST.includes(k)) M[k] = RELIC[k] ? RELIC[k]() : await loadModel(k); if (info(k)) H.addGuns([k]); else if (!M[k]) return; })().catch(() => { delete P_[k]; });
 export async function loadArms() { for (const k of [...(S.eq?.s || []), ...LIST]) if (LIST.includes(k)) { await need(k); if (M[k]) for (let i = wait.length - 1; i >= 0; i--) if (wait[i].n.every(q => M[q])) wait.splice(i, 1)[0].f(); } }
 const when = (n, f) => { if (n.every(q => M[q])) f(); else wait.push({ n, f }); };
 // ---- 鐵匠鋪 ----
-const SHOP = { gun1: 120, dagger: 150, longsword: 200, katana: 450, greatsword: 550, hammer: 800, ultra: 950, gun6: 1200 }, LORE = { sword: ['冰晶聖劍'], scythe: ['血鐮刀'], spear: ['龍膽亮銀槍'], glaive: ['鬼龍斬月刀'], gun8: ['毒龍涎'], gun7: ['蜂王加特林'] };
+const SHOP = { gun1: 120, dagger: 150, longsword: 200, katana: 450, greatsword: 550, hammer: 800, ultra: 950, gun6: 1200 }, LORE = { sword: ['冰晶聖劍'], scythe: ['血鐮刀'], spear: ['龍膽亮銀槍'], glaive: ['鬼龍斬月刀'], gun8: ['毒龍涎'], coffin: ['裂棺巨斧'], lampstaff: ['送葬燈杖'], oath: ['斷誓軍刀'], khopesh: ['殘月彎刀'], pick: ['開山鎬'], gun7: ['蜂王加特林'] };
 async function smith() {
   if (!S.talk.sm) { S.talk.sm = 1; await A.talk('黑鐵匠', ['陛下！爐子還熱著，我一直等您回來。', '架上的都是我打的，從匕首到特大劍都有，付得起就拿走。', '更好的武器我打不出來。牠們散在各地，我把聽到的傳聞都記在牆上了。']); A.store(); } shop();
 }
+const KEYS = 2, KEYC = 3000; // 黑夜鑰匙：只賣兩把
 function shop(keep) {
   const st = keep ? A.scroll() : 0, rows = Object.entries(SHOP).filter(([k]) => k !== 'gun1' || !has(k)).map(([k, c]) => `<button data-a="${k}" class="wr" ${has(k) || S.gold < c ? 'disabled' : ''}>${ic(k)}<span>${info(k).n}<br><small>${info(k).desc}</small><br><small class="sk">戰技　${SK[k].n}：${SK[k].d}</small></span><span>${has(k) ? '已有' : c + ' 金'}</span></button>`).join('');
-  A.panel(`<h3>黑鐵匠</h3><p style="text-align:center">持有 ${S.gold} 金　強化石 ${S.stone} 顆</p><button data-a="up" class="go">強化武器</button><h4>架上的武器</h4>${rows}<h4>傳說中的武器</h4>${Object.entries(LORE).map(([k, [n]]) => `<p class="lo">${ic(k, has(k) ? '' : 'dk')}<span><b>${n}</b>${has(k) ? '　已取得' : '<br>？？？'}</span></p>`).join('')}<button data-a="x" class="go">離開</button>`, async a => { if (a === 'up') return forge(); A.closeP(); if (!SHOP[a] || has(a) || S.gold < SHOP[a]) return; S.gold -= SHOP[a]; sfx('coin'); await gain(a); }); if (st) A.scroll(st);
+  A.panel(`<h3>黑鐵匠</h3><p style="text-align:center">持有 ${S.gold} 金　強化石 ${S.stone} 顆</p><button data-a="up" class="go">強化武器</button><h4>架上的武器</h4>${rows}<h4>道具</h4><button data-a="key" class="wr" ${S.kb >= KEYS || S.gold < KEYC ? 'disabled' : ''}>${KEY_IC}<span>${KEYQ.n}<br><small>${KEYQ.d}</small><br><small class="sk">剩 ${KEYS - S.kb} 把　持有 ${S.key} 把</small></span><span>${S.kb >= KEYS ? '賣完了' : KEYC + ' 金'}</span></button><h4>傳說中的武器</h4>${Object.entries(LORE).map(([k, [n]]) => `<p class="lo">${ic(k, has(k) ? '' : 'dk')}<span><b>${n}</b>${has(k) ? '　已取得' : '<br>？？？'}</span></p>`).join('')}<button data-a="x" class="go">離開</button>`, async a => { if (a === 'up') return forge(); if (a === 'key') { if (S.kb >= KEYS || S.gold < KEYC) return; S.gold -= KEYC; S.kb++; S.key++; sfx('coin'); G.toast(`黑夜鑰匙 +1（共 ${S.key} 把）`); A.store(); return shop(1); } A.closeP(); if (!SHOP[a] || has(a) || S.gold < SHOP[a]) return; S.gold -= SHOP[a]; sfx('coin'); await gain(a); }); if (st) A.scroll(st);
 }
 // 用強化石強化武器：每級傷害 +8%，最高 +5
 function forge(st = 0) {

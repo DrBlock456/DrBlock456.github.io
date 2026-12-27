@@ -1,10 +1,10 @@
 // 白棋：每種棋子用自己的走法攻擊（方向固定在東西南北與斜角，地上會先亮格子）
-import { kneel } from './poise.js?v=ea65960b'; import { power, best } from './stats.js?v=ea65960b';
-import * as T from './three.js?v=ea65960b';
-import { scene, M, W, gm, floorY, blocked, move, ray, DYN } from './world.js?v=ea65960b';
-import { G, S, HARD, BHP, clamp, damp, angd } from './state.js?v=ea65960b';
-import * as F from './fx.js?v=ea65960b';
-import { sfx } from './audio.js?v=ea65960b';
+import { kneel } from './poise.js?v=23c9e0b1'; import { power, best } from './stats.js?v=23c9e0b1';
+import * as T from './three.js?v=23c9e0b1';
+import { scene, M, W, gm, floorY, blocked, move, ray, DYN } from './world.js?v=23c9e0b1';
+import { G, S, HARD, BHP, clamp, damp, angd } from './state.js?v=23c9e0b1';
+import * as F0 from './fx.js?v=23c9e0b1'; import * as VF from './vfx.js?v=23c9e0b1'; const F = F0, big = e => e.t.king || e.t.elite ? VF : F0;
+import { sfx } from './audio.js?v=23c9e0b1';
 const { R } = F, V = T.Vector3, H = Math.PI / 4;
 export const TY = {
   pawn: { n: '白兵', hp: 34, s: 0.0165, r: 0.6, v: 3.6, g: 12, see: 30, dirs: [1, 3, 5, 7] }, knight: { n: '白騎士', hp: 80, s: 0.0185, r: 0.7, v: 4.2, g: 30, see: 36, dirs: [] }, bishop: { n: '白主教', hp: 60, s: 0.0180, r: 0.62, v: 3.8, g: 28, see: 42, dirs: [1, 3, 5, 7] },
@@ -86,7 +86,7 @@ export class Foe {
     }
   }
   fire() { // 攻擊開始
-    const p = G.p; switch (this.ty) {
+    const F = big(this), p = G.p; switch (this.ty) {
       case 'knight': this.fx = this.x; this.fz = this.z; this.k = 0; sfx('jump', this.x, this.z); break;
       case 'bishop': this.beam([this.a]); break;
       case 'guard': { const a = this.a, s = Math.sin(a), c = Math.cos(a), y = this.y + this.h * 0.45; if (this.atk) { F.trail({ x: this.x + s, y, z: this.z + c }, { x: this.x + s * 9, y, z: this.z + c * 9 }, 0.12, [1, 0.85, 0.5], 0.26, 0.5); F.puff(this.x + s * 5, this.y, this.z + c * 5, 6); if (this.inStrip(a, 9.2, 2.2) && Math.abs(p.y - this.y) < 2.2) G.hurtP(26 * this.dmg, this, s * 9, c * 9); } else { F.arc({ x: this.x + s * 1.4, y: this.y + 1, z: this.z + c * 1.4, rot: a - Math.PI / 2, tilt: 0.12, s0: 2.6, s1: 4.6, l: 0.32, c: [1, 0.8, 0.4] }); const dx = p.x - this.x, dz = p.z - this.z, al = dx * s + dz * c, ac = Math.abs(dx * c - dz * s); if (al > -0.4 && al < 5.6 && ac < 3.8 && Math.abs(p.y - this.y) < 2.2) G.hurtP(22 * this.dmg, this, s * 7, c * 7); } sfx('slash', this.x, this.z); this.st = 'rec'; this.k = 1.25; this.cd = R(1.2, 2.2); break; }
@@ -100,7 +100,7 @@ export class Foe {
       case 'wking': if (this.atk === 'slam') { if (Math.max(Math.abs(p.x - this.x), Math.abs(p.z - this.z)) < 4.8) G.hurtP(26 * this.dmg, this); F.arc({ x: this.x, y: this.y + 0.3, z: this.z, full: 1, s0: 1, s1: 6, l: 0.45, c: [1, 0.8, 0.35] }); F.puff(this.x, this.y, this.z, 16, { s: 1.4, v: 6 }); sfx('thud', this.x, this.z); G.shakeAt(this.x, this.z, 0.4); this.cd = R(1.6, 2.4); } else { F.arc({ x: this.x, y: this.y + 2, z: this.z, full: 1, s0: 1, s1: 14, l: 0.7, c: [1, 0.35, 0.2] }); sfx('neigh', this.x, this.z); let n = 0; for (const e of G.en) if (e.camp === this.camp) { e.buff = 7; n++; if (e.st === 'idle') e.st = 'chase'; } for (let i = 0; i < 2 && n < 9; i++, n++) { const a = R(6.28), x = this.x + Math.cos(a) * 4, z = this.z + Math.sin(a) * 4; if (blocked(x, z, 0.8)) continue; const e = new Foe('pawn', x, z, { camp: this.camp }); e.gk = 0.3; e.st = 'spawn'; e.k = 0.8; F.puff(x, floorY(x, z), z, 8); } } this.st = 'rec'; this.k = 0.7; break;
     }
   }
-  beam(as, l = 33, c = this.gl && W.void ? [0.7, 0.35, 1] : [1, 0.72, 0.25]) { const y = this.y + this.h * 0.55; for (const a of as) { const d = new V(Math.sin(a), 0, Math.cos(a)); let q = new V(this.x, y, this.z).addScaledVector(d, 0.8); const n = Math.ceil(l / 3); for (let i = 0; i < n; i++) { const e = q.clone().addScaledVector(d, 3); e.y = (W.void ? Math.max(this.y, floorY(e.x, e.z)) : floorY(e.x, e.z)) + 1.2; F.trail(q, e, 0.42, c, 0.34); F.trail(q, e, 0.14, [1, 1, 0.85], 0.42); if (i % 2) F.spark(e.x, e.y, e.z, 3, [1, 0.8, 0.4], 4); q = e; } if (this.inStrip(a, l, 2.2) && Math.abs(G.p.y - floorY(G.p.x, G.p.z)) < 2.2) G.hurtP(20 * this.dmg, this); } F.flash(this.x, y, this.z, 1.6, [1, 0.8, 0.4], 0.16); sfx('gun2', this.x, this.z); this.st = 'rec'; this.k = 0.8; this.cd = this.t.elite ? R(0.7, 1.4) : R(2.2, 3.4); }
+  beam(as, l = 33, c = this.gl && W.void ? [0.7, 0.35, 1] : [1, 0.72, 0.25]) { const F = big(this), y = this.y + this.h * 0.55; for (const a of as) { const d = new V(Math.sin(a), 0, Math.cos(a)); let q = new V(this.x, y, this.z).addScaledVector(d, 0.8); const n = Math.ceil(l / 3); for (let i = 0; i < n; i++) { const e = q.clone().addScaledVector(d, 3); e.y = (W.void ? Math.max(this.y, floorY(e.x, e.z)) : floorY(e.x, e.z)) + 1.2; F.trail(q, e, 0.42, c, 0.34); F.trail(q, e, 0.14, [1, 1, 0.85], 0.42); if (i % 2) F.spark(e.x, e.y, e.z, 3, [1, 0.8, 0.4], 4); q = e; } if (this.inStrip(a, l, 2.2) && Math.abs(G.p.y - floorY(G.p.x, G.p.z)) < 2.2) G.hurtP(20 * this.dmg, this); } F.flash(this.x, y, this.z, 1.6, [1, 0.8, 0.4], 0.16); sfx('gun2', this.x, this.z); this.st = 'rec'; this.k = 0.8; this.cd = this.t.elite ? R(0.7, 1.4) : R(2.2, 3.4); }
   dash(s, v, l, w, dmg, kb) { const st = v * s, hit = move(this, Math.sin(this.a) * st, Math.cos(this.a) * st, this.r * 0.8, { steep: 2.2 }); this.y = floorY(this.x, this.z); this.run = (this.run || 0) + st; this.lean = 0.3; if (Math.random() < 0.7) F.puff(this.x, this.y, this.z, 1, { s: this.r }); if (!this.hitP && Math.hypot(G.p.x - this.x, G.p.z - this.z) < this.r + w && G.p.y - this.y < this.h * 0.8) { this.hitP = 1; G.hurtP(dmg * this.dmg, this, Math.sin(this.a) * kb, Math.cos(this.a) * kb); } if (hit || this.run > l) { this.run = 0; this.lean = 0; return hit ? 2 : 1; } return 0; }
   act(s) {
     this.want = this.a; switch (this.ty) {

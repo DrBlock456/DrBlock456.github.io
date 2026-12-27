@@ -1,8 +1,8 @@
 // 真正的終局：棋神。右手太陽、左手新月、頭是一顆黑洞。四階段：棋魂 → 太陽 → 月亮 → 黑洞
-import * as T from './three.js?v=ea65960b';
-import { scene, M, W, gm, lam, floorY } from './world.js?v=ea65960b';
-import { G, S, HARD, BHP, clamp, damp, angd } from './state.js?v=ea65960b';
-import * as F from './fx.js?v=ea65960b'; import { sfx } from './audio.js?v=ea65960b'; import { Foe } from './foes.js?v=ea65960b'; import { Sov } from './sov.js?v=ea65960b'; import { crumble, mend } from './void.js?v=ea65960b'; import { mir } from './brig.js?v=ea65960b'; import { GD } from './bdef.js?v=ea65960b'; import { ring, pool, wave, pick, healing, lead, track } from './bfx.js?v=ea65960b';
+import * as T from './three.js?v=23c9e0b1';
+import { scene, M, W, gm, lam, floorY } from './world.js?v=23c9e0b1';
+import { G, S, HARD, BHP, clamp, damp, angd } from './state.js?v=23c9e0b1';
+import * as F from './vfx.js?v=23c9e0b1'; import { sfx } from './audio.js?v=23c9e0b1'; import { Foe } from './foes.js?v=23c9e0b1'; import { Sov } from './sov.js?v=23c9e0b1'; import { crumble, mend } from './void.js?v=23c9e0b1'; import { mir } from './brig.js?v=23c9e0b1'; import { GD } from './bdef.js?v=23c9e0b1'; import { ring, pool, wave, pick, healing, lead, track } from './bfx.js?v=23c9e0b1';
 const { R } = F, V = T.Vector3, C = 5, N = 12, SU = [1, 0.66, 0.14], SD = [1, 0.32, 0.02], MO = [0.52, 0.76, 1], VI = [0.70, 0.36, 1], WH = [1, 0.95, 1], BLUE = [0.15, 0.65, 1];
 const ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 const Q = GD.Q; for (const [a, b] of [['lu', 'ru'], ['ld', 'rd'], ['ls', 'rs'], ['lt', 'rt']]) Q[a] = mir(Q[b]);
@@ -91,7 +91,7 @@ export class God extends Sov {
       if (k < t) return true; scene.remove(g); F.shatter(x, y, z, 3.4, 16, [[0.6, 0.4, 1], [0.3, 0.16, 0.5]], 1.5); F.arc({ x, y: y + 0.6, z, full: 1, s0: 2, s1: 12, l: 0.5, c: VI }); for (const [i, j] of L) this.jet(this.cx(i), y, this.cz(j), VI, [0.26, 0.03, 0.75]); sfx('shatter'); sfx('boom'); G.shakeAt(x, z, 0.7); this.strike(L, 25); return false; });
   }
   // 大範圍攻擊用的薄火柱：顏色濃、不會把整片畫面洗白
-  jet(x, y, z, c, d, n = 1) { const q = Math.hypot(x - G.cam.position.x, z - G.cam.position.z) < 6 ? 0.35 : 0.8; for (let i = 0; i < n; i++) F.glow.add({ x: x + R(-1.8, 1.8), y, z: z + R(-1.8, 1.8), vy: R(7, 15), s: R(0.8, 1.4), gs: 0.5, l: R(0.35, 0.7), c, c2: d, k: 1, a: q, dr: 1.2 }); }
+  jet(x, y, z, c, d, n = 1) { const q = Math.hypot(x - G.cam.position.x, z - G.cam.position.z) < 6 ? 0.35 : 0.8; F.pillar(x + R(-0.6, 0.6), y, z + R(-0.6, 0.6), R(1.3, 1.9), R(6, 11), c, R(0.45, 0.75), q + 0.2); if (R(1) < 0.6) F.streaks(x, y + 0.2, z, 3, c, 9, { u: 1.6 }); for (let i = 0; i < n; i++) F.glow.add({ x: x + R(-1.8, 1.8), y, z: z + R(-1.8, 1.8), vy: R(4, 10), s: R(0.5, 1), gs: 0.5, l: R(0.35, 0.7), c, c2: d, k: 1, a: q, dr: 1.2 }); }
   strike(L, d, kx = 0, kz = 0) { const p = G.p, i = this.col(p.x), j = this.row(p.z); if (p.y - this.y < 3 && L.some(q => q[0] === i && q[1] === j)) G.hurtP(d, this, kx, kz); }
   // 環繞的小棋子砸過來
   toss(x, z, t, i) { const c = this.col(x), r = this.row(z), X = this.cx(c), Z = this.cz(r), L = [[c, r]], ty = ['pawn', 'knight', 'bishop', 'rook'][i % 4], s = this.at(i % 2 ? 105 : -105, 170, 10), g = new T.Mesh(gm(ty), lam(i & 1 ? ty === 'rook' ? 'rook' : ty + 'B' : ty)); if (i % 3 === 0) L.push([c + 1, r], [c - 1, r], [c, r + 1], [c, r - 1]); for (const q of L) this.cell(...q, t); g.scale.setScalar(0.026); scene.add(g); let k = 0; this.shot((dt, end) => { k += dt; const u = clamp(k / t, 0, 1); if (end) { scene.remove(g); return false; } g.position.set(s.x + (X - s.x) * u, s.y + (this.y - s.y) * u * u + Math.sin(u * 3.14) * 5, s.z + (Z - s.z) * u); g.rotation.set(k * 7, k * 3, 0); F.glow.add({ x: g.position.x, y: g.position.y, z: g.position.z, s: 0.8, l: 0.28, c: VI, k: 1, a: 0.6 }); if (u < 1) return true; scene.remove(g); F.boom(X, this.y, Z, 3.4, false); F.shatter(X, this.y, Z, 1.6, 9, i & 1 ? [0.2, 0.16, 0.2] : [0.9, 0.85, 0.75], 1.3); sfx('shatter'); sfx('thud'); G.shakeAt(X, Z, 0.45); this.strike(L, 20); return false; }); }

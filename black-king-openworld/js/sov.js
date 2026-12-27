@@ -1,10 +1,10 @@
 // 最終魔王：白色君王。王座廣場 12×12、5 公尺一格；審判、震波、騎士步、王車易位、兵線會先亮格子，揮劍和突刺看牠的動作
-import * as T from './three.js?v=ea65960b';
-import { M, W, gm, lam, floorY } from './world.js?v=ea65960b';
-import { G, S, HARD, BHP, clamp, damp, angd } from './state.js?v=ea65960b';
-import * as F from './fx.js?v=ea65960b'; import { sfx } from './audio.js?v=ea65960b'; import { Foe } from './foes.js?v=ea65960b';
-import { BRig, Anim } from './brig.js?v=ea65960b'; import { KG, GD, halo } from './bdef.js?v=ea65960b';
-import { Ribbon, swipe, lead, track, pick, healing, wave, dart, lightBlade } from './bfx.js?v=ea65960b';
+import * as T from './three.js?v=23c9e0b1';
+import { M, W, gm, lam, floorY } from './world.js?v=23c9e0b1';
+import { G, S, HARD, BHP, clamp, damp, angd } from './state.js?v=23c9e0b1';
+import * as F from './vfx.js?v=23c9e0b1'; import { sfx } from './audio.js?v=23c9e0b1'; import { Foe } from './foes.js?v=23c9e0b1';
+import { BRig, Anim } from './brig.js?v=23c9e0b1'; import { KG, GD, halo } from './bdef.js?v=23c9e0b1';
+import { Ribbon, swipe, lead, track, pick, healing, wave, dart, lightBlade } from './bfx.js?v=23c9e0b1';
 const { R } = F, V = T.Vector3, SC0 = 0.042, C = 5, N = 12, AU = [1, 0.78, 0.30], AD = [1, 0.50, 0.06], WH = [1, 0.97, 0.85], HO = [0.55, 0.72, 1];
 const ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 const LB = 165, H = { h: 'sw', dm: 13 }, Q = KG.Q;
@@ -73,7 +73,7 @@ export class Sov {
   f_van() { const c = this.at(0, 100, 0); this.g.visible = false; this.col3(this.x, this.y, this.z, 16); F.spark(c.x, c.y, c.z, 40, AU, 13, { s: 2 }); F.flash(c.x, c.y, c.z, 5, AU, 0.14); F.arc({ x: this.x, y: this.y + 1, z: this.z, full: 1, s0: 6, s1: 1, l: 0.3, c: AU }); sfx('dodge'); }
   f_app() { const p = G.p, m = Math.hypot(p.vx, p.vz) > 1.5 ? Math.atan2(p.vx, p.vz) : p.yaw, f = m + (this.ji++ % 2 ? 0 : Math.PI) + R(-0.5, 0.5), D = 6.4; let X = p.x + Math.sin(f) * D, Z = p.z + Math.cos(f) * D; if (Math.max(Math.abs(X - this.hx), Math.abs(Z - this.hz)) > 25) { X = p.x * 2 - X; Z = p.z * 2 - Z; } this.x = clamp(X, this.hx - 25, this.hx + 25); this.z = clamp(Z, this.hz - 25, this.hz + 25); this.yaw = this.want = Math.atan2(p.x - this.x, p.z - this.z); this.g.visible = true; this.col3(this.x, this.y, this.z, 14); F.arc({ x: this.x, y: this.y + 0.5, z: this.z, full: 1, s0: 1, s1: 6, l: 0.35, c: AU }); sfx('zap'); }
   mark() { this.L = []; for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) if ((i + j) % 2 === this.bc) { this.L.push([i, j]); this.cell(i, j, this.k); } G.toast(this.bc ? '黑格審判——站到白格' : '白格審判——站到黑格'); sfx('warn'); this.shotp([[this.k * 0.4, 'up', 2, {}], [this.k * 0.52, 'up', 0, {}], [this.k * 0.08, 'pl', 1, {}], [0.4, 'pl', 0, {}]]); }
-  col3(x, y, z, n = 4, c = AU, d = AD) { for (let q = 0; q < n; q++) F.glow.add({ x: x + R(-2.3, 2.3), y, z: z + R(-2.3, 2.3), vy: R(6, 17), s: R(0.9, 1.7), gs: 0.8, l: R(0.35, 0.8), c: [1, 0.97, 0.82], c2: d, k: 1, a: 0.85, dr: 1.2 }); }
+  col3(x, y, z, n = 4, c = AU, d = AD) { const b = n > 9; F.pillar(x, y, z, b ? 2.6 : R(1.2, 1.7), b ? 13 : R(5, 9), c, b ? 0.75 : R(0.4, 0.65)); F.streaks(x, y + 0.2, z, b ? 18 : 3, c, b ? 11 : 9, { u: 1.6 }); if (b) F.wall({ x, y, z, r: 1, r1: 5.5, h: 1.8, l: 0.45, c }); for (let q = 0; q < Math.min(8, n * 0.6); q++) F.glow.add({ x: x + R(-2, 2), y, z: z + R(-2, 2), vy: R(4, 12), s: R(0.45, 0.95), gs: 0.5, l: R(0.35, 0.7), c, c2: d, k: 1, a: 0.85, dr: 1.2 }); }
   // 天降巨劍，劍落處的整列整行（或兩條斜線）一起燒起來
   judge(c, r, t, dg) {
     const x = this.cx(c), z = this.cz(r), y = floorY(x, z), L = []; for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) if (dg ? Math.abs(i - c) === Math.abs(j - r) : i === c || j === r) { L.push([i, j]); this.cell(i, j, t); } sfx('warn');

@@ -1,8 +1,8 @@
-// 鎖定敵人：鏡頭跟著牠、主角面向牠；左右快速一撥就換下一個
-import * as T from './three.js?v=890ada90';
-import { G, clamp, angd } from './state.js?v=890ada90';
-import { W, ray } from './world.js?v=890ada90';
-import { P, cam, WP } from './hero.js?v=890ada90'; import { sfx } from './audio.js?v=890ada90';
+// 鎖定敵人：鏡頭跟著牠、主角面向牠；左右快速一撥就換下一個；打倒了就解除，不會自己轉去找下一個
+import * as T from './three.js?v=741a98e1';
+import { G, clamp, angd } from './state.js?v=741a98e1';
+import { W, ray } from './world.js?v=741a98e1';
+import { P, cam, WP } from './hero.js?v=741a98e1'; import { sfx } from './audio.js?v=741a98e1';
 const V = T.Vector3, v = new V(), o = new V(), s = new V(), HOLD = 2.2; let fl = 0, cd = 0, hid = 0, tk = 0, rec = 0, nxt = 0, vp = 0.16, dot, last; // vp：鎖定時鏡頭的俯角，跟平常走路時一樣
 // 還沒現身的敵人不能鎖：睡著的、躲在水裡的、裝死還沒起身的、假裝成寶箱的
 const ok = e => !e.dead && !e.mute && e.st !== 'sleep' && e.st !== 'spawn' && e.on !== false && !(e.e?.nk === 'sham' && !e.e.wk);
@@ -12,7 +12,7 @@ function see(e) { o.set(P.x, P.y + 1.8, P.z); v.copy(e.aim).sub(o); const l = v.
 function scr(e, m = 1) { s.copy(e.aim).applyMatrix4(G.cam.matrixWorldInverse); if (s.z > -0.5) return null; s.applyMatrix4(G.cam.projectionMatrix); return Math.abs(s.x) < m && Math.abs(s.y) < m * 1.4 ? [s.x, s.y] : null; }
 function pick(dir = 0, max = 0) {
   const cur = P.lk, x0 = cur && scr(cur, 9)?.[0] || 0; let b = null, bs = 1e9;
-  for (const e of G.en) { if (e === cur || !ok(e)) continue; const l = dist(e); if (l > (max || far(e) - 3) || !W.dun && Math.abs(e.y - P.y) > 26 || W.dun && Math.abs(e.y - P.y) > 9) continue; const q = scr(e, dir ? 1.3 : max ? 0.6 : 1.02); if (!q) continue; // 打倒目標後只接著鎖眼前的，不會把鏡頭甩到旁邊或背後
+  for (const e of G.en) { if (e === cur || !ok(e)) continue; const l = dist(e); if (l > (max || far(e) - 3) || !W.dun && Math.abs(e.y - P.y) > 26 || W.dun && Math.abs(e.y - P.y) > 9) continue; const q = scr(e, dir ? 1.3 : 1.02); if (!q) continue;
     let k; if (dir) { const dx = (q[0] - x0) * dir; if (dx < 0.02) continue; k = dx + l * 0.012; } else k = (q ? Math.abs(q[0]) * 1.1 + Math.abs(q[1]) * 0.3 : 1.5) + l * 0.045 - (big(e) ? 0.6 : 0); if (k < bs && see(e)) { bs = k; b = e; } }
   return b;
 }
@@ -25,7 +25,7 @@ export function look(dx, dy) { if (!P.lk) { rec = 0; return false; } fl += dx; i
 export function step(dt) {
   cd -= dt; fl *= Math.exp(-6 * dt); if (rec > 0) { rec -= dt; const k = 1 - Math.exp(-14 * dt); cam.yaw += angd(cam.yaw, P.yaw) * k; cam.pit += (0.14 - cam.pit) * k; }
   const e = P.lk; if (!e) return; if (P.hp <= 0 || P.fl || last && last.out !== !W.dun || !G.en.includes(e) && !e.dead) { free(); return; }
-  if (!ok(e)) { nxt += dt; if (nxt > 0.4) { set(pick(0, 18)); if (P.lk) sfx('ui'); } if (!P.lk || e.dead) return; } else nxt = 0;
+  if (!ok(e)) { nxt += dt; if (e.dead || nxt > 0.4) { free(); return; } } else nxt = 0;
   const l = dist(e); if (l > far(e) + 5) { free(); return; } if ((tk -= dt) < 0) { tk = 0.2; hid = see(e) ? 0 : hid + 0.2; } if (hid > HOLD) { free(); return; }
   const a = e.aim, off = cam.off ?? 0.62, h = P.y + (cam.up || 0) + (P.mount ? 3.3 : 1.95), rx = -Math.cos(cam.yaw) * off, rz = Math.sin(cam.yaw) * off, dx = a.x - P.x - rx, dz = a.z - P.z - rz, d = Math.hypot(dx, dz), gun = !P.mh && P.aiming;
   // 貼得很近時目標角度變化太快，跟慢一點，畫面才不會甩

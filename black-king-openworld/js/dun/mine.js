@@ -1,7 +1,7 @@
 // 廢棄礦坑：木架坑道 → 裝礦大廳 → 軌道坑道 → 大豎井的盤旋木棧道 → 礦晶洞 → 工頭的礦場
-import { Cave, hall, level, rocks, BLK, BRK, SMO, WOD, IRN, RCK } from './kit.js?v=890ada90';
-import { props, WD, WARM, IRC } from './props.js?v=890ada90';
-import nook from './nook.js?v=890ada90';
+import { Cave, hall, level, rocks, BLK, BRK, SMO, WOD, IRN, RCK } from './kit.js?v=741a98e1';
+import { props, WD, WARM, IRC } from './props.js?v=741a98e1';
+import nook from './nook.js?v=741a98e1';
 const { sin, cos, abs, min, max, hypot, PI, atan2 } = Math;
 export const SH = { x: 50, z: -52, r: 12.6, rm: 10.1, w: 1.5, a: -1.107, y0: -5, y1: -25, L: 80 }, ARENA = { x: 12, z: -80, y: -27, R: 14.4 };
 // 棧道高度：平台和斜坡輪流；中間斷了一截，要跳過去

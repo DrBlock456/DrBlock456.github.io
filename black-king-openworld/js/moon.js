@@ -1,6 +1,6 @@
 // 蒼月鏡廊的外觀：月夜天空、鏡面與水鏡、玻璃、月光燈、月鏡
-import * as T from './three.js?v=890ada90';
-import { L, FILMIC, RAW } from './shade.js?v=890ada90';
+import * as T from './three.js?v=741a98e1';
+import { L, FILMIC, RAW } from './shade.js?v=741a98e1';
 const V = T.Vector3, NOISE = `float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}`;
 const END = '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n';
 export const MU = { uT: { value: 0 }, uV: { value: 0 } };           // 時間、鏡世的濃度

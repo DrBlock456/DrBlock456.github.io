@@ -1,9 +1,9 @@
 // 重武器砸到地面：地裂、掀起的土塊、碎石和塵土（不發光）。武器真的碰到地的那一刻才出現
-import * as T from './three.js?v=890ada90';
-import { scene, floorY, W } from './world.js?v=890ada90';
-import { RAW } from './shade.js?v=890ada90';
-import { G } from './state.js?v=890ada90';
-import * as F from './fx.js?v=890ada90'; import * as H from './hero.js?v=890ada90'; import { ground } from './arms.js?v=890ada90'; import { sfx } from './audio.js?v=890ada90';
+import * as T from './three.js?v=741a98e1';
+import { scene, floorY, W } from './world.js?v=741a98e1';
+import { RAW } from './shade.js?v=741a98e1';
+import { G } from './state.js?v=741a98e1';
+import * as F from './fx.js?v=741a98e1'; import * as H from './hero.js?v=741a98e1'; import { ground } from './arms.js?v=741a98e1'; import { sfx } from './audio.js?v=741a98e1';
 const { R } = F, V = T.Vector3, PI2 = Math.PI * 2, NS = 72;
 // p：力道，r：裂痕範圍，bl：刀刃（沿著刃裂開），沒有就是鎚頭（往四周裂開）
 const KIND = { ultra: { p: 1.15, r: 2.7, bl: 1 }, hammer: { p: 1.2, r: 2.5 }, coffin: { p: 1.2, r: 2.6, bl: 1 }, pick: { p: 1.2, r: 2.4 }, greatsword: { p: 0.8, r: 1.9, bl: 1 }, glaive: { p: 0.85, r: 2.1, bl: 1 } };

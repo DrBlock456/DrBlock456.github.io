@@ -1,8 +1,8 @@
 // 守墓主教：沉沒的棋墓的頭目。只走斜線，用提燈長杖劈砸；燈越暗，牠越快
-import * as T from './three.js?v=890ada90';
-import { W, gm, lam } from './world.js?v=890ada90';
-import { G, HARD, BHP, clamp, damp, angd } from './state.js?v=890ada90';
-import * as F from './vfx.js?v=890ada90'; import { sfx } from './audio.js?v=890ada90'; import { olMesh } from './foes.js?v=890ada90'; import { lead, track, healing } from './bfx.js?v=890ada90'; import { kneel } from './poise.js?v=890ada90';
+import * as T from './three.js?v=741a98e1';
+import { W, gm, lam } from './world.js?v=741a98e1';
+import { G, HARD, BHP, clamp, damp, angd } from './state.js?v=741a98e1';
+import * as F from './vfx.js?v=741a98e1'; import { sfx } from './audio.js?v=741a98e1'; import { olMesh } from './foes.js?v=741a98e1'; import { lead, track, healing } from './bfx.js?v=741a98e1'; import { kneel } from './poise.js?v=741a98e1';
 const { R } = F, V = T.Vector3, PI = Math.PI, ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, GH = [0.45, 0.80, 0.76], GH2 = [0.06, 0.20, 0.24], HT = 7.2;
 const DIAG = [1, 3, 5, 7].map(i => i * PI / 4), KN = 'bishop';
 export class GraveBishop {

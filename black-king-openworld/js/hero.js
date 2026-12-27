@@ -1,9 +1,9 @@
 // 主角：黑國王（身體＋雙手反向運動＋披風布料＋黑馬）、武器
-import * as T from './three.js?v=8e88a9e7';
-import { scene, M, W, gm, lam, floorY, topY, groundY, blocked, move, ray } from './world.js?v=8e88a9e7';
-import { G, S, HARD, OPT, clamp, damp, angd, lerp } from './state.js?v=8e88a9e7';
-import * as F from './fx.js?v=8e88a9e7'; import { sfx } from './audio.js?v=8e88a9e7'; import { cast, olMesh, outline } from './foes.js?v=8e88a9e7'; import * as Arms from './arms.js?v=8e88a9e7'; import { poke } from './poise.js?v=8e88a9e7';
-import * as Q from './stats.js?v=8e88a9e7'; import { initCrest, crest } from './crest.js?v=8e88a9e7';
+import * as T from './three.js?v=890ada90';
+import { scene, M, W, gm, lam, floorY, topY, groundY, blocked, move, ray } from './world.js?v=890ada90';
+import { G, S, HARD, OPT, clamp, damp, angd, lerp } from './state.js?v=890ada90';
+import * as F from './fx.js?v=890ada90'; import { sfx } from './audio.js?v=890ada90'; import { cast, olMesh, outline } from './foes.js?v=890ada90'; import * as Arms from './arms.js?v=890ada90'; import { poke } from './poise.js?v=890ada90';
+import * as Q from './stats.js?v=890ada90'; import { initCrest, crest } from './crest.js?v=890ada90';
 const { R } = F, V = T.Vector3, HS = 0.0095, WS = 0.74, YU = new V(0, 1, 0);
 export const WP = {
   gun1: { n: '黑王霰彈', mag: 4, cd: 0.62, rl: 1.25, range: 32, grip: [0, -14, -23], fore: [0, -5, 24], muz: 72, desc: '八發鉛彈，貼近威力最大' }, gun2: { n: '獵人之眼', mag: 3, cd: 0.95, rl: 1.7, range: 160, grip: [0, -14, -23], fore: [0, -5, 20], muz: 92, zoom: 1, desc: '貫穿一切的狙擊槍，瞄準時放大' }, gun3: { n: '龍息', mag: 60, cd: 0.075, rl: 2.0, range: 12.5, grip: [0, -15, -23], fore: [0, -11, 24], muz: 62, auto: 1, desc: '持續噴火，讓敵人燃燒' },
@@ -14,7 +14,7 @@ export const P = G.p = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, hp: 100,
 export const cam = { yaw: Math.PI / 2, pit: 0.16, d: 5.4, fov: 58, rx: 0, ry: 0 };
 const g = new T.Group(), b = new T.Group(), wh = new T.Group(); let up = [], lo = [], hd_ = [], guns = {}, horse, muzL, cape;
 export let addGuns; export function calcStats() { P.mhp = Q.F_.hp(Q.val('hp')); P.mst = Q.F_.st(Q.val('st')); P.men = Q.F_.mp(Q.val('mp')); P.hp = Math.min(P.hp, P.mhp); P.st = Math.min(P.st, P.mst); P.en = Math.min(P.en, P.men); if (b.children.length && crest(S.cls || 'king')) paintCape(S.cls || 'king'); }
-export const atk = (bash = 0) => Q.power(!P.mh && !bash, bash ? 0 : P.mh || P.wi) * (S.core ? 1.1 : 1) * (S.god ? 1.25 : 1) * (P.nova > 0 ? 1.3 : 1) * (P.nm > 0 && Q.worn('newmoon') ? 1.15 : 1) * (Q.worn('fullmoon') && P.hp >= P.mhp - 0.5 ? 1.1 : 1);
+export const atk = (bash = 0) => Q.power(!P.mh && !bash, bash ? 0 : P.mh || P.wi) * (S.core ? 1.1 : 1) * (S.moon && !P.mh && !bash ? 1.1 : 1) * (S.god ? 1.25 : 1) * (P.nova > 0 ? 1.3 : 1) * (P.nm > 0 && Q.worn('newmoon') ? 1.15 : 1) * (Q.worn('fullmoon') && P.hp >= P.mhp - 0.5 ? 1.1 : 1);
 
 export function initHero() {
   const add = (n, w, pa) => { const q = new T.Group(), m = new T.Mesh(gm(n), lam(n)), o = olMesh(n, w); m.castShadow = true; q.add(m, o); pa.add(q); return q; };
@@ -137,7 +137,7 @@ function assist(o, d, max) { const lim = G.touch ? 0.17 : 0.045; let b_ = null, 
 export function target(max) { // 準星指到哪
   const d = camDir(), o = G.cam.position.clone(), s = Math.max(0, new V(P.x, P.y + 1.8, P.z).sub(o).dot(d) - 0.2), o2 = o.clone().addScaledVector(d, s); if (P.lk && !P.lk.dead && !P.aiming) { const e = P.lk, l = e.aim.distanceTo(o2); if (l < max + e.r && l - e.r - 1 < ray(o2, e.aim.clone().sub(o2).normalize(), l)) return { p: e.aim, e, k: 1, as: 1 }; } const far = ray(o2, d, max), h = cast(o2, d, far)[0]; if (h) return { p: o2.clone().addScaledVector(d, h.t + 0.1), e: h.e, k: h.k }; if (P.lk && !P.lk.dead && !P.lp) { const e = P.lk, l = e.aim.distanceTo(o2); if (l < max + e.r && l - e.r - 1 < ray(o2, e.aim.clone().sub(o2).normalize(), l)) return { p: e.aim, e, k: 1, as: 1 }; } const e = assist(o2, d, Math.min(max, 60)); if (e) return { p: e.aim, e, k: 1, as: 1 }; return { p: o2.addScaledVector(d, far), e: null };
 }
-export function predict(e, dist, k) { const w = P.wi,  m = atk() * k * (k > 1 && S.moon ? 1.25 : 1) * (e.block?.({ x: e.x - P.x, z: e.z - P.z }) ? (k > 1 ? 0.6 : 0.25) : 1); if (w === 'gun1') return 7 * m * clamp(8 * Math.min(1, e.r * 2.6 / (dist * 0.17 + 0.2)), 1, 8) * fall(dist); if (w === 'gun2') return 90 * m; if (w === 'gun4') return 95 * m / k; if (w === 'gun5') return 7.5 * m / k; if (w === 'gun6') return 22 * m; if (w === 'gun7') return 7 * m; if (w === 'gun8') return 34 * m / k; return 6 * m; }
+export function predict(e, dist, k) { const w = P.wi,  m = atk() * k * (e.block?.({ x: e.x - P.x, z: e.z - P.z }) ? (k > 1 ? 0.6 : 0.25) : 1); if (w === 'gun1') return 7 * m * clamp(8 * Math.min(1, e.r * 2.6 / (dist * 0.17 + 0.2)), 1, 8) * fall(dist); if (w === 'gun2') return 90 * m; if (w === 'gun4') return 95 * m / k; if (w === 'gun5') return 7.5 * m / k; if (w === 'gun6') return 22 * m; if (w === 'gun7') return 7 * m; if (w === 'gun8') return 34 * m / k; return 6 * m; }
 const fall = d => clamp(1.12 - d / 34, 0.3, 1);
 export function shoot() {
   const w = WP[P.wi]; if (P.cd > 0 || P.rl > 0 || P.sl >= 0 || P.dodge > 0 || P.drink > 0 || P.skg) return; if (P.ammo[P.wi] <= 0) { reload(); return; } if (P.wi === 'gun7' && P.spin < 0.85) { P.face = 1.4; return; } P.face = 1.4; if (P.aimK < 0.75) { P.want = 1; return; } P.want = 0; P.ammo[P.wi]--; P.cd = w.cd; const mz = muzzle(), tg = target(w.range), d0 = tg.p.clone().sub(mz); if (d0.dot(camDir()) < 0.5) d0.copy(camDir()); const L0 = d0.length(); d0.normalize(); const A = atk();
@@ -152,7 +152,7 @@ export const lit = (p, c, i) => { muzL.position.copy(p); muzL.color.set(c); muzL
 export function blast(q, A, dir) { const r = 4.3; F.boom(q.x, q.y - 0.4, q.z, 3.2); F.spark(q.x, q.y, q.z, 22, [1, 0.75, 0.35], 12); sfx('boom', q.x, q.z); G.shakeAt(q.x, q.z, 0.75); for (const e of [...G.en]) { if (e.dead || e.st === 'sleep') continue; const t = e.aim, l = e === dir ? 0 : Math.max(0, Math.hypot(t.x - q.x, t.z - q.z) - e.r); if (l > r || Math.abs(t.y - q.y) > 5 + e.h) continue; const dx = e.x - q.x, dz = e.z - q.z, m = Math.hypot(dx, dz) || 1; hit(e, 95 * A * (1 - 0.55 * l / r), t, { x: dx / m, z: dz / m }, l === 0, 9); } }
 export function kick(p, s) { cam.rx += p; G.shake = Math.max(G.shake, s); }
 export function flashAt(m, d, k, c = [1, 0.75, 0.35]) { F.flash(m.x + d.x * 0.15, m.y + d.y * 0.15, m.z + d.z * 0.15, 0.55 * k, c, 0.06, 2); F.flash(m.x + d.x * 0.3, m.y, m.z + d.z * 0.3, 0.8 * k, c, 0.07); F.spark(m.x, m.y, m.z, 7, c, 7); F.puff(m.x + d.x * 0.4, m.y, m.z + d.z * 0.4, 3, { s: 0.6, c: [0.7, 0.66, 0.6], a: 0.35 }); muzL.position.copy(m); muzL.color.setRGB(...c); muzL.intensity = 60 * k; }
-export function hit(e, d, q, dir, cr, kb, cls) { if (cr && S.moon) d *= 1.25; if (e.block?.(dir, cr)) d *= cr ? 0.6 : 0.25; const was = e.dead || e.hp <= 0; e.hurt(d, { x: q.x, y: q.y, z: q.z, dx: dir.x, dz: dir.z, crit: cr, kb, cls }); poke(e, d / atk() * Arms.heft(cls) * (Q.worn('breach') ? 1.3 : 1)); Arms.charge(Math.min(7, d * 0.05) + (!was && (e.dead || e.hp <= 0) ? 6 : 0)); G.hitmark(cr, e.dead || e.hp <= 0); if (cls !== 'fire' && cls !== 'pois') sfx(cr ? 'crit' : 'hit'); }
+export function hit(e, d, q, dir, cr, kb, cls) { if (e.block?.(dir, cr)) d *= cr ? 0.6 : 0.25; const was = e.dead || e.hp <= 0; e.hurt(d, { x: q.x, y: q.y, z: q.z, dx: dir.x, dz: dir.z, crit: cr, kb, cls }); poke(e, d / atk() * Arms.heft(cls) * (Q.worn('breach') ? 1.3 : 1)); Arms.charge(Math.min(7, d * 0.05) + (!was && (e.dead || e.hp <= 0) ? 6 : 0)); G.hitmark(cr, e.dead || e.hp <= 0); if (cls !== 'fire' && cls !== 'pois') sfx(cr ? 'crit' : 'hit'); }
 export function reload() { const w = WP[P.wi]; if (P.mh || P.rl > 0 || P.ammo[P.wi] >= w.mag || P.sl >= 0) return; P.rl = w.rl; sfx('pump'); }
 // 手上一次只拿一把：把快捷欄第 i 格換到手上
 // 彈刀：武器撞到硬的東西，整個動作往回彈，收回來才能再出手
@@ -255,4 +255,4 @@ export function updateCam(dt, c) {
   let d = cam.d; for (let s = 0.4; s <= cam.d; s += 0.3) { const x = pv.x - f.x * s, y = pv.y - f.y * s, z_ = pv.z - f.z * s, o = obstNT(x, z_), hy = W.void ? null : holeAt(x, z_); if (hy !== null) { if (y < hy + 0.3 || y > hy + HH - 0.2) { d = Math.max(0.5, s - 0.35); break; } continue; } if (y < Math.max(floorY(x, z_), 0.1) + 0.32 || (o > 0.45 && y < groundY(x, z_) + o + 0.2)) { d = Math.max(0.5, s - 0.35); break; } } if (G.boss?.caps && !P.fl) d = capCam(pv, f, d); cam.cd = cam.cd === undefined ? d : d < cam.cd ? damp(cam.cd, d, 30, dt) : damp(cam.cd, d, 5, dt); c.position.copy(pv).addScaledVector(f, -cam.cd); const mn = (W.void ? null : holeAt(c.position.x, c.position.z)) ?? Math.max(floorY(c.position.x, c.position.z), 0) + 0.28; if (c.position.y < mn) c.position.y = mn;
   G.shake = Math.min(G.shake, 2); const sh = OPT.shake ? G.shake * G.shake * 0.35 : 0; G.shake = Math.max(0, G.shake - dt * 2.2); c.position.x += R(-sh, sh); c.position.y += R(-sh, sh); tv.copy(c.position).add(f); c.up.set(R(-sh, sh) * 0.15, 1, R(-sh, sh) * 0.15); c.lookAt(tv); if (Math.abs(c.fov - cam.fov) > 0.05) { c.fov = cam.fov; c.updateProjectionMatrix(); } c.updateMatrixWorld();
 }
-import { obst } from './world.js?v=8e88a9e7'; import { holeAt, HH } from './pit.js?v=8e88a9e7'; const obstNT = (x, z) => { const o = obst(x, z); return o >= 8.6 ? 0 : o; };
+import { obst } from './world.js?v=890ada90'; import { holeAt, HH } from './pit.js?v=890ada90'; const obstNT = (x, z) => { const o = obst(x, z); return o >= 8.6 ? 0 : o; };

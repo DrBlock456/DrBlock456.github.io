@@ -1,11 +1,11 @@
 // 三座小型地牢在地面上的入口：岩壁上的礦坑口、河岸的水道口、山坡裡的墓門。local 座標：正面朝 +z，門在 z = 0
-import * as T from './three.js?v=8e88a9e7';
-import { scene, W, groundY, gm, DYN } from './world.js?v=8e88a9e7';
-import { G } from './state.js?v=8e88a9e7';
-import { masonry } from './north.js?v=8e88a9e7';
-import { torches, LAMPS, iron } from './deco.js?v=8e88a9e7';
-import { NOOK, mouth } from './pit.js?v=8e88a9e7';
-import * as F from './fx.js?v=8e88a9e7';
+import * as T from './three.js?v=890ada90';
+import { scene, W, groundY, gm, DYN } from './world.js?v=890ada90';
+import { G } from './state.js?v=890ada90';
+import { masonry } from './north.js?v=890ada90';
+import { torches, LAMPS, iron } from './deco.js?v=890ada90';
+import { NOOK, mouth } from './pit.js?v=890ada90';
+import * as F from './fx.js?v=890ada90';
 const { sin, cos, abs, min, max, hypot, PI, atan2 } = Math, V = T.Vector3, FALL = [];
 const DARK = new T.MeshBasicMaterial({ color: 0x070605, fog: false }); // 洞裡還沒準備好時，看到的是一片黑
 export function buildNooks(K) { for (const k in NOOK) { const q = kit(K, k); MAKE[k](q); q.put(new T.PlaneGeometry(3.3, 4), DARK, 0, 1.7, -0.32).castShadow = false; } }

@@ -1,8 +1,8 @@
 // 鎖定敵人：鏡頭跟著牠、主角面向牠；左右快速一撥就換下一個
-import * as T from './three.js?v=8e88a9e7';
-import { G, clamp, angd } from './state.js?v=8e88a9e7';
-import { W, ray } from './world.js?v=8e88a9e7';
-import { P, cam, WP } from './hero.js?v=8e88a9e7'; import { sfx } from './audio.js?v=8e88a9e7';
+import * as T from './three.js?v=890ada90';
+import { G, clamp, angd } from './state.js?v=890ada90';
+import { W, ray } from './world.js?v=890ada90';
+import { P, cam, WP } from './hero.js?v=890ada90'; import { sfx } from './audio.js?v=890ada90';
 const V = T.Vector3, v = new V(), o = new V(), s = new V(), HOLD = 2.2; let fl = 0, cd = 0, hid = 0, tk = 0, rec = 0, nxt = 0, vp = 0.16, dot, last; // vp：鎖定時鏡頭的俯角，跟平常走路時一樣
 // 還沒現身的敵人不能鎖：睡著的、躲在水裡的、裝死還沒起身的、假裝成寶箱的
 const ok = e => !e.dead && !e.mute && e.st !== 'sleep' && e.st !== 'spawn' && e.on !== false && !(e.e?.nk === 'sham' && !e.e.wk);
@@ -20,7 +20,7 @@ const set = e => { if (e && !P.lk) vp = clamp(cam.pit, 0.12, 0.34); P.lk = e; P.
 export const free = () => { if (P.lk) set(null); };
 // 按一下鎖定，再按一下解除；附近沒有敵人就把鏡頭轉到主角背後
 export function toggle() { if (P.lk) { free(); return; } const e = pick(); if (e) { set(e); cd = 0.25; sfx('ui'); } else rec = 0.35; }
-// 鎖定時轉視角：左右撥動換目標；拿槍時上下可以微調準心，用來打頭
+// 鎖定時轉視角：左右撥動換目標；拿槍時上下可以微調準心
 export function look(dx, dy) { if (!P.lk) { rec = 0; return false; } fl += dx; if (!P.mh && P.aiming) P.lp = clamp(P.lp + dy * 0.6, -0.30, 0.22); else vp = clamp(vp + dy, -0.25, 0.75); if (cd <= 0 && Math.abs(fl) > 0.2) { const e = pick(Math.sign(fl)); fl = 0; cd = 0.38; if (e) { set(e); sfx('ui'); } } return true; }
 export function step(dt) {
   cd -= dt; fl *= Math.exp(-6 * dt); if (rec > 0) { rec -= dt; const k = 1 - Math.exp(-14 * dt); cam.yaw += angd(cam.yaw, P.yaw) * k; cam.pit += (0.14 - cam.pit) * k; }

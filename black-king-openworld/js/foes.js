@@ -1,10 +1,10 @@
 // 白棋：每種棋子用自己的走法攻擊（方向固定在東西南北與斜角，地上會先亮格子）
-import { kneel } from './poise.js?v=8e88a9e7'; import { power, best } from './stats.js?v=8e88a9e7';
-import * as T from './three.js?v=8e88a9e7';
-import { scene, M, W, gm, floorY, blocked, move, ray, DYN } from './world.js?v=8e88a9e7';
-import { G, S, HARD, BHP, clamp, damp, angd } from './state.js?v=8e88a9e7';
-import * as F0 from './fx.js?v=8e88a9e7'; import * as VF from './vfx.js?v=8e88a9e7'; const F = F0, big = e => e.t.king || e.t.elite ? VF : F0;
-import { sfx } from './audio.js?v=8e88a9e7';
+import { kneel } from './poise.js?v=890ada90'; import { power, best } from './stats.js?v=890ada90';
+import * as T from './three.js?v=890ada90';
+import { scene, M, W, gm, floorY, blocked, move, ray, DYN } from './world.js?v=890ada90';
+import { G, S, HARD, BHP, clamp, damp, angd } from './state.js?v=890ada90';
+import * as F0 from './fx.js?v=890ada90'; import * as VF from './vfx.js?v=890ada90'; const F = F0, big = e => e.t.king || e.t.elite ? VF : F0;
+import { sfx } from './audio.js?v=890ada90';
 const { R } = F, V = T.Vector3, H = Math.PI / 4;
 export const TY = {
   pawn: { n: '白兵', hp: 34, s: 0.0165, r: 0.6, v: 3.6, g: 12, see: 30, dirs: [1, 3, 5, 7] }, knight: { n: '白騎士', hp: 80, s: 0.0185, r: 0.7, v: 4.2, g: 30, see: 36, dirs: [] }, bishop: { n: '白主教', hp: 60, s: 0.0180, r: 0.62, v: 3.8, g: 28, see: 42, dirs: [1, 3, 5, 7] },
@@ -114,8 +114,8 @@ export class Foe {
 // 日輪火種：被擊碎的白棋炸開，波及旁邊的
 function blaze(s) { const x = s.x, y = s.y, z = s.z; let k = 0.12; G.shots.push({ up(dt) { k -= dt; if (k > 0) return true; F.boom(x, y + 0.3, z, 2.6); sfx('boom', x, z); const d = 55 * best(); for (const e of [...G.en]) if (!e.dead && e !== s && Math.hypot(e.x - x, e.z - z) < 4.6 + e.r) e.hurt(d, { x: e.x, y: e.aim.y, z: e.z, cls: 'fire', kb: 2, dx: 0, dz: 0, bz: 1 }); return false; } }); }
 // 射線打敵人：回傳依距離排序的命中
-const XC = [[0, 0], [1, 1], [-1, 1], [1, -1], [-1, -1]], _a = new V(); export function cast(o, d, max, rad = 0) {
-  const L = []; for (const e of G.en) { if (e.dead) continue; const lx = e.x - o.x, lz = e.z - o.z; if (lx * lx + lz * lz > (max + 12) ** 2) continue; if (e.spheres) { let b = null; for (const s of e.spheres) { _a.copy(s.p).sub(o); const t = _a.dot(d); if (t < 0 || t > max + s.r) continue; const q = Math.sqrt(Math.max(0, _a.lengthSq() - t * t)); if (q < s.r + rad) { const tt = t - Math.sqrt(Math.max(0, s.r * s.r - q * q)); if (!b || tt < b.t - (s.k > 1 ? 3 : 0)) b = { e, t: Math.max(0.1, tt), k: s.k }; } } if (b) L.push(b); continue; }
-    const dd = d.x * d.x + d.z * d.z; if (dd < 1e-6) continue; const t = (lx * d.x + lz * d.z) / dd; if (t < 0 || t > max) continue; const cx = o.x + d.x * t - e.x, cz = o.z + d.z * t - e.z, q = Math.hypot(cx, cz), r = e.r * 1.05 + rad; if (q > r) continue; const tt = t - Math.sqrt(Math.max(0, r * r - q * q)) * 0.8, y = o.y + d.y * tt - e.y - e.air; if (y < -0.2 - rad || y > e.h + rad) continue; L.push({ e, t: Math.max(0.05, tt), k: y > e.h * 0.68 ? 1.6 : 1 }); }
+const XC = [[0, 0], [1, 1], [-1, 1], [1, -1], [-1, -1]], _a = new V(); export function cast(o, d, max, rad = 0) { // 打哪裡都一樣痛，沒有爆頭；k 小於 1 的是裝甲
+  const L = []; for (const e of G.en) { if (e.dead) continue; const lx = e.x - o.x, lz = e.z - o.z; if (lx * lx + lz * lz > (max + 12) ** 2) continue; if (e.spheres) { let b = null; for (const s of e.spheres) { _a.copy(s.p).sub(o); const t = _a.dot(d); if (t < 0 || t > max + s.r) continue; const q = Math.sqrt(Math.max(0, _a.lengthSq() - t * t)); if (q < s.r + rad) { const tt = t - Math.sqrt(Math.max(0, s.r * s.r - q * q)); if (!b || tt < b.t) b = { e, t: Math.max(0.1, tt), k: Math.min(1, s.k) }; } } if (b) L.push(b); continue; }
+    const dd = d.x * d.x + d.z * d.z; if (dd < 1e-6) continue; const t = (lx * d.x + lz * d.z) / dd; if (t < 0 || t > max) continue; const cx = o.x + d.x * t - e.x, cz = o.z + d.z * t - e.z, q = Math.hypot(cx, cz), r = e.r * 1.05 + rad; if (q > r) continue; const tt = t - Math.sqrt(Math.max(0, r * r - q * q)) * 0.8, y = o.y + d.y * tt - e.y - e.air; if (y < -0.2 - rad || y > e.h + rad) continue; L.push({ e, t: Math.max(0.05, tt), k: 1 }); }
   return L.sort((a, b) => a.t - b.t);
 }

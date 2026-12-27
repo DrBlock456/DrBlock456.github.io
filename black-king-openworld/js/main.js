@@ -1,35 +1,35 @@
 // 主程式：載入、任務、互動、操作、介面、主迴圈
-import { stepPoise } from './poise.js?v=8e88a9e7'; import { initImpact, stepImpact } from './impact.js?v=8e88a9e7';
-import * as T from './three.js?v=8e88a9e7';
-import { L } from './shade.js?v=8e88a9e7';
-import { post } from './post.js?v=8e88a9e7';
-import { GR, A2C } from './flora.js?v=8e88a9e7';
-import { loadWorld, loadNorth, loadPalace, loadVoid, NN, setRealm, showRealm, updateWorld, SHD, scene, W, M, sun, floorY, groundY, blocked, DYN, gm, lam, uniforms, ray } from './world.js?v=8e88a9e7';
-import { loadModel } from './model.js?v=8e88a9e7';
-import { G, S, OPT, setSave, newSave, load, store, hasSave, saveOpt, clamp, angd, testKey } from './state.js?v=8e88a9e7';
-import * as F from './fx.js?v=8e88a9e7'; import { initVfx, stepVfx, stepBoss, setQ } from './vfx.js?v=8e88a9e7';
-import { Foe, olMesh, TY } from './foes.js?v=8e88a9e7';
-import { Dragon } from './dragon.js?v=8e88a9e7';
-import { Mech } from './mech.js?v=8e88a9e7';
-import { Sov } from './sov.js?v=8e88a9e7';
-import { God } from './god.js?v=8e88a9e7';
-import { GraveBishop } from './gravebishop.js?v=8e88a9e7'; import { FERRY } from './cellar.js?v=8e88a9e7';
-import { Warden } from './warden.js?v=8e88a9e7';
-import { TILES, PATHS, VX, VZ, VF, ISLE, ARENA, isV, inVoid, buildVoid, updateVoid, mirrorGate, setSafe, vmp, drawMap, SEAL } from './void.js?v=8e88a9e7';
-import * as H from './hero.js?v=8e88a9e7'; import * as LK from './lockon.js?v=8e88a9e7'; import * as Q from './stats.js?v=8e88a9e7'; import { what } from './loot.js?v=8e88a9e7'; import { WILD, bindWild, stepWild, wildNear } from './wild.js?v=8e88a9e7'; import { bindTrove, stones, keyGain, ringRise, ringGain } from './trove.js?v=8e88a9e7';
-import { SK, MW, skill, price } from './arms.js?v=8e88a9e7';
-import { need, kit, gain, grant, info, ic, buildKit, updateKit, loadArms, spots } from './kit.js?v=8e88a9e7';
-import { D, DUN, isD, dn, sealed as lostIn } from './dungeon.js?v=8e88a9e7';
-import { flames } from './skin.js?v=8e88a9e7';
-import * as Rite from './rite.js?v=8e88a9e7';
-import { makeChest, OPEN } from './chest.js?v=8e88a9e7';
-import { LAMPS } from './deco.js?v=8e88a9e7';
-import { ISL, PIT, GAL, CEL, VAULT, NOOK, mouth } from './pit.js?v=8e88a9e7';
-import { stepMate, podium, doors } from './mate.js?v=8e88a9e7';
-import { stepMirror, sill, reflectOut, mg } from './mirrorgate.js?v=8e88a9e7';
-import { buildPuzzles, stepPuzzles, sealed, goalPos, goalText, sign, fail } from './puzzle.js?v=8e88a9e7';
-import { northPos, northText } from './north.js?v=8e88a9e7';
-import { sfx, initAudio, music, vol } from './audio.js?v=8e88a9e7';
+import { stepPoise } from './poise.js?v=890ada90'; import { initImpact, stepImpact } from './impact.js?v=890ada90';
+import * as T from './three.js?v=890ada90';
+import { L } from './shade.js?v=890ada90';
+import { post } from './post.js?v=890ada90';
+import { GR, A2C } from './flora.js?v=890ada90';
+import { loadWorld, loadNorth, loadPalace, loadVoid, NN, setRealm, showRealm, updateWorld, SHD, scene, W, M, sun, floorY, groundY, blocked, DYN, gm, lam, uniforms, ray } from './world.js?v=890ada90';
+import { loadModel } from './model.js?v=890ada90';
+import { G, S, OPT, setSave, newSave, load, store, hasSave, saveOpt, clamp, angd, testKey } from './state.js?v=890ada90';
+import * as F from './fx.js?v=890ada90'; import { initVfx, stepVfx, stepBoss, setQ } from './vfx.js?v=890ada90';
+import { Foe, olMesh, TY } from './foes.js?v=890ada90';
+import { Dragon } from './dragon.js?v=890ada90';
+import { Mech } from './mech.js?v=890ada90';
+import { Sov } from './sov.js?v=890ada90';
+import { God } from './god.js?v=890ada90';
+import { GraveBishop } from './gravebishop.js?v=890ada90'; import { FERRY } from './cellar.js?v=890ada90';
+import { Warden } from './warden.js?v=890ada90';
+import { TILES, PATHS, VX, VZ, VF, ISLE, ARENA, isV, inVoid, buildVoid, updateVoid, mirrorGate, setSafe, vmp, drawMap, SEAL } from './void.js?v=890ada90';
+import * as H from './hero.js?v=890ada90'; import * as LK from './lockon.js?v=890ada90'; import * as Q from './stats.js?v=890ada90'; import { what } from './loot.js?v=890ada90'; import { WILD, bindWild, stepWild, wildNear } from './wild.js?v=890ada90'; import { bindTrove, stones, keyGain, ringRise, ringGain } from './trove.js?v=890ada90';
+import { SK, MW, skill, price } from './arms.js?v=890ada90';
+import { need, kit, gain, grant, info, ic, buildKit, updateKit, loadArms, spots } from './kit.js?v=890ada90';
+import { D, DUN, isD, dn, sealed as lostIn } from './dungeon.js?v=890ada90';
+import { flames } from './skin.js?v=890ada90';
+import * as Rite from './rite.js?v=890ada90';
+import { makeChest, OPEN } from './chest.js?v=890ada90';
+import { LAMPS } from './deco.js?v=890ada90';
+import { ISL, PIT, GAL, CEL, VAULT, NOOK, mouth } from './pit.js?v=890ada90';
+import { stepMate, podium, doors } from './mate.js?v=890ada90';
+import { stepMirror, sill, reflectOut, mg } from './mirrorgate.js?v=890ada90';
+import { buildPuzzles, stepPuzzles, sealed, goalPos, goalText, sign, fail } from './puzzle.js?v=890ada90';
+import { northPos, northText } from './north.js?v=890ada90';
+import { sfx, initAudio, music, vol } from './audio.js?v=890ada90';
 const { P, cam } = H, { R } = F, V = T.Vector3, $ = s => document.querySelector(s), X = x => (x - 1200) * 0.6, Z = y => (y - 1400) * 0.6;
 const FN = { shore: '破船灘', village: '黑兵村', millroad: '風車路口', hills: '石丘山口', canyonmouth: '峽谷入口', river: '河岸廢墟', gateroad: '龍門古道', eastcape: '東岬', northbank: '北岸橋頭', townroad: '溪谷小路', bordercamp: '邊境營地', labroad: '齒輪小徑', citygate: '王城門前', courtyard: '王城中庭', hallroad: '王宮長廊', moonpath: '月影小徑', thronestep: '王座階前', voidshore: '鏡之岸', voidhub: '碎格渡口', voidheart: '深淵階前', jailgate: '監牢門前' }; for (const k in DUN) for (let i = 0; i < DUN[k].fires; i++) FN[k + ':' + i] = DUN[k].fn ? `${DUN[k].n}．${DUN[k].fn[i]}` : i ? `${DUN[k].n}．第${'一二三四五六七八九十'[i - 1]}營火` : `${DUN[k].n}．入口`;
 const mx_ = x => (x + VX) / 0.6 + 1200, mz_ = z => (z + VZ) / 0.6 + 1400, vc = k => [mx_(ISLE[k][0]), mz_(ISLE[k][1])];
@@ -114,7 +114,7 @@ function menu() {
     if (['snd', 'mus', 'shake', 'inv'].includes(a)) { OPT[a] = OPT[a] ? 0 : 1; vol(); } else if (a === 'sens') OPT.sens = sn[(sn.indexOf(OPT.sens) + 1) % 4]; else if (a === 'q') { OPT.q = { auto: 'hi', hi: 'lo', lo: 'auto' }[OPT.q]; quality(true); } else if (a === 'fs') { full(); return; } else if (a === 'test') return testMenu(); else if (a === 'help') { panel(`<h3>操作</h3>${HELP().map(t => `<p>${t}</p>`).join('')}<button class="go" data-a="b">返回</button>`, menu); return; } else if (a === 'unstuck') { closeP(); if (G.boss?.on) { G.boss.reset?.(); G.boss = null; } travel(S.cp); return; } else { closeP(); return; } saveOpt(); menu();
   });
 }
-const HELP = () => G.touch ? ['左半邊拖曳：移動；推到底會衝刺', '右半邊拖曳：轉視角；攻擊鍵按住也能拖著轉', '準星圖示的「鎖定」鍵會鎖住眼前的敵人，再按一次解除。鎖定時往左右一撥就換下一個；附近沒有敵人時，會把鏡頭轉到背後', '手上一次只拿一把武器。點下面的快捷欄就能換，右上角的方格圖示是裝備欄', '暖陽瓶補體力，星辰瓶補戰技能量，在營火可以分配各帶幾瓶', '跳起來再按攻擊就是跳躍攻擊，每種武器都不一樣；拿槍時按槍托', '發光的那顆鍵是手上這把武器的戰技。打中和擊碎白棋會累積能量，在營火補滿', '準星橘色代表打得到，紅色代表打得死', '地上亮起的格子就是白棋要走的路，填滿前離開', '機械兵會拋射炸彈，看亮格移動；白砲只打直線', '城堡撞牆會暈眩，機甲落地會過熱，這時傷害 1.5 倍', '御林衛的塔盾擋正面，等牠出招後再打，或打頭','虛界的石板之間要跳過去，掉下去會損失一些體力', '擊碎白王指揮官，整座要塞的白棋會跟著崩解'] : ['WASD 移動　Shift 衝刺　空白鍵 跳　Ctrl／C 閃避', 'Q 鎖定敵人，再按一次解除。鎖定時滑鼠往左右一甩就換下一個', '左鍵 攻擊（按住會連續揮）　右鍵 瞄準　R 換彈　V 拿槍時用槍托砸', '1、2 或滾輪 換武器　I／Tab 裝備欄　F 喝暖陽瓶（體力）　X 喝星辰瓶（能量）　E 互動　H 騎馬　M 地圖　Esc 暫停', '跳起來再按左鍵就是跳躍攻擊，每種武器都不一樣；拿槍時按 V', 'T 手上這把武器的戰技。打中和擊碎白棋會累積能量，在營火補滿', '準星橘色代表打得到，紅色代表打得死', '地上亮起的格子就是白棋要走的路，填滿前離開', '機械兵會拋射炸彈，看亮格移動；白砲只打直線', '城堡撞牆會暈眩，機甲落地會過熱，這時傷害 1.5 倍', '御林衛的塔盾擋正面，等牠出招後再打，或打頭', '虛界的石板之間要跳過去，掉下去會損失一些體力', '擊碎白王指揮官，要塞的白棋會跟著崩解'];
+const HELP = () => G.touch ? ['左半邊拖曳：移動；推到底會衝刺', '右半邊拖曳：轉視角；攻擊鍵按住也能拖著轉', '準星圖示的「鎖定」鍵會鎖住眼前的敵人，再按一次解除。鎖定時往左右一撥就換下一個；附近沒有敵人時，會把鏡頭轉到背後', '手上一次只拿一把武器。點下面的快捷欄就能換，右上角的方格圖示是裝備欄', '暖陽瓶補體力，星辰瓶補戰技能量，在營火可以分配各帶幾瓶', '跳起來再按攻擊就是跳躍攻擊，每種武器都不一樣；拿槍時按槍托', '發光的那顆鍵是手上這把武器的戰技。打中和擊碎白棋會累積能量，在營火補滿', '準星橘色代表打得到，紅色代表打得死', '地上亮起的格子就是白棋要走的路，填滿前離開', '機械兵會拋射炸彈，看亮格移動；白砲只打直線', '城堡撞牆會暈眩，機甲落地會過熱，這時傷害 1.5 倍', '御林衛的塔盾擋正面，等牠出招後再打，或繞到背後','虛界的石板之間要跳過去，掉下去會損失一些體力', '擊碎白王指揮官，整座要塞的白棋會跟著崩解'] : ['WASD 移動　Shift 衝刺　空白鍵 跳　Ctrl／C 閃避', 'Q 鎖定敵人，再按一次解除。鎖定時滑鼠往左右一甩就換下一個', '左鍵 攻擊（按住會連續揮）　右鍵 瞄準　R 換彈　V 拿槍時用槍托砸', '1、2 或滾輪 換武器　I／Tab 裝備欄　F 喝暖陽瓶（體力）　X 喝星辰瓶（能量）　E 互動　H 騎馬　M 地圖　Esc 暫停', '跳起來再按左鍵就是跳躍攻擊，每種武器都不一樣；拿槍時按 V', 'T 手上這把武器的戰技。打中和擊碎白棋會累積能量，在營火補滿', '準星橘色代表打得到，紅色代表打得死', '地上亮起的格子就是白棋要走的路，填滿前離開', '機械兵會拋射炸彈，看亮格移動；白砲只打直線', '城堡撞牆會暈眩，機甲落地會過熱，這時傷害 1.5 倍', '御林衛的塔盾擋正面，等牠出招後再打，或繞到背後', '虛界的石板之間要跳過去，掉下去會損失一些體力', '擊碎白王指揮官，要塞的白棋會跟著崩解'];
 function full() { try { const d = document; const p = d.fullscreenElement ? d.exitFullscreen() : (d.documentElement.requestFullscreen || d.documentElement.webkitRequestFullscreen)?.call(d.documentElement); p?.catch?.(() => G.toast('這個瀏覽器不支援全螢幕')); if (!p && !d.documentElement.requestFullscreen) G.toast('這個瀏覽器不支援全螢幕'); } catch { } }
 
 // ---- 地圖 ----
@@ -175,7 +175,7 @@ const chestSpot = (x, z, r) => { const p = freeSpot(x, z, r); if (flat(...p, 0.9
 // 正面朝向走得到、站得平的那一側；預設朝南
 const chestYaw = (x, z) => { const y = floorY(x, z); for (const a of [0, 0.79, -0.79, 1.57, -1.57, 2.36, -2.36, 3.14]) { let k = 1; for (const r of [1.25, 1.8]) { const X = x + Math.sin(a) * r, Q = z + Math.cos(a) * r; if (blocked(X, Q, 0.4) || Math.abs(floorY(X, Q) - y) > 0.4) k = 0; } if (k) return a; } return 0; };
 function chest(key, x, z, gold, item) {
-  const C = makeChest(), g = C.g, ya = chestYaw(x, z); g.position.set(x, floorY(x, z), z); g.rotation.y = ya; sit(g, 0.6, true); scene.add(g); g.userData.x = x; g.userData.z = z; g.userData.C = C; near.push(g); DYN.push({ x, z, r: 0.65, h: g.position.y + 1, on: true }); const it = { x, z, r: 2.5, t: '打開寶箱', on: () => !S.chests[key] && (!FORT[key] || S.camps[key]), locked: FORT[key] ? () => !S.camps[key] : null, act() { Rite.openChest({ x, y: floorY(x, z), z, a: ya, c: C, done: it.get }); }, async get() { S.chests[key] = 1; if (item === 'key') keyGain(x, g.position.y + 0.6, z, scene); else G.drop(x, g.position.y + 1, z, gold); if (item === 'pot') { S.pot++; P.pot++; G.toast('藥水瓶 +1（每次休息會補滿）'); } if (item === 'stone') { stones(1, x, g.position.y + 0.8, z); if (key === 'mill') { S.pot++; P.pot++; } } if (item === 'armor') { S.armor = true; await talk('黑鐵胸甲', ['城下町鐵匠替黑王打的胸甲，藏在鐘塔的夾層裡。受到的傷害減少四分之一。']); } if (item === 'rose') { S.rose = true; await talk('白玫瑰', ['御花園裡唯一還沒凋謝的一朵。每擊碎一枚白棋，恢復 4 點體力。']); } if (item === 'cloak') { S.cloak = true; await talk('加冕披風', ['黑王當年加冕時穿的披風，被白棋鎖在大廳。閃避消耗的耐力減少四成。']); } if (item === 'moon') { S.moon = true; await talk('月光彈', ['在鏡廊裡受過月光的銀彈頭。打中弱點時，傷害再提高四分之一。']); } if (item === 'revive') { S.revive = true; await talk('不滅棋魂', ['一枚被吃掉無數次、又無數次被擺回棋盤的卒子。受到致命傷時，以四成體力重新站起來。每次在營火休息後恢復。']); } if (item === 'blaze') { S.blaze = true; await talk('日輪火種', ['封在琥珀裡的一小塊太陽。被擊碎的白棋會炸開，燒傷旁邊的敵人。']); } if (item === 'swift') { S.swift = true; await talk('新月之羽', ['比影子還輕的羽毛。閃避之後的 2.5 秒內，所有傷害提高三成。']); } if (/^gun[2-5]$/.test(item)) await gain(item); store(); } }; g.userData.key = key; inter.push(it); return g;
+  const C = makeChest(), g = C.g, ya = chestYaw(x, z); g.position.set(x, floorY(x, z), z); g.rotation.y = ya; sit(g, 0.6, true); scene.add(g); g.userData.x = x; g.userData.z = z; g.userData.C = C; near.push(g); DYN.push({ x, z, r: 0.65, h: g.position.y + 1, on: true }); const it = { x, z, r: 2.5, t: '打開寶箱', on: () => !S.chests[key] && (!FORT[key] || S.camps[key]), locked: FORT[key] ? () => !S.camps[key] : null, act() { Rite.openChest({ x, y: floorY(x, z), z, a: ya, c: C, done: it.get }); }, async get() { S.chests[key] = 1; if (item === 'key') keyGain(x, g.position.y + 0.6, z, scene); else G.drop(x, g.position.y + 1, z, gold); if (item === 'pot') { S.pot++; P.pot++; G.toast('藥水瓶 +1（每次休息會補滿）'); } if (item === 'stone') { stones(1, x, g.position.y + 0.8, z); if (key === 'mill') { S.pot++; P.pot++; } } if (item === 'armor') { S.armor = true; await talk('黑鐵胸甲', ['城下町鐵匠替黑王打的胸甲，藏在鐘塔的夾層裡。受到的傷害減少四分之一。']); } if (item === 'rose') { S.rose = true; await talk('白玫瑰', ['御花園裡唯一還沒凋謝的一朵。每擊碎一枚白棋，恢復 4 點體力。']); } if (item === 'cloak') { S.cloak = true; await talk('加冕披風', ['黑王當年加冕時穿的披風，被白棋鎖在大廳。閃避消耗的耐力減少四成。']); } if (item === 'moon') { S.moon = true; await talk('月光彈', ['在鏡廊裡受過月光的銀彈頭。槍械的傷害提高一成。']); } if (item === 'revive') { S.revive = true; await talk('不滅棋魂', ['一枚被吃掉無數次、又無數次被擺回棋盤的卒子。受到致命傷時，以四成體力重新站起來。每次在營火休息後恢復。']); } if (item === 'blaze') { S.blaze = true; await talk('日輪火種', ['封在琥珀裡的一小塊太陽。被擊碎的白棋會炸開，燒傷旁邊的敵人。']); } if (item === 'swift') { S.swift = true; await talk('新月之羽', ['比影子還輕的羽毛。閃避之後的 2.5 秒內，所有傷害提高三成。']); } if (/^gun[2-5]$/.test(item)) await gain(item); store(); } }; g.userData.key = key; inter.push(it); return g;
 }
 function build() {
   W.fires.push(...VF); inVoid(buildV);
@@ -213,7 +213,7 @@ D.pre = reflectOut; W.onPal = () => { it0.forEach(f => f()); svUp(); };
 W.onNorth = () => { H.addGuns(['gun4', 'gun5']); const m = G.portM = new T.Mesh(gm('port'), lam('port')); m.castShadow = m.receiveShadow = true; m.scale.setScalar(0.36); m.position.set(GATE[0], groundY(X(880), Z(722)) - 0.05, Z(714) + 0.6); m.userData.y0 = m.position.y; scene.add(m); podium(); sill(); it0.forEach(f => f()); post.bind(ren); ren.compile(scene, G.cam); ren.setRenderTarget(null); };
 async function knight() {
   if (S.stage === 5 && !S.talk.kn) { S.talk.kn = 1; await talk('黑騎士', ['陛下！我在河這邊躲了整整一個冬天。', '看見前面那道斷崖了嗎？王城就在崖頂，誰也爬不上去。唯一的路，是穿過橋頭正北的「齒輪古城」，從山的肚子裡一路往上。', '古城門前有一塊棋盤，五座皇后像站對了位置，鐵門才會開。白棋怕有人進去，搬走了四座，藏在東邊的城下町。', '海邊的實驗室和東邊的哨站也被佔了。那裡鎖著好武器，想拿再去。', '還有一件事……他們在王城門後造一個大東西。夜裡看得見紅光。']); store(); }
-  else if (S.stage === 5) await talk('黑騎士', !S.camps.town ? ['皇后像在城下町。沿著河岸往東走，過了路口就到。', '城下町的鐘塔裡，鐵匠還替您藏了一副胸甲。'] : !S.pz.queen ? ['四座皇后像都搬回來了，就排在棋盤西邊。', '皇后看得到直線、橫線和斜線。讓五座誰也看不到誰。'] : ['古城有三個機關開關，分別在東邊、西邊和最高的斷頭井。三個都轉動，中央的大升降機才會動。', '擺斧要看準時機再過，被掃下去就沒命了。滾石來的時候，躲進旁邊的凹洞。']); else if (S.stage === 6) await talk('黑騎士', ['我在河邊看見您站上崖頂了！城門就在前面。', '門後那個東西還在響。陛下，先在營火歇一歇，再過去。']); else if (S.stage === 7) await talk('黑騎士', ['我也看見了。那不是棋子……那是飛天機甲。', '雷射掃兩格寬，飛彈炸九宮格，地上都會先亮。它砸下來的時候，震波要用跳的躲。', '它落地後會過熱冒煙，停在原地好一會兒。胸口的反應爐是弱點，陛下，往那裡打。']); else if (S.stage === 8) await talk('黑騎士', ['我在河邊都聽見它墜地的聲音！陛下，您真的把它打下來了。', '門前升起了一盤下到一半的棋。輪到黑棋，只差一步就能將死白王。', '白王一倒，鐵柵就會升起來。門後面先是王都的街區，皇宮在最裡面。']);
+  else if (S.stage === 5) await talk('黑騎士', !S.camps.town ? ['皇后像在城下町。沿著河岸往東走，過了路口就到。', '城下町的鐘塔裡，鐵匠還替您藏了一副胸甲。'] : !S.pz.queen ? ['四座皇后像都搬回來了，就排在棋盤西邊。', '皇后看得到直線、橫線和斜線。讓五座誰也看不到誰。'] : ['古城有三個機關開關，分別在東邊、西邊和最高的斷頭井。三個都轉動，中央的大升降機才會動。', '擺斧要看準時機再過，被掃下去就沒命了。滾石來的時候，躲進旁邊的凹洞。']); else if (S.stage === 6) await talk('黑騎士', ['我在河邊看見您站上崖頂了！城門就在前面。', '門後那個東西還在響。陛下，先在營火歇一歇，再過去。']); else if (S.stage === 7) await talk('黑騎士', ['我也看見了。那不是棋子……那是飛天機甲。', '雷射掃兩格寬，飛彈炸九宮格，地上都會先亮。它砸下來的時候，震波要用跳的躲。', '它落地後會過熱冒煙，停在原地好一會兒。那時候牠最脆弱，陛下，千萬別錯過。']); else if (S.stage === 8) await talk('黑騎士', ['我在河邊都聽見它墜地的聲音！陛下，您真的把它打下來了。', '門前升起了一盤下到一半的棋。輪到黑棋，只差一步就能將死白王。', '白王一倒，鐵柵就會升起來。門後面先是王都的街區，皇宮在最裡面。']);
   else if (S.stage < 11) await talk('黑騎士', [['街區繞得像迷宮，往高處的宮殿走就對了。廣場上別站在黑影底下，會有大傢伙從天上掉下來。', '宮門從正面走不通，得從下水道繞進去。轉開三個水閥，西南邊的大水閘才推得動。', '下水道的毒水別踩太久。爬上來之後是書庫和寢宮，再往上是鐘塔。', '王座廳的門會在您背後關上。十字審判燒的是整行整列，站到兩條線中間的格子。', '他的劍砸進石板會卡住，那是唯一的空檔。波紋擴散過來就跳。'][Math.floor(R(5))]]);
   else if (S.stage === 11) await talk('黑騎士', ['陛下，黑旗升起來了。整座城都看得見。', '可是蒼月鏡廊有一面鏡子裂了。裡面映的不是我們的夜空，是一片碎掉的棋盤。', '守夜的說，鏡子裡有個女人的聲音，一直在喊您的名字。']); else if (S.stage < 14) await talk('黑騎士', ['鏡子那頭的事，我幫不上忙。王城我替您守著。', '帶夠暖陽瓶再去。先在營火把能升的都升滿。']);
   else await talk('黑騎士', ['兩位陛下都回來了。這一次，換我們守著您。']);

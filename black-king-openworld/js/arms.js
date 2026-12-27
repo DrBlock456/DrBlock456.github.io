@@ -1,10 +1,10 @@
 // 武器系統：近戰招式表、刀光、新槍的彈道、戰技、毒
-import * as T from './three.js?v=23c9e0b1';
-import { scene, W, gm, floorY, topY, ray } from './world.js?v=23c9e0b1';
-import { G, S, clamp, damp } from './state.js?v=23c9e0b1';
-import { RAW } from './shade.js?v=23c9e0b1';
-import { crescent } from './lune.js?v=23c9e0b1'; import * as F from './fx.js?v=23c9e0b1'; import { sfx } from './audio.js?v=23c9e0b1'; import { cast } from './foes.js?v=23c9e0b1';
-import * as H from './hero.js?v=23c9e0b1'; import { CLIP, FR } from './moves.js?v=23c9e0b1'; import { worn } from './stats.js?v=23c9e0b1';
+import * as T from './three.js?v=f0757242';
+import { scene, W, gm, floorY, topY, ray } from './world.js?v=f0757242';
+import { G, S, clamp, damp } from './state.js?v=f0757242';
+import { RAW } from './shade.js?v=f0757242';
+import { crescent } from './lune.js?v=f0757242'; import * as F from './fx.js?v=f0757242'; import { sfx } from './audio.js?v=f0757242'; import { cast } from './foes.js?v=f0757242';
+import * as H from './hero.js?v=f0757242'; import { CLIP, FR } from './moves.js?v=f0757242'; import { worn } from './stats.js?v=f0757242';
 const { R } = F, V = T.Vector3, WS = 0.74, PS = 1.02, HS = 0.0095, PI2 = Math.PI * 2;
 // ---- 近戰 ----
 // 招式：a 動作（L/R 橫掃、O 劈、U 撩、T 刺、S 旋身、B 槍托）、t 時間、d 傷害、kb 擊退、h 打擊點、w 蓄勢比例、arc 半角
@@ -229,7 +229,7 @@ function clipSwing(wh, arm, mv, u, w, dt, ck) {
   g.w = spn ? spin(mv, u) * PI2 * (mv.n || 1) : S1(0) * (p.mount ? 0.3 : 1); if (!p.mount) g.w -= tn; p.sln = 0; p.slx = S1(1); p.slz = S1(2); fk(0, fv[0], fv[1], g.h, g.rh, v_.set(0, -1, 0).applyQuaternion(g.q)); hk = 1; if (CH.id !== p.slI) { CH.id = p.slI; CH.q.copy(O_.q); CH.h.copy(O_.h); } if ((dn || mv.a === 'T') && HOLD[p.mh]?.sh && u < u1 && !p.bn) { cq_.copy(g.q); ch_.copy(g.h); arc(u / u1, CH.q, CH.h, cq_, ch_, g.q, g.h, 1); } if (p.bn) { const q = p.bn.t, a = Math.exp(-q * 11) * Math.sin(q * 62) * 0.075; g.q.premultiply(dq.setFromAxisAngle(ax_.set(0.6, 0.8, 0), a)); g.h.z -= 9 * Math.sin(Math.min(1, q / 0.3) * Math.PI); p.slx -= 0.16 * Math.sin(Math.min(1, q / 0.42) * Math.PI); } { const k = OFF[ck] ?? 0.62; fv[4].lerp(U_.set(0.24, -0.93, -0.26), k).normalize(); fv[5].lerp(L_.set(-0.16, -0.50, 0.85), k).normalize(); } fk(1, fv[4], fv[5], g.l, g.lh); thumb(fv[5], g.lr); g.tl = null; g.o = -(HOLD[p.mh]?.g ?? 0) * (w.s || PS);
   flo = 0; sway_ = 0; flow(wh, arm, p.slI, clamp(4.2 / (h * T_), 12, 30), dt); still = 0; ret = 1; rt = wt = 0;
 }
-let hk = 0, hk_ = 0; const dw_ = new V(), hw_ = new V();
+let rw_ = 0, hk = 0, hk_ = 0; const dw_ = new V(), hw_ = new V();
 export function poseSwing(wh, arm, mv, u, w, dt) {
   if (mv.a === 'O' && !H.P.sk && CM[H.P.mh]) return chop(wh, arm, mv, u, w, dt);
   { const ck = !H.P.sk && CM[H.P.mh]?.[mv.a]; H.P.slc = !!ck; if (ck) return clipSwing(wh, arm, mv, u, w, dt, ck); sway_ = 0; }
@@ -257,7 +257,7 @@ const d0_ = new V(), d1_ = new V(), d2_ = new V(), d3_ = new V(), d4_ = new V(),
 // 刃口繞著武器自己的軸轉了多少（以前後平面為準）
 const roll = (q, d, e) => { d5_.copy(d); d3_.set(0, -Math.cos(e), Math.sin(e)); d3_.addScaledVector(d5_, -d3_.dot(d5_)).normalize(); d4_.set(0, -1, 0).applyQuaternion(q); return Math.atan2(x_.crossVectors(d3_, d4_).dot(d5_), d3_.dot(d4_)); };
 export function poseHold(wh, arm, dt) {
-  { const p = H.P; p.hold = 0; if (ret === 1 && wpn === p.mh && !(p.dodge > 0) && !(p.drink > 0) && !p.ri && (wt += dt) < (p.mv?.air || p.bnd ? 0.03 : p.running ? 0.18 : MW[p.mh].st >= 17 ? 0.7 : 0.55)) { p.hold = 1; return flow(wh, arm, key, lam, dt); } }
+  { const p = H.P; p.hold = 0; if (ret === 1 && wpn === p.mh && !(p.dodge > 0) && !(p.drink > 0) && !p.ri && (wt += dt) < (p.mv?.air || p.bnd ? 0.03 : p.running ? 0.18 : p.fin ? (MW[p.mh].st >= 17 ? 0.26 : 0.14) : MW[p.mh].st >= 17 ? 0.7 : 0.55)) { p.hold = 1; return flow(wh, arm, key, lam, dt); } }
   const p = H.P, w = MW[p.mh], h = HOLD[p.mh] || HOLD.longsword, SH = h.sh && shoulder(p, dt), s = w.s || PS, sp = p.sp || 0, K = r => 1 - Math.exp(-r * dt), mvn = Math.min(1, sp / 5) * (p.ground ? 1 : 0.3), sw = Math.sin(p.ph) * mvn, br = Math.sin(W.t * 1.7) * (1 - mvn), bob = Math.sin(p.ph * 2) * 1.2 * mvn + Math.sin(W.t * 1.7) * 0.7 * (1 - mvn), free = p.mount || p.fl;
   run_ += (clamp((sp - 3.5) / 3, 0, 1) * (free || p.lk && !p.running ? 0 : 1) - run_) * K(7); const L = (h.z - h.g) * s, R_ = RUN[p.mh] || RUN.longsword, az = SH ? 0 : h.a + run_ * (R_[0] - h.a), cy = Math.cos(p.yaw), sy = Math.sin(p.yaw);
   if (SH) v_.set(-34, 140 + bob + br * 0.8, 37 + sw * 1.2); else { const mo = p.mount ? 1 : 0, th = mo * 0.35 + (-0.04 + br * 0.02) * (1 - run_) + R_[2] * run_ - sw * (0.30 - 0.04 * run_), fx = (0.24 + 0.05 * br + 0.16 * Math.max(0, -sw)) * (1 - run_) + (R_[3] - sw * 0.10) * run_ + mo * 0.75; U_.set(-0.22 - mo * 0.5, -Math.cos(th), Math.sin(th)).normalize(); L_.set(-0.09, -Math.cos(th + fx), Math.sin(th + fx)).normalize(); fk(0, U_, L_, v_, rh_); v_.y += bob; } if (h.sh) { if (shP !== SH) { shP = SH; shK = 0; } shK = Math.min(1, shK + dt / 0.55); } const kk = h.sh && !ret ? 3 + 14 * shK * shK : 17; if (still) hs.lerp(v_, K(kk)); else hs.copy(v_);
@@ -269,7 +269,7 @@ export function poseHold(wh, arm, dt) {
   if (SH) v_.set(...SV[p.mh]); else if (h.v === 1) v_.set(dv.z, 0, -dv.x); else if (h.v === 2) v_.set(-0.25, 1, 0.1); else v_.set(0, -1, 0); if (upk > 0.01) v_.lerp(y_.set(0, 0, 1), upk);
   quat(qa, dv, v_); if (still) hq.slerp(qa, K(h.sh && !ret ? 2.5 + 11 * shK * shK : 13)); else hq.copy(qa); still = 1; const g = G_, d = g.lr.set(0, 0, 1).applyQuaternion(hq); g.q.copy(hq); g.h.copy(hs); g.o = -h.g * s; g.w = (SH ? -0.10 : h.w * (1 - run_)) + sw * (0.09 + 0.12 * run_); sway_ = SH ? 0.3 : 1; hk = SH ? 1 : 0; p.sho = hk; if (!p.hold) p.slc = false; g.tl = null; g.rh.copy(rh_); if (SH) g.rh.set(-0.5, -1, -0.2);
   // 收刀：從收勢的位置由身體前方繞回身側
-  if (ret) { if (rt > 0.12) st.up = 0; if (ret === 1) { ret = 2; rt = 0; polar(O_.q, st); st.h.copy(O_.h); q0_.copy(O_.q); d0_.set(0, 0, 1).applyQuaternion(O_.q); } rt += dt; const k = rt / clamp((p.slT || 0.4) * 0.75, 0.3, 0.6); if (k >= 1 || p.dodge > 0) ret = 0; else { bz = w.g?.[1] === null ? 16 : 26; polar(hq, pl_); A1[0] = hs.x; A1[1] = hs.y; A1[2] = hs.z; const dr = !SH && p.bnd; if (SH || dr && p.mv?.a === 'O') { arc(k, q0_, st.h, hq, hs, g.q, g.h); dv.set(0, 0, 1).applyQuaternion(g.q); }
+  if (ret) { if (rt > 0.12) st.up = 0; if (ret === 1) { ret = 2; rt = 0; polar(O_.q, st); st.h.copy(O_.h); q0_.copy(O_.q); d0_.set(0, 0, 1).applyQuaternion(O_.q); rw_ = O_.w; } rt += dt; const k = rt / (p.fin && !p.bnd ? 0.8 : clamp((p.slT || 0.4) * 0.75, 0.3, 0.6)); if (k >= 1 || p.dodge > 0) ret = 0; else { bz = w.g?.[1] === null ? 16 : 26; if (p.fin && !p.bnd) g.w = rw_ + wrap(g.w - rw_) * sm(k); polar(hq, pl_); A1[0] = hs.x; A1[1] = hs.y; A1[2] = hs.z; const dr = !SH && p.bnd; if (SH || dr && p.mv?.a === 'O') { arc(k, q0_, st.h, hq, hs, g.q, g.h); dv.set(0, 0, 1).applyQuaternion(g.q); }
     else if (dr) { const q = sm(k); g.h.lerpVectors(st.h, hs, q); d1_.set(0, 0, 1).applyQuaternion(hq); qb.setFromUnitVectors(d0_, d1_); d2_.set(0, -1, 0).applyQuaternion(qa.copy(qb).multiply(q0_)); d3_.set(0, -1, 0).applyQuaternion(hq); const f = Math.atan2(d4_.crossVectors(d2_, d3_).dot(d1_), d2_.dot(d3_)); g.q.identity().slerp(qb, q).multiply(q0_); dv.set(0, 0, 1).applyQuaternion(g.q); g.q.premultiply(qa.setFromAxisAngle(dv, f * q)); }
     else { sway(pl_.a, pl_.e, A1, sm(k), 0, A1); g.h.set(A1[0], A1[1], A1[2]); dirOf(A1[3], A1[4], dv); v_.set(0, -1, 0); quat(qa, dv, v_); g.q.copy(qa).slerp(hq, sm(k)); quat(g.q, dv, v_.set(0, -1, 0).applyQuaternion(g.q)); } g.lr.copy(dv); } }
   { const th = 0.02 + br * 0.03 - 0.20 * run_ + sw * (0.42 + 0.20 * run_), fx = 0.34 + 0.04 * br + run_ * 1.06 + (0.3 - 0.08 * run_) * Math.max(0, sw); U_.set(0.22, -Math.cos(th), Math.sin(th)).normalize(); L_.set(0.08 - run_ * 0.16, -Math.cos(th + fx), Math.sin(th + fx)).normalize(); fk(1, U_, L_, g.l, g.lh); g.l.y += bob; thumb(L_, g.lr); } if (p.drink > 0) g.l.lerp(v_.set(9, 164, 26), Math.sin(Math.min(1, p.drink / 0.9) * Math.PI)); if (p.drink > 0) { g.lr.lerp(v_.set(0, 0.2, 1), Math.min(1, p.drink * 5, (0.9 - p.drink) * 5 + 0.05)); g.lh.set(1, -0.6, -0.8); }

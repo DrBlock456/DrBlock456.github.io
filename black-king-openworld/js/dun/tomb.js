@@ -1,7 +1,7 @@
 // 沉沒的棋墓：東北灰島的地底大墓（連同風車高崖的地窖，都在這一個場景裡）
-import * as T from '../three.js?v=23c9e0b1';
-import { ROOM, SLOPE, NICHE, ND, HOLE, PLAT, STAIR, BOARD, CAR, FOE, BOSS, FIRE as FIRE0, CHEST, LIFT, START, DOCK, TORCH, COL as COL0, IDOL, TOMB, LUST, AXEAT, CELL, TRAP } from './tomb_level.js?v=23c9e0b1';
-import { makeChest, OPEN } from '../chest.js?v=23c9e0b1'; import { RAW } from '../shade.js?v=23c9e0b1'; import { G, S as SAVE } from '../state.js?v=23c9e0b1'; import { sfx, rumble } from '../audio.js?v=23c9e0b1'; import * as F from '../fx.js?v=23c9e0b1';
+import * as T from '../three.js?v=f0757242';
+import { ROOM, SLOPE, NICHE, ND, HOLE, PLAT, STAIR, BOARD, CAR, FOE, BOSS, FIRE as FIRE0, CHEST, LIFT, START, DOCK, TORCH, COL as COL0, IDOL, TOMB, LUST, AXEAT, CELL, TRAP } from './tomb_level.js?v=f0757242';
+import { soft as glowTex } from '../soft.js?v=f0757242'; import { makeChest, OPEN } from '../chest.js?v=f0757242'; import { RAW } from '../shade.js?v=f0757242'; import { G, S as SAVE } from '../state.js?v=f0757242'; import { sfx, rumble } from '../audio.js?v=f0757242'; import * as F from '../fx.js?v=f0757242';
 const V = T.Vector3, { sin, cos, abs, min, max, hypot, PI, floor, atan2, exp, sign } = Math;
 const clamp = (v, a, b) => max(a, min(b, v)), lerp = (a, b, k) => a + (b - a) * k, sm = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 export default function (H) {
@@ -174,7 +174,7 @@ const waterM = new T.ShaderMaterial({ uniforms: { ...U, c: { value: new T.Color(
 const sea = new T.Mesh(new T.CircleGeometry(900, 40).rotateX(-PI / 2), waterM.clone()); sea.material.uniforms.eye = U.eye; sea.material.uniforms.t = U.t; sea.material.uniforms.fc.value = scene.fog.color; sea.material.uniforms.c.value.set(0x24302f); sea.material.uniforms.h.value.set(0xa3afb0); sea.position.set(50, -1.1, 60); scene.add(sea);
 const pool = new T.Mesh(new T.PlaneGeometry(80, 80).rotateX(-PI / 2), waterM); waterM.uniforms.eye = U.eye; waterM.uniforms.t = U.t; pool.position.set(124, BOARD.water, -128); scene.add(pool);
 // ---- 火 ----
-const soft = (f => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32); for (const [a, b] of f) r.addColorStop(a, `rgba(255,255,255,${b})`); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return new T.CanvasTexture(c); })([[0, 1], [.25, .55], [.6, .14], [1, 0]]);
+const soft = glowTex([[0, 1], [.25, .55], [.6, .14], [1, 0]]);
 const flames = [], TL = []; for (const [x, z, y, s, w = 0] of TORCH) { const h = 1.15 * s; cyl(x, y + .1 * s, z, .42 * s, .2 * s, IR, 0, 0, 0, 'mcyl'); cyl(x, y + h * .5, z, .1 * s, h, IR, 0, 0, 0, 'mcyl'); cyl(x, y + h, z, .5 * s, .26 * s, IR, 0, 0, 0, 'mcyl'); cyl(x, y + h + .14 * s, z, .56 * s, .07 * s, GD, 0, 0, 0, 'mcyl'); COL.push([x, z, y, y + 1.4, .4 * s]); TL.push([x, y + h + .8, z, s, w]); flames.push([x, y + h + .2 * s, z, s, w]); }
 // 斜坡壁龕裡的小燭光
 for (const n of NI) { const l = n.sd * (n.S.w / 2 + .35), s = n.s + 2.25, y = n.y + 2.6, [x, z] = n.S.ax === 'z' ? [n.S.c + l, s] : [s, n.S.c + l]; TL.push([x, y + .5, z, .34, 0]); flames.push([x, y - .1, z, .45, 0]); cyl(x, y - .2, z, .2, .12, IR, 0, 0, 0, 'mcyl'); }

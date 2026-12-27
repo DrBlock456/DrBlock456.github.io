@@ -1,14 +1,14 @@
 // 特效：粒子、曳光、光暈、地面預警格、碎片、傷害數字
-import * as T from './three.js?v=23c9e0b1';
-import { scene, uniforms, GLSL, floorY, groundY, withU, W } from './world.js?v=23c9e0b1';
-import { RAW } from './shade.js?v=23c9e0b1';
+import * as T from './three.js?v=f0757242';
+import { scene, uniforms, GLSL, floorY, groundY, withU, W } from './world.js?v=f0757242';
+import { RAW } from './shade.js?v=f0757242'; import { tex, ramp } from './soft.js?v=f0757242';
 const V = T.Vector3, R = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a);
 export { R };
-function sprite() { const c = document.createElement('canvas'); c.width = 256; c.height = 64; const g = c.getContext('2d'); const rg = (x, f) => { const q = g.createRadialGradient(x, 32, 0, x, 32, 31); f(q); g.fillStyle = q; g.fillRect(x - 32, 0, 64, 64); };
-  rg(32, q => { q.addColorStop(0, 'rgba(255,255,255,1)'); q.addColorStop(0.25, 'rgba(255,255,255,.55)'); q.addColorStop(1, 'rgba(255,255,255,0)'); });
-  g.save(); g.beginPath(); g.rect(64, 0, 64, 64); g.clip(); for (let i = 0; i < 26; i++) { const a = R(6.28), r = R(15), x = 96 + Math.cos(a) * r, y = 32 + Math.sin(a) * r, s = R(8, 15), q = g.createRadialGradient(x, y, 0, x, y, s), v = R(150, 255) | 0; q.addColorStop(0, `rgba(${v},${v},${v},.34)`); q.addColorStop(1, `rgba(${v},${v},${v},0)`); g.fillStyle = q; g.fillRect(64, 0, 64, 64); } g.restore();
-  g.fillStyle = '#fff'; g.beginPath(); for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283, r = i % 2 ? 7 : R(20, 31); g.lineTo(160 + Math.cos(a) * r, 32 + Math.sin(a) * r); } g.fill();
-  g.strokeStyle = '#fff'; g.lineWidth = 4; g.beginPath(); g.arc(224, 32, 26, 0, 7); g.stroke(); const t = new T.CanvasTexture(c); t.colorSpace = T.NoColorSpace; return t; }
+function sprite() {                              // 四格：柔光、煙、碎片、圓環。顏色直接算，不靠畫布的半透明漸層（iPad 會變成彩色雜點）
+  const N = 64, A = new Float32Array(N * 4 * N), C = new Uint8Array(N * 4 * N).fill(255), B = [], st = []; for (let i = 0; i < 26; i++) { const a = R(6.28), r = R(15); B.push([32 + Math.cos(a) * r, 32 + Math.sin(a) * r, R(8, 15), R(150, 255)]); } for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283, r = i % 2 ? 7 : R(20, 31); st.push([32 + Math.cos(a) * r, 32 + Math.sin(a) * r]); }
+  const inside = (x, y) => { let q = false; for (let i = 0, j = 15; i < 16; j = i++) { const [a, b] = st[i], [c, d] = st[j]; if (b > y !== d > y && x < (c - a) * (y - b) / (d - b) + a) q = !q; } return q; }, F = [[0, 1], [0.25, 0.55], [1, 0]];
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const X = x + 0.5, Y = y + 0.5, r = Math.hypot(X - 32, Y - 32), k = y * N * 4 + x; A[k] = ramp(r / 31, F); let a = 0, c = 0; for (const [bx, by, s, v] of B) { const q = 0.34 * Math.max(0, 1 - Math.hypot(X - bx, Y - by) / s); c = c * (1 - q) + v * q; a = a * (1 - q) + q; } A[k + 64] = a; C[k + 64] = a > 0.004 ? c / a : 200; for (let i = 0; i < 16; i++) A[k + 128] += inside(x + (i % 4 + 0.5) / 4, y + ((i >> 2) + 0.5) / 4) / 16; A[k + 192] = Math.min(1, Math.max(0, 2.5 - Math.abs(r - 26))); }
+  return tex(A, 4, C); }
 
 class Pool {                                    // 面向鏡頭的粒子（add：發光；否則是煙塵）
   constructor(n, add, tx) { this.n = n; this.p = []; this.a = new Float32Array(n * 4); this.c = new Float32Array(n * 4); this.r = new Float32Array(n * 4); const g = new T.InstancedBufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); for (const [k, v] of [['a', this.a], ['c', this.c], ['r', this.r]]) { const q = new T.InstancedBufferAttribute(v, 4); q.setUsage(T.DynamicDrawUsage); g.setAttribute(k, q); } g.instanceCount = 0; this.g = g;

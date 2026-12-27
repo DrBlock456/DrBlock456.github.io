@@ -1,12 +1,12 @@
 // 王的骨架：把一整塊的模型依部位分給骨頭，讓脖子、翅膀、手腳、披風、武器各自動起來
-import * as T from './three.js?v=23c9e0b1';
+import * as T from './three.js?v=f0757242';
 const V = T.Vector3, D = Math.PI / 180, m1 = new T.Matrix4(), m2 = new T.Matrix4(), e1 = new T.Euler(), q1 = new T.Quaternion(), one = new V(1, 1, 1), v0 = new V(), cache = {};
 // 形狀：膠囊 [骨, x,y,z, x,y,z, 半徑] 或盒子 [骨, 'b', x0,y0,z0, x1,y1,z1]；點離哪個形狀最近就歸哪根骨頭
 function dist(s, x, y, z) {
   if (s[1] === 'b') { const a = Math.max(s[2] - x, x - s[5]), b = Math.max(s[3] - y, y - s[6]), c = Math.max(s[4] - z, z - s[7]); return a <= 0 && b <= 0 && c <= 0 ? Math.max(a, b, c) : Math.hypot(Math.max(a, 0), Math.max(b, 0), Math.max(c, 0)); }
   const dx = s[4] - s[1], dy = s[5] - s[2], dz = s[6] - s[3], l = dx * dx + dy * dy + dz * dz, t = l ? Math.max(0, Math.min(1, ((x - s[1]) * dx + (y - s[2]) * dy + (z - s[3]) * dz) / l)) : 0; return Math.hypot(x - s[1] - dx * t, y - s[2] - dy * t, z - s[3] - dz * t) - s[7];
 }
-function skin(g0, def, img) {
+export function skin(g0, def, img) {
   const names = Object.keys(def.B), id = Object.fromEntries(names.map((n, i) => [n, i])), par = names.map(n => id[def.B[n][0]] ?? -1), N = names.length, near = names.map((_, i) => names.map((_, j) => i === j || par[i] === j || par[j] === i || def.near?.some(([a, b]) => id[a] === i && id[b] === j || id[a] === j && id[b] === i)));
   const S = def.S.map(s => [id[s[0]], s.slice(0)]), soft = names.map(n => def.soft?.[n] ?? def.sf ?? 3), P = g0.attributes.position, n = P.count, SI = new Uint8Array(n * 4), SW = new Float32Array(n * 4), lab = new Uint8Array(n), d = new Float32Array(N), I = g0.index.array;
   // 零件本來就分開的（漂浮的棋子、晶石）整塊歸給同一根骨頭
@@ -21,7 +21,7 @@ function skin(g0, def, img) {
   }
   // 不相鄰的部位之間若還連著面，剪開
   const J = []; for (let t = 0; t < I.length; t += 3) { const a = lab[I[t]], b = lab[I[t + 1]], c = lab[I[t + 2]]; if (a < 255 && b < 255 && c < 255 && near[a][b] && near[b][c] && near[a][c]) J.push(I[t], I[t + 1], I[t + 2]); }
-  const g = new T.BufferGeometry(); for (const k of ['position', 'normal', 'uv']) g.setAttribute(k, g0.attributes[k]); g.setAttribute('skinIndex', new T.BufferAttribute(SI, 4)); g.setAttribute('skinWeight', new T.BufferAttribute(SW, 4)); g.setIndex(new T.BufferAttribute(new I.constructor(J), 1)); g.boundingSphere = g0.boundingSphere; g.boundingBox = g0.boundingBox; return { g, lab, id, par, names, cut: I.length / 3 - J.length / 3 };
+  const g = new T.BufferGeometry(); for (const k of ['position', 'normal', 'uv']) g.setAttribute(k, g0.attributes[k]); g.setAttribute('skinIndex', new T.BufferAttribute(SI, 4)); g.setAttribute('skinWeight', new T.BufferAttribute(SW, 4)); g.setIndex(new T.BufferAttribute(new I.constructor(J), 1)); g.boundingSphere = g0.boundingSphere; g.boundingBox = g0.boundingBox; const K = { g, lab, id, par, names, cut: I.length / 3 - J.length / 3 }; return def.build ? def.build(K, g0) : K;
 }
 export class BRig {
   constructor(key, g0, def, mat, line) {
@@ -62,4 +62,4 @@ export class Anim {
   pose(p, rest) { return p === 0 ? rest : typeof p === 'string' ? this.Q[p] : p; }
 }
 // 左右對調的姿勢
-export const mir = p => { const o = {}, sw = k => k.replace(/^x([AB])$/, 'W$1').replace(/^w([AB])$/, 'x$1').replace(/^W/, 'w').replace(/([a-z])([LR])$/, (_, a, b) => a + (b === 'L' ? 'R' : 'L')); for (const k in p) { const q = p[k]; o[sw(k)] = [q[0], -q[1] || 0, -q[2] || 0, -q[3] || 0, q[4] || 0, q[5] || 0]; } return o; };
+export const mir = p => { const o = {}, sw = k => k.replace(/^x([ABC])$/, 'W$1').replace(/^w([ABC])$/, 'x$1').replace(/^W/, 'w').replace(/([a-z])([LR])$/, (_, a, b) => a + (b === 'L' ? 'R' : 'L')); for (const k in p) { const q = p[k]; o[sw(k)] = [q[0], -q[1] || 0, -q[2] || 0, -q[3] || 0, q[4] || 0, q[5] || 0]; } return o; };

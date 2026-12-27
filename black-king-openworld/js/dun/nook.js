@@ -1,7 +1,7 @@
 // 小型地牢共用的引擎：碰撞、走路、掉進深水、敵人、火光、水面、霧門、彎月石門。三座地牢只負責自己的格局和擺設
-import * as T from '../three.js?v=23c9e0b1';
-import { makeChest, OPEN } from '../chest.js?v=23c9e0b1'; import { RAW } from '../shade.js?v=23c9e0b1'; import { G } from '../state.js?v=23c9e0b1'; import { sfx } from '../audio.js?v=23c9e0b1'; import * as F from '../fx.js?v=23c9e0b1';
-import { NK } from '../brood.js?v=23c9e0b1'; import { crescent } from '../trove.js?v=23c9e0b1'; import { stuff, NOISE, clamp, lerp, sm } from './kit.js?v=23c9e0b1';
+import * as T from '../three.js?v=f0757242';
+import { makeChest, OPEN } from '../chest.js?v=f0757242'; import { RAW } from '../shade.js?v=f0757242'; import { G } from '../state.js?v=f0757242'; import { sfx } from '../audio.js?v=f0757242'; import * as F from '../fx.js?v=f0757242';
+import { soft as glowTex } from '../soft.js?v=f0757242'; import { NK } from '../brood.js?v=f0757242'; import { crescent } from '../trove.js?v=f0757242'; import { stuff, NOISE, clamp, lerp, sm } from './kit.js?v=f0757242';
 const V = T.Vector3, { sin, cos, abs, min, max, hypot, PI, floor, atan2, exp, sqrt } = Math, rnd = Math.random, R = (a, b) => b === undefined ? rnd() * a : a + (b - a) * rnd();
 // 有自己手臂動作的敵人：m 遠程、h 重擊、p 近戰、b 丟火藥桶
 const KD = {
@@ -13,7 +13,7 @@ const ren = H.ren, scene = new T.Scene(), BG = new T.Color(Lv.fog[0]); scene.bac
 const cam = new T.PerspectiveCamera(60, 1, .1, 200), hemi = new T.HemisphereLight(Lv.sky[0], Lv.sky[1], Lv.sky[2]), sun = new T.DirectionalLight(Lv.sun[0], Lv.sun[1]); scene.add(hemi, sun, sun.target); sun.castShadow = true; { const s = sun.shadow, c = s.camera; s.mapSize.set(1024, 1024); s.bias = -.0006; s.normalBias = .05; c.left = c.bottom = -20; c.right = c.top = 20; c.near = 1; c.far = 80; }
 const U = { t: { value: 0 }, eye: { value: new V() } }, mats = [stuff(Lv.mat, U)]; if (Lv.mat2) mats.push(stuff(Lv.mat2, U));
 const chunks = []; for (const b of K.out) { const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(b.P, 3)); g.setAttribute('normal', new T.BufferAttribute(b.N, 3)); g.setAttribute('color', new T.BufferAttribute(b.C, 3)); g.setAttribute('q', new T.BufferAttribute(b.Q, 4)); g.setAttribute('bl', new T.BufferAttribute(b.L, 3)); g.setIndex(new T.BufferAttribute(b.I, 1)); const m = new T.Mesh(g, mats[b.mat]); m.castShadow = !!b.cast; m.receiveShadow = true; scene.add(m); chunks.push({ m, x: b.x, z: b.z, r: b.r, y0: b.y0, y1: b.y1 }); }
-const soft = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.35, 'rgba(255,255,255,.38)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return new T.CanvasTexture(c); })();
+const soft = glowTex([[0, 1], [.35, .38], [1, 0]]);
 
 // ---- 火焰、燈泡、光暈 ----
 const TL = K.TL, FL = TL.filter(l => l.f); if (FL.length) { const g = new T.InstancedBufferGeometry(); g.index = new T.PlaneGeometry(1, 1).index; const p = new T.PlaneGeometry(1.5, 2.2).translate(0, .85, 0); g.setAttribute('position', p.attributes.position); g.setAttribute('uv', p.attributes.uv); g.setAttribute('o', new T.InstancedBufferAttribute(new Float32Array(FL.flatMap(q => [q.x, q.y - .12 * q.f, q.z, q.f])), 4)); g.setAttribute('k', new T.InstancedBufferAttribute(new Float32Array(FL.flatMap(q => q.c)), 3)); g.instanceCount = FL.length;

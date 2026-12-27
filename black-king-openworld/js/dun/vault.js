@@ -1,7 +1,7 @@
 // 彎月寶庫：五間圓廳共用同一個場景，沿著 x 每隔 200 公尺一間。石階往下、星空穹頂、一束月光、鐵柵後面的寶箱
-import * as T from '../three.js?v=23c9e0b1';
-import { makeChest, OPEN } from '../chest.js?v=23c9e0b1'; import { RAW } from '../shade.js?v=23c9e0b1'; import { G } from '../state.js?v=23c9e0b1'; import { sfx } from '../audio.js?v=23c9e0b1'; import * as F from '../fx.js?v=23c9e0b1';
-import { gm, TX } from '../world.js?v=23c9e0b1'; import { VX_ as VX } from '../pit.js?v=23c9e0b1'; import { PHASE, moonGeo } from '../cellar.js?v=23c9e0b1'; import { crescent } from '../trove.js?v=23c9e0b1';
+import * as T from '../three.js?v=f0757242';
+import { soft as glowTex } from '../soft.js?v=f0757242'; import { makeChest, OPEN } from '../chest.js?v=f0757242'; import { RAW } from '../shade.js?v=f0757242'; import { G } from '../state.js?v=f0757242'; import { sfx } from '../audio.js?v=f0757242'; import * as F from '../fx.js?v=f0757242';
+import { gm, TX } from '../world.js?v=f0757242'; import { VX_ as VX } from '../pit.js?v=f0757242'; import { PHASE, moonGeo } from '../cellar.js?v=f0757242'; import { crescent } from '../trove.js?v=f0757242';
 const V = T.Vector3, { sin, cos, abs, min, max, hypot, PI, floor, atan2, exp, sqrt, asin } = Math, clamp = (v, a, b) => max(a, min(b, v)), lerp = (a, b, k) => a + (b - a) * k, sm = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 export const F0 = -5, CZ = -36, RR = 17;   // 廳的地面高度、圓心、半徑
 // 每間的主題：雕像、火光顏色、石頭色調、星空底色
@@ -37,7 +37,7 @@ const scene = new T.Scene(), BG = new T.Color(0x070a14); scene.background = BG; 
 const cam = new T.PerspectiveCamera(60, 1, .15, 700), hemi = new T.HemisphereLight(0xa9b8e6, 0x3a3a4c, 1), sun = new T.DirectionalLight(0xcfdcff, 1);
 sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -19, right: 19, top: 19, bottom: -19, near: 1, far: 60 }); sun.shadow.bias = -.0006; sun.shadow.normalBias = .06; scene.add(hemi, sun, sun.target);
 const S0 = stoneMat(), silver = new T.MeshPhongMaterial({ color: 0xaab4cc, specular: 0xffffff, shininess: 80, emissive: 0x3a4a90, emissiveIntensity: .35 }), iron = new T.MeshPhongMaterial({ color: 0x353a48, specular: 0x8090b0, shininess: 40 }), gold = new T.MeshPhongMaterial({ color: 0xb8924a, specular: 0xffe2a0, shininess: 50 });
-const soft = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32); for (const [a, b] of [[0, 1], [.25, .55], [.6, .14], [1, 0]]) r.addColorStop(a, `rgba(255,255,255,${b})`); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return new T.CanvasTexture(c); })();
+const soft = glowTex([[0, 1], [.25, .55], [.6, .14], [1, 0]]);
 const TL = [], COL = [], halls = [], chunkList = [], chests = [];
 const prof = (w, s, n = 12) => { const L = [[-w, 0], [-w, s]]; for (let i = 1; i < n; i++) { const a = PI - i / n * PI; L.push([cos(a) * w, s + sin(a) * w]); } L.push([w, s], [w, 0]); return L; };
 const top = (x, w, s) => abs(x) >= w ? s : s + sqrt(w * w - x * x);

@@ -1,9 +1,9 @@
 // 主角：黑國王（身體＋雙手反向運動＋披風布料＋黑馬）、武器
-import * as T from './three.js?v=23c9e0b1';
-import { scene, M, W, gm, lam, floorY, topY, groundY, blocked, move, ray } from './world.js?v=23c9e0b1';
-import { G, S, HARD, OPT, clamp, damp, angd, lerp } from './state.js?v=23c9e0b1';
-import * as F from './fx.js?v=23c9e0b1'; import { sfx } from './audio.js?v=23c9e0b1'; import { cast, olMesh, outline } from './foes.js?v=23c9e0b1'; import * as Arms from './arms.js?v=23c9e0b1'; import { poke } from './poise.js?v=23c9e0b1';
-import * as Q from './stats.js?v=23c9e0b1'; import { initCrest, crest } from './crest.js?v=23c9e0b1';
+import * as T from './three.js?v=f0757242';
+import { scene, M, W, gm, lam, floorY, topY, groundY, blocked, move, ray } from './world.js?v=f0757242';
+import { G, S, HARD, OPT, clamp, damp, angd, lerp } from './state.js?v=f0757242';
+import * as F from './fx.js?v=f0757242'; import { sfx } from './audio.js?v=f0757242'; import { cast, olMesh, outline } from './foes.js?v=f0757242'; import * as Arms from './arms.js?v=f0757242'; import { poke } from './poise.js?v=f0757242';
+import * as Q from './stats.js?v=f0757242'; import { initCrest, crest } from './crest.js?v=f0757242';
 const { R } = F, V = T.Vector3, HS = 0.0095, WS = 0.74, YU = new V(0, 1, 0);
 export const WP = {
   gun1: { n: '黑王霰彈', mag: 4, cd: 0.62, rl: 1.25, range: 32, grip: [0, -14, -23], fore: [0, -5, 24], muz: 72, desc: '八發鉛彈，貼近威力最大' }, gun2: { n: '獵人之眼', mag: 3, cd: 0.95, rl: 1.7, range: 160, grip: [0, -14, -23], fore: [0, -5, 20], muz: 92, zoom: 1, desc: '貫穿一切的狙擊槍，瞄準時放大' }, gun3: { n: '龍息', mag: 60, cd: 0.075, rl: 2.0, range: 12.5, grip: [0, -15, -23], fore: [0, -11, 24], muz: 62, auto: 1, desc: '持續噴火，讓敵人燃燒' },
@@ -164,11 +164,11 @@ export function sync(quiet) { const e = S.eq; if (!e.s[e.i]) e.i = Math.max(0, e
 export function wield(i) { if (!S.eq.s[i] || P.skv || P.sk && P.sl >= 0) return; S.eq.i = i; sync(); }
 export const next = (d = 1) => { const e = S.eq; for (let k = 1; k < 4; k++) { const i = (e.i + d * k + 8) % 4; if (e.s[i]) return wield(i); } };
 // 開始一個近戰動作（一般揮砍或戰技）
-export function begin(mv, w, sk = 0) { P.mv = mv; P.mw = w; P.sk = sk; P.sl = 0; P.slI = (P.slI || 0) + 1; P.slH = 0; P.slE = 0; P.slT = mv.t; P.stW = 0.6; P.rl = 0; P.face = 0; P.slQ = 0; P.dash = 0; return mv; }
+export function begin(mv, w, sk = 0) { if (sk || mv.air) P.fin = 0; P.mv = mv; P.mw = w; P.sk = sk; P.sl = 0; P.slI = (P.slI || 0) + 1; P.slH = 0; P.slE = 0; P.slT = mv.t; P.stW = 0.6; P.rl = 0; P.face = 0; P.slQ = 0; P.dash = 0; return mv; }
 export function leap(v) { P.vy = v; P.ground = false; P.dj = 1; W.dun?.jump(v); F.puff(P.x, P.y, P.z, 10); }
 const vel = v => { P.vy = v; W.dun?.vel(v); };
 export function melee() {
-  if (P.jk > 0 && P.sl < 0 || P.dodge > 0 || P.drink > 0 || P.mount && !P.mh || P.skg) return; const w = Arms.mel(); if (P.bn) return; if (P.sl >= 0) { if (P.sl > P.slT * 0.15 && !P.sk) P.slQ = 1; return; } const air = !P.ground && !P.mount && (P.vy > 1 || P.y - floorY(P.x, P.z) > 0.6); if (air && P.ja) return; if (P.st < 5) { sfx('no'); return; } P.slN = performance.now() - (P.slL || 0) < 650 + (P.slT || 0.4) * 400 && P.slW === w ? P.slN + 1 : 0; P.slW = w; begin(air ? w.j : w.mv[P.slN % w.mv.length], w); P.st = Math.max(0, P.st - w.st); let a = P.mov ?? P.yaw; const q = P.lk && !P.lk.dead && Math.hypot(P.lk.x - P.x, P.lk.z - P.z) < 9 + P.lk.r ? P.lk : null; if (q) a = Math.atan2(q.x - P.x, q.z - P.z); if (P.mount) { P.mYaw = P.yaw; P.dash = 0; return; } P.yaw = P.mYaw = a; if (air) { P.ja = 1; P.jl = 0; P.jf = 0; P.slN = -1; P.jp = Arms.landing(w, q && Math.abs(q.y - P.y) < 3.5 ? q : null, a); if (w.j.air === 'sweep') vel(Math.max(P.vy, 3)); sfx('dodge'); return; } P.dash = 0; // 站著揮刀不會自己往前踏；要靠近就自己推搖桿
+  if (P.jk > 0 && P.sl < 0 || P.dodge > 0 || P.drink > 0 || P.mount && !P.mh || P.skg) return; const w = Arms.mel(); if (P.bn) return; if (P.sl >= 0) { if (P.sl > P.slT * 0.15 && !P.sk && !P.fin) P.slQ = 1; return; } const air = !P.ground && !P.mount && (P.vy > 1 || P.y - floorY(P.x, P.z) > 0.6); if (air && P.ja) return; if (P.st < 5) { sfx('no'); return; } P.slN = performance.now() - (P.slL || 0) < 650 + (P.slT || 0.4) * 400 && P.slW === w ? P.slN + 1 : 0; P.slW = w; P.fin = !air && P.slN % w.mv.length === w.mv.length - 1 ? 1 : 0; begin(air ? w.j : w.mv[P.slN % w.mv.length], w); P.st = Math.max(0, P.st - w.st); let a = P.mov ?? P.yaw; const q = P.lk && !P.lk.dead && Math.hypot(P.lk.x - P.x, P.lk.z - P.z) < 9 + P.lk.r ? P.lk : null; if (q) a = Math.atan2(q.x - P.x, q.z - P.z); if (P.mount) { P.mYaw = P.yaw; P.dash = 0; return; } P.yaw = P.mYaw = a; if (air) { P.ja = 1; P.jl = 0; P.jf = 0; P.slN = -1; P.jp = Arms.landing(w, q && Math.abs(q.y - P.y) < 3.5 ? q : null, a); if (w.j.air === 'sweep') vel(Math.max(P.vy, 3)); sfx('dodge'); return; } P.dash = 0; // 站著揮刀不會自己往前踏；要靠近就自己推搖桿
 }
 // 地形對走路的影響：上坡越陡越慢；掉進深水就沒命
 // 水花：四散的水珠、薄薄一層水霧、水面上散開的圈
@@ -189,7 +189,8 @@ function terrain(dx, dz, dt) {
   if (l > 0.1 && P.ground && !P.onT && f - g < 0.3) { const X = P.x + dx / l * 0.5, Z = P.z + dz / l * 0.5, e = 0.45, gx = (groundY(X + e, Z) - groundY(X - e, Z)) / (2 * e), gz = (groundY(X, Z + e) - groundY(X, Z - e)) / (2 * e), s = Math.hypot(gx, gz); if (s > 0.9 && groundY(X, Z) > g && holeAt(X, Z) === null) { const u = (dx * gx + dz * gz) / s; if (u > 0) { const k = u * (1 - clamp((1.55 - s) / 0.65, 0, 1)); dx -= gx / s * k; dz -= gz / s * k; } } }
   return [dx, dz];
 }
-export function dodge(mx, mz) { if (P.fl || lockJ() && P.slH < Arms.hits(P.mv).length || P.skv || P.dodge > 0 || !P.ground || P.st < 7 || P.mount) return; const l = Math.hypot(mx, mz); if (l > 0.1) { P.ddx = mx / l; P.ddz = mz / l; } else { P.ddx = -Math.sin(P.yaw); P.ddz = -Math.cos(P.yaw); } P.dodge = 0.44; P.nm = 2.44; if (S.swift) P.nova = 2.5; P.inv = Math.max(P.inv, 0.36); P.st -= (S.cloak ? 6.5 : 11) * (Q.worn('tide') ? 0.7 : 1); P.stW = S.cloak ? 0.45 : 0.7; P.sl = -1; sfx('dodge'); F.puff(P.x, P.y, P.z, 6); }
+// 按得早一點（還沒落地、上一次還沒滾完、體力差一點點）先記住 0.35 秒，能滾的時候馬上滾
+export function dodge(mx, mz, re) { if (P.fl || P.mount) return; if (lockJ() && P.slH < Arms.hits(P.mv).length || P.skv || P.dodge > 0 || !P.ground || P.st < 7) { if (!re) { P.dq = [0.35, mx, mz]; if (P.st < 7) sfx('no'); } return; } P.dq = null; const l = Math.hypot(mx, mz); if (l > 0.1) { P.ddx = mx / l; P.ddz = mz / l; } else { P.ddx = -Math.sin(P.yaw); P.ddz = -Math.cos(P.yaw); } P.dodge = 0.44; P.nm = 2.44; if (S.swift) P.nova = 2.5; P.inv = Math.max(P.inv, 0.36); P.st -= (S.cloak ? 6.5 : 11) * (Q.worn('tide') ? 0.7 : 1); P.stW = S.cloak ? 0.45 : 0.7; P.sl = -1; sfx('dodge'); F.puff(P.x, P.y, P.z, 6); }
 const lockJ = () => P.sl >= 0 && !P.sk && !!P.mv?.air;
 export function jump() { if (P.fl || lockJ() || P.jk > 0 || P.ja && P.ground) return; if (P.slide > 0 || P.skv) return; if (!P.ground && S.core && !P.dj && !P.mount && P.st >= 6 && P.dodge <= 0) { P.dj = 1; P.vy = 9.2; P.st -= 6; P.stW = 0.5; W.dun?.jump(9.2); sfx('jet'); F.puff(P.x, P.y, P.z, 5, { c: [0.75, 0.8, 0.86] }); for (let i = 0; i < 18; i++) F.glow.add({ x: P.x + R(-0.25, 0.25), y: P.y + 0.2, z: P.z + R(-0.25, 0.25), vy: -R(5, 11), vx: R(-1, 1), vz: R(-1, 1), s: 0.3, gs: -0.4, l: R(0.15, 0.35), c: [0.8, 0.95, 1], c2: [0.15, 0.45, 1], k: 1 }); return; } if (!P.ground || P.st < 4 || P.dodge > 0) return; P.vy = P.mount ? 9.5 : 7.8; P.ground = false; W.dun?.jump(7.8); P.st -= Q.worn('tide') ? 2.8 : 4; P.stW = 0.5; sfx('jump'); F.puff(P.x, P.y, P.z, 4); }
 // 暖陽瓶補體力、星辰瓶補能量；總瓶數不變，在營火分配
@@ -219,6 +220,7 @@ export function updateHero(dt, I) {
     const X = P.jp[0] - P.x, Z = P.jp[1] - P.z, l = Math.hypot(X, Z), s = Math.min(jm === 'dive' ? 15 : 11, l * 9) / (l || 1); dx = P.mvx = X * s; dz = P.mvz = Z * s;
     if (jm !== 'sweep') { const w = P.slT * P.mv.w; P.sl = Math.min(P.sl, w - dt); if (!P.jf && P.sl >= w - dt * 2 && P.vy < 4) { P.jf = 1; const v = Math.min(P.vy, jm === 'dive' ? -15 : -13); P.jx = v * v - P.vy * P.vy; if (P.jx > 0) vel(v); else P.jx = 0; } }
   }
+  if (P.dq) { if ((P.dq[0] -= dt) < 0 || !pl) P.dq = null; else dodge(P.dq[1], P.dq[2], 1); }
   if (P.bn && (P.sl < 0 || P.bn.id !== P.slI)) P.bn = null;
   if (P.bn) { const b = P.bn; b.t += dt; const k = 1 - Math.min(1, b.t / 0.18); P.sl = b.c - b.d * (1 - k * k * k); P.slQ = 0; if (b.t >= b.T) { P.bn = null; P.sl = -1; P.slL = 0; } }
   else if (P.sl >= 0) { P.sl += lockJ() && P.mv.a !== 'S' && P.slH >= Arms.hits(P.mv).length ? dt * 0.55 : dt; { const m = P.mv, hs = Arms.hits(m); while (P.slH < hs.length && P.sl > P.slT * hs[P.slH]) Arms.strike(P.slH++); while (m.ev && P.slE < m.ev.length && P.mv === m && P.sl > P.slT * m.ev[P.slE][0]) m.ev[P.slE++][1](); } if (P.sl >= P.slT) { const ov = P.sl - P.slT, go = P.slQ || P.mh && P.hT > 0.16 && !P.sk && P.st > 7 && P.ground; P.sl = -1; P.slL = performance.now(); if (go) { P.slQ = 0; melee(); if (P.sl === 0) P.sl = Math.min(ov, 0.03); } } }
@@ -239,7 +241,7 @@ export function setFly(v) {
   if (v) { if (P.mount) mount(false); P.fl = 1; P.flv = 0; P.ground = true; P.vy = 0; P.dodge = 0; sfx('jet'); return true; } if (!P.fl) return true;
   if (W.dun ? !W.dun.safe() : floorY(P.x, P.z) < (W.void ? 8 : -0.6)) { G.toast('下面沒有地方可以站，換個位置再降落'); return false; } P.fl = 0; P.soft = 1; P.ground = false; P.vy = 0; return true;
 }
-function fly(dx, dz, dt) { P.x += dx * dt; P.z += dz * dt; if (W.void) { P.x = clamp(P.x, 3830, 4170); P.z = clamp(P.z, -170, 170); } else { P.x = clamp(P.x, -650, 650); P.z = clamp(P.z, -790, 210); } const lo = Math.max(floorY(P.x, P.z), W.void ? 8 : 0.4); P.y = clamp(P.y + P.flv * dt, lo, lo + 170); }
+function fly(dx, dz, dt) { P.x += dx * dt; P.z += dz * dt; if (W.void) { P.x = clamp(P.x, 3830, 4170); P.z = clamp(P.z, -170, 170); } else { P.x = clamp(P.x, -650, 650); P.z = clamp(P.z, -790, 210); } const lo = Math.max(floorY(P.x, P.z), W.void ? 8 : 0.4); P.y = clamp(P.y + P.flv * dt, lo, lo + 170); if (P.flv < -1 && P.y <= lo + 0.05 && floorY(P.x, P.z) >= (W.void ? 8 : -0.6)) setFly(false); }
 const flyFx = dt => { P.flv = damp(P.flv || 0, (P.flu || 0) * (W.dun ? 9 : 17), 8, dt); if (Math.random() < dt * 34) F.glow.add({ x: P.x + R(-0.25, 0.25), y: P.y + 0.05, z: P.z + R(-0.25, 0.25), vy: -R(1.5, 4), s: 0.2, gs: -0.3, l: R(0.2, 0.4), c: [0.7, 0.9, 1], c2: [0.15, 0.35, 0.9], k: 1, a: 0.7 }); };
 // ---- 鏡頭 ----
 // 坐火時選單在右邊，主角就讓到左邊；直的螢幕選單在下面，主角留在中間
@@ -251,4 +253,4 @@ export function updateCam(dt, c) {
   let d = cam.d; for (let s = 0.4; s <= cam.d; s += 0.3) { const x = pv.x - f.x * s, y = pv.y - f.y * s, z_ = pv.z - f.z * s, o = obstNT(x, z_), hy = W.void ? null : holeAt(x, z_); if (hy !== null) { if (y < hy + 0.3 || y > hy + HH - 0.2) { d = Math.max(0.5, s - 0.35); break; } continue; } if (y < Math.max(floorY(x, z_), 0.1) + 0.32 || (o > 0.45 && y < groundY(x, z_) + o + 0.2)) { d = Math.max(0.5, s - 0.35); break; } } if (G.boss?.caps && !P.fl) d = capCam(pv, f, d); cam.cd = cam.cd === undefined ? d : d < cam.cd ? damp(cam.cd, d, 30, dt) : damp(cam.cd, d, 5, dt); c.position.copy(pv).addScaledVector(f, -cam.cd); const mn = (W.void ? null : holeAt(c.position.x, c.position.z)) ?? Math.max(floorY(c.position.x, c.position.z), 0) + 0.28; if (c.position.y < mn) c.position.y = mn;
   G.shake = Math.min(G.shake, 2); const sh = OPT.shake ? G.shake * G.shake * 0.35 : 0; G.shake = Math.max(0, G.shake - dt * 2.2); c.position.x += R(-sh, sh); c.position.y += R(-sh, sh); tv.copy(c.position).add(f); c.up.set(R(-sh, sh) * 0.15, 1, R(-sh, sh) * 0.15); c.lookAt(tv); if (Math.abs(c.fov - cam.fov) > 0.05) { c.fov = cam.fov; c.updateProjectionMatrix(); } c.updateMatrixWorld();
 }
-import { obst } from './world.js?v=23c9e0b1'; import { holeAt, HH } from './pit.js?v=23c9e0b1'; const obstNT = (x, z) => { const o = obst(x, z); return o >= 8.6 ? 0 : o; };
+import { obst } from './world.js?v=f0757242'; import { holeAt, HH } from './pit.js?v=f0757242'; const obstNT = (x, z) => { const o = obst(x, z); return o >= 8.6 ? 0 : o; };

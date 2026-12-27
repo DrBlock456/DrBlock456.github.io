@@ -1,6 +1,6 @@
 // 棋墓的兩把武器：裂棺巨斧、送葬燈杖。模型直接用程式做，格式和載入的模型一樣（握柄沿著 z 軸，刃朝 ±y）
-import * as T from './three.js?v=23c9e0b1';
-import { tex } from './model.js?v=23c9e0b1';
+import * as T from './three.js?v=f0757242';
+import { tex } from './model.js?v=f0757242';
 const PI = Math.PI, TL = ['#34393e', '#b9c3c8', '#b98d3e', '#3a2a20', '#1d1a1a', '#eafff9', '#8d8f86', '#59636a'];
 let map; const atlas = () => map ??= (() => { const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = 512; c.height = 256; let s = 9; const r = () => (s = s * 16807 % 2147483647) / 2147483647;
   TL.forEach((col, i) => { const X = i % 4 * 128, Y = (i >> 2) * 128; g.save(); g.beginPath(); g.rect(X, Y, 128, 128); g.clip(); g.fillStyle = col; g.fillRect(X, Y, 128, 128); if (i !== 5) { const v = g.createLinearGradient(X, Y, X, Y + 128); v.addColorStop(0, 'rgba(255,255,255,.16)'); v.addColorStop(1, 'rgba(0,0,0,.26)'); g.fillStyle = v; g.fillRect(X, Y, 128, 128); for (let k = 0; k < 90; k++) { g.fillStyle = r() < 0.5 ? 'rgba(0,0,0,.10)' : 'rgba(255,255,255,.08)'; const q = 2 + r() * 14; g.fillRect(X + r() * 128, Y + r() * 128, i === 1 ? q * 4 : q, i === 1 ? 1.4 : q * 0.6); } if (i === 3) for (let k = 0; k < 12; k++) { g.fillStyle = 'rgba(0,0,0,.42)'; g.fillRect(X, Y + k * 11, 128, 3); } } g.restore(); }); return tex(c); })();

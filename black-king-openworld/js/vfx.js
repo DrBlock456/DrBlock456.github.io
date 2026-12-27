@@ -1,11 +1,11 @@
 // Boss 專用的特效：火牆般的震波、會溶解的能量爆發、地裂、光柱、星芒、拉長的火花。
 // 用法和 fx.js 一樣，Boss 的檔案改成引用這一支就好；一般敵人和主角照舊用 fx.js
-import * as T from './three.js?v=23c9e0b1';
-import { scene, GLSL, floorY, withU, W } from './world.js?v=23c9e0b1';
-import { RAW } from './shade.js?v=23c9e0b1';
-import * as F from './fx.js?v=23c9e0b1';
-import { G } from './state.js?v=23c9e0b1';
-export * from './fx.js?v=23c9e0b1';
+import * as T from './three.js?v=f0757242';
+import { scene, GLSL, floorY, withU, W } from './world.js?v=f0757242';
+import { RAW } from './shade.js?v=f0757242';
+import * as F from './fx.js?v=f0757242';
+import { G } from './state.js?v=f0757242';
+export * from './fx.js?v=f0757242';
 const { R } = F, V = T.Vector3, PI = Math.PI, { sin, cos, min, max, hypot, abs } = Math, U = { value: 0 }, DP = { value: 8 };
 export let Q = 1;                                // 特效量：省電模式減半
 export const setQ = k => { Q = k; };
@@ -16,17 +16,12 @@ let NT = null, AT = null; export const noise = () => NT ??= (() => {
   const N = 256, d = new Uint8Array(N * N * 4), lat = (n, s) => { const a = []; let q = s; for (let i = 0; i < n * n; i++) { q = q * 16807 % 2147483647; a.push(q / 2147483647); } return (x, y) => { const X = x * n, Y = y * n, i = Math.floor(X), j = Math.floor(Y), f = X - i, g = Y - j, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g), A = (p, r) => a[(r % n) * n + p % n]; return (A(i, j) * (1 - u) + A(i + 1, j) * u) * (1 - v) + (A(i, j + 1) * (1 - u) + A(i + 1, j + 1) * u) * v; }; };
   const L = [4, 8, 16, 32, 64].map((n, i) => lat(n, 7 + i * 31)), M = [6, 12, 24, 48].map((n, i) => lat(n, 91 + i * 17)); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const u = x / N, v = y / N; let a = 0, b = 0, w = 0.5; for (const f of L) { a += f(u, v) * w; w *= 0.52; } w = 0.55; for (const f of M) { b += (1 - abs(f(u, v) * 2 - 1)) * w; w *= 0.5; } const k = (y * N + x) * 4; d[k] = min(255, max(0, (a - 0.2) / 0.58 * 255)); d[k + 1] = min(255, max(0, (b - 0.25) / 0.7 * 255)); d[k + 2] = L[4](u, v) * 255; d[k + 3] = 255; }
   const t = new T.DataTexture(d, N, N); t.wrapS = t.wrapT = T.RepeatWrapping; t.minFilter = T.LinearMipmapLinearFilter; t.magFilter = T.LinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t; })();
-// 左半：地裂；右半：法陣（紅＝細線、綠＝暈開的光、藍＝焦痕）
+// 地裂（紅＝細線、綠＝暈開的光、藍＝焦痕）
 const atlas = () => AT ??= (() => {
-  const S = 512, c = document.createElement('canvas'); c.width = S * 2; c.height = S; const g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, S * 2, S); g.globalCompositeOperation = 'lighter'; g.lineCap = g.lineJoin = 'round'; let sd = 11; const r = (a = 1, b) => { sd = sd * 16807 % 2147483647; const v = sd / 2147483647; return b === undefined ? v * a : a + v * (b - a); };
+  const S = 512, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, S, S); g.globalCompositeOperation = 'lighter'; g.lineCap = g.lineJoin = 'round'; let sd = 11; const r = (a = 1, b) => { sd = sd * 16807 % 2147483647; const v = sd / 2147483647; return b === undefined ? v * a : a + v * (b - a); };
   const both = f => { g.save(); g.filter = 'blur(9px)'; g.strokeStyle = g.fillStyle = 'rgb(0,255,0)'; f(3.2); g.restore(); g.strokeStyle = g.fillStyle = 'rgb(255,70,0)'; f(1); };
   g.save(); g.beginPath(); g.rect(0, 0, S, S); g.clip(); const B = [], br = (x, y, a, l, w, d) => { let P = [[x, y]]; const n = Math.ceil(l / 14); for (let i = 0; i < n; i++) { a += r(-0.55, 0.55); x += cos(a) * 14; y += sin(a) * 14; P.push([x, y, w * (1 - i / n)]); if (d < 2 && i > 0 && r() < 0.34) br(x, y, a + (r() < 0.5 ? -1 : 1) * r(0.5, 1.1), (l - i * 14) * r(0.4, 0.75), w * (1 - i / n) * 0.75, d + 1); } B.push(P); }; for (let i = 0; i < 11; i++) br(S / 2, S / 2, i / 11 * 6.28 + r(-0.2, 0.2), r(120, 238), r(6, 10), 0);
   both(k => { for (const P of B) for (let i = 1; i < P.length; i++) { g.lineWidth = max(1.4, (P[i][2] ?? 1) * k); g.beginPath(); g.moveTo(P[i - 1][0], P[i - 1][1]); g.lineTo(P[i][0], P[i][1]); g.stroke(); } }); { const q = g.createRadialGradient(S / 2, S / 2, 20, S / 2, S / 2, 250); q.addColorStop(0, 'rgb(0,0,255)'); q.addColorStop(0.5, 'rgb(0,0,150)'); q.addColorStop(1, 'rgb(0,0,0)'); g.fillStyle = q; g.fillRect(0, 0, S, S); } g.restore();
-  // 法陣：雙環、刻度、符文、兩個交錯的方形，中央是旋轉的棋盤
-  g.save(); g.translate(S * 1.5, S / 2); both(k => { const C = (q, w) => { g.lineWidth = w * k; g.beginPath(); g.arc(0, 0, q, 0, 7); g.stroke(); }; C(244, 4); C(232, 1.6); C(196, 2.4); C(118, 2.2); C(110, 1.2); for (let i = 0; i < 72; i++) { const a = i / 72 * 6.2832, q = i % 6 ? 190 : 182; g.lineWidth = (i % 6 ? 1.4 : 3) * k; g.beginPath(); g.moveTo(cos(a) * 196, sin(a) * 196); g.lineTo(cos(a) * q, sin(a) * q); g.stroke(); }
-    let z = 5; const h = () => { z = z * 48271 % 2147483647; return z / 2147483647; }; for (let i = 0; i < 24; i++) { g.save(); g.rotate(i / 24 * 6.2832); g.translate(0, -214); g.lineWidth = 2.2 * k; g.beginPath(); for (let j = 0; j < 4; j++) { g.moveTo((h() - 0.5) * 18, (h() - 0.5) * 22); g.lineTo((h() - 0.5) * 18, (h() - 0.5) * 22); } g.moveTo(0, -11); g.lineTo(0, 11); g.stroke(); g.restore(); }
-    for (const a of [0, PI / 4]) { g.save(); g.rotate(a); g.lineWidth = 2.6 * k; g.strokeRect(-138, -138, 276, 276); g.lineWidth = 1.2 * k; g.strokeRect(-130, -130, 260, 260); g.restore(); } for (let i = 0; i < 8; i++) { const a = i * PI / 4 + PI / 8; g.lineWidth = 2 * k; g.beginPath(); g.arc(cos(a) * 157, sin(a) * 157, 14, 0, 7); g.stroke(); g.beginPath(); g.arc(cos(a) * 157, sin(a) * 157, 5 * min(1.6, k), 0, 7); g.fill(); }
-    g.save(); g.rotate(PI / 4); g.lineWidth = 1.6 * k; g.strokeRect(-72, -72, 144, 144); g.globalAlpha = 0.42; for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) if ((i + j) & 1) g.fillRect(-72 + i * 36, -72 + j * 36, 36, 36); g.restore(); }); g.restore();
   const t = new T.CanvasTexture(c); t.colorSpace = T.NoColorSpace; t.anisotropy = 4; return t; })();
 
 // ---- 著色 ----
@@ -54,9 +49,8 @@ float f=n*1.32-v*(1.02-.12*n);float a=smoothstep(.06,.42,f);float h=clamp(f*1.25
     withU(m, 'hT', 'dT', 'uH', 'uD'); walls = new Inst(48, g, m, 6); }
   { const g = new T.PlaneGeometry(2, 2, 14, 14).rotateX(-PI / 2), m = mat(`attribute vec4 a,b,c;varying vec4 vc,vb;varying vec2 p;${GLSL}
 void main(){vc=c;vb=b;p=position.xz;float s=sin(b.w),k=cos(b.w);vec2 w=a.xz+vec2(p.x*k+p.y*s,-p.x*s+p.y*k)*a.w;gl_Position=projectionMatrix*viewMatrix*vec4(w.x,(a.y>-900.?a.y:flAt(w))+.08+b.x*.008,w.y,1.);}`, `varying vec4 vc,vb;varying vec2 p;uniform sampler2D tA;void main(){float r=length(p),u=vb.y;if(r>1.)discard;vec4 o=vec4(0.);
-if(vb.x<.5){vec3 t=texture2D(tA,vec2(p.x*.25+.25,p.y*.5+.5)).rgb;float rv=smoothstep(u*9.+.05,u*9.-.2,r),n=texture2D(tN,p*.9+vb.z).r;float ht=clamp(1.25-u*1.35-r*.35+(n-.5)*.6,0.,1.);float ln=t.r*rv,gl=t.g*rv*ht;float a=max(ln,gl*.75);o=lit(ramp(vc.rgb,.3+ht*ln*.75),a*ht*vc.a,.55,1.1);float bl=(t.b*.55+ln*.4)*rv*(1.-u*u)*vc.a*(.6+.5*n);o.a=max(o.a,min(.72,bl));}
+if(vb.x<.5){vec3 t=texture2D(tA,p*.5+.5).rgb;float rv=smoothstep(u*9.+.05,u*9.-.2,r),n=texture2D(tN,p*.9+vb.z).r;float ht=clamp(1.25-u*1.35-r*.35+(n-.5)*.6,0.,1.);float ln=t.r*rv,gl=t.g*rv*ht;float a=max(ln,gl*.75);o=lit(ramp(vc.rgb,.3+ht*ln*.75),a*ht*vc.a,.55,1.1);float bl=(t.b*.55+ln*.4)*rv*(1.-u*u)*vc.a*(.6+.5*n);o.a=max(o.a,min(.72,bl));}
 else if(vb.x<1.5){float n=texture2D(tN,vec2(atan(p.x,p.y)*.9549,r*.7-uT*.5)+vb.z).r;float e=smoothstep(.42+n*.32,.93,r)*smoothstep(1.,.95,r);float l=smoothstep(.86,.93,r)*smoothstep(1.,.95,r);o=lit(ramp(vc.rgb,.35+l*.55),(e*.6+l)*vc.a,.6,1.);}
-else if(vb.x<2.5){vec2 t=texture2D(tA,vec2(p.x*.25+.75,p.y*.5+.5)).rg;float n=texture2D(tN,p*.6+vec2(uT*.07,-uT*.05)).r;float a=(t.r+t.g*.5)*(.55+.75*n);o=lit(ramp(vc.rgb,.35+t.r*.5),a*vc.a,.6,1.05);}
 else if(vb.x<3.5){float e=1.-r;o=lit(vc.rgb,e*e*vc.a,.25,.42);}
 else{float n=texture2D(tN,p*.55+vec2(uT*.10,uT*.06)+vb.z).r,m=texture2D(tN,p*1.1-vec2(uT*.08,uT*.17)+vb.z).g;float ed=smoothstep(1.,.62,r+(n-.5)*.5);float h=smoothstep(.25,.95,n*.55+m*.6);o=lit(ramp(vc.rgb,h*.8),ed*(.35+h*.75)*vc.a,.8,.9);}
 gl_FragColor=o;if(o.a<.004&&max(o.r,max(o.g,o.b))<.004)discard;}`, { tA: { value: atlas() } }, { polygonOffset: true, polygonOffsetFactor: -8, polygonOffsetUnits: -16 });
@@ -84,7 +78,6 @@ export const streaks = (x, y, z, n, c, v = 9, o = {}) => { n = Math.ceil(n * Q);
 export const star = (x, y, z, s, c, l = 0.25, al = 1) => bill(1, { x, y, z, s, gs: s * 1.2, l, c, al });
 export const halo = (x, y, z, s0, s1, c, l = 0.4, al = 0.9) => bill(3, { x, y, z, s: s0, gs: (s1 - s0) / l, l, c, al });
 export const pillar = (x, y, z, r, h, c, l = 0.6, al = 1) => bill(5, { x, y: y - 0.1, z, s: r, h, l, c, al, fo: 1 });
-export const cast = (x, z, y, r, c, l, o = {}) => disc(2, { x, y, z, r, r1: r, l, c, vr: 0.5, io: 1, al: 0.85, ...o });
 // 能量往一點聚集
 export function gather(p, c, r = 2, n = 1) { for (let i = 0; i < n; i++) { const a = R(6.28), b = R(-0.6, 1), l = R(0.25, 0.45), q = r * R(0.7, 1.2), X = cos(a) * cos(b) * q, Y = sin(b) * q, Z = sin(a) * cos(b) * q; streak({ x: p.x + X, y: p.y + Y, z: p.z + Z, vx: -X / l, vy: -Y / l, vz: -Z / l, l, g: 0, dr: 0, c, w: 0.05, len: 0.09, fi: 1 }); } }
 export function burst(x, y, z, r, c, n = 6, l = 0.7) { n = Math.max(2, Math.round(n * (0.4 + 0.6 * Q))); bill(0, { x, y: y + r * 0.3, z, s: r * 0.55, gs: r * 1.0, l: l * 0.8, c, dr: 3 }); for (let i = 0; i < n; i++) { const a = R(6.28), q = R(0.2, 0.6) * r; bill(0, { x: x + cos(a) * q * 0.5, y: y + R(0.15, 0.5) * r, z: z + sin(a) * q * 0.5, vx: cos(a) * r * 1.9, vz: sin(a) * r * 1.9, vy: R(0.3, 1.7) * r, dr: 3.2, s: r * R(0.24, 0.42), gs: r * R(0.4, 0.8), l: l * R(0.75, 1.3), c }); } }
@@ -112,8 +105,8 @@ export const glow = { add(o) { if (!((o.s || 0) >= 0.22) || o.k === 2 || o.l < 0
 
 // 蓄力：能量往一點收，中間越來越亮
 export function focus(p, c, r, dt, k = 1) { if (R(1) < dt * 46 * Q) gather(p, c, r * 1.25); if (R(1) < dt * 14) star(p.x, p.y, p.z, R(0.9, 1.4) * k, c, 0.16, 0.8); }
-// 從地底衝上來的光柱：先畫一個小法陣，再炸開
-export const omen = (x, y, z, r, c, l) => { cast(x, z, y, r, c, l + 0.25, { vr: 2.2, al: 0.7 }); disc(3, { x, y, z, r: r * 1.5, l: l + 0.2, c, al: 0.5, io: 1 }); };
+// 從地底衝上來的光柱：地面先裂開、透出光，再炸開
+export const omen = (x, y, z, r, c, l) => { disc(0, { x, y, z, r: r * 1.25, l: l + 0.9, c }); disc(3, { x, y, z, r: r * 1.6, l: l + 0.25, c, al: 0.85, io: 1 }); };
 export function geyser(x, y, z, r, c, h = 9) { pillar(x, y, z, r, h, c, 0.7); pillar(x, y, z, r * 0.45, h * 1.25, c, 0.5); burst(x, y, z, r * 0.95, c, 5, 0.6); wall({ x, y, z, r: r * 0.5, r1: r * 1.9, h: 1.5, l: 0.42, c }); disc(0, { x, y, z, r: r * 1.7, l: 1.7, c }); streaks(x, y + 0.3, z, 18, c, 11, { u: 1.8, l: 1.2 }); star(x, y + 1, z, r * 1.6, c, 0.25); }
 
 // 兵器砸地、插進地面
@@ -136,7 +129,7 @@ export const counts = () => [walls, discs, bills, lines].map(p => p.L.length);
 const T_ = new Map();
 const level = e => e.cls === 'me' || !e.cls && e.dragon ? e.rage ? 2 : 1 : e.mad ? 2 : e.ph || 1;
 export function erupt(x, y, z, k, c) { // k：體型
-  const r = 2.2 + k; pillar(x, y, z, k * 1.0, k * 6, c, 1.15); pillar(x, y, z, k * 0.45, k * 7.5, [1, 1, 1].map((v, i) => (v + c[i]) / 2), 0.8, 0.8); cast(x, z, y, r * 2.4, c, 2.4); disc(0, { x, y, z, r: r * 2.2, l: 3, c }); for (let i = 0; i < 3; i++) wall({ x, y, z, r: r * 0.4, r1: r * (2.2 + i * 1.3), h: 1.2 + k * 0.7 - i * 0.3, l: 0.6 + i * 0.28, c }); star(x, y + k * 1.4, z, k * 4, c, 0.5); halo(x, y + k * 1.4, z, k * 0.5, k * 5, c, 0.6); burst(x, y, z, k * 1.7, c, 9, 0.95); streaks(x, y + 0.6, z, 60, c, 9 + k * 3, { s: 1.3, l: 1.6, u: 1.5 });
+  const r = 2.2 + k; pillar(x, y, z, k * 1.0, k * 6, c, 1.15); pillar(x, y, z, k * 0.45, k * 7.5, [1, 1, 1].map((v, i) => (v + c[i]) / 2), 0.8, 0.8); disc(3, { x, y, z, r: r * 2.6, l: 1.6, c, al: 0.8, io: 1 }); disc(0, { x, y, z, r: r * 2.2, l: 3, c }); for (let i = 0; i < 3; i++) wall({ x, y, z, r: r * 0.4, r1: r * (2.2 + i * 1.3), h: 1.2 + k * 0.7 - i * 0.3, l: 0.6 + i * 0.28, c }); star(x, y + k * 1.4, z, k * 4, c, 0.5); halo(x, y + k * 1.4, z, k * 0.5, k * 5, c, 0.6); burst(x, y, z, k * 1.7, c, 9, 0.95); streaks(x, y + 0.6, z, 60, c, 9 + k * 3, { s: 1.3, l: 1.6, u: 1.5 });
 }
 // 高速移動：身後拖著火焰和速度線，地上留下一道燒過的痕跡
 function rush(e, s, k, h, c, dt, vx, vz, v) {
@@ -148,7 +141,7 @@ export function stepBoss(dt) {
   const b = G.boss, L = !b ? [] : Array.isArray(b.L) && b.L[0]?.hurt ? b.L : [b]; for (const [e, s] of T_) if (!L.includes(e) || b.on === false) { if (s.was === 'dying' && s.pos && e.dead) finale(...s.pos); drop(s); T_.delete(e); } if (!(dt > 0)) return;
   for (const e of L) {
     if (b.on === false || !(e.hp > 0) && !T_.has(e)) continue; const k = max(1, e.r || 1), h = e.h || k * 3, y = e.y + (e.air || 0) * (e.cls === 'sv' || e.cls === 'gd' ? 0 : 1); let s = T_.get(e);
-    if (!s) { T_.set(e, s = { lv: level(e), was: '', a: 0, x: e.x, z: e.z, gap: 0, v: 0 }); const c = hue(e); cast(e.x, e.z, e.y, 3 + k * 2.6, c, 2.6); wall({ x: e.x, y: e.y, z: e.z, r: k, r1: 5 + k * 3, h: 1.4 + k * 0.5, l: 0.8, c }); streaks(e.x, e.y + 0.5, e.z, 30, c, 8 + k * 2, { l: 1.4, u: 1.4 }); }
+    if (!s) { T_.set(e, s = { lv: level(e), was: '', a: 0, x: e.x, z: e.z, gap: 0, v: 0 }); const c = hue(e); disc(3, { x: e.x, y: e.y, z: e.z, r: 4 + k * 3, l: 1.4, c, al: 0.8, io: 1 }); wall({ x: e.x, y: e.y, z: e.z, r: k, r1: 5 + k * 3, h: 1.4 + k * 0.5, l: 0.8, c }); streaks(e.x, e.y + 0.5, e.z, 30, c, 8 + k * 2, { l: 1.4, u: 1.4 }); }
     if (s.end) continue; const c = hue(e), q = level(e); if (!e.dead) s.pos = [e.x, y, e.z, k, h, c];
     if (e.st === 'dying' && !e.dead) { s.was = 'dying'; const a = e.aim; s.ray ??= bill(4, { live: 1, own: 1, x: a.x, y: a.y, z: a.z, s: k, c, al: 0.2 }); s.ray.x = a.x; s.ray.y = a.y; s.ray.z = a.z; s.ray.s = min(k * 7, s.ray.s + dt * k * 2.6); s.ray.al = min(1, s.ray.al + dt * 0.7); for (let i = 0; i < 2; i++) if (R(1) < 22 * dt * Q) { const t = R(6.28); streak({ x: a.x + cos(t) * k * 0.5, y: y + R(0.2, h * 0.8), z: a.z + sin(t) * k * 0.5, vx: cos(t) * R(3, 9), vy: R(2, 9), vz: sin(t) * R(3, 9), c, l: R(0.5, 1), g: 3, w: 0.07 }); } if (R(1) < dt * 16) bill(2, { x: a.x + R(-k, k), y: y + R(0, h * 0.7), z: a.z + R(-k, k), vy: R(1, 4), s: R(0.4, 0.9) * k * 0.6, l: R(0.6, 1), c }); continue; }
     if (s.was === 'dying' && e.dead) { finale(...s.pos); drop(s); s.end = 1; continue; } if (e.dead) continue; s.was = e.st;

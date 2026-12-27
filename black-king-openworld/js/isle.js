@@ -1,6 +1,6 @@
 // 東北海上的灰島：棋墓的地面。大世界這邊的島和墓裡的地面是同一座，飛進灰霧就接過去，飛出來就回到海上
-import * as T from './three.js?v=23c9e0b1';
-import { ISL, VAULT, NOOK } from './pit.js?v=23c9e0b1';
+import * as T from './three.js?v=f0757242';
+import { tex } from './soft.js?v=f0757242'; import { ISL, VAULT, NOOK } from './pit.js?v=f0757242';
 const { sin, cos, hypot, max, min, abs, PI } = Math, sm = (a, b, x) => { const t = min(1, max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, lerp = (a, b, k) => a + (b - a) * k;
 // 跟 dun/tomb.js 的地面同一條公式（關卡座標）
 const isle = (x, z) => hypot((x - 50) / 150, (z - 60) / 125) + .035 * sin(x * .07 + z * .03) + .03 * sin(z * .09 - x * .04), FLAT = [[0, 84, 30], [124, 12, 24], [-41, 130, 14], [118, 26, 14]];
@@ -52,7 +52,7 @@ export function buildIsle(scene) {
   // 倒掉的大國王與騎士台座
   const st = new T.MeshLambertMaterial({ color: 0x868d8a }), king = new T.LatheGeometry([[0, 0], [2.6, 0], [2.8, .5], [2.3, 1.2], [1.5, 2.4], [1, 5], [.95, 7.4], [1.9, 7.9], [1.9, 8.3], [1.1, 8.6], [1.6, 9.8], [1.9, 10.8], [.6, 11.4], [0, 11.5]].map(q => new T.Vector2(...q)), 20); for (const [x, z, a, b, s] of [[-52, 92, .28, .1, 1.1], [62, 132, -.1, .22, 1.3], [96, 96, 1.35, .4, 1.2], [44, 20, .12, -.2, 1.25], [150, 70, -.24, .12, 1]]) { const m = new T.Mesh(king, st); m.position.set(x, land(x, z) - .6, z); m.rotation.set(a, r(6.28), b); m.scale.setScalar(s); o.add(m); }
   // 灰霧
-  const cv = document.createElement('canvas'); cv.width = cv.height = 128; const g = cv.getContext('2d'); for (let i = 0; i < 26; i++) { const a = r(6.28), q = r(26), x = 64 + cos(a) * q, y = 64 + sin(a) * q * .7, R = r(14, 34), f = g.createRadialGradient(x, y, 0, x, y, R); f.addColorStop(0, 'rgba(255,255,255,.16)'); f.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = f; g.fillRect(0, 0, 128, 128); }
-  const tx = new T.CanvasTexture(cv), fog = [], N = 64; for (let i = 0; i < N; i++) { const s = new T.Sprite(new T.SpriteMaterial({ map: tx, color: 0x9aa4a5, transparent: true, depthWrite: false, opacity: 0, fog: false })), a = i * 2.39996, q = .3 + .72 * Math.sqrt((i + .5) / N), w = r(70, 120); s.scale.set(w, w * .34, 1); s.position.set(50 + cos(a) * 150 * q, r(3, 15), 60 + sin(a) * 125 * q); s.b = [s.position.x, r(6.28), r(.34, .62)]; s.renderOrder = 6; fog.push(s); o.add(s); }
+  const A = new Float32Array(128 * 128); for (let i = 0; i < 26; i++) { const a = r(6.28), q = r(26), x = 64 + cos(a) * q, y = 64 + sin(a) * q * .7, R = r(14, 34); for (let j = 0; j < 128; j++) for (let k = 0; k < 128; k++) { const e = .16 * max(0, 1 - hypot(k + .5 - x, j + .5 - y) / R); if (e) A[j * 128 + k] += e * (1 - A[j * 128 + k]); } }
+  const tx = tex(A, 1, null, 128), fog = [], N = 64; for (let i = 0; i < N; i++) { const s = new T.Sprite(new T.SpriteMaterial({ map: tx, color: 0x9aa4a5, transparent: true, depthWrite: false, opacity: 0, fog: false })), a = i * 2.39996, q = .3 + .72 * Math.sqrt((i + .5) / N), w = r(70, 120); s.scale.set(w, w * .34, 1); s.position.set(50 + cos(a) * 150 * q, r(3, 15), 60 + sin(a) * 125 * q); s.b = [s.position.x, r(6.28), r(.34, .62)]; s.renderOrder = 6; fog.push(s); o.add(s); }
   let t = 0; return (dt, p, lum, fogC) => { const d = hypot(p.x - ISL.cx, p.z - ISL.cz); o.visible = d < 640; if (!o.visible) return; t += dt; for (const s of fog) { const q = hypot(p.x - ISL.x - s.position.x, p.y - s.position.y, p.z - ISL.z - s.position.z); s.position.x = s.b[0] + sin(t * .07 + s.b[1]) * 9; s.material.opacity = s.b[2] * sm(18, 70, q); s.material.color.setRGB(.33, .38, .385).lerp(fogC, 1 - lum); } };
 }

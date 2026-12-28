@@ -1,10 +1,10 @@
 // 武器系統：近戰招式表、刀光、新槍的彈道、戰技、毒
-import * as T from './three.js?v=741a98e1';
-import { scene, W, gm, floorY, topY, ray } from './world.js?v=741a98e1';
-import { G, S, clamp, damp } from './state.js?v=741a98e1';
-import { RAW } from './shade.js?v=741a98e1';
-import { crescent } from './lune.js?v=741a98e1'; import * as F from './fx.js?v=741a98e1'; import { sfx } from './audio.js?v=741a98e1'; import { cast } from './foes.js?v=741a98e1';
-import * as H from './hero.js?v=741a98e1'; import { CLIP, FR } from './moves.js?v=741a98e1'; import { worn } from './stats.js?v=741a98e1';
+import * as T from './three.js?v=dc563a52';
+import { scene, W, gm, floorY, topY, ray } from './world.js?v=dc563a52';
+import { G, S, clamp, damp } from './state.js?v=dc563a52';
+import { RAW } from './shade.js?v=dc563a52';
+import { crescent } from './lune.js?v=dc563a52'; import * as F from './fx.js?v=dc563a52'; import { sfx } from './audio.js?v=dc563a52'; import { cast } from './foes.js?v=dc563a52';
+import * as H from './hero.js?v=dc563a52'; import { CLIP, FR } from './moves.js?v=dc563a52'; import { worn } from './stats.js?v=dc563a52';
 const { R } = F, V = T.Vector3, WS = 0.74, PS = 1.02, HS = 0.0095, PI2 = Math.PI * 2;
 // ---- 近戰 ----
 // 招式：a 動作（L/R 橫掃、O 劈、U 撩、T 刺、S 旋身、B 槍托）、t 時間、d 傷害、kb 擊退、h 打擊點、w 蓄勢比例、arc 半角

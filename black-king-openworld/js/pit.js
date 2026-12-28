@@ -43,3 +43,5 @@ export const holeAt = (x, z) => { for (const m of MOUTHS) { if (m.T) continue; c
 export const HH = 4.7;
 // 地形著色器：挖掉隧道口
 export const HOLE = () => { const f = n => { const s = n.toFixed(4); return n < 0 ? `(${s})` : s; }; return MOUTHS.filter(m => !m.T).map(m => `{vec3 q=wP-vec3(${f(m.x)},${f(m.y)},${f(m.z)});float s=q.x*${f(m.ix)}+q.z*${f(m.iz)},l=abs(q.x*${f(m.iz)}-q.z*${f(m.ix)});if(s>-.05&&s<18.&&l<2.2&&q.y>-.6&&q.y<4.95)discard;}`).join(''); };
+// 風車的土丘有一角壓在地窖門前，挖平。k 是原本高度保留幾成（w/data.png 裡的地面高度用同一條算式烤好了）
+export function cellarCut(X, Z) { const { abs, max, min, hypot } = Math, x = X - CEL[0], z = Z - CEL[2], sm = a => { a = max(0, min(1, a)); return a * a * (3 - 2 * a); }; if (abs(x) < 3.1 && z > -6.5 && z < 0) return 0; const k = sm(hypot(max(abs(x) - 4.3, 0), max(-1.2 - z, z - 6, 0)) / 2.6); return z < -1.2 && abs(x) > 3.1 ? max(k, sm((-1.2 - z) / 2.4)) : k; }

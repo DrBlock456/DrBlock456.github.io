@@ -1,6 +1,6 @@
 // 小型地牢的造景工具：定義「空的地方」，牆面自動長出來、開口自動切掉，再烤上角落的陰影和火光
-import * as T from '../three.js?v=741a98e1';
-import { TX } from '../world.js?v=741a98e1'; import { LT } from '../land.js?v=741a98e1';
+import * as T from '../three.js?v=dc563a52';
+import { TX } from '../world.js?v=dc563a52'; import { LT } from '../land.js?v=dc563a52';
 const V = T.Vector3, { sin, cos, abs, min, max, hypot, PI, floor, ceil, sqrt } = Math;
 export const clamp = (v, a, b) => max(a, min(b, v)), lerp = (a, b, k) => a + (b - a) * k, sm = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 // 材質種類：石塊、磚、光滑石、木頭、鐵、岩壁
@@ -71,7 +71,7 @@ class Part {
   // 一般幾何：uv 給公尺數就照 uv 貼，不給就照世界座標貼
   push(g, m, c = 0xffffff, k = SMO, uv) { const p = g.attributes.position, n = g.attributes.normal, t = g.attributes.uv, b = this.P.length / 3; this.tint(c); if (m) nm.getNormalMatrix(m); for (let i = 0; i < p.count; i++) { v0.fromBufferAttribute(p, i); v1.fromBufferAttribute(n, i); if (m) { v0.applyMatrix4(m); v1.applyMatrix3(nm).normalize(); } this.v(v0.x, v0.y, v0.z, v1.x, v1.y, v1.z, uv ? t.getX(i) * uv[0] : 0, uv ? t.getY(i) * uv[1] : 0, k, uv ? 1 : 0); } if (g.index) for (const i of g.index.array) this.I.push(b + i); else for (let i = 0; i < p.count; i++) this.I.push(b + i); }
   // 方塊：木頭和鐵照自己的長邊貼紋路
-  box(x, y, z, w, h, d, c = 0xffffff, k = BLK, ry = 0, rx = 0, rz = 0, bv) { const K = this.K, g = chamfer(w, h, d, bv ?? min(.05, min(w, h, d) * .22)), loc = k >= 2 || rx || rz || ry, D = [w, h, d], L = D.indexOf(max(w, h, d)), ou = K.rnd() * 7, ov = K.rnd() * 7, b = this.P.length / 3; this.tint(c); eu.set(rx, ry, rz, 'YXZ'); qt.setFromEuler(eu); for (let i = 0; i < g.P.length; i += 3) { v0.set(g.P[i], g.P[i + 1], g.P[i + 2]); v1.set(g.N[i], g.N[i + 1], g.N[i + 2]); const a = [v0.x, v0.y, v0.z], ax = abs(v1.x) > .5 ? 0 : abs(v1.y) > .5 ? 1 : 2; let U = (ax + 1) % 3, W = (ax + 2) % 3; if (U === L) [U, W] = [W, U]; v0.applyQuaternion(qt); v1.applyQuaternion(qt); this.v(x + v0.x, y + v0.y, z + v0.z, v1.x, v1.y, v1.z, a[U] + ou, a[W] + ov, k, loc ? 1 : 0); } for (const i of g.I) this.I.push(b + i); }
+  box(x, y, z, w, h, d, c = 0xffffff, k = BLK, ry = 0, rx = 0, rz = 0, bv) { const K = this.K, g = chamfer(w, h, d, bv ?? min(.05, min(w, h, d) * .22)), loc = k >= 2 || rx || rz || ry, D = [w, h, d], L = D.indexOf(max(w, h, d)), ou = K.rnd() * 7, ov = K.rnd() * 7, b = this.P.length / 3, e_ = (K.nb = (K.nb || 0) + 1) % 7 * .0018, sx = 1 - e_ / max(w, .05), sy = 1 - e_ / max(h, .05), sz = 1 - e_ / max(d, .05); /* 每塊大小差一點點，貼在一起才不會閃 */ this.tint(c); eu.set(rx, ry, rz, 'YXZ'); qt.setFromEuler(eu); for (let i = 0; i < g.P.length; i += 3) { v0.set(g.P[i] * sx, g.P[i + 1] * sy, g.P[i + 2] * sz); v1.set(g.N[i], g.N[i + 1], g.N[i + 2]); const a = [v0.x, v0.y, v0.z], ax = abs(v1.x) > .5 ? 0 : abs(v1.y) > .5 ? 1 : 2; let U = (ax + 1) % 3, W = (ax + 2) % 3; if (U === L) [U, W] = [W, U]; v0.applyQuaternion(qt); v1.applyQuaternion(qt); this.v(x + v0.x, y + v0.y, z + v0.z, v1.x, v1.y, v1.z, a[U] + ou, a[W] + ov, k, loc ? 1 : 0); } for (const i of g.I) this.I.push(b + i); }
   cyl(x, y, z, r0, r1, h, c, k = SMO, o = {}) { this.push(new T.CylinderGeometry(r1, r0, h, o.n || 16, o.m || 1, !!o.open), mx(x, y + (o.mid ? 0 : h / 2), z, o.rx || 0, o.ry || 0, o.rz || 0), c, k, [2 * PI * max(r0, r1), h]); }
   lathe(pts, x, y, z, c, k = SMO, n = 20, s = 1, m) { if (pts[0][1] > pts.at(-1)[1]) pts = [...pts].reverse(); this.push(new T.LatheGeometry(pts.map(p => new T.Vector2(max(0, p[0]) * s, p[1] * s)), n), m || mx(x, y, z), c, k); }
   // 兩點之間拉一根木頭／鐵條

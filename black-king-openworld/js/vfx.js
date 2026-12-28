@@ -1,11 +1,11 @@
 // Boss 專用的特效：火牆般的震波、會溶解的能量爆發、地裂、光柱、星芒、拉長的火花。
 // 用法和 fx.js 一樣，Boss 的檔案改成引用這一支就好；一般敵人和主角照舊用 fx.js
-import * as T from './three.js?v=741a98e1';
-import { scene, GLSL, floorY, withU, W } from './world.js?v=741a98e1';
-import { RAW } from './shade.js?v=741a98e1';
-import * as F from './fx.js?v=741a98e1';
-import { G } from './state.js?v=741a98e1';
-export * from './fx.js?v=741a98e1';
+import * as T from './three.js?v=dc563a52';
+import { scene, GLSL, floorY, withU, W } from './world.js?v=dc563a52';
+import { RAW } from './shade.js?v=dc563a52';
+import * as F from './fx.js?v=dc563a52';
+import { G } from './state.js?v=dc563a52';
+export * from './fx.js?v=dc563a52';
 const { R } = F, V = T.Vector3, PI = Math.PI, { sin, cos, min, max, hypot, abs } = Math, U = { value: 0 }, DP = { value: 8 };
 export let Q = 1;                                // 特效量：省電模式減半
 export const setQ = k => { Q = k; };

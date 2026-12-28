@@ -1,12 +1,12 @@
 // 各關卡專屬的內容：出入口、謎題、結尾
-import * as T from './three.js?v=741a98e1';
-import { gm, lam } from './world.js?v=741a98e1';
-import { G, S, clamp } from './state.js?v=741a98e1';
-import * as F from './fx.js?v=741a98e1';
-import { P } from './hero.js?v=741a98e1';
-import { sfx } from './audio.js?v=741a98e1';
-import { iceRoom } from './ice.js?v=741a98e1';
-import * as Rite from './rite.js?v=741a98e1'; import { makeGuard, GUARD } from './elite.js?v=741a98e1'; import { makeLair, LAIR } from './lair.js?v=741a98e1'; import { RINGS } from './stats.js?v=741a98e1'; import { stones, ringRise, ringGain } from './trove.js?v=741a98e1';
+import * as T from './three.js?v=dc563a52';
+import { gm, lam } from './world.js?v=dc563a52';
+import { G, S, clamp } from './state.js?v=dc563a52';
+import * as F from './fx.js?v=dc563a52';
+import { P } from './hero.js?v=dc563a52';
+import { sfx } from './audio.js?v=dc563a52';
+import { iceRoom } from './ice.js?v=dc563a52';
+import * as Rite from './rite.js?v=dc563a52'; import { makeGuard, GUARD } from './elite.js?v=dc563a52'; import { makeLair, LAIR } from './lair.js?v=dc563a52'; import { RINGS } from './stats.js?v=dc563a52'; import { stones, ringRise, ringGain } from './trove.js?v=dc563a52';
 export const EXTRA = {};
 // ---- 腐木棋寨：小卒升變 ----
 // 五個毒池排成一列，石卒從東邊往西走。三道水閘各自牽動幾個池；池號從石卒那頭數起

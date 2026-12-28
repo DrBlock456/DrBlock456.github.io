@@ -1,14 +1,14 @@
 // 世界：地形、水、天空、草、樹、石頭、建築、晝夜、碰撞
-import { ISL, HOLE, holeAt, HH, MOUTHS } from './pit.js?v=741a98e1';
-import { moldIsle, moldVaults, moldNooks, tintIsle, buildIsle } from './isle.js?v=741a98e1';
-import * as T from './three.js?v=741a98e1';
-import { getJSON, getImg, tex, loadModel, geo } from './model.js?v=741a98e1';
-import { DECOR, PLANTED, cragGeo, terraceGeo, slabGeo, slabTex } from './nature.js?v=741a98e1';
-import { LITTER, litterMat } from './litter.js?v=741a98e1';
-import { L } from './shade.js?v=741a98e1';
-import { loadLand, landMat, landNormals, initFar, farShadow, landU, LANDU, GROUND_GLSL, ROCK_GLSL, WALL_GLSL, THATCH_GLSL } from './land.js?v=741a98e1';
-import { S as SK, makeSky, makeWater, timeOfDay } from './sky.js?v=741a98e1';
-import { loadLeaf, leafMat, TREE, SZ, PLANT, shootTrees, farMat, makeGrass, updateGrass, trample, growBack, GR } from './flora.js?v=741a98e1';
+import { ISL, HOLE, holeAt, HH, MOUTHS, CEL, cellarCut } from './pit.js?v=dc563a52';
+import { moldIsle, moldVaults, moldNooks, tintIsle, buildIsle } from './isle.js?v=dc563a52';
+import * as T from './three.js?v=dc563a52';
+import { getJSON, getImg, tex, loadModel, geo } from './model.js?v=dc563a52';
+import { DECOR, PLANTED, cragGeo, terraceGeo, slabGeo, slabTex } from './nature.js?v=dc563a52';
+import { LITTER, litterMat } from './litter.js?v=dc563a52';
+import { L } from './shade.js?v=dc563a52';
+import { loadLand, landMat, landNormals, initFar, farShadow, landU, LANDU, GROUND_GLSL, ROCK_GLSL, WALL_GLSL, THATCH_GLSL } from './land.js?v=dc563a52';
+import { S as SK, makeSky, makeWater, timeOfDay } from './sky.js?v=dc563a52';
+import { loadLeaf, leafMat, TREE, SZ, PLANT, shootTrees, farMat, makeGrass, updateGrass, trample, growBack, GR } from './flora.js?v=dc563a52';
 
 export const W = { t: 0, day: 0.30 };          // day：0 午夜、0.5 正午
 export const scene = new T.Scene();
@@ -101,9 +101,9 @@ const NORTH = ['l5', 'l6', 'l7', 'l8', 'l8w', 'port', 'mpawn', 'cannon', 'gun4',
 // 河北岸的模型在標題畫面後才開始下載，過橋前備妥
 W.north = W.pal = false; W.nk = 0;
 const group = (L, fin) => { let q = null; return () => q ??= (async () => { for (const n of L) { for (let t = 0; ; t++) { try { M[n] ??= await loadModel(n); break; } catch (e) { if (t > 3) { q = null; throw e; } await new Promise(r => setTimeout(r, 900 * (t + 1))); } } W.nk++; } props(L); fin(); })(); };
-export const loadNorth = group(NORTH, () => { W.north = true; W.onNorth?.(); });
+export const loadNorth = group(NORTH, () => { W.north = true; W.onNorth?.(); W.apart?.(); });
 // 王宮的模型：機甲戰後或進城前才需要
-const palG = group(PAL, () => { W.pal = true; W.onPal?.(); }); export const loadPalace = async () => { await loadNorth(); await palG(); }; const vG = group(VOID, () => { W.vd = true; W.onVoid?.(); }); export const loadVoid = async () => { await loadPalace(); await vG(); }; W.vd = false; export const NN = [NORTH.length, NORTH.length + PAL.length, NORTH.length + PAL.length + VOID.length];
+const palG = group(PAL, () => { W.pal = true; W.onPal?.(); W.apart?.(); }); export const loadPalace = async () => { await loadNorth(); await palG(); }; const vG = group(VOID, () => { W.vd = true; W.onVoid?.(); W.apart?.(); }); export const loadVoid = async () => { await loadPalace(); await vG(); }; W.vd = false; export const NN = [NORTH.length, NORTH.length + PAL.length, NORTH.length + PAL.length + VOID.length];
 export const TX = {};                            // 石塊與木料的貼圖（顏色、法線）
 export async function loadWorld(on, ren) {
   const names = SOUTH;
@@ -243,7 +243,7 @@ function wallFill() {
 }
 function props(only = null) {
   if (only?.includes('l8w')) { for (const q of W.props) if (q[0] === 'l8w') q[3] = Math.max(q[3], midY(wend(q, -55), wend(q, 50))); wallFill(); }
-  for (const [n, part, x, y, z, r, s] of W.props) { if (only ? !only.includes(n) : NORTH.includes(n) || PAL.includes(n)) continue; if (n === 'gate') { const p = gm(n, part).attributes.position, c = Math.cos(r), d = Math.sin(r); for (let i = 0; i < p.count; i++) { const Y = p.getY(i) * s; if (Y < 1) { const X = p.getX(i) * s, Q = p.getZ(i) * s; p.setY(i, Math.min(Y, groundY(x + X * c + Q * d, z - X * d + Q * c) - y - 0.4 + Math.max(0, Y) * 0.3) / s); } } } const m = new T.Mesh(n === 'l8w' ? sink(gm(n, part).clone(), x, y, z, r, s) : gm(n, part), lam(n, {})); m.position.set(x, y, z); m.rotation.y = r; m.scale.setScalar(s); m.castShadow = m.receiveShadow = true; m.updateMatrix(); m.matrixAutoUpdate = false; m.name = n; scene.add(m); m.userData.R = n === 'l12' ? 900 : n === 'l8' || n === 'l8w' ? 720 : Math.max(150, gm(n, part).boundingSphere.radius * s * 16); farP.push(m); if (n === 'gate') W.gateMesh = m; if (n === 'l12') for (const [g, q] of [[cragGeo(groundY, y), blend(new T.MeshLambertMaterial({ color: 0x8a857c }), 0.8, 0.75, 0, null, 1)], [terraceGeo(groundY, y), blend(new T.MeshLambertMaterial({ color: 0xeaddc4, map: TX.blk, normalMap: TX.blkn, vertexColors: true }), 0.7, 0.2)]]) { const c = new T.Mesh(g, q); g.translate(-x, 0, -z); c.position.set(x, 0, z); c.updateMatrix(); c.castShadow = c.receiveShadow = true; c.matrixAutoUpdate = false; c.name = 'crag'; c.userData.R = 900; scene.add(c); farP.push(c); } }
+  for (const [n, part, x, y, z, r, s] of W.props) { if (only ? !only.includes(n) : NORTH.includes(n) || PAL.includes(n)) continue; if (n === 'l1') { const p = gm(n, part).attributes.position, c = Math.cos(r), d = Math.sin(r); for (let i = 0; i < p.count; i++) { const X = p.getX(i) * s, Q = p.getZ(i) * s, a = x + X * c + Q * d, b = z - X * d + Q * c; if (Math.abs(a - CEL[0]) > 9 || Math.abs(b - CEL[2]) > 10) continue; const k = cellarCut(a, b), g = groundY(a, b) - y, Y = p.getY(i) * s - g; if (k < 1 && Y > 0) p.setY(i, (g + Y * k - 0.08 * (1 - k)) / s); } } if (n === 'gate') { const p = gm(n, part).attributes.position, c = Math.cos(r), d = Math.sin(r); for (let i = 0; i < p.count; i++) { const Y = p.getY(i) * s; if (Y < 1) { const X = p.getX(i) * s, Q = p.getZ(i) * s; p.setY(i, Math.min(Y, groundY(x + X * c + Q * d, z - X * d + Q * c) - y - 0.4 + Math.max(0, Y) * 0.3) / s); } } } const m = new T.Mesh(n === 'l8w' ? sink(gm(n, part).clone(), x, y, z, r, s) : gm(n, part), lam(n, {})); m.position.set(x, y, z); m.rotation.y = r; m.scale.setScalar(s); m.castShadow = m.receiveShadow = true; m.updateMatrix(); m.matrixAutoUpdate = false; m.name = n; scene.add(m); m.userData.R = n === 'l12' ? 900 : n === 'l8' || n === 'l8w' ? 720 : Math.max(150, gm(n, part).boundingSphere.radius * s * 16); farP.push(m); if (n === 'gate') W.gateMesh = m; if (n === 'l12') for (const [g, q] of [[cragGeo(groundY, y), blend(new T.MeshLambertMaterial({ color: 0x8a857c }), 0.8, 0.75, 0, null, 1)], [terraceGeo(groundY, y), blend(new T.MeshLambertMaterial({ color: 0xeaddc4, map: TX.blk, normalMap: TX.blkn, vertexColors: true }), 0.7, 0.2)]]) { const c = new T.Mesh(g, q); g.translate(-x, 0, -z); c.position.set(x, 0, z); c.updateMatrix(); c.castShadow = c.receiveShadow = true; c.matrixAutoUpdate = false; c.name = 'crag'; c.userData.R = 900; scene.add(c); farP.push(c); } }
 }
 
 // ---- 近處的陰影：跟著玩家走，只涵蓋鏡頭前方一帶 ----

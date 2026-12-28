@@ -1,35 +1,35 @@
 // 主程式：載入、任務、互動、操作、介面、主迴圈
-import { stepPoise } from './poise.js?v=741a98e1'; import { initImpact, stepImpact } from './impact.js?v=741a98e1';
-import * as T from './three.js?v=741a98e1';
-import { L } from './shade.js?v=741a98e1';
-import { post } from './post.js?v=741a98e1';
-import { GR, A2C } from './flora.js?v=741a98e1';
-import { loadWorld, loadNorth, loadPalace, loadVoid, NN, setRealm, showRealm, updateWorld, SHD, scene, W, M, sun, floorY, groundY, blocked, DYN, gm, lam, uniforms, ray } from './world.js?v=741a98e1';
-import { loadModel } from './model.js?v=741a98e1';
-import { G, S, OPT, setSave, newSave, load, store, hasSave, saveOpt, clamp, angd, testKey } from './state.js?v=741a98e1';
-import * as F from './fx.js?v=741a98e1'; import { initVfx, stepVfx, stepBoss, setQ } from './vfx.js?v=741a98e1';
-import { Foe, olMesh, TY } from './foes.js?v=741a98e1';
-import { Dragon } from './dragon.js?v=741a98e1';
-import { Mech } from './mech.js?v=741a98e1';
-import { Sov } from './sov.js?v=741a98e1';
-import { God } from './god.js?v=741a98e1';
-import { GraveBishop } from './gravebishop.js?v=741a98e1'; import { FERRY } from './cellar.js?v=741a98e1';
-import { Warden } from './warden.js?v=741a98e1';
-import { TILES, PATHS, VX, VZ, VF, ISLE, ARENA, isV, inVoid, buildVoid, updateVoid, mirrorGate, setSafe, vmp, drawMap, SEAL } from './void.js?v=741a98e1';
-import * as H from './hero.js?v=741a98e1'; import * as LK from './lockon.js?v=741a98e1'; import * as Q from './stats.js?v=741a98e1'; import { what } from './loot.js?v=741a98e1'; import { WILD, bindWild, stepWild, wildNear } from './wild.js?v=741a98e1'; import { bindTrove, stones, keyGain, ringRise, ringGain } from './trove.js?v=741a98e1';
-import { SK, MW, skill, price } from './arms.js?v=741a98e1';
-import { need, kit, gain, grant, info, ic, buildKit, updateKit, loadArms, spots } from './kit.js?v=741a98e1';
-import { D, DUN, isD, dn, sealed as lostIn } from './dungeon.js?v=741a98e1';
-import { flames } from './skin.js?v=741a98e1';
-import * as Rite from './rite.js?v=741a98e1';
-import { makeChest, OPEN } from './chest.js?v=741a98e1';
-import { LAMPS } from './deco.js?v=741a98e1';
-import { ISL, PIT, GAL, CEL, VAULT, NOOK, mouth } from './pit.js?v=741a98e1';
-import { stepMate, podium, doors } from './mate.js?v=741a98e1';
-import { stepMirror, sill, reflectOut, mg } from './mirrorgate.js?v=741a98e1';
-import { buildPuzzles, stepPuzzles, sealed, goalPos, goalText, sign, fail } from './puzzle.js?v=741a98e1';
-import { northPos, northText } from './north.js?v=741a98e1';
-import { sfx, initAudio, music, vol } from './audio.js?v=741a98e1';
+import { stepPoise } from './poise.js?v=dc563a52'; import { initImpact, stepImpact } from './impact.js?v=dc563a52';
+import * as T from './three.js?v=dc563a52';
+import { L } from './shade.js?v=dc563a52';
+import { post } from './post.js?v=dc563a52';
+import { GR, A2C } from './flora.js?v=dc563a52';
+import { loadWorld, loadNorth, loadPalace, loadVoid, NN, setRealm, showRealm, updateWorld, SHD, scene, W, M, sun, floorY, groundY, blocked, DYN, gm, lam, uniforms, ray } from './world.js?v=dc563a52';
+import { loadModel } from './model.js?v=dc563a52';
+import { G, S, OPT, setSave, newSave, load, store, hasSave, saveOpt, clamp, angd, testKey } from './state.js?v=dc563a52';
+import * as F from './fx.js?v=dc563a52'; import { initVfx, stepVfx, stepBoss, setQ } from './vfx.js?v=dc563a52';
+import { Foe, olMesh, TY } from './foes.js?v=dc563a52';
+import { Dragon } from './dragon.js?v=dc563a52';
+import { Mech } from './mech.js?v=dc563a52';
+import { Sov } from './sov.js?v=dc563a52';
+import { God } from './god.js?v=dc563a52';
+import { GraveBishop } from './gravebishop.js?v=dc563a52'; import { FERRY } from './cellar.js?v=dc563a52';
+import { Warden } from './warden.js?v=dc563a52';
+import { TILES, PATHS, VX, VZ, VF, ISLE, ARENA, isV, inVoid, buildVoid, updateVoid, mirrorGate, setSafe, vmp, drawMap, SEAL } from './void.js?v=dc563a52';
+import * as H from './hero.js?v=dc563a52'; import * as LK from './lockon.js?v=dc563a52'; import * as Q from './stats.js?v=dc563a52'; import { what } from './loot.js?v=dc563a52'; import { WILD, bindWild, stepWild, wildNear } from './wild.js?v=dc563a52'; import { bindTrove, stones, keyGain, ringRise, ringGain } from './trove.js?v=dc563a52';
+import { SK, MW, skill, price } from './arms.js?v=dc563a52';
+import { need, kit, gain, grant, info, ic, buildKit, updateKit, loadArms, spots } from './kit.js?v=dc563a52';
+import { D, DUN, isD, dn, sealed as lostIn } from './dungeon.js?v=dc563a52';
+import { flames } from './skin.js?v=dc563a52';
+import * as Rite from './rite.js?v=dc563a52'; import { separate, parts } from './sep.js?v=dc563a52';
+import { makeChest, OPEN } from './chest.js?v=dc563a52';
+import { LAMPS } from './deco.js?v=dc563a52';
+import { ISL, PIT, GAL, CEL, VAULT, NOOK, mouth } from './pit.js?v=dc563a52';
+import { stepMate, podium, doors } from './mate.js?v=dc563a52';
+import { stepMirror, sill, reflectOut, mg } from './mirrorgate.js?v=dc563a52';
+import { buildPuzzles, stepPuzzles, sealed, goalPos, goalText, sign, fail } from './puzzle.js?v=dc563a52';
+import { northPos, northText } from './north.js?v=dc563a52';
+import { sfx, initAudio, music, vol } from './audio.js?v=dc563a52';
 const { P, cam } = H, { R } = F, V = T.Vector3, $ = s => document.querySelector(s), X = x => (x - 1200) * 0.6, Z = y => (y - 1400) * 0.6;
 const FN = { shore: '破船灘', village: '黑兵村', millroad: '風車路口', hills: '石丘山口', canyonmouth: '峽谷入口', river: '河岸廢墟', gateroad: '龍門古道', eastcape: '東岬', northbank: '北岸橋頭', townroad: '溪谷小路', bordercamp: '邊境營地', labroad: '齒輪小徑', citygate: '王城門前', courtyard: '王城中庭', hallroad: '王宮長廊', moonpath: '月影小徑', thronestep: '王座階前', voidshore: '鏡之岸', voidhub: '碎格渡口', voidheart: '深淵階前', jailgate: '監牢門前' }; for (const k in DUN) for (let i = 0; i < DUN[k].fires; i++) FN[k + ':' + i] = DUN[k].fn ? `${DUN[k].n}．${DUN[k].fn[i]}` : i ? `${DUN[k].n}．第${'一二三四五六七八九十'[i - 1]}營火` : `${DUN[k].n}．入口`;
 const mx_ = x => (x + VX) / 0.6 + 1200, mz_ = z => (z + VZ) / 0.6 + 1400, vc = k => [mx_(ISLE[k][0]), mz_(ISLE[k][1])];
@@ -206,6 +206,8 @@ async function castleOpen() { store(); if (!W.pal && !await north(true)) return;
 async function gearUp() { if (D.has('gear')) return; await D.fetch('gear'); D.make('gear'); D.warm(ren, 'gear'); }
 // 第一次從古城頂端走出來：站在王城高台上
 async function gearOut() { S.camps.gear = 1; S.gold += 3500; if (S.stage < 6) S.stage = 6; spawnAll(true); store(); sfx('win'); area('齒輪古城　突破'); G.toast('得到 3500 金'); await sleep(1500); if (G.mode !== 'play') return; await talk('旁白', ['風迎面吹來。你從山腹裡走出來，已經站在斷崖頂上。北岸的平原、城下町和那座橋，全在腳下。', '城牆就在眼前。大門前面，什麼聲音都沒有。']); store(); }
+// 新的建築載入後，把貼在同一平面上的石塊錯開
+const apart = W.apart = () => { const s = parts([...G.en, P, dragon], scene); for (const o of D.objs || []) s.add(o); separate(scene, s, 'world'); };
 const it0 = []; const bridge = () => { G.bridge.on = false; for (const m of G.bridge.rub) m.visible = false; it0.forEach(f => f()); };
 // 北岸的模型：過橋、傳送或讀檔前確認下載完
 async function north(pal = 0) { pal = +pal; const ready = () => pal > 1 ? W.vd : pal ? W.pal : W.north; if (ready()) return true; const m = G.mode; G.mode = 'ui'; free(); el.fade.style.opacity = 1; const n = NN[pal], t = setInterval(() => el.fade.textContent = `${['渡河', '進城', '穿過鏡面'][pal]}中 ${Math.min(n, W.nk)}／${n}`, 150); let ok = true; try { await [loadNorth, loadPalace, loadVoid][pal](); } catch { ok = false; } clearInterval(t); el.fade.textContent = ''; el.fade.style.opacity = 0; G.mode = m === 'ui' ? 'play' : m; if (!ok) G.toast(['北岸', '王宮', '虛界'][pal] + '載入失敗，請檢查網路再試一次'); return ok; }
@@ -453,5 +455,5 @@ addEventListener('pagehide', () => { if (G.started) { S.day = W.day; S.fog = fog
     await Promise.all([D.fetch('prison'), D.fetch('blight'), D.fetch('gear'), D.fetch('castle'), D.fetch('mirror'), D.fetch('tomb'), D.fetch('vault'), ...Object.keys(NOOK).map(k => D.fetch(k, 1))]);
   } catch (e) { $('#lt').textContent = '載入失敗，請重新整理頁面再試一次（' + e.message + '）'; return; }
   { const n = scene.children.length; F.initFx(); initVfx(); initImpact(); H.initHero(); D.objs = scene.children.slice(n); D.ren = ren; } quality(); size(); build(); place(X(368), Z(1549), 1.15); G.dbg = { gm, warmUp, D, goDun, travel, S: () => S, fy: floorY, bl: blocked, W, H, F, place, start, rest, spawnAll, talkSkip: () => { while (talkNext) talkNext(); }, dragon, I, CAMPS, X, Z, openMap, fireMenu, mechShow, north, mechFight, mechLoad, get mb() { return mb; }, get sv() { return sv; }, sovFight, castleUp, dawn, mg, get mt() { return stepMate; }, get gd() { return gd; }, godFight, enterVoid, leaveVoid, realm, ISLE, VX, VZ, TILES, PATHS, VC, inter, PORT, THR, PC, GATE, act, skill, gain, kit, spots, loadArms, testGo, testMenu, testWarp }; G.dbg.tier = n => { OPT.q = n === 'hi' || n === 'lo' ? n : 'auto'; if (OPT.q === 'auto') qT = n; quality(true); return [pr, post.lv, GR.k, SHD.on, L.uSMp.value.w]; }; G.dbg.post = post; window.__g = G;
-  step(0.016); G.render(); $('#load').hidden = $('#lt').hidden = true; $('#title nav').hidden = false; const k = $('#keys'); k.hidden = false; k.textContent = G.touch ? '左邊移動，右邊看四周。地上亮起的格子不要站。' : 'WASD 移動　滑鼠左鍵攻擊　1、2 換武器　I 裝備欄　Q 鎖定　T 戰技　C 閃避　E 互動　H 騎馬　M 地圖'; $('[data-a=cont]').hidden = !hasSave(); if (TEST) TEST.hidden = false; last = performance.now(); requestAnimationFrame(loop); loadNorth().catch(() => { }).then(loadArms);
+  apart(); step(0.016); G.render(); $('#load').hidden = $('#lt').hidden = true; $('#title nav').hidden = false; const k = $('#keys'); k.hidden = false; k.textContent = G.touch ? '左邊移動，右邊看四周。地上亮起的格子不要站。' : 'WASD 移動　滑鼠左鍵攻擊　1、2 換武器　I 裝備欄　Q 鎖定　T 戰技　C 閃避　E 互動　H 騎馬　M 地圖'; $('[data-a=cont]').hidden = !hasSave(); if (TEST) TEST.hidden = false; last = performance.now(); requestAnimationFrame(loop); loadNorth().catch(() => { }).then(loadArms);
 })();

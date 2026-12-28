@@ -35,6 +35,9 @@ export const VAULT = [[212, -48, 13.3], [532, 60, 6.6], [504, -203, 9.9], [-446,
 // 三座小型地牢：廢棄礦坑（風車丘北面的岩壁，朝南進）、淹水的水道（河岸，朝北進）、白棋墓穴（高原南坡，朝北進）
 export const NOOK = { mine: [-364, -103, 13.6, 1, '廢棄礦坑'], sluice: [-434, -190, 3.4, -1, '淹水的水道'], crypt: [-226, -497, 80.6, -1, '白棋墓穴'] };
 for (const k in NOOK) { const [x, z, y, d, n] = NOOK[k], T = { TURN: d > 0 ? Math.PI : 0, toW: (a, b, c) => [x - d * a, y + b, z - d * c], toL: (a, b, c) => [-d * (a - x), b - y, -d * (c - z)] }; PIT[k] = { door: 1, at: [x, z, 0], OY: 0, ...T, MOUTH: [{ k, n, x, z, y, ix: 0, iz: d, far: 34, hw: 1.5, hh: 3.3, T }] }; }
+// 永夜之都：在地底深處，沒有洞口相連，坐古老的升降機過去。at 是升降機在地面的位置
+export const LFT = { on: 0, y: 0, deep: 0, n: null }; // 古老的升降機：石盤現在的高度、有多深
+export const NIGHT = [60, -14]; PIT.night = { door: 1, at: [NIGHT[0], NIGHT[1], 0], OY: 0, TURN: 0, toW: (x, y, z) => [NIGHT[0] + x * 0.3, y, NIGHT[1] + z * 0.3], toL: (x, y, z) => [(x - NIGHT[0]) / 0.3, y, (z - NIGHT[1]) / 0.3], MOUTH: [] };
 export const tf = m => m.T || PIT[m.d];
 export const MOUTHS = []; for (const d in PIT) for (const m of PIT[d].MOUTH) { m.d = d; MOUTHS.push(m); }
 export const mouth = k => MOUTHS.find(m => m.k === k);
@@ -42,6 +45,6 @@ export const mouth = k => MOUTHS.find(m => m.k === k);
 export const holeAt = (x, z) => { for (const m of MOUTHS) { if (m.T) continue; const dx = x - m.x, dz = z - m.z, s = dx * m.ix + dz * m.iz; if (s > -0.6 && s < 14 && Math.abs(dx * m.iz - dz * m.ix) < 1.95) return m.y; } return null; };
 export const HH = 4.7;
 // 地形著色器：挖掉隧道口
-export const HOLE = () => { const f = n => { const s = n.toFixed(4); return n < 0 ? `(${s})` : s; }; return MOUTHS.filter(m => !m.T).map(m => `{vec3 q=wP-vec3(${f(m.x)},${f(m.y)},${f(m.z)});float s=q.x*${f(m.ix)}+q.z*${f(m.iz)},l=abs(q.x*${f(m.iz)}-q.z*${f(m.ix)});if(s>-.05&&s<18.&&l<2.2&&q.y>-.6&&q.y<4.95)discard;}`).join(''); };
+export const HOLE = () => { const f = n => { const s = n.toFixed(4); return n < 0 ? `(${s})` : s; }; return MOUTHS.filter(m => !m.T).map(m => `{vec3 q=wP-vec3(${f(m.x)},${f(m.y)},${f(m.z)});float s=q.x*${f(m.ix)}+q.z*${f(m.iz)},l=abs(q.x*${f(m.iz)}-q.z*${f(m.ix)});if(s>-.05&&s<18.&&l<2.2&&q.y>-.6&&q.y<4.95)discard;}`).join('') + `if(distance(wP.xz,vec2(${f(NIGHT[0])},${f(NIGHT[1])}))<5.3)discard;`; };
 // 風車的土丘有一角壓在地窖門前，挖平。k 是原本高度保留幾成（w/data.png 裡的地面高度用同一條算式烤好了）
 export function cellarCut(X, Z) { const { abs, max, min, hypot } = Math, x = X - CEL[0], z = Z - CEL[2], sm = a => { a = max(0, min(1, a)); return a * a * (3 - 2 * a); }; if (abs(x) < 3.1 && z > -6.5 && z < 0) return 0; const k = sm(hypot(max(abs(x) - 4.3, 0), max(-1.2 - z, z - 6, 0)) / 2.6); return z < -1.2 && abs(x) > 3.1 ? max(k, sm((-1.2 - z) / 2.4)) : k; }

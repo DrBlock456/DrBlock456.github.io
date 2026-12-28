@@ -1,14 +1,15 @@
 // 棋墓的兩把武器：裂棺巨斧、送葬燈杖。模型直接用程式做，格式和載入的模型一樣（握柄沿著 z 軸，刃朝 ±y）
-import * as T from './three.js?v=dc563a52';
-import { tex } from './model.js?v=dc563a52';
+import * as T from './three.js?v=aa790628';
+import { tex } from './model.js?v=aa790628';
 const PI = Math.PI, TL = ['#34393e', '#b9c3c8', '#b98d3e', '#3a2a20', '#1d1a1a', '#eafff9', '#8d8f86', '#59636a'];
-let map; const atlas = () => map ??= (() => { const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = 512; c.height = 256; let s = 9; const r = () => (s = s * 16807 % 2147483647) / 2147483647;
-  TL.forEach((col, i) => { const X = i % 4 * 128, Y = (i >> 2) * 128; g.save(); g.beginPath(); g.rect(X, Y, 128, 128); g.clip(); g.fillStyle = col; g.fillRect(X, Y, 128, 128); if (i !== 5) { const v = g.createLinearGradient(X, Y, X, Y + 128); v.addColorStop(0, 'rgba(255,255,255,.16)'); v.addColorStop(1, 'rgba(0,0,0,.26)'); g.fillStyle = v; g.fillRect(X, Y, 128, 128); for (let k = 0; k < 90; k++) { g.fillStyle = r() < 0.5 ? 'rgba(0,0,0,.10)' : 'rgba(255,255,255,.08)'; const q = 2 + r() * 14; g.fillRect(X + r() * 128, Y + r() * 128, i === 1 ? q * 4 : q, i === 1 ? 1.4 : q * 0.6); } if (i === 3) for (let k = 0; k < 12; k++) { g.fillStyle = 'rgba(0,0,0,.42)'; g.fillRect(X, Y + k * 11, 128, 3); } } g.restore(); }); return tex(c); })();
-function build(n, f) {
+// 永夜之都的武器用的顏色：深藍鋼、亮銀、星金、木、黑皮、星光、灰石、藍鐵
+const TN = ['#34477f', '#c6d0e8', '#d49b3e', '#4a3324', '#26191a', '#bfe2ff', '#707a96', '#4d5e9c'], maps = {}, atlas = (TL_ = TL) => maps[TL_[0]] ??= (() => { const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = 512; c.height = 256; let s = 9; const r = () => (s = s * 16807 % 2147483647) / 2147483647;
+  TL_.forEach((col, i) => { const X = i % 4 * 128, Y = (i >> 2) * 128; g.save(); g.beginPath(); g.rect(X, Y, 128, 128); g.clip(); g.fillStyle = col; g.fillRect(X, Y, 128, 128); if (i !== 5) { const v = g.createLinearGradient(X, Y, X, Y + 128); v.addColorStop(0, 'rgba(255,255,255,.16)'); v.addColorStop(1, 'rgba(0,0,0,.26)'); g.fillStyle = v; g.fillRect(X, Y, 128, 128); for (let k = 0; k < 90; k++) { g.fillStyle = r() < 0.5 ? 'rgba(0,0,0,.10)' : 'rgba(255,255,255,.08)'; const q = 2 + r() * 14; g.fillRect(X + r() * 128, Y + r() * 128, i === 1 ? q * 4 : q, i === 1 ? 1.4 : q * 0.6); } if (i === 3) for (let k = 0; k < 12; k++) { g.fillStyle = 'rgba(0,0,0,.42)'; g.fillRect(X, Y + k * 11, 128, 3); } } g.restore(); }); return tex(c); })();
+function build(n, f, tl) {
   const P = [], N = [], UV = [], I = []; const add = (g, t, x = 0, y = 0, z = 0, o = {}) => { const m = new T.Matrix4().compose(new T.Vector3(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(o.rx || 0, o.ry || 0, o.rz || 0, 'YXZ')), new T.Vector3(...(o.s || [1, 1, 1]))); g = g.clone(); g.applyMatrix4(m); const b = P.length / 3, p = g.attributes.position, q = g.attributes.normal, u = g.attributes.uv; for (let i = 0; i < p.count; i++) { P.push(p.getX(i), p.getY(i), p.getZ(i)); N.push(q.getX(i), q.getY(i), q.getZ(i)); UV.push((t % 4 + 0.05 + 0.9 * u.getX(i)) / 4, ((t >> 2) + 0.05 + 0.9 * (1 - u.getY(i))) / 2); } if (g.index) for (const i of g.index.array) I.push(b + i); else for (let i = 0; i < p.count; i++) I.push(b + i); };
   // 圓柱沿著 z 軸：從 z0 到 z1
   const rod = (t, r0, r1, z0, z1, n = 14) => add(new T.CylinderGeometry(r1, r0, z1 - z0, n).rotateX(PI / 2), t, 0, 0, (z0 + z1) / 2); f(add, rod);
-  return { n, h: { nv: P.length / 3, ni: I.length }, P: new Float32Array(P), W: null, N: new Float32Array(N), UV: new Float32Array(UV), I: new Uint16Array(I), map: atlas() };
+  return { n, h: { nv: P.length / 3, ni: I.length }, P: new Float32Array(P), W: null, N: new Float32Array(N), UV: new Float32Array(UV), I: new Uint16Array(I), map: atlas(tl) };
 }
 export const RELIC = {
   // 開山鎬：長木柄、鐵箍，鎬頭一邊是長尖、一邊是扁鑿
@@ -44,5 +45,33 @@ export const RELIC = {
     const C = 133; add(new T.TorusGeometry(24, 2.7, 10, 40).rotateY(PI / 2), 2, 0, 0, C); for (let i = 0; i < 8; i++) { const a = i * PI / 4 + PI / 8; add(new T.ConeGeometry(2.4, 8, 6), 0, 0, Math.sin(a) * 28.5, C + Math.cos(a) * 28.5, { rx: PI / 2 - a + 0 }); }
     rod(5, 7.4, 9.0, C - 11, C + 9, 8); for (let i = 0; i < 6; i++) { const a = i * PI / 3; add(new T.BoxGeometry(1.5, 1.5, 24), 0, Math.sin(a) * 9.4, Math.cos(a) * 9.4, C - 1); } rod(0, 9.8, 11.2, C - 14, C - 10, 8); rod(0, 11.6, 3, C + 9, C + 17, 8); rod(0, 1.6, 1.6, C - 26, C - 13, 8); rod(0, 1.6, 1.6, C + 16, C + 26, 8);
     rod(0, 4.8, 4.2, C + 25, C + 29, 8); rod(1, 4.0, 0.2, C + 29, C + 49, 8);
-  })
+  }),
+  // ---- 永夜之都 ----
+  // 墜星弓：兩支往前彎的藍鋼弓臂，鑲金箍和星星。弦和箭另外做，會跟著拉弓動
+  gun9: () => build('gun9', (add, rod) => {
+    for (const e of [-1, 1]) { const p = new T.CatmullRomCurve3(BOW.map(q => new T.Vector3(0, q[0] * e, q[1]))); add(new T.TubeGeometry(p, 34, 4.3, 10), 0); for (const [t, r] of [[0.13, 5.8], [0.42, 5.5], [0.74, 5.2]]) { const q = p.getPoint(t), d = p.getTangent(t); add(new T.CylinderGeometry(r, r, 7, 14), 2, q.x, q.y, q.z, { rx: Math.atan2(d.z, d.y) }); } const w = p.getPoint(0.58); add(star(12, 0.3), 2, 0, w.y, w.z + 6, { ry: PI / 2 }); add(new T.ConeGeometry(3.6, 15, 10), 2, 0, e * 153, 22, { rx: e > 0 ? 0.5 : PI - 0.5 }); }
+    add(new T.CylinderGeometry(5.0, 5.0, 26, 14), 4, 0, 0, 35); for (const y of [-14, 14]) add(new T.CylinderGeometry(6.4, 6.4, 4, 16), 2, 0, y, 35); add(new T.OctahedronGeometry(4.6), 5, 0, 0, 42);
+  }, TN),
+  // 鐘匠巨槌：槌頭是一口鐘，鐘口朝下，背面是方鐵砧
+  maul: () => build('maul', (add, rod) => {
+    rod(3, 4.0, 4.2, -88, 84); rod(4, 4.8, 4.8, -62, -14); for (const z of [-64, -38, -12, 40, 62]) rod(2, 5.6, 5.6, z - 1.8, z + 1.8); add(new T.SphereGeometry(6.2, 14, 10), 2, 0, 0, -90); const Z = 92, L = (a, t) => add(nuv(new T.LatheGeometry(a.map(q => new T.Vector2(...q)), 34)), t, 0, 0, Z);
+    L([[25, -40], [32, -42], [34, -37], [29, -28], [25, -10], [22.5, 8], [17, 17], [0, 19]], 2); L([[0, -24], [19, -27], [25, -40]], 4); add(new T.SphereGeometry(9, 16, 12), 1, 0, -34, Z); for (const [y, r] of [[-28, 29.4], [-2, 24.4]]) add(new T.TorusGeometry(r, 1.9, 8, 40).rotateX(PI / 2), 0, 0, y, Z); for (let i = 0; i < 6; i++) { const a = i * PI / 3; add(star(6.4, 0.34), 1, Math.sin(a) * 27.4, -14, Z + Math.cos(a) * 27.4, { ry: a }); }
+    add(new T.BoxGeometry(30, 20, 30), 0, 0, 27, Z); for (const y of [17.5, 36.5]) add(new T.BoxGeometry(34, 4, 34), 2, 0, y, Z); add(new T.BoxGeometry(25, 6, 25), 7, 0, 41, Z);
+  }, TN),
+  // 雙子星刃：一對彎短刃，這是其中一把（左手那把用同一個模型）
+  twinblade: () => build('twinblade', (add, rod) => {
+    const f = t => [13 * Math.sin(t * 2.6) * t, 11 + t * 70, 9.4 * (1 - t * t * 0.96) + 1.2 * Math.sin(t * PI)]; add(blade(f, 3.0), 1); add(blade(t => { const q = f(t * 0.72); return [q[0] + 0.4, q[1] + 3, 2.6 * (1 - t)]; }, 4.2), 5);
+    add(star(12, 0.36), 2, 0, 0, 10, { rz: PI / 4 }); rod(4, 2.9, 3.0, -16, 9, 12); for (const z of [-13, -7, -1, 5]) rod(2, 3.3, 3.3, z - 0.5, z + 0.5); add(new T.OctahedronGeometry(4.8), 5, 0, 0, -20);
+  }, TN),
+  // 星針：渾天儀當護手的細劍
+  needle: () => build('needle', (add, rod) => {
+    rod(1, 2.7, 0.5, 14, 130, 4); rod(5, 1.5, 0.4, 20, 104, 4); rod(2, 3.0, 3.4, 10, 22, 10); rod(4, 2.8, 3.0, -17, 11, 12); for (const z of [-14, -8, -2, 4]) rod(2, 3.2, 3.2, z - 0.5, z + 0.5); add(new T.OctahedronGeometry(5), 5, 0, 0, -21);
+    for (const [a, b, r] of [[0, 0, 12.5], [0.55, 0.5, 11.2], [-0.55, -0.5, 11.2]]) add(new T.TorusGeometry(r, 1.0, 8, 36), 2, 0, 0, 12, { rx: a, ry: b }); for (const e of [-1, 1]) { add(new T.CylinderGeometry(1.0, 1.7, 13, 8).rotateZ(PI / 2), 2, e * 17, 0, 12); add(new T.OctahedronGeometry(3), 5, e * 25, 0, 12); }
+  }, TN)
 };
+// 弓臂經過的點 [y, z]
+export const BOW = [[4, 35], [40, 44], [82, 37], [118, 22], [142, 14], [156, 19]];
+const nuv = g => { const u = g.attributes.uv; let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (let i = 0; i < u.count; i++) { a = Math.min(a, u.getX(i)); c = Math.max(c, u.getX(i)); b = Math.min(b, u.getY(i)); d = Math.max(d, u.getY(i)); } for (let i = 0; i < u.count; i++) u.setXY(i, (u.getX(i) - a) / (c - a || 1), (u.getY(i) - b) / (d - b || 1)); return g; };
+const star = (r, k) => { const s = new T.Shape(); for (let i = 0; i < 8; i++) { const a = i * PI / 4, q = i % 2 ? r * k : r; i ? s.lineTo(Math.sin(a) * q, Math.cos(a) * q) : s.moveTo(0, r); } return nuv(new T.ExtrudeGeometry(s, { depth: r * 0.18, bevelEnabled: true, bevelThickness: r * 0.12, bevelSize: r * 0.05, bevelSegments: 1 }).translate(0, 0, -r * 0.09)); };
+// 彎刃：f(t) 是 [y, z, 寬]
+const blade = (f, th, n = 22) => { const s = new T.Shape(), A = [], B = []; for (let i = 0; i <= n; i++) { const [y, z, w] = f(i / n); A.push([z, y + w / 2]); B.unshift([z, y - w / 2]); } [...A, ...B].forEach((q, i) => i ? s.lineTo(...q) : s.moveTo(...q)); return nuv(new T.ExtrudeGeometry(s, { depth: th * 0.4, bevelEnabled: true, bevelThickness: th * 0.3, bevelSize: 0.7, bevelSegments: 1 }).translate(0, 0, -th * 0.2).rotateY(-PI / 2)); };

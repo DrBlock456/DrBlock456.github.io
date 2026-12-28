@@ -1,7 +1,8 @@
 // 沉沒的棋墓：東北灰島的地底大墓（連同風車高崖的地窖，都在這一個場景裡）
-import * as T from '../three.js?v=dc563a52';
-import { ROOM, SLOPE, NICHE, ND, HOLE, PLAT, STAIR, BOARD, CAR, FOE, BOSS, FIRE as FIRE0, CHEST, LIFT, START, DOCK, TORCH, COL as COL0, IDOL, TOMB, LUST, AXEAT, CELL, TRAP } from './tomb_level.js?v=dc563a52';
-import { soft as glowTex } from '../soft.js?v=dc563a52'; import { makeChest, OPEN } from '../chest.js?v=dc563a52'; import { RAW } from '../shade.js?v=dc563a52'; import { G, S as SAVE } from '../state.js?v=dc563a52'; import { sfx, rumble } from '../audio.js?v=dc563a52'; import * as F from '../fx.js?v=dc563a52';
+import * as T from '../three.js?v=aa790628';
+import { wayClear, wayFloor, wayMesh } from './way.js?v=aa790628';
+import { ROOM, SLOPE, NICHE, ND, HOLE, PLAT, STAIR, BOARD, CAR, FOE, BOSS, FIRE as FIRE0, CHEST, LIFT, START, DOCK, TORCH, COL as COL0, IDOL, TOMB, LUST, AXEAT, CELL, TRAP } from './tomb_level.js?v=aa790628';
+import { soft as glowTex } from '../soft.js?v=aa790628'; import { makeChest, OPEN } from '../chest.js?v=aa790628'; import { RAW } from '../shade.js?v=aa790628'; import { G, S as SAVE } from '../state.js?v=aa790628'; import { sfx, rumble } from '../audio.js?v=aa790628'; import * as F from '../fx.js?v=aa790628';
 const V = T.Vector3, { sin, cos, abs, min, max, hypot, PI, floor, atan2, exp, sign } = Math;
 const clamp = (v, a, b) => max(a, min(b, v)), lerp = (a, b, k) => a + (b - a) * k, sm = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 export default function (H) {
@@ -20,6 +21,7 @@ const bar = (x, z) => 14.6 * sm(33, 15, abs(x)) * sm(-8, 34, z) * (z < 55 ? 1 : 
 function land(x, z) { const u = isle(x, z), e = sm(1.02, .93, u); let n = 1.5 * sin(x * .05 + 1) * cos(z * .045) + 1.1 * sin(x * .11 + z * .07) + .25 * sin(x * .5) * sin(z * .43); for (const [a, b, r] of FLAT) n *= sm(r * .55, r * 1.3, hypot(x - a, z - b)); return lerp(-16, max(-.3, n - .07) * sm(1, .8, u) + bar(x, z), e); }
 const shaft = (x, z) => x > 117 && x < 131 && z > -7 && z < 7 || abs(x) < 3.4 && z > 52 && z < 58, top = (x, z) => shaft(x, z) ? -999 : land(x, z);
 function inR(x, y, z) {
+  if (wayClear('tomb', x, y, z) > 0) return true;
   for (const r of RM) if (x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1 && y > r.y0 - 2 && y < r.y1) return true;
   for (const S of SL) { const [s, l] = sl(S, x, z); if (s >= S.lo - 1.05 && s <= S.hi + 1.05 && abs(l) <= S.w / 2) { const f = S.f(s); if (y > f - 2.6 && y < f + S.h) return true; } }
   for (const n of NI) { const [s, l] = sl(n.S, x, z), q = l * n.sd; if (abs(s - n.s) < 2.5 && q > n.S.w / 2 - .2 && q < n.S.w / 2 + ND) { const f = n.S.f(s); if (y > f - 2 && y < f + 4.4) return true; } }
@@ -36,6 +38,7 @@ function blocked(x, y, z, r = .42) {
 // 腳下最高的地面
 const lift = { y: LIFT.y0, to: LIFT.y0, m: null }, tiles = [], tops = [];
 function under(x, y, z, up = .62) {
+  { const f = wayFloor('tomb', x, y, z, up); if (f !== null) return f; }
   let b = -999; const t = h => { if (h <= y + up && h > b) b = h; };
   for (const r of RM) if (!r.nf && x >= r.x0 - .6 && x <= r.x1 + .6 && z >= r.z0 - .6 && z <= r.z1 + .6 && !hole(x, z, r.y0)) t(r.y0);
   for (const S of SL) { const [s, l] = sl(S, x, z); if (s >= S.lo - .1 && s <= S.hi + .1 && abs(l) <= S.w / 2 && !hole(x, z, S.f(s))) t(S.f(s)); }
@@ -56,12 +59,14 @@ const span = (x0, x1, y0, y1, z0, z1, c, l = 'stone', inn, j) => add(l, mk((x0 +
 const CUT = [...RM.map(r => [r.x0, r.x1, r.y0 - (r.nf ? .1 : 0), r.y1, r.z0, r.z1])];
 for (const S of SL) for (const [s, y] of [[S.a, S.ya], [S.b, S.yb]]) { const w = S.w / 2; CUT.push(S.ax === 'z' ? [S.c - w, S.c + w, y - .1, y + S.h, s - 1.1, s + 1.1] : [s - 1.1, s + 1.1, y - .1, y + S.h, S.c - w, S.c + w]); }
 for (const n of NI) { const a = n.sd * n.S.w / 2, b = a + n.sd * ND, l0 = n.S.c + min(a, b) - .1, l1 = n.S.c + max(a, b); CUT.push(n.S.ax === 'z' ? [l0, l1, n.y - 1, n.y + 4.4, n.s - 2.5, n.s + 2.5] : [n.s - 2.5, n.s + 2.5, n.y - 1, n.y + 4.4, l0, l1]); }
+CUT.push([92, 95, -92.1, -88.6, -55.2, -52.8]); // 聖堂石牆後的暗道
 const E = .02;
 function wall(ax, at, a0, a1, y0, y1, inn, c = GR, t = 1) { // ax：牆面固定的軸；at..at+inn方向反側厚 t
   const p0 = inn > 0 ? at - t : at, p1 = p0 + t, q = CUT.filter(u => { const [m0, m1, o0, o1] = ax === 'x' ? [u[0], u[1], u[4], u[5]] : [u[4], u[5], u[0], u[1]]; return m0 < p0 + t * .35 && m1 > p1 - t * .35 && o0 < a1 - E && o1 > a0 + E && u[2] < y1 - E && u[3] > y0 + E; }).map(u => ax === 'x' ? [u[4], u[5], u[2], u[3]] : [u[0], u[1], u[2], u[3]]);
   const as = [...new Set([a0, a1, ...q.flatMap(u => [u[0], u[1]])].filter(v => v >= a0 && v <= a1))].sort((a, b) => a - b), ys = [...new Set([y0, y1, ...q.flatMap(u => [u[2], u[3]])].filter(v => v >= y0 && v <= y1))].sort((a, b) => a - b), iv0 = ax === 'x' ? [inn, 0] : [0, inn];
   for (let i = 0; i < as.length - 1; i++) { let s = null; const m = (as[i] + as[i + 1]) / 2, put = e => { if (s === null) return; const h = (s + e) / 2, ext = k => k < 0 || k >= as.length - 1 || !q.some(u => { const m = (as[k] + as[k + 1]) / 2; return m > u[0] && m < u[1] && u[2] < e - E && u[3] > s + E; }) ? .03 : 0, A = as[i] - ext(i - 1), Z = as[i + 1] + ext(i + 1), iv = [...iv0, (A < as[i] ? 1 : 0) + (Z > as[i + 1] ? 2 : 0)]; ax === 'x' ? span(p0, p1, s, e, A, Z, c, 'wall', iv, 0) : span(A, Z, s, e, p0, p1, c, 'wall', iv, 0); s = null; }; for (let j = 0; j < ys.length - 1; j++) { const h = (ys[j] + ys[j + 1]) / 2; if (q.some(u => m > u[0] && m < u[1] && h > u[2] && h < u[3])) put(ys[j]); else s ??= ys[j]; } put(y1); }
 }
+for (const [y0, y1, z0, z1] of [[-92.1, -86.6, -56.6, -55.2], [-92.1, -86.6, -52.8, -51.4], [-88.6, -86.6, -55.2, -52.8]]) span(92.3, 93.02, y0, y1, z0, z1, GR); // 暗道裡側的門框
 function slab(x0, x1, z0, z1, y, t, holes, l, c) { const xs = [...new Set([x0, x1, ...holes.flatMap(h => [h[0], h[1]])].filter(v => v >= x0 && v <= x1))].sort((a, b) => a - b), zs = [...new Set([z0, z1, ...holes.flatMap(h => [h[2], h[3]])].filter(v => v >= z0 && v <= z1))].sort((a, b) => a - b); for (let i = 0; i < xs.length - 1; i++) for (let j = 0; j < zs.length - 1; j++) { const x = (xs[i] + xs[i + 1]) / 2, z = (zs[j] + zs[j + 1]) / 2; if (!holes.some(h => x > h[0] && x < h[1] && z > h[2] && z < h[3])) span(xs[i] - .03, xs[i + 1] + .03, y - t, y, zs[j] - .03, zs[j + 1] + .03, c, l, undefined, 0); } }
 for (const r of RM) {
   const hs = HOLE.filter(h => abs(h[4] - r.y0) < 1);
@@ -317,7 +322,7 @@ const spot = i => { const [x, z, y] = FIRE[i]; for (const r of [1.7, 2.1, 1.4]) 
 const put = i => { const [x, y, z] = spot(i); Object.assign(P, { x, y, z, vy: 0, kx: 0, kz: 0, g: true, hp: 100, inv: 1, psn: 0, fly: 0, cp: i, top: y }); Object.assign(safe, { x, y, z }); view.o = undefined; foes.forEach(reset); };
 const SD = new V(14, 34, 10).normalize(), SX = new V(0, 1, 0).cross(SD).normalize(), SY = SD.clone().cross(SX), F1 = new T.Color(), HC = [new T.Color(0xc4d2da), new T.Color(0x4a4640), new T.Color(0xd8b48a), new T.Color(0x3a2c1e)], v3c = new T.Color(0x8b9696), sunC = new T.Color(0xe6ecf0), v = new V(), v2 = new V();
 const all = []; scene.traverse(o => { if (!o.isInstancedMesh || !o.boundingSphere) return; const c = o.boundingSphere.center, r = o.boundingSphere.radius, B3 = new T.Box3(), m = new T.Matrix4(); for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, m); const e = m.elements, h = (abs(e[1]) + abs(e[5]) + abs(e[9])) / 2; B3.expandByPoint(v.set(e[12], e[13] - h, e[14])); B3.expandByPoint(v.set(e[12], e[13] + h, e[14])); } all.push({ m: o, x: c.x, z: c.z, r, y0: B3.min.y, y1: B3.max.y, cel: CELLAR(c.x) }); });
-const chunkList = all, loose = []; scene.updateMatrixWorld(true); for (const o of scene.children) { if (o.isLight || o.isInstancedMesh || o === sky || o === sea || o === pool || o.name === 'flame' || mist.includes(o) || foes.some(e => e.g === o)) continue; const b = new T.Box3().setFromObject(o); if (b.isEmpty()) continue; b.getCenter(v); loose.push({ o, x: v.x, y: v.y, z: v.z }); }
+scene.add(wayMesh('tomb')); const chunkList = all, loose = []; scene.updateMatrixWorld(true); for (const o of scene.children) { if (o.isLight || o.isInstancedMesh || o === sky || o === sea || o === pool || o.name === 'flame' || o.children[0]?.name === 'way' || mist.includes(o) || foes.some(e => e.g === o)) continue; const b = new T.Box3().setFromObject(o); if (b.isEmpty()) continue; b.getCenter(v); loose.push({ o, x: v.x, y: v.y, z: v.z }); }
 const clr = p => { for (const [a, b] of S8) if (!inR(p.x + a * .3, p.y, p.z + b * .3)) return false; if (under(p.x, p.y + 1.2, p.z, 0) > p.y - .3) return false; for (const s of SOLID) if (p.x > s[0] - .2 && p.x < s[1] + .2 && p.z > s[2] - .2 && p.z < s[3] + .2 && p.y > s[4] - .2 && p.y < s[5] + .2) return false; for (const c of COL) if (c[4] > .8 && p.y > c[2] && p.y < c[3] && hypot(p.x - c[0], p.z - c[1]) < c[4] + .2) return false; return true; };
 function view(dt) {
   const cel = CELLAR(P.x), k = cel ? 0 : P.y > -2.2 && (P.z > 54 || top(P.x, P.z) < P.y + 1) ? 1 : P.y > -5 && abs(P.x) < 12 && P.z > 20 && P.z <= 54 ? .85 * sm(24, 46, P.z) : 0; view.o = view.o === undefined || dt >= 1 || !dt ? k : view.o + (k - view.o) * min(1, dt * 1.8); const o = view.o, D = H.day || 0;

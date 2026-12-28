@@ -1,14 +1,14 @@
 // 世界：地形、水、天空、草、樹、石頭、建築、晝夜、碰撞
-import { ISL, HOLE, holeAt, HH, MOUTHS, CEL, cellarCut } from './pit.js?v=dc563a52';
-import { moldIsle, moldVaults, moldNooks, tintIsle, buildIsle } from './isle.js?v=dc563a52';
-import * as T from './three.js?v=dc563a52';
-import { getJSON, getImg, tex, loadModel, geo } from './model.js?v=dc563a52';
-import { DECOR, PLANTED, cragGeo, terraceGeo, slabGeo, slabTex } from './nature.js?v=dc563a52';
-import { LITTER, litterMat } from './litter.js?v=dc563a52';
-import { L } from './shade.js?v=dc563a52';
-import { loadLand, landMat, landNormals, initFar, farShadow, landU, LANDU, GROUND_GLSL, ROCK_GLSL, WALL_GLSL, THATCH_GLSL } from './land.js?v=dc563a52';
-import { S as SK, makeSky, makeWater, timeOfDay } from './sky.js?v=dc563a52';
-import { loadLeaf, leafMat, TREE, SZ, PLANT, shootTrees, farMat, makeGrass, updateGrass, trample, growBack, GR } from './flora.js?v=dc563a52';
+import { ISL, HOLE, holeAt, HH, MOUTHS, CEL, cellarCut, NIGHT, LFT } from './pit.js?v=aa790628';
+import { moldIsle, moldVaults, moldNooks, tintIsle, buildIsle } from './isle.js?v=aa790628';
+import * as T from './three.js?v=aa790628';
+import { getJSON, getImg, tex, loadModel, geo } from './model.js?v=aa790628';
+import { DECOR, PLANTED, cragGeo, terraceGeo, slabGeo, slabTex } from './nature.js?v=aa790628';
+import { LITTER, litterMat } from './litter.js?v=aa790628';
+import { L } from './shade.js?v=aa790628';
+import { loadLand, landMat, landNormals, initFar, farShadow, landU, LANDU, GROUND_GLSL, ROCK_GLSL, WALL_GLSL, THATCH_GLSL } from './land.js?v=aa790628';
+import { S as SK, makeSky, makeWater, timeOfDay } from './sky.js?v=aa790628';
+import { loadLeaf, leafMat, TREE, SZ, PLANT, shootTrees, farMat, makeGrass, updateGrass, trample, growBack, GR } from './flora.js?v=aa790628';
 
 export const W = { t: 0, day: 0.30 };          // day：0 午夜、0.5 正午
 export const scene = new T.Scene();
@@ -40,7 +40,7 @@ function flAt(x, z) { let gx = (x - x0) / cell, gz = (z - z0) / cell; if (gx < 0
 const plat = (x, z, h) => { for (const p of PL) if (Math.abs(x - p.x) < p.w / 2 && Math.abs(z - p.z) < p.d / 2) { const y = p.ramp ? p.ramp[2] + (p.ramp[3] - p.ramp[2]) * (z - p.ramp[0]) / (p.ramp[1] - p.ramp[0]) : p.y; if (y > h) h = y; } return h; };
 // 把一塊障礙改成可以走的平台：fn 傳回那一格的高度，null 就不動
 export function stamp(xa, xb, za, zb, fn) { const o = W.void && RG ? RG.ob : ob, l = W.void && RG ? RG.fl : fl, q = W.void && RG ? RG : { x0, z0, cell, dw }; for (let j = Math.ceil((za - q.z0) / q.cell); q.z0 + j * q.cell < zb; j++) for (let i = Math.ceil((xa - q.x0) / q.cell); q.x0 + i * q.cell < xb; i++) { const x = q.x0 + i * q.cell, z = q.z0 + j * q.cell, y = fn(x, z); if (y === null) continue; o[j * q.dw + i] = 0; l[j * q.dw + i] = Math.max(0, Math.min(255, Math.round((y - (W.void ? 86.8 : groundY(x, z))) / 0.04))); } }
-export const floorY = (x, z) => { if (W.dun) return W.dun.floor(x, z); const h = groundY(x, z) + flAt(x, z); return !W.void && Math.abs(x + 203.4) < 9 && Math.abs(z + 11) < 20 ? plat(x, z, h) : h; };
+export const floorY = (x, z) => { if (W.dun) return W.dun.floor(x, z); if (LFT.on && !W.void && Math.abs(x - NIGHT[0]) < 4.4 && Math.hypot(x - NIGHT[0], z - NIGHT[1]) < 4.36) return LFT.y; const h = groundY(x, z) + flAt(x, z); return !W.void && Math.abs(x + 203.4) < 9 && Math.abs(z + 11) < 20 ? plat(x, z, h) : h; };
 export function obst(x, z) { if (W.dun) return 0; const i = Math.round((x - x0) / cell), j = Math.round((z - z0) / cell); return i < 0 || j < 0 || i >= dw || j >= dh ? 0 : ob[j * dw + i] * 0.1; }
 export function normalAt(x, z, o = new T.Vector3()) { const e = 1.2; return o.set(groundY(x - e, z) - groundY(x + e, z), 2 * e, groundY(x, z - e) - groundY(x, z + e)).normalize(); }
 // 半徑 r 的東西站不站得下；y＝腳的高度（跳過矮障礙）
@@ -114,7 +114,8 @@ export async function loadWorld(on, ren) {
   { const c = document.createElement('canvas'); c.width = dw; c.height = dh; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(di, 0, 0); const d = g.getImageData(0, 0, dw, dh).data; ob = new Uint8Array(dw * dh); fl = new Uint8Array(dw * dh); for (let i = 0; i < dw * dh; i++) { ob[i] = d[i * 4]; fl[i] = d[i * 4 + 1]; } }
   moldIsle(hs, W); for (const [x, z, r, h_ = 0] of [...moldVaults(hs, W), ...moldNooks(hs, W)]) for (let j = Math.ceil((z - r - z0) / cell); z0 + j * cell < z + r; j++) for (let i = Math.ceil((x - r - x0) / cell); x0 + i * cell < x + r; i++) if (Math.hypot(x0 + i * cell - x, z0 + j * cell - z) < r) ob[j * dw + i] = h_;
   const ht = new T.DataTexture(hs, nx, ny, T.RedFormat, T.FloatType); ht.minFilter = ht.magFilter = T.NearestFilter; ht.needsUpdate = true; UN.hT.value = ht; UN.uH.value.set(x0, z0, st, 0);
-  const dt = tex(di, { linear: 1 }); dt.generateMipmaps = false; dt.minFilter = T.LinearFilter; UN.dT.value = dt; UN.uD.value.set(x0, z0, dw * cell, dh * cell); GLSL = HGLSL.replace('DW', dw.toFixed(1)).replace('DH', dh.toFixed(1));
+  const di2 = (() => { const c = document.createElement('canvas'); c.width = dw; c.height = dh; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(di, 0, 0); g.globalCompositeOperation = 'multiply'; g.fillStyle = '#ffff00'; g.beginPath(); g.arc((NIGHT[0] - x0) / cell, (NIGHT[1] - z0) / cell, 6.7 / cell, 0, 7); g.fill(); return c; })(); // 古老升降機的石盤上不長草
+  const dt = tex(di2, { linear: 1 }); dt.generateMipmaps = false; dt.minFilter = T.LinearFilter; UN.dT.value = dt; UN.uD.value.set(x0, z0, dw * cell, dh * cell); GLSL = HGLSL.replace('DW', dw.toFixed(1)).replace('DH', dh.toFixed(1));
   const gt = tex(tintIsle(gi, W), { an: 4 }); UN.gT.value = gt;
   for (const t of W.trees) if (t[0] === 11) t[0] = 9; W.trees.push(...PLANTED); initFar(groundY, ob, dw, dh, cell, x0, z0, W.trees, SZ);
   terrain(gt); water(wi); sky(); grass(); trees(ren); decor(w[5].dec); props(); boards(); shadowMap();
@@ -132,7 +133,7 @@ function terrain(gt) {
     const w = Math.min(C, nx - 1 - ci), h = Math.min(C, ny - 1 - cj), P = [], Q = [], U = [], I = [], Y = []; let mx = -99; for (let j = 0; j <= h; j++) for (let i = 0; i <= w; i++) { const k = (cj + j) * nx + ci + i; P.push(x0 + (ci + i) * st, hs[k], z0 + (cj + j) * st); mx = Math.max(mx, hs[k]); Q.push(N[k * 3], N[k * 3 + 1], N[k * 3 + 2]); Y.push(Fw[k * 4], Fw[k * 4 + 1], Fw[k * 4 + 2], 0); U.push((ci + i) / (nx - 1) * (nx - 1) * st / (dw * cell), (cj + j) * st / (dh * cell)); }
     if (mx < -5) continue;
     for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const a = j * (w + 1) + i, b = a + 1, c = a + w + 1, d = c + 1; I.push(a, c, b, b, c, d); }
-    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(Q, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); g.setAttribute('fw', new T.BufferAttribute(new Uint8Array(Y), 4, true)); g.setIndex(I); g.computeBoundingSphere(); const b = g.boundingSphere, hole = MOUTHS.some(q => Math.hypot(q.x - b.center.x, q.z - b.center.z) < b.radius + 22), m = new T.Mesh(g, hole ? mh : mat); m.receiveShadow = true; m.matrixAutoUpdate = false; m.renderOrder = 0.4; m.userData.d = 0; grp.add(m);
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(Q, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); g.setAttribute('fw', new T.BufferAttribute(new Uint8Array(Y), 4, true)); g.setIndex(I); g.computeBoundingSphere(); const b = g.boundingSphere, hole = Math.hypot(NIGHT[0] - b.center.x, NIGHT[1] - b.center.z) < b.radius + 12 || MOUTHS.some(q => Math.hypot(q.x - b.center.x, q.z - b.center.z) < b.radius + 22), m = new T.Mesh(g, hole ? mh : mat); m.receiveShadow = true; m.matrixAutoUpdate = false; m.renderOrder = 0.4; m.userData.d = 0; grp.add(m);
   }
   scene.add(grp); W.terr = grp.children; VIS.push(grp);
 }
@@ -220,7 +221,9 @@ export function blend(m, hgt = 0.9, dust = 0.35, tint = 0, gnd = null, rk = 0, w
 const BL = { l1: [1.6, 0.3, 0, [0.72, 2], 0, 1, 3], l2: [1.8, 0.6], l3: [2.2, 0.6, 0, [0.42, 0.72], 2], l5: [1.4, 0.5, 0, [0.42, 0.72], 0, 1, 7], l6: [1.2, 0.4, 0, null, 0, 1, 2], l7: [1.2, 0.4, 0, null, 0, 1, 4], l9: [1.2, 0.4], l10: [1.2, 0.3, 0, null, 0, 1, 5], l11: [1.2, 0.3, 0, null, 0, 1, 9], l12: [1.8, 0.3, 0, null, 0, 1, 6], spr0: [0.8, 0, 0, null, 0, 1, 1], gate: [2.6, 0.5], stone: [0.7, 0.4, 0, null, 0, 0.5], fire: [0.16, 0, 0, null, 0, 0.25], bridge: [0.9, 0.3], l8: [1.6, 0.2], l8w: [1.6, 0.2], banner: [0.4, 0, 0, null, 0, 0.35], cage: [0.3, 0, 0, null, 0, 0.6] };
 export const mats = {};
 export function lam(n, o = {}) { return mats[n + (o.k || '')] ??= ((m) => BL[n] ? blend(m, ...BL[n]) : m)(new T.MeshLambertMaterial({ map: M[n].map, alphaTest: o.a ? 0.5 : 0, ...o.m })); }
-const gc = {}; export function gm(n, part = -1) { return gc[n + part] ??= geo(M[n], part); }
+const gc = {}; export function gm(n, part = -1) { return gc[n + part] ??= n === 'ultra' ? longGrip(geo(M[n], part)) : geo(M[n], part); }
+// 特大劍的握柄加長 12 公分，讓兩手握得開；柄尾形狀不變、劍身不動
+function longGrip(g) { const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const z = p.getZ(i); if (z < 8) p.setZ(i, z - 12 * Math.min(1, (8 - z) / 42)); } p.needsUpdate = true; g.computeBoundingBox(); g.computeBoundingSphere(); return g; }
 const farP = [];
 // 城牆：每一段都貼著地面蓋，段與段之間用同一面牆切下來的一截補滿，不留縫
 function sink(g, x, y, z, r, s, sx = s) { const p = g.attributes.position, c = Math.cos(r), d = Math.sin(r); for (let i = 0; i < p.count; i++) if (p.getY(i) * s < 1) { const X = p.getX(i) * sx, Q = p.getZ(i) * s, h = groundY(x + X * c + Q * d, z - X * d + Q * c) - y - 0.5; if (h < p.getY(i) * s) p.setY(i, h / s); } p.needsUpdate = true; g.computeBoundingSphere(); g.computeBoundingBox(); return g; }
@@ -274,9 +277,12 @@ export function updateWorld(dt, p, cam) {
   cT.copy(warm).multiplyScalar(0.25 + 0.75 * Math.min(1, n.si / 4)); L.uFogA.value.copy(n.a).lerp(cT, lk * 0.7); L.uFogB.value.copy(n.b).lerp(cT, lk * 0.6); SK.zen.value.copy(n.z).lerp(cT, lk * 0.6); L.uFogG.value.set(0.00105 + 0.0004 * night + 0.0016 * lk, 0.030, 2, 0.0011 + 0.0009 * night + 0.0010 * T.MathUtils.smoothstep(ad, 0.16, 0.24) * (1 - night)); scene.fog.color.copy(L.uFogA.value); scene.fog.density = 0.003;
   SK.uN.value = night; SK.sunD.value.copy(v); SK.cLit.value.copy(n.s).multiplyScalar(night > 0.5 ? 0.16 : 0.35 + 0.65 * Math.min(1, n.si / 4)); SK.cShd.value.copy(n.h).multiplyScalar(n.hi * (0.42 - 0.20 * night)).lerp(cT, lk * 0.5); SK.sunK.value = night > 0.5 ? swap : swap;
   const mk = W.mk = mistK(p); if (mk > 0) { const g = GREY.setRGB(0.262, 0.309, 0.309).multiplyScalar(0.16 + 0.84 * (1 - night)); L.uFogA.value.lerp(g, mk); L.uFogB.value.lerp(g, mk); SK.zen.value.lerp(g, mk); SK.cLit.value.lerp(g, mk); SK.cShd.value.lerp(g, mk); SK.sunK.value *= 1 - mk; L.uFogG.value.x += 0.030 * mk * mk; sun.intensity *= 1 - 0.6 * mk; L.uSunC.value.multiplyScalar(1 - 0.6 * mk); scene.fog.color.copy(L.uFogA.value); }
+  (W.dayC ??= new T.Color()).copy(hemi.color).multiplyScalar(hemi.intensity * 0.30); W.dayC.r += sun.color.r * sun.intensity * 0.10; W.dayC.g += sun.color.g * sun.intensity * 0.10; W.dayC.b += sun.color.b * sun.intensity * 0.10;
+  if (LFT.deep > 0 && !W.dun) { const k = LFT.deep; sun.intensity *= 1 - k; L.uSunC.value.multiplyScalar(1 - k); hemi.color.lerp(DPA, k); hemi.groundColor.lerp(DPB, k); hemi.intensity += (2.2 - hemi.intensity) * k; L.uSkyC.value.copy(hemi.color).multiplyScalar(hemi.intensity); L.uGndC.value.copy(hemi.groundColor).multiplyScalar(hemi.intensity); } // 沉進石井：陽光照不到了
   isleStep ??= buildIsle(scene); isleStep(dt, p, 1 - night, L.uFogA.value); W.drift = W.t; L.uCl.value.set(W.drift * 0.00052, W.drift * 0.00023, 0.44 + 0.06 * Math.sin(W.t * 0.004), 0.62 * (1 - night * 0.4)); W.ev = n.ev; const lu = (n.hi * 0.80 + n.si * 0.55) / Math.PI; W.lum = Math.min(1, lu); growBack(dt); if (cam) updateGrass(cam, groundY, hasGrass);
   updateNear(p, cam); if ((W.fc = (W.fc || 0) + 1) % 12 === 0) { const on = {}; for (const m of farP) { const d = Math.hypot(m.position.x - p.x, m.position.z - p.z); m.visible = d < Math.min(720, m.userData.R); if (d < m.userData.R + 80) on[m.name] = 1; } for (const n of ['l1', 'l2', 'l3', 'l5', 'l6', 'l7', 'l8', 'l9', 'l10', 'l11']) if (!on[n] && M[n] && inGpu[n]) { M[n].map.dispose(); inGpu[n] = 0; } else if (on[n]) inGpu[n] = 1; for (const b of W.slabs) b.visible = Math.hypot(b.userData.B[0] - p.x, b.userData.B[1] - p.z) < 260; for (const c of W.terr) { const s = c.geometry.boundingSphere, q = c.userData.d = Math.hypot(s.center.x - p.x, s.center.z - p.z); c.visible = q < 640 + s.radius; } }
 }
+const DPA = new T.Color(0x7f9be0), DPB = new T.Color(0x34364f);
 // 虛界的光：左後方一盞冷白的月光，四周是紫色的天光
 function voidLight(p) {
   const k = W.vk || 0, v = UN.uSun.value.set(-0.45, 0.78, 0.44).normalize(), tx = 2 * SHD.half / SHD.res; sun.target.position.set(Math.round(p.x / tx) * tx, p.y, Math.round(p.z / tx) * tx); sun.position.copy(sun.target.position).addScaledVector(v, 120); W.ev = 1; sun.color.setRGB(1, 0.90, 0.84); sun.intensity = 2.5 - k * 0.5; hemi.color.setRGB(0.80, 0.70, 1); hemi.groundColor.setRGB(0.42, 0.24, 0.62); hemi.intensity = 2.0; scene.fog.color.setRGB(0.080, 0.044, 0.150); scene.fog.density = 0.0042; UN.uNight.value = 1; W.night = 1; W.lum = 1; if (W.vsky) W.vsky.uniforms.uK.value += (k - W.vsky.uniforms.uK.value) * 0.03;

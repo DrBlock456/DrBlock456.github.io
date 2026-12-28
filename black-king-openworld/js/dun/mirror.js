@@ -1,10 +1,10 @@
 // 蒼月鏡廊：由草圖轉成的關卡，再接上遊戲的畫面、寶箱與鏡中倒影
-import * as T from '../three.js?v=dc563a52';
-import { makeChest, OPEN } from '../chest.js?v=dc563a52';
-import { flat } from './flat.js?v=dc563a52';
-import { deco as trim } from './mirror_deco.js?v=dc563a52';
-import { MU, MOOND, moonSky, moonGlass, crystalM, lampSet, moonMirror, reflMat, archGeo, archFrame } from '../moon.js?v=dc563a52';
-import { ROOM, PLAT, RAMP, LAD, GEAR, MOV, AXE, CRUSH, ROLL, PLATE, FRAG, DROP, FIRE, SWITCH, CHEST, TORCH, WALL, COL, HOLE, GATE, SPIRE, SHELF, VENT, SURGE, MAPS, ELITE, TWIN, TIDE, MOON, MIRROR, FAKE, AMB, POOL, LAMP, PANEL, MAZE } from './mirror_level.js?v=dc563a52';
+import * as T from '../three.js?v=aa790628';
+import { makeChest, OPEN } from '../chest.js?v=aa790628';
+import { flat } from './flat.js?v=aa790628';
+import { deco as trim } from './mirror_deco.js?v=aa790628';
+import { MU, MOOND, moonSky, moonGlass, crystalM, lampSet, moonMirror, reflMat, archGeo, archFrame } from '../moon.js?v=aa790628';
+import { ROOM, PLAT, RAMP, LAD, GEAR, MOV, AXE, CRUSH, ROLL, PLATE, FRAG, DROP, FIRE, SWITCH, CHEST, TORCH, WALL, COL, HOLE, GATE, SPIRE, SHELF, VENT, SURGE, MAPS, ELITE, TWIN, TIDE, MOON, MIRROR, FAKE, AMB, POOL, LAMP, PANEL, MAZE } from './mirror_level.js?v=aa790628';
 export default function (H) {
 
 

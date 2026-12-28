@@ -1,10 +1,10 @@
 // 魔王：毒龍。場地是 6 公尺一格的棋盤；爪、咬、尾是身體真的掃到才算，火焰類會先亮格子
-import * as T from './three.js?v=dc563a52';
-import { scene, M, W, gm, floorY, move } from './world.js?v=dc563a52';
-import { G, BHP, clamp, damp, angd } from './state.js?v=dc563a52';
-import * as F from './vfx.js?v=dc563a52'; import { sfx } from './audio.js?v=dc563a52';
-import { BRig, Anim, mir, mixP } from './brig.js?v=dc563a52'; import { DR } from './bdef.js?v=dc563a52'; import { remap, FEET, stand, trail } from './wyrm.js?v=dc563a52';
-import { swipe, lead, track, ring, pool, pick, healing } from './bfx.js?v=dc563a52';
+import * as T from './three.js?v=aa790628';
+import { scene, M, W, gm, floorY, move } from './world.js?v=aa790628';
+import { G, BHP, clamp, damp, angd } from './state.js?v=aa790628';
+import * as F from './vfx.js?v=aa790628'; import { sfx } from './audio.js?v=aa790628';
+import { BRig, Anim, mir, mixP } from './brig.js?v=aa790628'; import { DR } from './bdef.js?v=aa790628'; import { remap, FEET, stand, trail } from './wyrm.js?v=aa790628';
+import { swipe, lead, track, ring, pool, pick, healing } from './bfx.js?v=aa790628';
 const { R } = F, V = T.Vector3, q0 = new V(), q1 = new V(), q2 = new V(), SC = 0.036, GR = [0.55, 0.95, 0.18], OR = [1, 0.35, 0.02], Q = DR.Q;
 Object.assign(Q, { cwL: mir(Q.cw), cmL: mir(Q.cm), ceL: mir(Q.ce), t0L: mir(Q.t0), t1L: mir(Q.t1) });
 // 招式：一段一段 [秒, 姿勢, 緩急, { h 用哪裡打, dm 傷害, go 往前衝的速度, tr 轉向快慢, f 這段開始時做的事, spin 轉幾圈 }]

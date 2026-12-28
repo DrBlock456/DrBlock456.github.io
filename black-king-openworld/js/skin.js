@@ -1,7 +1,7 @@
 // 箱庭的材質：原本是一塊塊純色，這裡依顏色認出是石頭、木頭、金屬、繩子還是破布，貼上紋路、磨損的邊角和反光；
 // 鐵鍊、破布、水漬、火焰改成專用的畫法。只動外觀，碰撞和位置完全不變
-import * as T from './three.js?v=dc563a52';
-import { L, RAW } from './shade.js?v=dc563a52';
+import * as T from './three.js?v=aa790628';
+import { L, RAW } from './shade.js?v=aa790628';
 export const near = U0 => { U.uC.value.set(...U0); };   // 從洞外往裡看時，太遠的火不畫
 // 主角和附近敵人腳下的影子
 export const feet = (P, L) => { const b = U.uB.value; let n = 0; if (P) { b[n++].set(P.x, P.y, P.z, 0.85); for (const e of L.filter(e => !e.dead && e.g.visible).map(e => [Math.hypot(e.x - P.x, e.y - P.y, e.z - P.z), e]).filter(a => a[0] < 26).sort((a, c) => a[0] - c[0]).slice(0, 7)) b[n++].set(e[1].x, e[1].y, e[1].z, e[1].ty === 'e' ? 1.3 : e[1].ty === 'k' ? 1.05 : 0.85); } if (n < 8) b[n].w = 0; };
@@ -17,7 +17,7 @@ const PAL = Object.entries({
 // 顏色有隨機明暗，但紅綠藍的比例不變，用比例去認
 function kind(c, k) { const m = Math.max(c.r, 1e-6), g = c.g / m, b = c.b / m; let r = 0, e = 2e-3; for (const p of k === 'mirror' ? PMIR : PAL) { const d = Math.abs(p[1] - g) + Math.abs(p[2] - b); if (d < e) { e = d; r = p[0]; } } if (!r && Math.abs(g - 0.2077) < 0.004 && Math.abs(b - 0.1135) < 0.004) r = k === 'blight' ? RAG : STONE; return r; }
 let P; export const loadSkin = () => P ??= (async () => {
-  const i = new Image(); i.src = 'w/kit.webp?v=dc563a52'; await i.decode(); const c = document.createElement('canvas'); c.width = S * N; c.height = S * 3; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(i, 0, 0); const o = new Uint8Array(S * S * N * 4);
+  const i = new Image(); i.src = 'w/kit.webp?v=aa790628'; await i.decode(); const c = document.createElement('canvas'); c.width = S * N; c.height = S * 3; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(i, 0, 0); const o = new Uint8Array(S * S * N * 4);
   for (let l = 0; l < N; l++) for (let k = 0; k < 3; k++) { const d = g.getImageData(l * S, k * S, S, S).data, b = l * S * S * 4; for (let q = 0; q < S * S * 4; q += 4) o[b + q + k] = d[q]; }
   for (let q = 3; q < o.length; q += 4) o[q] = 255; c.width = 1; const t = U.uK.value = new T.DataArrayTexture(o, S, S, N); t.wrapS = t.wrapT = T.RepeatWrapping; t.minFilter = T.LinearMipmapLinearFilter; t.magFilter = T.LinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true;
 })();
@@ -74,7 +74,8 @@ const FAR = `void main() {
 if(uW<.5&&exp(-fogDensity*fogDensity*vFogDepth*vFogDepth)<.004){gl_FragColor=vec4(fogColor*.96,1.);return;}   // 完全被黑暗吃掉的地方不用再算
 #endif`;
 const BLOB = `{vec3 w_=cameraPosition+vFogW;float q_=1.;for(int i=0;i<8;i++){vec4 b=uKb[i];if(b.w<=0.)break;vec3 d=w_-b.xyz;q_*=1.-.74*smoothstep(b.w*1.3,b.w*.45,length(d.xz))*smoothstep(1.7,0.,abs(d.y+.05));}diffuseColor.rgb*=q_;kSp*=q_;}`;
-const patch = (o, vis) => { o.fragmentShader = OUT(o.fragmentShader.replace('void main() {', FAR).replace('#include <lights_lambert_pars_fragment>', LAMB).replace('#include <normal_fragment_maps>', NORM)); o.uniforms.uK = U.uK; o.uniforms.uKn = L.uCN; o.uniforms.uKq = L.uSMp; o.uniforms.uKb = U.uB; o.uniforms.uKg = vis; };
+export { PARS }; export const SKIN = { kn: L.uCN, k: U.uK, q: L.uSMp, b: U.uB };
+export const patch = (o, vis) => { o.fragmentShader = OUT(o.fragmentShader.replace('void main() {', FAR).replace('#include <lights_lambert_pars_fragment>', LAMB).replace('#include <normal_fragment_maps>', NORM)); o.uniforms.uK = U.uK; o.uniforms.uKn = L.uCN; o.uniforms.uKq = L.uSMp; o.uniforms.uKb = U.uB; o.uniforms.uKg = vis; };
 const bounds = g => { if (g.attributes.kb) return; g.computeBoundingBox(); const b = g.boundingBox, n = g.attributes.position.count, a = new Float32Array(n * 4), x = Math.max(-b.min.x, b.max.x), y = Math.max(-b.min.y, b.max.y), z = Math.max(-b.min.z, b.max.z), c = g.type === 'CylinderGeometry' && Math.abs(g.parameters.height - (b.max.y - b.min.y)) < 1e-3 && g.parameters.thetaLength > 6.2, s = g.type === 'BoxGeometry' ? 0 : c ? 1 : 3; for (let i = 0; i < n; i++) a.set([x, y, z, s], i * 4); g.setAttribute('kb', new T.BufferAttribute(a, 4)); };
 const RD = new WeakMap(), round = g => { const p = g.parameters; if (!RD.has(g)) RD.set(g, g.type === 'CylinderGeometry' && p.radialSegments === 9 ? new T.CylinderGeometry(p.radiusTop, p.radiusBottom, p.height, 16) : g.type === 'SphereGeometry' && p.widthSegments === 8 ? new T.SphereGeometry(p.radius, 14, 9) : g); return RD.get(g); };
 let seq = 0;

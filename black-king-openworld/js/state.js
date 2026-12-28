@@ -1,4 +1,4 @@
-import { reseal, rekey } from './loot.js?v=dc563a52';
+import { reseal, rekey } from './loot.js?v=aa790628';
 export const G = { p: null, en: [], shots: [], inter: [], cam: null, time: 0, slow: 1, shake: 0, mode: 'title', boss: null, combat: 0 };
 export const HARD = 3; // 敵人和頭目的血量、傷害倍率
 export const BHP = HARD * 2 / 3; // 頭目血量倍率（典獄長除外）
@@ -7,7 +7,9 @@ export const newSave = () => ({ v: 1, gold: 0, cls: null, at: { hp: 10, mp: 8, s
 // 地圖改版：等級、武器、金幣、寶物留著，地圖進度重新走
 const REDO = () => ({ mv: 2, stage: 0, cp: 'shore', fires: {}, camps: {}, elites: {}, wreck: null, lost: null, fog: '', talk: {}, pz: {}, dun: {} });
 export let S = newSave();
-export const setSave = s => { S = Object.assign(newSave(), s); arms(S, s.eq); };
+export const setSave = s => { S = Object.assign(newSave(), s); blade(S); arms(S, s.eq && S.eq); };
+// 雙子星刃以前和雙子指環同名（twin），舊存檔換成新名字；戒指不動
+function blade(s) { const f = k => k === 'twin' ? 'twinblade' : k; s.mel = s.mel.map(f); if (s.eq) s.eq = { ...s.eq, ...(s.eq.s && { s: s.eq.s.map(f) }), ...(s.eq.m && { m: f(s.eq.m) }) }; if (s.up?.twin) { const { twin, ...u } = s.up; s.up = { ...u, twinblade: twin }; } }
 // 快捷欄：兩格隨便放，手上一次只拿一把（i 是手上那格）。以前四格的存檔留下手上那把和另一把，其餘收回裝備欄
 function arms(s, had) {
   if (s.sword && !s.mel.includes('sword')) s.mel.push('sword'); const w = s.weapons, own = k => w.includes(k) || s.mel.includes(k), e = had || { g: w.slice(0, 3), m: s.sword ? 'sword' : null };

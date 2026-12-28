@@ -1,35 +1,37 @@
 // 主程式：載入、任務、互動、操作、介面、主迴圈
-import { stepPoise } from './poise.js?v=dc563a52'; import { initImpact, stepImpact } from './impact.js?v=dc563a52';
-import * as T from './three.js?v=dc563a52';
-import { L } from './shade.js?v=dc563a52';
-import { post } from './post.js?v=dc563a52';
-import { GR, A2C } from './flora.js?v=dc563a52';
-import { loadWorld, loadNorth, loadPalace, loadVoid, NN, setRealm, showRealm, updateWorld, SHD, scene, W, M, sun, floorY, groundY, blocked, DYN, gm, lam, uniforms, ray } from './world.js?v=dc563a52';
-import { loadModel } from './model.js?v=dc563a52';
-import { G, S, OPT, setSave, newSave, load, store, hasSave, saveOpt, clamp, angd, testKey } from './state.js?v=dc563a52';
-import * as F from './fx.js?v=dc563a52'; import { initVfx, stepVfx, stepBoss, setQ } from './vfx.js?v=dc563a52';
-import { Foe, olMesh, TY } from './foes.js?v=dc563a52';
-import { Dragon } from './dragon.js?v=dc563a52';
-import { Mech } from './mech.js?v=dc563a52';
-import { Sov } from './sov.js?v=dc563a52';
-import { God } from './god.js?v=dc563a52';
-import { GraveBishop } from './gravebishop.js?v=dc563a52'; import { FERRY } from './cellar.js?v=dc563a52';
-import { Warden } from './warden.js?v=dc563a52';
-import { TILES, PATHS, VX, VZ, VF, ISLE, ARENA, isV, inVoid, buildVoid, updateVoid, mirrorGate, setSafe, vmp, drawMap, SEAL } from './void.js?v=dc563a52';
-import * as H from './hero.js?v=dc563a52'; import * as LK from './lockon.js?v=dc563a52'; import * as Q from './stats.js?v=dc563a52'; import { what } from './loot.js?v=dc563a52'; import { WILD, bindWild, stepWild, wildNear } from './wild.js?v=dc563a52'; import { bindTrove, stones, keyGain, ringRise, ringGain } from './trove.js?v=dc563a52';
-import { SK, MW, skill, price } from './arms.js?v=dc563a52';
-import { need, kit, gain, grant, info, ic, buildKit, updateKit, loadArms, spots } from './kit.js?v=dc563a52';
-import { D, DUN, isD, dn, sealed as lostIn } from './dungeon.js?v=dc563a52';
-import { flames } from './skin.js?v=dc563a52';
-import * as Rite from './rite.js?v=dc563a52'; import { separate, parts } from './sep.js?v=dc563a52';
-import { makeChest, OPEN } from './chest.js?v=dc563a52';
-import { LAMPS } from './deco.js?v=dc563a52';
-import { ISL, PIT, GAL, CEL, VAULT, NOOK, mouth } from './pit.js?v=dc563a52';
-import { stepMate, podium, doors } from './mate.js?v=dc563a52';
-import { stepMirror, sill, reflectOut, mg } from './mirrorgate.js?v=dc563a52';
-import { buildPuzzles, stepPuzzles, sealed, goalPos, goalText, sign, fail } from './puzzle.js?v=dc563a52';
-import { northPos, northText } from './north.js?v=dc563a52';
-import { sfx, initAudio, music, vol } from './audio.js?v=dc563a52';
+import { wayN } from './dun/way.js?v=aa790628';
+import { bindNight } from './nightx.js?v=aa790628'; import { bindLift, nightGate, stepLift } from './nightlift.js?v=aa790628';
+import { stepPoise } from './poise.js?v=aa790628'; import { initImpact, stepImpact } from './impact.js?v=aa790628';
+import * as T from './three.js?v=aa790628';
+import { L } from './shade.js?v=aa790628';
+import { post } from './post.js?v=aa790628';
+import { GR, A2C } from './flora.js?v=aa790628';
+import { loadWorld, loadNorth, loadPalace, loadVoid, NN, setRealm, showRealm, updateWorld, SHD, scene, W, M, sun, floorY, groundY, blocked, DYN, gm, lam, uniforms, ray } from './world.js?v=aa790628';
+import { loadModel } from './model.js?v=aa790628';
+import { G, S, OPT, setSave, newSave, load, store, hasSave, saveOpt, clamp, angd, testKey } from './state.js?v=aa790628';
+import * as F from './fx.js?v=aa790628'; import { initVfx, stepVfx, stepBoss, setQ } from './vfx.js?v=aa790628';
+import { Foe, olMesh, TY } from './foes.js?v=aa790628';
+import { Dragon } from './dragon.js?v=aa790628';
+import { Mech } from './mech.js?v=aa790628';
+import { Sov } from './sov.js?v=aa790628';
+import { God } from './god.js?v=aa790628';
+import { GraveBishop } from './gravebishop.js?v=aa790628'; import { FERRY } from './cellar.js?v=aa790628';
+import { Warden } from './warden.js?v=aa790628';
+import { TILES, PATHS, VX, VZ, VF, ISLE, ARENA, isV, inVoid, buildVoid, updateVoid, mirrorGate, setSafe, vmp, drawMap, SEAL } from './void.js?v=aa790628';
+import * as H from './hero.js?v=aa790628'; import * as LK from './lockon.js?v=aa790628'; import * as Q from './stats.js?v=aa790628'; import { what } from './loot.js?v=aa790628'; import { WILD, bindWild, stepWild, wildNear } from './wild.js?v=aa790628'; import { bindTrove, stones, keyGain, ringRise, ringGain } from './trove.js?v=aa790628';
+import { SK, MW, skill, price } from './arms.js?v=aa790628';
+import { need, kit, gain, grant, info, ic, buildKit, updateKit, loadArms, spots } from './kit.js?v=aa790628';
+import { D, DUN, isD, dn, sealed as lostIn } from './dungeon.js?v=aa790628';
+import { flames } from './skin.js?v=aa790628';
+import * as Rite from './rite.js?v=aa790628'; import { separate, parts } from './sep.js?v=aa790628';
+import { makeChest, OPEN } from './chest.js?v=aa790628';
+import { LAMPS } from './deco.js?v=aa790628';
+import { ISL, PIT, GAL, CEL, VAULT, NOOK, NIGHT, LFT, mouth } from './pit.js?v=aa790628';
+import { stepMate, podium, doors } from './mate.js?v=aa790628';
+import { stepMirror, sill, reflectOut, mg } from './mirrorgate.js?v=aa790628';
+import { buildPuzzles, stepPuzzles, sealed, goalPos, goalText, sign, fail } from './puzzle.js?v=aa790628';
+import { northPos, northText } from './north.js?v=aa790628';
+import { sfx, initAudio, music, vol } from './audio.js?v=aa790628';
 const { P, cam } = H, { R } = F, V = T.Vector3, $ = s => document.querySelector(s), X = x => (x - 1200) * 0.6, Z = y => (y - 1400) * 0.6;
 const FN = { shore: '破船灘', village: '黑兵村', millroad: '風車路口', hills: '石丘山口', canyonmouth: '峽谷入口', river: '河岸廢墟', gateroad: '龍門古道', eastcape: '東岬', northbank: '北岸橋頭', townroad: '溪谷小路', bordercamp: '邊境營地', labroad: '齒輪小徑', citygate: '王城門前', courtyard: '王城中庭', hallroad: '王宮長廊', moonpath: '月影小徑', thronestep: '王座階前', voidshore: '鏡之岸', voidhub: '碎格渡口', voidheart: '深淵階前', jailgate: '監牢門前' }; for (const k in DUN) for (let i = 0; i < DUN[k].fires; i++) FN[k + ':' + i] = DUN[k].fn ? `${DUN[k].n}．${DUN[k].fn[i]}` : i ? `${DUN[k].n}．第${'一二三四五六七八九十'[i - 1]}營火` : `${DUN[k].n}．入口`;
 const mx_ = x => (x + VX) / 0.6 + 1200, mz_ = z => (z + VZ) / 0.6 + 1400, vc = k => [mx_(ISLE[k][0]), mz_(ISLE[k][1])];
@@ -95,7 +97,7 @@ function rest(id) { P.rv = 0; S.cp = id; S.fires[id] = 1; H.calcStats(); P.hp = 
 // ---- 測試模式：另外一份存檔，所有武器、任意傳送。index.html 的測試鈕拿掉就沒有這個模式 ----
 const TEST = $('nav [data-a=test]'), LEVELS = [['南境探索', 1], ['毒龍', 3], ['北岸探索', 5], ['飛天機甲', 7], ['一步將死', 8], ['王城', 9], ['白色君王', 10], ['鏡中棋盤', 11], ['終焉虛界', 12], ['棋神', 13]];
 function testSave(st) { // 把劇情推到某個階段：前面的門、橋、營火全部打開
-  const s = Object.assign(newSave(), { test: 1, gold: 99999, cls: S.test && S.cls || 'king', at: { hp: 28, mp: 14, st: 24, gun: 24, mel: 24 }, stone: 10, pot: 6, pb: 1, weapons: ['gun1', 'gun2', 'gun3', 'gun4', 'gun5', 'gun6', 'gun7', 'gun8'], mel: ['longsword', 'dagger', 'katana', 'greatsword', 'ultra', 'hammer', 'scythe', 'spear', 'glaive', 'knife', 'coffin', 'lampstaff', 'oath', 'khopesh', 'pick'], camps: { warden: 1 }, dun: { prison: { s: [0, 1, 2], g: [0, 1, 2, 3, 5] } }, eq: S.test ? S.eq : { s: ['gun1', 'longsword'], i: 0 }, god: false, inv: S.test ? S.inv : 0, stage: st, talk: { kn: 1, sm: 1 }, day: 0.38, cp: 'village' });
+  const s = Object.assign(newSave(), { test: 1, gold: 99999, cls: S.test && S.cls || 'king', at: { hp: 28, mp: 14, st: 24, gun: 24, mel: 24 }, stone: 10, pot: 6, pb: 1, weapons: ['gun1', 'gun2', 'gun3', 'gun4', 'gun5', 'gun6', 'gun7', 'gun8', 'gun9'], mel: ['longsword', 'dagger', 'katana', 'greatsword', 'ultra', 'hammer', 'scythe', 'spear', 'glaive', 'knife', 'coffin', 'lampstaff', 'oath', 'khopesh', 'pick', 'maul', 'twinblade', 'needle'], camps: { warden: 1 }, dun: { prison: { s: [0, 1, 2], g: [0, 1, 2, 3, 5] } }, eq: S.test ? S.eq : { s: ['gun1', 'longsword'], i: 0 }, god: false, inv: S.test ? S.inv : 0, stage: st, talk: { kn: 1, sm: 1 }, day: 0.38, cp: 'village' });
   for (const id in FN) if (!isV(id) || st >= 12) s.fires[id] = 1; for (const k of ['bell', 'knight', 'pawn']) s.pz[k] = 1; if (st > 1) { s.pz.light = 1; for (const k of SC) s.camps[k] = 1; } if (st > 5) { s.pz.queen = s.camps.gear = 1; for (const k of NC) s.camps[k] = 1; } if (st > 8) s.pz.mate = 1; if (st > 11) { s.pz.mirror = 1; s.camps.mirror = s.camps.queens = 1; s.dun.mirror = { solved: 1 }; } if (st > 10) { s.talk.dawn = 1; for (const k of PC) s.camps[k] = 1; } if (st > 12) for (const k of VC) s.camps[k] = 1; return s;
 }
 // 測試模式：武器、戒指、寶物全部都有，強化石夠把每把武器升滿（舊的測試存檔也會補齊）
@@ -123,7 +125,7 @@ function reveal() { if (W.void) return; const [a, b] = mp(...herePos()), x = a /
 const fogOut = () => { let s = ''; for (let j = 0; j < FH; j += 3) for (let i = 0; i < FW; i += 3) s += fogA[j * FW + i] > 60 ? '1' : '0'; return s.replace(/(.)\1*/g, m => m[0] + m.length.toString(36) + ','); };
 function fogIn(s) { fogA = new Uint8Array(FW * FH); if (!s) return; const b = s.split(',').filter(Boolean).map(q => q[0].repeat(parseInt(q.slice(1), 36))).join(''); const o = b.length < 4000 ? 141 : b.length < 7000 ? 81 : 0; let k = 0; /* 舊存檔的霧只有南境或到城門為止 */ for (let j = o; j < FH && k < b.length; j += 3) for (let i = 0; i < FW; i += 3) if (b[k++] === '1') for (let a = 0; a < 3; a++) for (let c = 0; c < 3; c++) if (j + a < FH && i + c < FW) fogA[(j + a) * FW + i + c] = 255; }
 function questPos() {
-  if (D.k === 'prison' || !S.camps.warden) return [mouth('jail').x, mouth('jail').z]; if (D.k === 'tomb' && P.x > -200) return null; if (D.k && D.k !== 'tomb' && D.k !== 'vault' && !NOOK[D.k]) { if (D.k === 'mirror') { if (S.stage > 13) return null; const q = PIT.mirror.toW(0, 24, -243); return [q[0], q[2]]; } if (D.k === 'castle') { if (S.stage > 10) return [mouth('palace').x, mouth('palace').z]; const q = PIT.castle.toW(0, 6, -64); return [q[0], q[2]]; } const m = D.k === 'gear' ? !S.camps.gear && mouth('top') : S.pz.pawn && !S.camps.ring && mouth('east'); return m ? [m.x, m.z] : null; }
+  if (D.k === 'night') return null; if (D.k === 'prison' || !S.camps.warden) return [mouth('jail').x, mouth('jail').z]; if (D.k === 'tomb' && P.x > -200) return null; if (D.k && D.k !== 'tomb' && D.k !== 'vault' && !NOOK[D.k]) { if (D.k === 'mirror') { if (S.stage > 13) return null; const q = PIT.mirror.toW(0, 24, -243); return [q[0], q[2]]; } if (D.k === 'castle') { if (S.stage > 10) return [mouth('palace').x, mouth('palace').z]; const q = PIT.castle.toW(0, 6, -64); return [q[0], q[2]]; } const m = D.k === 'gear' ? !S.camps.gear && mouth('top') : S.pz.pawn && !S.camps.ring && mouth('east'); return m ? [m.x, m.z] : null; }
   if (W.void) { if (S.stage === 12) { const k = VC.filter(k => !S.camps[k]).sort((a, b) => Math.hypot(X(CAMPS[a].c[0]) - P.x, Z(CAMPS[a].c[1]) - P.z) - Math.hypot(X(CAMPS[b].c[0]) - P.x, Z(CAMPS[b].c[1]) - P.z))[0]; return k ? [X(CAMPS[k].c[0]), Z(CAMPS[k].c[1])] : null; } if (S.stage === 13) return [ARENA.x, ARENA.z + 30]; return null; }
   if (S.stage > 10 && S.stage < 14) return [GAL[0], GAL[2] + (S.pz.mirror ? 1 : 13)]; if (S.stage === 0) return [NPC.x, NPC.z]; if (S.stage === 1 && goalPos()) return goalPos(); if (S.stage === 5) return northPos() || [X(970), Z(1001)]; if (S.stage === 1) { const k = SC.find(k => !S.camps[k]); return k ? [X(CAMPS[k].c[0]), Z(CAMPS[k].c[1])] : null; } if (S.stage === 2) return [X(1300) - 18, Z(1527) + 10]; if (S.stage === 3) return W.lair; if (S.stage === 4) return [W.P.bridge[0], W.P.bridge[1] + 13]; if (S.stage === 8) return [GATE[0], GATE[1] + 12]; if (S.stage > 5 && S.stage < 11) return GATE; return null; }
 const GATE = [X(880), Z(731)], THR = [X(1290), Z(378)], PORT = [X(1665), Z(500)];
@@ -143,7 +145,7 @@ function atFire(id) { if (isD(id)) return D.jump(...dn(id)); D.leave(); realm(is
 async function goDun(k, at, first) {
   G.mode = 'ui'; free(); if (P.mount) H.mount(false); el.fade.textContent = ''; el.fade.style.opacity = 1; await sleep(420); el.fade.textContent = DUN[k].n; await sleep(60); let ok = true; try { if (G.boss) { G.boss.reset(); G.boss = null; } if (W.void) realm(false); await D.enter(k, at); } catch (e) { console.error(e); ok = false; }
   if (!ok) { D.leave(); G.mode = 'play'; el.fade.textContent = ''; el.fade.style.opacity = 0; G.toast(DUN[k].n + '載入失敗，請檢查網路再試一次'); return false; }
-  draw(); await sleep(300); G.mode = 'play'; el.fade.textContent = ''; el.fade.style.opacity = 0; ar = ''; area(DUN[k].n); return true;
+  tk_ = 1; draw(); tk_ = 0.12; await sleep(300); G.mode = 'play'; el.fade.textContent = ''; el.fade.style.opacity = 0; ar = ''; area(DUN[k].n); return true;
 }
 const DA = { void: () => enterVoid(), shake: () => OPT.shake, store, area, sign, fail, fire(id) { const nw = !S.fires[id]; if (G.combat > 0 && !nw) return G.toast('附近還有敵人'); const q = D.d.FIRE[dn(id)[1]]; atRest(id, q[0], q[2], q[1], nw); },
   spawn: k => spawnAll(k), gbmake(d) { gb = new GraveBishop(d); }, gbishop() { if (G.boss?.on || !gb || D.k !== 'tomb') return; cam.pit = Math.min(cam.pit, 0.05); gb.start(); area('守墓主教'); }, gbstand(dt, v) { if (gb && !gb.on) gb.stand(dt, v); },
@@ -160,6 +162,8 @@ const DA = { void: () => enterVoid(), shake: () => OPT.shake, store, area, sign,
   // 走出洞口：第一次從東邊出來就算突破棋寨
   async out(m) { it0.forEach(f => f()); if (m === 'jail') return jailOut(); if (m === 'top' && !S.camps.gear) return gearOut(); if (m === 'glass') return store(); if (m === 'palace' && S.stage === 11 && !S.talk.dawn) return dawn(); if (m !== 'east' || S.camps.ring) return store(); S.camps.ring = 1; S.gold += 1000; const got = grant('gun2'); spawnAll(true); store(); sfx('win'); area('腐木棋寨　突破'); G.toast('得到 1000 金和第二枚龍印'); await sleep(1400); if (G.mode !== 'play') return; await talk('旁白', ['升變的皇后替您守著身後的路。牠把一把長槍留在洞口，槍身刻著獵人的名字。', '山谷那頭吹來熱風。峽谷裡的白王，帶著最後一枚龍印。']); if (got) await gain('gun2', null, true); store(); } };
 D.api = DA; G.ferry = DA.ferry;
+// 永夜之都的升降機：從星見台升回地面
+bindNight({ goDun }); bindLift(D, { down() { area('永夜之都'); }, up() { P.dry = [P.x, P.z]; store(); area('龍骨峽谷　高台'); } });
 async function travel(id) { if (isD(id)) { const [k, i] = dn(id); if (await goDun(k, i)) rest(id); return; } if (D.k) { G.mode = 'ui'; el.fade.style.opacity = 1; await sleep(450); D.leave(); } G.mode = 'ui'; const fi = id === 'jailgate' ? 0 : Object.keys(FN).indexOf(id); if (fi > 7 && !await north(isV(id) ? 2 : fi > 12)) return; blink(() => { if (G.boss) { G.boss.reset(); G.boss = null; } P.mount = false; atFire(id); rest(id); G.mode = 'play'; area(FN[id]); }); }
 G.died = why => { F.HITS.clear(); sfx('die'); S.deaths++; const g = Q.worn('pale') ? Math.ceil(S.gold / 2) : S.gold, left = S.gold - g; S.lost = g > 0 ? D.k ? { dun: D.k, x: D.safe[0], y: D.safe[1], z: D.safe[2], g } : P.sunk && P.dry ? { x: P.dry[0], z: P.dry[1], g } : { x: P.x, z: P.z, g } : S.lost; if (G.boss?.on && S.lost) { if (G.boss === mb) { S.lost.x = X(868); S.lost.z = Z(808); } else if (G.boss === gd) { S.lost.x = VX - 4; S.lost.z = VZ - 70; } else if (G.boss === sv) Object.assign(S.lost, { x: 0, y: 6, z: -22 }); else if (G.boss === wd) Object.assign(S.lost, { x: 0, y: 36, z: 11 }); else if (G.boss === gb) Object.assign(S.lost, { x: 124, y: -92, z: -77 }); else if (G.boss.lair) Object.assign(S.lost, G.boss.o.lost); else if (G.boss.vault) Object.assign(S.lost, { x: G.boss.o.cx, y: -5, z: -16.4 }); else if (!G.boss.wild) { S.lost.x = W.P.gate[0] - 6; S.lost.z = W.P.gate[1]; } } S.gold = left; setTimeout(() => blink(() => { if (G.boss) { G.boss.reset(); G.boss = null; } P.mount = false; if (inCell()) { jailIn(); rest('prison:0'); delete S.fires['prison:0']; } else { atFire(S.cp); rest(S.cp); } G.mode = 'play'; }, why || '王冠墜地'), 1500); };
 
@@ -194,6 +198,7 @@ function build() {
   inter.push({ x: GATE[0], get z() { return S.stage === 8 ? GATE[1] - 3 : GATE[1]; }, get r() { return S.stage === 8 ? 4 : 8; }, on: () => S.stage > 6 && S.stage < 9 && !S.pz.mate, get t() { return S.stage === 8 ? '看看鐵柵' : '王城城門'; }, act: cityGate });
   { const [x, z] = freeSpot(X(936), Z(690)); G.kn2 = { x, z, g: mesh('knightB', x, z, 0.020, 0) }; const d = { x, z, r: 0.8, h: 99, on: true }; DYN.push(d); it0.push(() => { G.kn2.g.visible = d.on = S.stage > 10; G.kn2.g.userData.off = !d.on; }); inter.push({ x, z, r: 3.6, on: () => S.stage > 10, t: '和黑騎士交談', act: knight }); }
   G.port = { x: GATE[0], z: Z(714) + 0.6, r: 3, hx: 3, hz: 0.7, h: 99, on: true }; DYN.push(G.port); it0.push(() => { G.port.on = !(S.pz.mate && D.has('castle')); });
+  G.nightGate = nightGate();
   it0.push(buildPuzzles({ freeSpot, mesh, panel, closeP, store, area, opened: k => { spawnAll(); store(); }, mated: castleOpen, dragonGate() { S.stage = 3; gate(true); setTimeout(() => { area('龍門　升起'); G.toast('東邊的龍門打開了。毒龍就在裡面'); }, 1200); store(); } }));
   bindTrove({ store, talk }); bindWild({ mount: H.mount, area, won: wildWon }); buildKit({ panel, closeP, talk, store, area, freeSpot, ELITES, X, Z, scroll: v => { const c = el.panel.firstElementChild; if (!c) return 0; if (v === undefined) return c.scrollTop; c.scrollTop = v; } }); dragon = new Dragon(); lostO = new T.PointLight(0xffc040, 0, 10); scene.add(lostO);
 }
@@ -359,7 +364,7 @@ const TIER = [[1.6, 3, 1, 1], [1.35, 3, 0.8, 1], [1.2, 2, 0.65, 1], [1, 2, 0.5, 
 function quality(re) { const t = OPT.q === 'hi' ? [2, 4, 1.25, 1] : OPT.q === 'lo' ? [1, 1, 0.3, 0, 1] : TIER[qT]; pr = Math.min(devicePixelRatio || 1, t[0]); post.lv = t[1]; GR.k = Math.min(1, t[2]); SHD.on = !!t[3]; setQ(post.lv >= 3 ? 1 : post.lv >= 2 ? 0.75 : 0.5); L.uSMp.value.w = t[4] || 0; if (re) size(); }
 const fT = []; let fS = 0; function adapt(ms) { if (OPT.q !== 'auto' || G.mode !== 'play' && G.mode !== 'title') { fT.length = 0; fS = 0; return; } fT.push(ms); fS += ms; if (fS < 1600 || fT.length < 12) return; const md = fT.sort((a, b) => a - b)[fT.length >> 1]; fT.length = 0; fS = 0; if (md > 25 && qT < TIER.length - 1) { qT = Math.min(TIER.length - 1, qT + (md > 55 ? 2 : 1)); try { localStorage.setItem(QK, qT); } catch { } quality(true); } }
 // 畫一張：遠山的影子 → 場景 → 後製
-const tone = [1, 1.06, 0]; function draw() { const dn = !!D.k || W.void, k = 0.12; tone[2] += ((dn ? 1 : 0) - tone[2]) * k; post.room(tone[2]); tone[0] += ((W.void ? 0.9 : dn ? 1 : W.ev || 1) - tone[0]) * k; tone[1] += ((dn ? 1.02 : 1.06) - tone[1]) * k; L.uTone.value.set(tone[0], tone[1]); post.rays = dn ? 0 : 0.5 * (1 - W.night); W.pre(ren); post.frame(ren, G.cam, () => D.draw(ren, G.cam)); }
+let nt_ = 0, tk_ = 0.12; const tone = [1, 1.06, 0]; function draw() { const dn = !!D.k || W.void || LFT.deep > 0.5, k = tk_; tone[2] += ((dn ? 1 : 0) - tone[2]) * k; post.room(tone[2] * (1 - 0.85 * nt_)); const wn = D.k ? wayN() : null; nt_ += ((wn ?? (D.k === 'night' || LFT.deep > 0.5 ? 1 : 0)) - nt_) * k; tone[0] += ((W.void ? 0.9 : wn !== null ? 1 + 0.4 * wn : D.k === 'night' || LFT.deep > 0.5 ? 1.4 : dn ? 1 : W.ev || 1) - tone[0]) * k; tone[1] += ((dn ? 1.02 : 1.06) - tone[1]) * k; L.uTone.value.set(tone[0], tone[1]); post.rays = dn ? 0 : 0.5 * (1 - W.night); W.pre(ren); post.frame(ren, G.cam, () => D.draw(ren, G.cam)); }
 // 武器欄與戰技
 let ak = ''; const skE = document.querySelectorAll('[data-sk]'), qb = [...document.querySelectorAll('#qb [data-q]')]; function arms() {
   const e = S.eq, id = P.mh || P.wi, k = [id, e.i, ...e.s].join(); s_(el.en, P.en / P.men); { const L = [P.mhp, P.men, P.mst].join(); if (el._L !== L) { el._L = L; [[el.hp, P.mhp], [el.en, P.men], [el.st, P.mst]].forEach(([b, v]) => b.parentElement.style.width = clamp(66 + (v - 80) * 0.15, 60, 112) + '%'); } } if (ak !== k) { ak = k; document.body.classList.toggle('mel', !!P.mh); for (let i = 0; i < 2; i++) { const w = e.s[i]; qb[i].className = (i === e.i ? 'on ' : '') + (w ? '' : 'no'); qb[i].lastElementChild.className = 'ic ' + (w ? 'i-' + w : 'no'); qb[i].setAttribute('aria-label', w ? '換成' + info(w).n : '空格'); } }
@@ -406,10 +411,10 @@ function inDun(dt) {
 }
 let last = 0, svT = 0, rv = 0, wdt = 0; G.step = step; function step(dt) {
   G.time += dt; if (G.started) S.time += dt; if (G.slowT > 0) { G.slowT -= dt; dt *= G.slow; } G.combat = Math.max(0, G.combat - dt); pollKeys(); if (G.mode === 'play') LK.step(dt); P.flu = (I.fu || K.Space ? 1 : 0) - (I.fd || K.KeyC ? 1 : 0);
-  Rite.step(dt); H.updateHero(dt, I); if (G.started) D.cross(); if (G.started && !D.k) stepPuzzles(dt); if (G.started) { if (!P.sit) for (const e of G.en) if (!e.dead) e.update(dt); if (!P.sit) stepPoise(dt); G.en = G.en.filter(e => !e.dead); } for (let i = 0; i < G.shots.length; i++) if (!G.shots[i].up(dt)) G.shots.splice(i--, 1); mb?.drawDots();
+  Rite.step(dt); if (G.started) stepLift(dt); H.updateHero(dt, I); if (G.started) D.cross(); if (G.started && !D.k) stepPuzzles(dt); if (G.started) { if (!P.sit) for (const e of G.en) if (!e.dead) e.update(dt); if (!P.sit) stepPoise(dt); G.en = G.en.filter(e => !e.dead); } for (let i = 0; i < G.shots.length; i++) if (!G.shots[i].up(dt)) G.shots.splice(i--, 1); mb?.drawDots();
   if (G.mode === 'title' && pk) pickCam(dt); else if (G.mode === 'title') { const a = G.time * 0.03 + 0.6, c = W.P.mill, x = c[0] + Math.sin(a) * 62, z = c[1] + 14 + Math.cos(a) * 62; G.cam.position.set(x, Math.max(groundY(x, z) + 7, groundY(c[0], c[1]) + 16), z); G.cam.lookAt(c[0], groundY(c[0], c[1]) + 12, c[1]); G.cam.updateMatrixWorld(); } else if (D.k) D.cam(dt, G.cam); else { H.updateCam(dt, G.cam); if (G.cine) { const c = G.cine, k = c.k * c.k * (3 - 2 * c.k), x = c.x + 9, z = GATE[1] + 36, y = groundY(x, z) + 4; G.cam.position.lerp(new V(x, y, z), k); const q = G.cam.quaternion.clone(); G.cam.lookAt(c.x, c.y, c.z); G.cam.quaternion.slerpQuaternions(q, G.cam.quaternion.clone(), k); G.cam.updateMatrixWorld(); } }
   if (D.k) inDun(dt); else if (G.started) world(dt); if (D.k) { wdt += dt; if (D.seesWorld() || wdt > 0.25) { const [x, y, z] = D.pos(); updateWorld(wdt, { x, y, z }, D.other(G.cam, true)); wdt = 0; } } else updateWorld(dt, G.mode === 'title' ? { x: G.cam.position.x, y: 0, z: G.cam.position.z } : P, G.cam); const c = G.cam.position; uniforms.uFade.value.set(P.x, P.y + 1.3, P.z, 0); L.uPl.value.set(P.x, D.k ? -99 : P.y, P.z, P.mount ? 1.5 : 0.8); stepImpact(dt); if (G.started) stepBoss(dt); stepVfx(dt); F.updateFx(dt, G.cam, vw, vh); if (G.started) hud(dt);
-  if ((rv += dt) > 0.7) { rv = 0; if (!W.void && !D.k && Math.hypot(P.x + 540, P.z - 252) < 200) jailMake(); if (!W.void && !D.k && !D.has('tomb') && (Math.hypot(P.x - CEL[0], P.z - CEL[2]) < 120 || ISL.ring(P.x, P.z) < 2.4)) { D.make('tomb'); D.warm(ren, 'tomb'); } if (!W.void && !D.k && !D.has('vault') && D.can('vault') && VAULT.some(q => Math.hypot(P.x - q[0], P.z - q[1]) < 90)) { D.make('vault'); D.warm(ren, 'vault'); } if (!W.void && !D.k) for (const k in NOOK) { if (D.has(k)) continue; const r = Math.hypot(P.x - NOOK[k][0], P.z - NOOK[k][1]); if (r < 260) D.prep(k); if (r < 100 && D.ready(k)) { D.make(k); D.warm(ren, k); break; } } if (G.mode === 'play') reveal(); } if ((svT += dt) > 20) { svT = 0; if (G.mode === 'play' && P.hp > 0) { S.day = W.day; S.fog = fogOut(); store(); } }
+  if ((rv += dt) > 0.7) { rv = 0; if (!W.void && !D.k && Math.hypot(P.x + 540, P.z - 252) < 200) jailMake(); if (!W.void && !D.k && !D.has('tomb') && (Math.hypot(P.x - CEL[0], P.z - CEL[2]) < 120 || ISL.ring(P.x, P.z) < 2.4)) { D.make('tomb'); D.warm(ren, 'tomb'); } if (!W.void && !D.k && !D.has('vault') && D.can('vault') && VAULT.some(q => Math.hypot(P.x - q[0], P.z - q[1]) < 90)) { D.make('vault'); D.warm(ren, 'vault'); } if (!W.void && !D.k && !D.can('night') && Math.hypot(P.x - NIGHT[0], P.z - NIGHT[1]) < 90) D.fetch('night').catch(() => {}); if (!W.void && !D.k) for (const k in NOOK) { if (D.has(k)) continue; const r = Math.hypot(P.x - NOOK[k][0], P.z - NOOK[k][1]); if (r < 260) D.prep(k); if (r < 100 && D.ready(k)) { D.make(k); D.warm(ren, k); break; } } if (G.mode === 'play') reveal(); } if ((svT += dt) > 20) { svT = 0; if (G.mode === 'play' && P.hp > 0) { S.day = W.day; S.fog = fogOut(); store(); } }
 }
 // 還沒看過的材質先在背景一個一個編好，走到那裡才不會頓一下
 let wq = [], wT = 0.6, wN = 0; const wD = [new WeakSet(), new WeakSet()];
@@ -426,6 +431,8 @@ G.render = draw; G.info = ren.info;
 function start(cont, k) {
   Rite.clear(); P.fl = 0;
   D.forget(); initAudio(); if (cont) { if (!load()) setSave(newSave()); } else setSave(newSave()); if (k) { S.cls = k; S.at = Q.base(k); } S.cls ||= 'king'; D.make('blight'); D.warm(ren, 'blight'); G.started = true; G.mode = 'play'; $('#title').hidden = true; if (gd?.on) gd.reset(); $('#hud').hidden = false; W.day = S.day; fogIn(S.fog); H.calcStats(); P.hp = P.mhp; P.st = P.mst; H.fill(); P.wi = 'gun1'; P.mh = null; H.sync(1); P.en = P.men; loadArms(); if (!S.camps.warden || S.cp.startsWith('prison')) jailMake(); G.noIntro = window.__noIntro || 0; it0.forEach(f => f()); folkSync(); if (S.stage >= 3) gate(false); if (S.stage >= 5) { bridge(); D.make('gear'); D.warm(ren, 'gear'); } realm(false); const inV = cont && isV(S.cp) && S.fires[S.cp], up = S.stage >= 9 || S.pz.mate, need = !inV && (up ? !W.pal : S.stage >= 5 && !W.north); if (need) north(!!up).then(ok => { if (ok) { spawnAll(); it0.forEach(f => f()); castleUp(); } }); else castleUp(); if (S.stage >= 4) { dragon.gone(); G.en = G.en.filter(e => e !== dragon); } if (!need && !inV) spawnAll();
+  // 永夜之都的模型比較大：先站在地面上，載好了再下去
+  if (cont && S.cp.startsWith('night') && S.fires[S.cp]) { const cp = S.cp; place(X(368), Z(1549), 1.15); el.fade.style.opacity = 1; travel(cp).then(() => { if (D.k !== 'night') { S.cp = 'village'; atFire('village'); spawnAll(); } }); return; }
   if (cont && isD(S.cp) && S.fires[S.cp]) { atFire(S.cp); area(FN[S.cp]); el.fade.style.opacity = 0; return; } if (S.moved === 2) { delete S.moved; setTimeout(() => G.toast('王城改建了：從城門走進去，穿過街區和皇宮'), 1500); } else if (S.moved) { delete S.moved; setTimeout(() => G.mode === 'play' && talk('旁白', ['南境的地圖改了。等級、武器、金幣和寶物都還在，路要重新走一遍。']).then(store), 900); G.noIntro = 1; }
   if (inV) { const cp = S.cp; atFire('moonpath'); travel(cp).then(() => { if (!W.vd) { S.cp = 'moonpath'; G.mode = 'play'; spawnAll(); } }); } else if (cont && S.fires[S.cp]) atFire(S.cp); else if (S.camps.warden) place(X(368), Z(1549), 1.15); else { jailIn(); area('南境大監牢'); setTimeout(async () => { if (G.mode !== 'play' || G.noIntro || S.talk.cell) return; S.talk.cell = 1; await talk('旁白', ['政變只用了一夜。你最信任的大臣換上白袍，城門是從裡面打開的。', '白色君王坐上了你的王座。你被奪走江山和霰彈槍，押進南境大監牢的最底層。', '他們漏掉了一樣東西：藏在靴子裡的小刀。', G.touch ? '左邊拖曳移動，右邊拖曳轉視角。走到牢門前，用小刀撬開它。' : 'WASD 移動，滑鼠轉視角，左鍵攻擊。走到牢門前，按 E 用小刀撬開它。']); if (!G.touch) G.toast('點一下畫面就能鎖定滑鼠'); }, 900); }
   if (!inV) el.fade.style.opacity = 0;
@@ -452,7 +459,7 @@ addEventListener('pagehide', () => { if (G.started) { S.day = W.day; S.fog = fog
 (async () => {
   setTouch(matchMedia('(pointer:coarse)').matches); let got = 0; const tot = 9.4e6; try {
     await loadWorld(n => { got += n; $('#load i').style.width = Math.min(97, got / tot * 100) + '%'; $('#lt').textContent = `載入世界 ${(got / 1048576).toFixed(1)} MB`; }, ren);
-    await Promise.all([D.fetch('prison'), D.fetch('blight'), D.fetch('gear'), D.fetch('castle'), D.fetch('mirror'), D.fetch('tomb'), D.fetch('vault'), ...Object.keys(NOOK).map(k => D.fetch(k, 1))]);
+    await Promise.all([D.fetch('prison'), D.fetch('blight'), D.fetch('gear'), D.fetch('castle'), D.fetch('mirror'), D.fetch('tomb'), D.fetch('vault'), ...Object.keys(NOOK).map(k => D.fetch(k, 1)), D.fetch('night', 1)]);
   } catch (e) { $('#lt').textContent = '載入失敗，請重新整理頁面再試一次（' + e.message + '）'; return; }
   { const n = scene.children.length; F.initFx(); initVfx(); initImpact(); H.initHero(); D.objs = scene.children.slice(n); D.ren = ren; } quality(); size(); build(); place(X(368), Z(1549), 1.15); G.dbg = { gm, warmUp, D, goDun, travel, S: () => S, fy: floorY, bl: blocked, W, H, F, place, start, rest, spawnAll, talkSkip: () => { while (talkNext) talkNext(); }, dragon, I, CAMPS, X, Z, openMap, fireMenu, mechShow, north, mechFight, mechLoad, get mb() { return mb; }, get sv() { return sv; }, sovFight, castleUp, dawn, mg, get mt() { return stepMate; }, get gd() { return gd; }, godFight, enterVoid, leaveVoid, realm, ISLE, VX, VZ, TILES, PATHS, VC, inter, PORT, THR, PC, GATE, act, skill, gain, kit, spots, loadArms, testGo, testMenu, testWarp }; G.dbg.tier = n => { OPT.q = n === 'hi' || n === 'lo' ? n : 'auto'; if (OPT.q === 'auto') qT = n; quality(true); return [pr, post.lv, GR.k, SHD.on, L.uSMp.value.w]; }; G.dbg.post = post; window.__g = G;
   apart(); step(0.016); G.render(); $('#load').hidden = $('#lt').hidden = true; $('#title nav').hidden = false; const k = $('#keys'); k.hidden = false; k.textContent = G.touch ? '左邊移動，右邊看四周。地上亮起的格子不要站。' : 'WASD 移動　滑鼠左鍵攻擊　1、2 換武器　I 裝備欄　Q 鎖定　T 戰技　C 閃避　E 互動　H 騎馬　M 地圖'; $('[data-a=cont]').hidden = !hasSave(); if (TEST) TEST.hidden = false; last = performance.now(); requestAnimationFrame(loop); loadNorth().catch(() => { }).then(loadArms);

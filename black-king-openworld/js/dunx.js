@@ -1,12 +1,13 @@
 // 各關卡專屬的內容：出入口、謎題、結尾
-import * as T from './three.js?v=dc563a52';
-import { gm, lam } from './world.js?v=dc563a52';
-import { G, S, clamp } from './state.js?v=dc563a52';
-import * as F from './fx.js?v=dc563a52';
-import { P } from './hero.js?v=dc563a52';
-import { sfx } from './audio.js?v=dc563a52';
-import { iceRoom } from './ice.js?v=dc563a52';
-import * as Rite from './rite.js?v=dc563a52'; import { makeGuard, GUARD } from './elite.js?v=dc563a52'; import { makeLair, LAIR } from './lair.js?v=dc563a52'; import { RINGS } from './stats.js?v=dc563a52'; import { stones, ringRise, ringGain } from './trove.js?v=dc563a52';
+import * as T from './three.js?v=aa790628';
+import { gm, lam } from './world.js?v=aa790628';
+import { G, S, clamp } from './state.js?v=aa790628';
+import * as F from './fx.js?v=aa790628';
+import { P } from './hero.js?v=aa790628';
+import { sfx } from './audio.js?v=aa790628';
+import { iceRoom } from './ice.js?v=aa790628';
+import { night, nightDuct } from './nightx.js?v=aa790628';
+import * as Rite from './rite.js?v=aa790628'; import { makeGuard, GUARD } from './elite.js?v=aa790628'; import { makeLair, LAIR } from './lair.js?v=aa790628'; import { RINGS } from './stats.js?v=aa790628'; import { stones, ringRise, ringGain } from './trove.js?v=aa790628';
 export const EXTRA = {};
 // ---- 腐木棋寨：小卒升變 ----
 // 五個毒池排成一列，石卒從東邊往西走。三道水閘各自牽動幾個池；池號從石卒那頭數起
@@ -87,12 +88,12 @@ EXTRA.castle = (d, D) => {
   };
 };
 // ---- 沉沒的棋墓：灰霧寶箱、兩把武器、渡船、守墓主教 ----
-EXTRA.tomb = (d, D) => {
+EXTRA.tomb = (d, D) => { const duct = nightDuct(d);
   const c = d.trap; let ot = 0; D.api.gbmake(d); const G3 = [0.62, 0.68, 0.68];
   const open = () => { ot = 0; if (Rite.openChest({ x: c.x, y: c.y, z: c.z, a: c.a, c, ring: 0xaeb9b8, done: () => D.api.mist(() => { c.busy = c.open = 0; D.put([d.START[0], d.START[2], d.START[1], Math.PI]); }) }) === false) return; };
   const take = (k, w) => { if (d.got[w]) return; d.got[w] = 1; d.sync(); D.save(); D.api.weapon(k); };
   return {
-    enter() { c.busy = c.open = 0; },
+    enter() { c.busy = c.open = 0; duct.enter(); },
     opts(q) {
       if (!c.busy) q(c.x, c.y, c.z, 1.9, '打開寶箱', open);
       if (!d.got.axe) q(d.AXEAT[0], d.AXEAT[2], d.AXEAT[1], 3.4, '拔起裂棺巨斧', () => take('coffin', 'axe'));
@@ -100,6 +101,7 @@ EXTRA.tomb = (d, D) => {
       q(d.DOCK[0] - 8, 0.9, d.DOCK[1] + 10, 6, '搭上渡船', () => D.api.ferry());
     },
     step(dt) {
+      duct.step(dt);
       // 蓋子掀開以後，灰霧湧出來把人包住
       if (c.busy && c.li.rotation.x < -0.25) { ot += dt; for (let i = 0; i < 5; i++) { const a = Math.random() * 6.283, r = Math.random() * 0.4; F.dust.add({ x: c.x + Math.cos(a) * r, y: c.y + 0.7, z: c.z + Math.sin(a) * r, vx: Math.cos(a) * 1.6, vy: 0.8 + Math.random() * 1.6, vz: Math.sin(a) * 1.6 + 1.6, s: 0.6, gs: 3.4, l: 1.5, c: G3, a: 0.5, k: 1, dr: 1.2 }); } }
       const b = G.boss?.cls === 'gb' && G.boss.on, dn = S.camps.bishop; if (!dn && !G.boss && P.hp > 0 && G.mode === 'play' && P.x > 95 && P.x < 153 && P.z > -66 && P.z < -14 && P.y < -80) D.api.gbishop(); if (!b) d.dim = Math.min(1, d.dim + dt * 0.5);
@@ -138,3 +140,4 @@ for (const k in DEN) EXTRA[k] = (d, D) => {
     step() { const on = G.boss?.on && G.boss.lair; d.doors(!!on && P.hp > 0); if (e && !e.dead) { if (!G.en.includes(e)) G.en.push(e); if (!G.boss && P.hp > 0 && G.mode === 'play' && !P.fl && Math.abs(P.y - A.y) < 3 && e.far(P.x, P.z) < A.R - 1.4) e.start(); } }
   };
 };
+EXTRA.night = night;

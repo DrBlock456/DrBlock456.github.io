@@ -1,11 +1,11 @@
 // 鎖定敵人：鏡頭跟著牠、主角面向牠；左右快速一撥就換下一個；打倒了就解除，不會自己轉去找下一個
-import * as T from './three.js?v=aa790628';
-import { G, clamp, angd } from './state.js?v=aa790628';
-import { W, ray } from './world.js?v=aa790628';
-import { P, cam, WP } from './hero.js?v=aa790628'; import { sfx } from './audio.js?v=aa790628';
+import * as T from './three.js?v=9f01ff2f';
+import { G, clamp, angd } from './state.js?v=9f01ff2f';
+import { W, ray } from './world.js?v=9f01ff2f';
+import { P, cam, WP } from './hero.js?v=9f01ff2f'; import { sfx } from './audio.js?v=9f01ff2f';
 const V = T.Vector3, v = new V(), o = new V(), s = new V(), HOLD = 2.2; let fl = 0, cd = 0, hid = 0, tk = 0, rec = 0, nxt = 0, vp = 0.16, dot, last; // vp：鎖定時鏡頭的俯角，跟平常走路時一樣
 // 還沒現身的敵人不能鎖：睡著的、躲在水裡的、裝死還沒起身的、假裝成寶箱的
-const ok = e => !e.dead && !e.mute && e.st !== 'sleep' && e.st !== 'spawn' && e.on !== false && !(e.e?.nk === 'sham' && !e.e.wk);
+const ok = e => !e.dead && !e.e?.hid && !e.mute && e.st !== 'sleep' && e.st !== 'spawn' && e.on !== false && !(e.e?.nk === 'sham' && !e.e.wk);
 const big = e => e.dragon || e.t?.king, far = e => (big(e) ? 80 : 30) + (e.r || 0), dist = e => Math.hypot(e.x - P.x, e.z - P.z);
 function see(e) { o.set(P.x, P.y + 1.8, P.z); v.copy(e.aim).sub(o); const l = v.length(); return l < 1.5 || ray(o, v.divideScalar(l), l) >= l - e.r - 1; }
 // 畫面上的位置；在背後或畫面外就不算

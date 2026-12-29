@@ -1,11 +1,11 @@
 // Boss 專用的特效：火牆般的震波、會溶解的能量爆發、地裂、光柱、星芒、拉長的火花。
 // 用法和 fx.js 一樣，Boss 的檔案改成引用這一支就好；一般敵人和主角照舊用 fx.js
-import * as T from './three.js?v=aa790628';
-import { scene, GLSL, floorY, withU, W } from './world.js?v=aa790628';
-import { RAW } from './shade.js?v=aa790628';
-import * as F from './fx.js?v=aa790628';
-import { G } from './state.js?v=aa790628';
-export * from './fx.js?v=aa790628';
+import * as T from './three.js?v=9f01ff2f';
+import { scene, GLSL, floorY, withU, W } from './world.js?v=9f01ff2f';
+import { RAW } from './shade.js?v=9f01ff2f';
+import * as F from './fx.js?v=9f01ff2f';
+import { G } from './state.js?v=9f01ff2f';
+export * from './fx.js?v=9f01ff2f';
 const { R } = F, V = T.Vector3, PI = Math.PI, { sin, cos, min, max, hypot, abs } = Math, U = { value: 0 }, DP = { value: 8 };
 export let Q = 1;                                // 特效量：省電模式減半
 export const setQ = k => { Q = k; };
@@ -140,6 +140,7 @@ const drop = s => { if (s.ray) { s.ray.dead = 1; s.ray = null; } };
 export function stepBoss(dt) {
   const b = G.boss, L = !b ? [] : Array.isArray(b.L) && b.L[0]?.hurt ? b.L : [b]; for (const [e, s] of T_) if (!L.includes(e) || b.on === false) { if (s.was === 'dying' && s.pos && e.dead) finale(...s.pos); drop(s); T_.delete(e); } if (!(dt > 0)) return;
   for (const e of L) {
+    if (e.raw) continue; // 自己有整套特效的 Boss
     if (b.on === false || !(e.hp > 0) && !T_.has(e)) continue; const k = max(1, e.r || 1), h = e.h || k * 3, y = e.y + (e.air || 0) * (e.cls === 'sv' || e.cls === 'gd' ? 0 : 1); let s = T_.get(e);
     if (!s) { T_.set(e, s = { lv: level(e), was: '', a: 0, x: e.x, z: e.z, gap: 0, v: 0 }); const c = hue(e); disc(3, { x: e.x, y: e.y, z: e.z, r: 4 + k * 3, l: 1.4, c, al: 0.8, io: 1 }); wall({ x: e.x, y: e.y, z: e.z, r: k, r1: 5 + k * 3, h: 1.4 + k * 0.5, l: 0.8, c }); streaks(e.x, e.y + 0.5, e.z, 30, c, 8 + k * 2, { l: 1.4, u: 1.4 }); }
     if (s.end) continue; const c = hue(e), q = level(e); if (!e.dead) s.pos = [e.x, y, e.z, k, h, c];

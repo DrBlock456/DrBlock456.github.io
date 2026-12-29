@@ -1,4 +1,4 @@
-import { reseal, rekey } from './loot.js?v=aa790628';
+import { reseal, rekey } from './loot.js?v=9f01ff2f';
 export const G = { p: null, en: [], shots: [], inter: [], cam: null, time: 0, slow: 1, shake: 0, mode: 'title', boss: null, combat: 0 };
 export const HARD = 3; // 敵人和頭目的血量、傷害倍率
 export const BHP = HARD * 2 / 3; // 頭目血量倍率（典獄長除外）
@@ -8,8 +8,9 @@ export const newSave = () => ({ v: 1, gold: 0, cls: null, at: { hp: 10, mp: 8, s
 const REDO = () => ({ mv: 2, stage: 0, cp: 'shore', fires: {}, camps: {}, elites: {}, wreck: null, lost: null, fog: '', talk: {}, pz: {}, dun: {} });
 export let S = newSave();
 export const setSave = s => { S = Object.assign(newSave(), s); blade(S); arms(S, s.eq && S.eq); };
-// 雙子星刃以前和雙子指環同名（twin），舊存檔換成新名字；戒指不動
-function blade(s) { const f = k => k === 'twin' ? 'twinblade' : k; s.mel = s.mel.map(f); if (s.eq) s.eq = { ...s.eq, ...(s.eq.s && { s: s.eq.s.map(f) }), ...(s.eq.m && { m: f(s.eq.m) }) }; if (s.up?.twin) { const { twin, ...u } = s.up; s.up = { ...u, twinblade: twin }; } }
+// 拿掉的武器：從舊存檔收走，強化用掉的石頭退還。twin 是它更早的名字，跟雙子指環（戒指）無關
+const GONE = ['twinblade', 'twin'];
+function blade(s) { s.mel = s.mel.filter(k => !GONE.includes(k)); if (s.eq) { const f = k => GONE.includes(k) ? null : k; s.eq = { ...s.eq, ...(s.eq.s && { s: s.eq.s.map(f) }), ...(s.eq.m && { m: f(s.eq.m) }) }; } if (s.up) { s.up = { ...s.up }; for (const k of GONE) { for (let i = 0; i < (s.up[k] || 0); i++) s.stone += [1, 1, 2, 3, 3][i] || 0; delete s.up[k]; } } }
 // 快捷欄：兩格隨便放，手上一次只拿一把（i 是手上那格）。以前四格的存檔留下手上那把和另一把，其餘收回裝備欄
 function arms(s, had) {
   if (s.sword && !s.mel.includes('sword')) s.mel.push('sword'); const w = s.weapons, own = k => w.includes(k) || s.mel.includes(k), e = had || { g: w.slice(0, 3), m: s.sword ? 'sword' : null };

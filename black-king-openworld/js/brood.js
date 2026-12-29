@@ -1,14 +1,14 @@
 // 五座地城的新棋子：每座三種，取代一部分原本的白兵、騎士和毒箭兵（總數不變）
 // 關卡引擎照樣管走路、跳落、擊退；這裡決定牠們的長相、招式和特別的規矩
-import * as T from './three.js?v=aa790628';
-import { G, S, clamp } from './state.js?v=aa790628';
-import { M, gm, lam } from './world.js?v=aa790628';
-import { TY, olMesh, outline } from './foes.js?v=aa790628';
-import { MW } from './arms.js?v=aa790628';
-import * as F from './fx.js?v=aa790628';
-import * as Hero from './hero.js?v=aa790628';
-import { sfx } from './audio.js?v=aa790628';
-import { loadModel } from './model.js?v=aa790628';
+import * as T from './three.js?v=9f01ff2f';
+import { G, S, clamp } from './state.js?v=9f01ff2f';
+import { M, gm, lam } from './world.js?v=9f01ff2f';
+import { TY, olMesh, outline } from './foes.js?v=9f01ff2f';
+import { MW } from './arms.js?v=9f01ff2f';
+import * as F from './fx.js?v=9f01ff2f';
+import * as Hero from './hero.js?v=9f01ff2f';
+import { sfx } from './audio.js?v=9f01ff2f';
+import { loadModel } from './model.js?v=9f01ff2f'; import { DEF, LOOKS, MODELS } from './nightfoe.js?v=9f01ff2f';
 const { R } = F, V = T.Vector3, PI = Math.PI, H0 = Hero.P;
 const P0 = { hp: 2, sp: 3, see: 9, r: 2.4, wind: 0.55, dash: 9, dt: 0.24, push: 12, up: 6, dmg: 9, rest: 1.1 }, K0 = { hp: 4, sp: 2.6, see: 13, r: 6, wind: 0.8, dash: 12.5, dt: 0.55, push: 17, up: 6.6, dmg: 16, rest: 1.6 };
 // m 用哪個模型、c 染色、ty 走路和受擊沿用哪一種、kw 被打退的程度、K 招式數值
@@ -34,18 +34,19 @@ export const NK = {
   miner: { n: '礦工兵', m: 'pawn', s: 0.0172, c: [0.78, 0.68, 0.56], ty: 'p', hp: 46, g: 20, K: { ...P0 } },
   blast: { n: '火藥礦工', m: 'pawn', s: 0.0168, c: [0.62, 0.50, 0.42], ty: 'a', hp: 40, g: 26, kw: 0.8, K: { ...P0 } },
   watch: { n: '守夜卒', m: 'pawn', s: 0.0178, c: [0.46, 0.52, 0.72], ty: 'p', hp: 52, g: 26, K: { ...P0 } },
+  cap: { n: '執戟官', m: 'pawn', s: 0.0238, c: [0.62, 0.44, 0.50], ty: 'p', hp: 210, g: 240, kw: 0.35, K: { ...P0 } },
   archer: { n: '守夜弓手', m: 'bishop', c: [0.44, 0.52, 0.76], ty: 'a', hp: 42, g: 30, kw: 0.5, K: { ...P0 } },
   drown: { n: '溺水兵', m: 'pawn', s: 0.0175, c: [0.46, 0.62, 0.58], ty: 'p', hp: 50, g: 22, K: { ...P0 } }
 };
-for (const k in NK) { const q = NK[k], b = TY[q.m] || TY.pawn; q.t = { ...b, n: q.n, hp: q.hp, g: q.g, s: q.s || b.s, r: q.r || b.r, c: q.c }; }
+Object.assign(NK, DEF); for (const k in NK) { const q = NK[k], b = TY[q.m] || TY.pawn; q.t = { ...b, n: q.n, hp: q.hp, g: q.g, s: q.s || b.s, r: q.r || b.r, c: q.c }; if (q.elite) q.t.elite = 1; }
 NK.dopp.t.hs = 1;
-const NEED = { prison: ['pawn'], blight: ['pawn', 'bishop'], gear: ['mpawn', 'rook'], castle: ['guard', 'knight', 'pawn'], mirror: ['hero', 'arm1', 'arm2', 'bishop', 'knight'], tomb: ['pawn', 'bishop', 'guard'], vault: [], night: ['pawn', 'bishop'], mine: ['pawn', 'rook'], sluice: ['pawn', 'knight', 'bishop', 'rook'], crypt: ['pawn', 'bishop', 'guard', 'knight', 'rook'] };
+const NEED = { prison: ['pawn'], blight: ['pawn', 'bishop'], gear: ['mpawn', 'rook'], castle: ['guard', 'knight', 'pawn'], mirror: ['hero', 'arm1', 'arm2', 'bishop', 'knight'], tomb: ['pawn', 'bishop', 'guard'], vault: [], night: ['pawn', 'bishop', ...MODELS], mine: ['pawn', 'rook'], sluice: ['pawn', 'knight', 'bishop', 'rook'], crypt: ['pawn', 'bishop', 'guard', 'knight', 'rook'] };
 export const need = k => Promise.all(NEED[k].map(async n => { M[n] ??= await loadModel(n); })).then(() => { if (k === 'tomb' || k === 'crypt') behead(); });
 // 無頭騎士：把守衛的頭整個拿掉
 function behead() { if (M.headless) return; const m = M.guard, y = HEAD_Y(m), I = []; for (let i = 0; i < m.I.length; i += 3) if (Math.max(m.P[m.I[i] * 3 + 1], m.P[m.I[i + 1] * 3 + 1], m.P[m.I[i + 2] * 3 + 1]) < y) I.push(m.I[i], m.I[i + 1], m.I[i + 2]); M.headless = { ...m, n: 'headless', I: new Uint16Array(I) }; }
 const HEAD_Y = m => { let h = 0; for (let i = 1; i < m.P.length; i += 3) h = Math.max(h, m.P[i]); return h * 0.74; };
 // 傷害說明裡有這些字的，都算敵人打的（吃難度倍率）
-export const NAMES = /鎖鏈|獄卒|裝死|毒孢|倒吊|蛀木|發條|滾輪|磁鐵|盾牆|潛伏|弩手|鏡中黑王|碎鏡|月光騎士|掘墓兵|提燈修士|無頭騎士|守墓主教|礦工|溺水兵|工頭|閘|碎冠|守夜|掌燈/;
+export const NAMES = /鎖鏈|獄卒|裝死|毒孢|倒吊|蛀木|發條|滾輪|磁鐵|盾牆|潛伏|弩手|鏡中黑王|碎鏡|月光騎士|掘墓兵|提燈修士|無頭騎士|守墓主教|礦工|溺水兵|工頭|閘|碎冠|守夜|掌燈|星夜主教|雙生城堡|簷獸|銀淚卒|空盔騎士|織夜蛛|斷冠|無聲|星墜/;
 
 // ---- 零件：幾塊幾何合成一塊，一隻只多一兩次繪製 ----
 const col = (h, k = 1) => new T.Color(h).multiplyScalar(k), mt = {}, mm = (n, h, k, o) => mt[n] ??= new T.MeshLambertMaterial({ color: col(h, k), ...o });
@@ -145,6 +146,7 @@ const LOOK = {
     a.add(part('wt4', () => merge([at(lathe([[0, 0.62], [0.03, 0.42], [0.13, 0.26], [0.245, 0.10], [0.27, 0], [0.33, -0.05], [0.32, -0.07], [0.25, -0.04]], 20), 0, 1.46, 0, -0.05), at(tor(0.335, 0.045, 20), 0, 0.98, 0, PI / 2)]), mt.nhelm ??= new T.MeshLambertMaterial({ color: 0x3a4870, emissive: 0x03050c }), 0.010)); a.add(new T.Mesh(once('wt5', () => merge([-1, 1].map(s => at(ball(0.035, 8), s * 0.085, 1.40, 0.245)))), glo('nstar', [0.9, 1.5, 2.8])));
     a.add(part('wt6', () => at(lathe([[0.22, 0.30], [0.32, 0.16], [0.40, -0.10], [0.47, -0.44], [0.50, -0.72]], 24, 1.15, PI * 2 - 2.3), 0, 0.98, -0.02, -0.05), mt.ncape ??= new T.MeshLambertMaterial({ color: 0x24315c, emissive: 0x020308, side: T.DoubleSide }), 0.008));
   },
+  cap(e, a) { this.watch(e, a); },
   // 守夜弓手：長兜帽斗篷，一張會發光的長弓
   archer(e, a) {
     a.add(part('ar1', () => at(lathe([[0.02, 0.52], [0.14, 0.45], [0.29, 0.26], [0.37, 0.03], [0.38, -0.18], [0.48, -0.45], [0.55, -0.90]], 26, 0.62, PI * 2 - 1.24), 0, 1.32, -0.04, -0.06), mt.ncape ??= new T.MeshLambertMaterial({ color: 0x24315c, emissive: 0x020308, side: T.DoubleSide })));
@@ -154,6 +156,7 @@ const LOOK = {
   },
   moonk(e, a) { a.add(new T.Mesh(once('mk1', () => merge([at(tor(0.30, 0.03, 20, 4.2), 0, 2.36, 0, 0, 0, -0.53 - 0.52)])), mt.mkg ??= new T.MeshBasicMaterial({ color: new T.Color(0.9, 1.25, 2.0) }))); e.halo = a.children.at(-1); }
 };
+Object.assign(LOOK, LOOKS({ part, merge, at, box, cyl, tor, ball, lathe, once, mt, glo }));
 // 礦工的鐵盔：帽沿、額前一盞小燈
 function helmet(a) { a.add(part('hm1', () => merge([at(lathe([[0, 0.24], [0.10, 0.225], [0.20, 0.16], [0.265, 0.05], [0.28, 0], [0.37, -0.03], [0.365, -0.05], [0.26, -0.03]], 24), 0, 1.44, -0.01, -0.06), at(box(0.035, 0.05, 0.50), 0, 1.655, -0.02, -0.06), at(cyl(0.062, 0.072, 0.09, 12), 0, 1.53, 0.27, PI / 2)]), mt.helm ??= new T.MeshLambertMaterial({ color: 0x8f8468, emissive: 0x030201 }), 0.010)); a.add(new T.Mesh(once('hm2', () => at(ball(0.052, 10), 0, 1.53, 0.315, 0, 0, 0, [1, 1, 0.6])), glo('hmg', [2.6, 1.75, 0.75]))); }
 const glass = () => mt.glass ??= new T.MeshLambertMaterial({ color: 0xa9c4ee, emissive: 0x1c2c50 });
@@ -206,7 +209,7 @@ export function brood(d, k, H) {
   // -- 重生時回到原本的樣子 --
   B.reset = e => {
     if (!e.nk) return; Object.assign(e, { q: 0, al: 0, cd: 1 + hash(e) * 2, run: 0, off: e.amb0 || 0, rk: 0, spn: 0, stn: 0, wk: 0, hg: 0, cb: 0, wd: 1, mp: 0, mk: 1.5 + hash(e), up: 0, sk: 0, dm: 1 }); if (e.pv) { e.pv.position.set(0, 0, 0); e.pv.rotation.set(0, 0, 0); e.pi.position.set(0, 0, 0); e.pi.rotation.set(0, 0, 0); }
-    if (e.nk === 'hang') { e.y = Math.min(e.by - 0.9 - 1.6, e.y0 + 2.7 + hash(e) * 0.5); e.g.rotation.set(0, 0, 0); } if (e.nk === 'sham') { lie(e, 1); } if (e.nk === 'xbow') { e.top = e.top0; e.st = 'idle'; e.mv = null; stand(e, e.top); } if (e.nk === 'lurk') { e.off = 1; e.y = e.y0; } if (e.nk === 'shield') { e.yaw = e.sq.yaw = e.sq.yaw0; } if (e.nk === 'shard') drop(e); e.g.position.set(e.x, e.y, e.z);
+    if (e.nk === 'hang') { e.y = Math.min(e.by - 0.9 - 1.6, e.y0 + 2.7 + hash(e) * 0.5); e.g.rotation.set(0, 0, 0); } if (e.nk === 'sham') { lie(e, 1); } if (e.nk === 'xbow') { e.top = e.top0; e.st = 'idle'; e.mv = null; stand(e, e.top); } if (e.nk === 'lurk') { e.off = 1; e.y = e.y0; } if (e.nk === 'shield') { e.yaw = e.sq.yaw = e.sq.yaw0; } if (e.nk === 'shard') drop(e); if (DEF[e.nk]) d.nf.reset(e); e.g.position.set(e.x, e.y, e.z);
   };
   B.clear = () => { for (const b of bolts) sc.remove(b.m); bolts.length = 0; for (const f of fogs) f.t = 1e9; fogs.length = 0; while (rots.length) mend(rots.pop()); };
 
@@ -372,7 +375,7 @@ export function brood(d, k, H) {
 
   // ==== 挨打：盾牌、破綻、月光 ====
   B.hurt = (x, n, o) => {
-    const e = x.e; let m = 1; switch (e.nk) {
+    const e = x.e; if (DEF[e.nk]) return d.nf.hurt(x, n, o); let m = 1; switch (e.nk) {
       case 'sham': if (e.wk < 1) { m = 1.6; e.jab = 1; e.air = 0; o = { ...o, kb: 0 }; if (!e.wk) e.wk = 0.01; } break;
       case 'hang': if (e.hg < 1) { e.jab = 1; e.hg = 1; e.vy = 0; o = { ...o, kb: 0 }; } else if (e.hg < 2) o = { ...o, kb: 0 }; break;
       case 'spring': if (e.run > 0) m = 1.5; break;
@@ -383,7 +386,7 @@ export function brood(d, k, H) {
     } return [n * m, o];
   };
   B.heal = (x, s) => { const e = x.e; if (e.nk !== 'moonk') return; e.wd_ = e.inl && x.hp < x.mhp && !x.dead; if (e.wd_ && x.hit <= 0) x.hp = Math.min(x.mhp, x.hp + x.mhp * 0.07 * s); };
-  B.die = x => { const e = x.e; if (e.nk === 'spore') fog(e.x, e.y, e.z); if (e.nk === 'shard') { for (const g of e.gs) g.pop(1); } if (e.rp?.m) { e.rp.m.visible = e.rp.h.visible = false; e.rp.e = null; e.rp = null; } if (e.nk === 'hang' && e.rp) e.rp.visible = false; if (e.nk === 'dopp') { F.shatter(e.x, e.y, e.z, 2, 30, [[0.6, 0.8, 1.15], [0.85, 0.95, 1.2], [0.4, 0.5, 0.8]], 1.3); F.flash(e.x, e.y + 1.2, e.z, 2, [0.5, 0.7, 1.2], 0.25, 3); } if (e.nk === 'moonk') F.flash(e.x, e.y + 1.2, e.z, 1.8, [0.5, 0.7, 1.2], 0.25, 3); };
+  B.die = x => { const e = x.e; if (DEF[e.nk]) d.nf.gone(e); if (e.nk === 'spore') fog(e.x, e.y, e.z); if (e.nk === 'shard') { for (const g of e.gs) g.pop(1); } if (e.rp?.m) { e.rp.m.visible = e.rp.h.visible = false; e.rp.e = null; e.rp = null; } if (e.nk === 'hang' && e.rp) e.rp.visible = false; if (e.nk === 'dopp') { F.shatter(e.x, e.y, e.z, 2, 30, [[0.6, 0.8, 1.15], [0.85, 0.95, 1.2], [0.4, 0.5, 0.8]], 1.3); F.flash(e.x, e.y + 1.2, e.z, 2, [0.5, 0.7, 1.2], 0.25, 3); } if (e.nk === 'moonk') F.flash(e.x, e.y + 1.2, e.z, 1.8, [0.5, 0.7, 1.2], 0.25, 3); };
   B.step = s => { dt = s; t += s; calm = safe(); fly(); mist(); decay(); };
   own.forEach(e => { B.reset(e); if (e.nk === 'dopp') { e.wn = null; } });
   Object.defineProperty(B, 't', { get: () => t }); B.own = own; B.fogs = fogs; B.bolts = bolts; return B;

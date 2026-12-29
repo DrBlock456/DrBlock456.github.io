@@ -1,10 +1,10 @@
 // 三座小型地牢的頭目：礦坑工頭、水閘守衛、碎冠白王。骨架沿用野外小頭目，場地是圓廳
-import * as T from './three.js?v=aa790628';
-import { gm } from './world.js?v=aa790628';
-import { G, clamp, angd } from './state.js?v=aa790628';
-import * as F from './vfx.js?v=aa790628'; import { sfx } from './audio.js?v=aa790628'; import { olMesh } from './foes.js?v=aa790628';
-import { Ribbon, swipe, lead, ring, wave, dart, healing } from './bfx.js?v=aa790628';
-import { Wild, mesh, ss, ease } from './wild.js?v=aa790628';
+import * as T from './three.js?v=9f01ff2f';
+import { gm } from './world.js?v=9f01ff2f';
+import { G, clamp, angd } from './state.js?v=9f01ff2f';
+import * as F from './vfx.js?v=9f01ff2f'; import { sfx } from './audio.js?v=9f01ff2f'; import { olMesh } from './foes.js?v=9f01ff2f';
+import { Ribbon, swipe, lead, ring, wave, dart, healing } from './bfx.js?v=9f01ff2f';
+import { Wild, mesh, ss, ease } from './wild.js?v=9f01ff2f';
 const { R } = F, V = T.Vector3, PI = Math.PI, { sin, cos, min, max, hypot, atan2, abs, floor } = Math;
 const ph = (c, s, k, o) => new T.MeshPhongMaterial({ color: c, specular: s, shininess: k, ...o }), IR = () => ph(0x4a4c50, 0x9aa0a8, 40), BRA = () => ph(0xa07a38, 0xffe0a0, 60), LEA = () => ph(0x4b3322, 0x2a1c10, 14, { side: T.DoubleSide }), VER = () => ph(0x6f9384, 0xa8d8c8, 40), WOO = () => ph(0x6e4c2e, 0x241a10, 12);
 export const radOf = (n, s) => { const p = gm(n).attributes.position; return (y0, y1) => { let r = 0; for (let i = 0; i < p.count; i++) { const y = p.getY(i) * s; if (y > y0 && y < y1) r = max(r, hypot(p.getX(i), p.getZ(i)) * s); } return r; }; };
@@ -30,7 +30,7 @@ export class Lair extends Wild {
   pose(dt) {
     if (this.q && !this.busy) this.put(this.o.rp ?? -2.2, 0, 1, 0, this.o.rz ?? -0.7, 1 - Math.exp(-7 * dt)); this.busy = 0;
     if (this.q) { const q = this.q; this.pole.position.set(-(this.br + 0.12) * q.k, this.h * (this.o.py || 0.42), 0); this.pole.rotation.set(q.p, q.y, q.r); this.sh.position.z = q.z; }
-    super.pose(dt); if (!this.q) return; const A = this.tip(this.LN * 0.34), B = this.tip(); if (this.cut > 0) { if (swipe(this, this.sws, A, B.clone(), 0.55, this.cut, 13)) this.cut = 0; if (this.tp) this.rb.add(this.tp, A, B, new V(this.x, B.y, this.z)); this.tp = [A, B]; } else { this.tp = null; this.sws.tp = null; } this.rb.step(dt);
+    super.pose(dt); if (!this.q) return; const A = this.tip(this.LN * 0.34), B = this.tip(); if (this.cut > 0) { if (swipe(this, this.sws, A, B.clone(), this.sr || 0.55, this.cut, 13)) this.cut = 0; if (this.tp) this.rb.add(this.tp, A, B, new V(this.x, B.y, this.z)); this.tp = [A, B]; } else { this.tp = null; this.sws.tp = null; } this.rb.step(dt);
   }
   // 橫掃：s 1 由右往左、-1 由左往右
   reap(u, a, b, s, dm, dt, lo = 0.28) { const k = ease(a, b, u), pre = u < a, w = pre ? min(1, dt * 12) : 1; this.put(pre ? -0.05 : lo, s * (-2.0 + 4.0 * k), 0, s * PI / 2, this.br + 0.2, w); this.sw = 1; this.tw = pre ? -s * 0.45 * ss(0, a, u) : s * (-0.45 + 0.9 * k); this.cut = u > a && u < b ? dm : 0; if (u > a && !this.c) { this.c = 1; this.sws.did = 0; sfx('heavy', this.x, this.z); sfx('slash', this.x, this.z); } }

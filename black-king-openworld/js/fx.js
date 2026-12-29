@@ -1,7 +1,7 @@
 // 特效：粒子、曳光、光暈、地面預警格、碎片、傷害數字
-import * as T from './three.js?v=aa790628';
-import { scene, uniforms, GLSL, floorY, groundY, withU, W } from './world.js?v=aa790628';
-import { RAW } from './shade.js?v=aa790628'; import { tex, ramp } from './soft.js?v=aa790628';
+import * as T from './three.js?v=9f01ff2f';
+import { scene, uniforms, GLSL, floorY, groundY, withU, W } from './world.js?v=9f01ff2f';
+import { RAW } from './shade.js?v=9f01ff2f'; import { tex, ramp } from './soft.js?v=9f01ff2f';
 const V = T.Vector3, R = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a);
 export { R };
 function sprite() {                              // 四格：柔光、煙、碎片、圓環。顏色直接算，不靠畫布的半透明漸層（iPad 會變成彩色雜點）

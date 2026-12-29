@@ -1,12 +1,12 @@
 // 重武器砸到地面：地裂、掀起的土塊、碎石和塵土（不發光）。武器真的碰到地的那一刻才出現
-import * as T from './three.js?v=aa790628';
-import { scene, floorY, W } from './world.js?v=aa790628';
-import { RAW } from './shade.js?v=aa790628';
-import { G } from './state.js?v=aa790628';
-import * as F from './fx.js?v=aa790628'; import * as H from './hero.js?v=aa790628'; import { ground } from './arms.js?v=aa790628'; import { sfx } from './audio.js?v=aa790628';
+import * as T from './three.js?v=9f01ff2f';
+import { scene, floorY, W } from './world.js?v=9f01ff2f';
+import { RAW } from './shade.js?v=9f01ff2f';
+import { G } from './state.js?v=9f01ff2f';
+import * as F from './fx.js?v=9f01ff2f'; import * as H from './hero.js?v=9f01ff2f'; import { ground } from './arms.js?v=9f01ff2f'; import { sfx } from './audio.js?v=9f01ff2f';
 const { R } = F, V = T.Vector3, PI2 = Math.PI * 2, NS = 72;
 // p：力道，r：裂痕範圍，bl：刀刃（沿著刃裂開），沒有就是鎚頭（往四周裂開）
-const KIND = { ultra: { p: 1.15, r: 2.7, bl: 1 }, hammer: { p: 1.2, r: 2.5 }, maul: { p: 1.3, r: 2.8 }, coffin: { p: 1.2, r: 2.6, bl: 1 }, pick: { p: 1.2, r: 2.4 }, greatsword: { p: 0.8, r: 1.9, bl: 1 }, glaive: { p: 0.85, r: 2.1, bl: 1 } };
+const KIND = { ultra: { p: 1.15, r: 2.7, bl: 1 }, hammer: { p: 1.2, r: 2.5 }, maul: { p: 1.3, r: 2.8 }, bastion: { p: 1.35, r: 2.9 }, coffin: { p: 1.2, r: 2.6, bl: 1 }, pick: { p: 1.2, r: 2.4 }, greatsword: { p: 0.8, r: 1.9, bl: 1 }, glaive: { p: 0.85, r: 2.1, bl: 1 } };
 const slots = [], slabs = []; let cur = 0, sm, done = -1; const NR = 56, rocks = []; let rm;
 const m4 = new T.Matrix4(), q4 = new T.Quaternion(), qa = new T.Quaternion(), v = new V(), s3 = new V(), UP = new V(0, 1, 0), col = new T.Color();
 function slabGeo() { // 不規則的厚土板：上寬下窄，上面淺、側面深
@@ -15,7 +15,7 @@ function slabGeo() { // 不規則的厚土板：上寬下窄，上面淺、側�
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('color', new T.Float32BufferAttribute(c, 3)); g.computeVertexNormals(); return g;
 }
 export function initImpact() {
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < 12; i++) {
     const m = new T.Mesh(new T.BufferGeometry(), new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8, uniforms: { k: { value: 0 }, o: { value: 0 }, c: { value: new T.Color() }, l: { value: 1 } }, vertexShader: 'attribute vec3 q;varying vec3 u;varying vec2 w;void main(){u=q;w=position.xz;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}',
       fragmentShader: `${RAW}varying vec3 u;varying vec2 w;uniform float k,o,l;uniform vec3 c;float h(vec2 p){return fract(sin(dot(p,vec2(12.99,78.23)))*43758.5);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
       void main(){vec2 p=mod(w,64.);if(u.y>k)discard;float a;vec3 q;if(u.z>.5){float g=n(p*3.1)*.6+n(p*9.)*.4;a=smoothstep(1.,.35,u.y+(g-.5)*.75)*(.55+.4*g);q=c*(.42+.5*n(p*17.)*g+.12*g);}else{float e=abs(u.x)+(n(p*13.)-.5)*.5;float d=smoothstep(.62,.40,e);a=max(d*.94,smoothstep(1.,.62,e)*.5);q=mix(c*1.12,c*.07,d);}gl_FragColor=vec4(rawOut(q*l),a*o);if(gl_FragColor.a<.01)discard;}` }));
@@ -30,16 +30,22 @@ export function initImpact() {
 function cracks(x, z, y0, rad, A, main) {
   const p = [], q = [], ix = []; const line = (X, Z, a, len, w, d0, br) => { let n = Math.max(3, Math.round(len / 0.2)), a0 = a, last = -1; for (let i = 0; i <= n; i++) { const t = i / n, y = floorY(X, Z); if (Math.abs(y - y0) > 1.1) break; const W_ = w * Math.pow(1 - t, 0.75) * R(0.75, 1.25) + 0.012, c = Math.cos(a), s = Math.sin(a), k = p.length / 3, d = Math.min(1, d0 + t * len / rad * 0.9); for (const e of [-1, 1]) { const px = X + c * W_ * e, pz = Z - s * W_ * e; p.push(px, floorY(px, pz) + 0.03, pz); q.push(e, d, 0); } if (last >= 0) ix.push(last, last + 1, k, k, last + 1, k + 1); last = k; if (br && i > 1 && i < n - 1 && Math.random() < 0.42) line(X, Z, a + (Math.random() < 0.5 ? -1 : 1) * R(0.5, 1.05), len * (1 - t) * R(0.35, 0.65), W_ * 0.6, d, br - 1); a = a0 + R(-0.5, 0.5); X += Math.sin(a) * len / n; Z += Math.cos(a) * len / n; } };
   // 翻出來的泥土
-  { const k = p.length / 3, N = 22, M_ = 4, e = main ? 1.45 : 1; for (let j = 0; j <= M_; j++) for (let i = 0; i < N; i++) { const t = i / N * PI2, r = j / M_ * rad * 0.62, u = Math.cos(t) * r * e, s = Math.sin(t) * r * (main ? 0.55 : 1), X = x + Math.sin(A) * u + Math.cos(A) * s, Z = z + Math.cos(A) * u - Math.sin(A) * s, y = floorY(X, Z); p.push(X, (Math.abs(y - y0) > 1.1 ? y0 - 0.5 : y) + 0.02, Z); q.push(0, j / M_, 1); if (j) { const b = k + (j - 1) * N, c = b + N, n = (i + 1) % N; ix.push(b + i, b + n, c + i, c + i, b + n, c + n); } } }
-  if (main) { line(x, z, A, rad * 1.25, 0.15, 0, 2); line(x, z, A + Math.PI, rad * 0.6, 0.12, 0, 1); for (const s of [-1, 1]) for (let i = 0; i < 2; i++) { const o = R(-0.2, 0.7) * rad * (i ? 1 : 0.4); line(x + Math.sin(A) * o, z + Math.cos(A) * o, A + s * R(0.7, 1.35), rad * R(0.45, 0.8), 0.075, 0.15, 1); } }
+  if (main !== 2) { const k = p.length / 3, N = 22, M_ = 4, e = main ? 1.45 : 1; for (let j = 0; j <= M_; j++) for (let i = 0; i < N; i++) { const t = i / N * PI2, r = j / M_ * rad * 0.62, u = Math.cos(t) * r * e, s = Math.sin(t) * r * (main ? 0.55 : 1), X = x + Math.sin(A) * u + Math.cos(A) * s, Z = z + Math.cos(A) * u - Math.sin(A) * s, y = floorY(X, Z); p.push(X, (Math.abs(y - y0) > 1.1 ? y0 - 0.5 : y) + 0.02, Z); q.push(0, j / M_, 1); if (j) { const b = k + (j - 1) * N, c = b + N, n = (i + 1) % N; ix.push(b + i, b + n, c + i, c + i, b + n, c + n); } } }
+  if (main === 2) { line(x, z, A, rad, 0.2, 0, 2); line(x, z, A + 0.12, rad * 0.55, 0.10, 0, 1); }
+  else if (main) { line(x, z, A, rad * 1.25, 0.15, 0, 2); line(x, z, A + Math.PI, rad * 0.6, 0.12, 0, 1); for (const s of [-1, 1]) for (let i = 0; i < 2; i++) { const o = R(-0.2, 0.7) * rad * (i ? 1 : 0.4); line(x + Math.sin(A) * o, z + Math.cos(A) * o, A + s * R(0.7, 1.35), rad * R(0.45, 0.8), 0.075, 0.15, 1); } }
   else { const n = 8; for (let i = 0; i < n; i++) line(x, z, A + i / n * PI2 + R(-0.2, 0.2), rad * R(0.65, 1.1), R(0.08, 0.14), 0, 2); }
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('q', new T.Float32BufferAttribute(q, 3)); g.setIndex(ix); return g;
 }
 function slab(x, z, y0, s, a, tilt, up, c) { const y = floorY(x, z); if (Math.abs(y - y0) > 0.9) return; if (slabs.length >= NS) slabs.shift(); const k = R(0.8, 1.12); slabs.push({ x, y, z, s, a, tilt: tilt + R(-0.12, 0.12), up, r: R(6.28), t: -R(0.035), l: R(2.4, 3.4), c: c.map(q => q * k), h: R(0.55, 0.95) }); }
 // 石塊：大的飛得低、落得早，小的噴得高；落地會彈、會滾，沒有聲音
 function rock(x, y, z, pw, c) { if (rocks.length >= NR) rocks.shift(); const q = Math.random() ** 2.2, s = (0.04 + 0.14 * q) * (0.7 + 0.35 * pw), a = R(PI2), v = R(1.2, 4.6) * pw * (1.15 - 0.6 * q), k = R(0.6, 1.1); rocks.push({ x: x + Math.sin(a) * 0.3, y: y + 0.08, z: z + Math.cos(a) * 0.3, vx: Math.sin(a) * v, vz: Math.cos(a) * v, vy: R(3.4, 8.4) * (1.15 - 0.5 * q) * (0.7 + 0.3 * pw), s, ax: new V(R(-1, 1), R(-0.4, 0.4), R(-1, 1)).normalize(), w: R(5, 16) * (1.2 - q), q: new T.Quaternion().setFromAxisAngle(UP, R(6)), t: 0, l: R(2.6, 4.2), n: 0, c: c.map(e => e * k) }); }
+// 一道往前跑的長裂縫，兩邊的石板跟著翹起來
+export function rift(x, z, y, A, len, c) {
+  const S = slots[cur++ % slots.length], g = cracks(x, z, y, len, A, 2); S.m.geometry.dispose(); S.m.geometry = g; S.t = 0; S.m.visible = true; S.m.material.uniforms.c.value.setRGB(...c); let t = 0, m = 0; const n = Math.round(len / 0.55), sa = Math.sin(A), ca = Math.cos(A);
+  G.shots.push({ up(dt) { t += dt; while (m < n && t > m * 0.03) { const o = 0.7 + m * 0.55; m++; for (const s of [-1, 1]) if (Math.random() < 0.8) { const b = R(0.22, 0.42); slab(x + sa * o + ca * s * b, z + ca * o - sa * s * b, y, R(0.2, 0.42) * (1.2 - 0.5 * m / n), A + s * Math.PI / 2, R(0.3, 0.6), 0.10, c); } rock(x + sa * o, y, z + ca * o, 0.8, c); } return m < n; } });
+}
 export function impact(x, z, y, A, K, pw, len = 0) {
-  const st = W.dun || W.void, c = st ? [0.42, 0.37, 0.30] : [0.42, 0.315, 0.175], dc = st ? [0.66, 0.56, 0.42] : [0.60, 0.50, 0.35], rad = K.r * (0.75 + 0.25 * pw / K.p) * (pw > K.p ? 1.12 : 1), sa = Math.sin(A), ca = Math.cos(A);
+  const st = W.dun || W.void, c = K.c ? K.c : st ? [0.42, 0.37, 0.30] : [0.42, 0.315, 0.175], dc = K.dc ? K.dc : st ? [0.66, 0.56, 0.42] : [0.60, 0.50, 0.35], rad = K.r * (0.75 + 0.25 * pw / K.p) * (pw > K.p ? 1.12 : 1), sa = Math.sin(A), ca = Math.cos(A);
   const S = slots[cur++ % slots.length]; S.m.geometry.dispose(); S.m.geometry = cracks(x, z, y, rad, A, K.bl); S.t = 0; S.m.visible = true; S.m.material.uniforms.c.value.setRGB(...c); W.tramp?.(x, z, rad * 0.8, 1);
   // 土塊：鎚頭把四周壓得翹起來；刀刃把兩邊的地掀開
   if (K.bl) { const n = Math.round(5 + pw * 2); for (const s of [-1, 1]) for (let i = 0; i < n; i++) { const o = (i + R(0.1, 0.9)) / n * 2 - 1, u = o * (len * 0.5 + 0.5 * pw), b = (0.30 + 0.16 * R(1)) * (1.15 - 0.45 * Math.abs(o)), z_ = R(0.2, 0.36) * (0.75 + pw * 0.3) * (1.2 - 0.5 * Math.abs(o)); slab(x + sa * u + ca * s * b, z + ca * u - sa * s * b, y, z_, A + s * Math.PI / 2, 0.55 - 0.2 * Math.abs(o), 0.10 * pw, c); } }
@@ -55,7 +61,7 @@ export function impact(x, z, y, A, K, pw, len = 0) {
   { let t = 0, m = 0; G.shots.push({ up(dt) { t += dt; const n = Math.min(12 * pw, t * 46); while (m < n) { m++; const q = m / (12 * pw), a = K.bl ? A + (Math.random() < 0.7 ? R(-0.35, 0.35) : Math.PI + R(-0.4, 0.4)) : R(PI2), l = rad * (0.25 + 0.85 * q), X = x + Math.sin(a) * l, Z = z + Math.cos(a) * l, Y = floorY(X, Z); if (Math.abs(Y - y) < 1.1) F.dust.add({ x: X, y: Y + 0.08, z: Z, vx: R(-0.5, 0.5), vy: R(0.8, 2.2), vz: R(-0.5, 0.5), s: R(0.16, 0.3), gs: 0.7, l: R(0.5, 0.9), c: dc, a: 0.42, k: 1, dr: 2.6, vr: R(-1, 1) }); } return t < 0.5; } }); }
   for (let i = 0; i < 6 * pw; i++) { const a = R(PI2), l = R(0.3, 1) * rad; F.dust.add({ x: x + Math.sin(a) * l, y: y + R(0.15, 0.5), z: z + Math.cos(a) * l, vx: Math.sin(a) * 0.5, vy: R(0.1, 0.45), vz: Math.cos(a) * 0.5, s: R(0.5, 0.8), gs: 0.55, l: R(1.6, 2.7), c: dc, a: 0.16, k: 1, dr: 1.1, vr: R(-0.3, 0.3) }); }
   F.spark(x, y + 0.12, z, Math.round((st ? 12 : 5) * pw), [1, 0.82, 0.5], 7, { s: 0.7 });
-  G.shake = Math.max(G.shake, 0.34 + 0.14 * pw); G.jolt(pw, A); G.slowmo(0.04, 0.055 + 0.04 * pw); sfx('quake', x, z, pw);
+  if (K.q) return; G.shake = Math.max(G.shake, 0.34 + 0.14 * pw); G.jolt(pw, A); G.slowmo(0.04, 0.055 + 0.04 * pw); sfx('quake', x, z, pw);
 }
 export function stepImpact(dt) {
   const P = H.P; if (P.sl >= 0 && P.slI !== done && P.mv?.a === 'O' && !P.sk && !P.bn && KIND[P.mh] && (P.ground || !P.mv.air)) { const t = P.sl / P.slT, h = P.mv.h?.[0] ?? 0.5; if (t > h - 0.03 && t < h + 0.22) { const q = ground(t > h + 0.07 ? 0.4 : 0.12); if (q) { done = P.slI; const K = KIND[P.mh]; impact(q.x, q.z, q.y, q.a, K, K.p * (P.mv.air ? 1.25 : 1), q.len); } } }

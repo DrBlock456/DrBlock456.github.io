@@ -1,12 +1,12 @@
 // 永夜之都接到遊戲裡的部分：掌燈人、寶箱和兩件擺著的武器、三個入口
-import * as T from './three.js?v=aa790628';
-import { gm, lam, scene as WS_, floorY, DYN } from './world.js?v=aa790628';
-import { G, S } from './state.js?v=aa790628';
-import * as F from './vfx.js?v=aa790628'; import { sfx } from './audio.js?v=aa790628';
-import { P } from './hero.js?v=aa790628'; import { olMesh } from './foes.js?v=aa790628';
-import { need } from './kit.js?v=aa790628'; import { stones, ringRise, ringGain } from './trove.js?v=aa790628'; import { RINGS } from './stats.js?v=aa790628';
-import { Lair, LAIR, makeLair, radOf } from './lair.js?v=aa790628'; import { mesh, ss } from './wild.js?v=aa790628'; import { lead, dart, healing } from './bfx.js?v=aa790628';
-import { ride, lift, nightSide } from './nightlift.js?v=aa790628'; import { WAY } from './dun/way.js?v=aa790628';
+import * as T from './three.js?v=9f01ff2f';
+import { gm, lam, scene as WS_, floorY, DYN } from './world.js?v=9f01ff2f';
+import { G, S } from './state.js?v=9f01ff2f';
+import * as F from './vfx.js?v=9f01ff2f'; import { sfx } from './audio.js?v=9f01ff2f';
+import { P } from './hero.js?v=9f01ff2f'; import { olMesh } from './foes.js?v=9f01ff2f';
+import { need } from './kit.js?v=9f01ff2f'; import { stones, ringRise, ringGain } from './trove.js?v=9f01ff2f'; import { RINGS } from './stats.js?v=9f01ff2f';
+import { Lair, LAIR, makeLair, radOf } from './lair.js?v=9f01ff2f'; import { mesh, ss } from './wild.js?v=9f01ff2f'; import { lead, dart, healing } from './bfx.js?v=9f01ff2f';
+import { ride, lift, nightSide } from './nightlift.js?v=9f01ff2f'; import { WAY } from './dun/way.js?v=9f01ff2f'; import { GATED } from './dun/night_city.js?v=9f01ff2f'; import { church } from './nightchurch.js?v=9f01ff2f'; import { court } from './nightcourt.js?v=9f01ff2f';
 const { sin, cos, min, max, hypot, atan2, PI } = Math, R = F.R, V = T.Vector3;
 const ph = (c, s, k, o) => new T.MeshPhongMaterial({ color: c, specular: s, shininess: k, ...o }), L2 = a => a.map(q => new T.Vector2(...q));
 // ---- 掌燈人：披著暗紅斗篷的老守燈人，手上一根長燈杖，燈裡是藍色的火 ----
@@ -56,7 +56,7 @@ let D_ = null; export const bindNight = o => { D_ = o; };
 export function night(d, D) {
   const sc = d.scene, A = { x: 45.8, y: 39, z: 43.7, R: 4.6 };
   // 寶箱：有編號的裝武器，戒指寫在 loot.js 的表裡，其他是金幣和強化石
-  const W = { 0: 'twinblade', 4: 'gun9' }, loot = (i, c) => { const p = [c.x, c.y + 0.6, c.z]; if (W[i]) D.api.weapon(W[i]); else if (RINGS[c.kind]) { ringRise(c.kind, ...p, sc); ringGain(c.kind); } else if (c.kind === 'stone') stones(3, ...p); else G.drop(c.x, c.y + 1, c.z, 820); };
+  const W = { 4: 'gun9' }, loot = (i, c) => { const p = [c.x, c.y + 0.6, c.z]; if (W[i]) D.api.weapon(W[i]); else if (RINGS[c.kind]) { ringRise(c.kind, ...p, sc); ringGain(c.kind); } else if (!i) stones(6, ...p); else if (c.kind === 'stone') stones(3, ...p); else G.drop(c.x, c.y + 1, c.z, 820); };
   // 鑄鐘廠石台上的巨槌、觀星館石座上的星針
   const M = { maul: [147.2, 6.7, 51.4], needle: [63.4, 1.75, -24.6] }, dk = stone(0x59637c), wd = new T.MeshPhongMaterial({ color: 0x4a3324, shininess: 6 }), sh = {};
   { const [x, y, z] = M.maul; mesh(new T.BoxGeometry(1.5, 0.30, 1.7), dk, sc, x, y + 0.15, z); mesh(new T.BoxGeometry(1.3, 0.16, 1.5), stone(0x6b7690), sc, x, y + 0.38, z); for (const e of [-1, 1]) mesh(new T.BoxGeometry(0.22, 0.16, 0.95), wd, sc, x + e * 0.24, y + 0.54, z); }
@@ -64,17 +64,28 @@ export function night(d, D) {
   for (const k in M) need(k).then(() => { const [x, y, z] = M[k], g = new T.Group(), a = arm(k, k === 'maul' ? 0.0108 : 0.0105); g.add(a); if (k === 'maul') { a.rotation.x = PI / 2; g.position.set(x, y + 0.62 + 1.32, z); g.rotation.set(0.05, 0.5, 0.03); } else { a.rotation.x = PI / 2; g.position.set(x, y + 0.86 + 1.32, z); g.rotation.set(0.06, 0.7, 0.05); } sc.add(g); sh[k] = g; g.visible = !d.got[k]; });
   const take = k => { if (d.got[k]) return; d.got[k] = 1; if (sh[k]) sh[k].visible = false; D.save(); D.api.weapon(k); };
   const won = (_, x, y, z) => { S.wild.lnight = 1; S.kills++; G.drop(x, y + 1, z, LAIR.night.g); stones(4, x, y + 0.8, z); D.api.store(); D.api.area('掌燈人　倒下'); sfx('win'); }, e = S.wild.lnight ? null : makeLair('night', A, sc, won, { a: -PI / 2 }); if (e) { e.g.visible = true; e.pose(0); }
-  nightSide(d);
+  nightSide(d); const CC = church(d, D), CO = court(d, D);
+  // ---- 主城大門：打倒飛天機甲以後推得開，兩扇往裡面轉 ----
+  const W_ = 3.25, SP = 4.6, gd = new T.Group(), lv = [], S0 = GATED.s, Y0 = S0.t, B0 = S0.b; gd.position.set(0, 3.2, -104); sc.add(gd); let ga = d.got.gate ? 1 : 0, gm_ = 0;
+  { const s = new T.Shape(), w = 6.5; s.moveTo(0, 0.02); s.lineTo(W_ - 0.03, 0.02); s.lineTo(W_ - 0.03, SP); for (let i = 1; i <= 12; i++) { const a = PI / 3 * i / 12; s.lineTo(max(0, -W_ + w * cos(a) - 0.03), SP + w * sin(a) - 0.03); } s.lineTo(0, 0.02);
+    const g = new T.ExtrudeGeometry(s, { depth: 0.24, bevelEnabled: false }); g.translate(-W_, 0, -0.12); g.setAttribute('color', new T.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 3).fill(0.8), 3)); const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / 2, uv.getY(i) / 2);
+    const ir = new T.MeshPhongMaterial({ color: 0x262a36, specular: 0x8090b8, shininess: 40 }), rg = new T.TorusGeometry(0.24, 0.045, 10, 24), bx = new T.BoxGeometry(1, 1, 1), st = new T.SphereGeometry(0.055, 8, 6);
+    for (const e of [-1, 1]) { const h = new T.Group(), q = new T.Group(); h.position.x = e * W_; h.scale.x = e; q.rotation.y = 0; h.add(q); const m = mesh(g, d.w.mats.wood, q); m.receiveShadow = true;
+      for (let i = 0; i < 5; i++) { const y = 0.7 + i * 1.75, L = y > SP ? max(0.6, W_ - (w - Math.sqrt(max(0, w * w - (y - SP) ** 2)))) : W_ - 0.05; for (const z of [-0.14, 0.14]) { const b = mesh(bx, ir, q, -W_ + L / 2, y, z); b.scale.set(L - 0.04, 0.22, 0.06); for (let k = 0.3; k < L - 0.2; k += 0.55) mesh(st, ir, q, -W_ + k, y, z * 1.22); } } for (const z of [-0.18, 0.18]) mesh(rg, ir, q, -W_ + 0.5, 1.55, z); gd.add(h); lv.push(q); h.traverse(o => { if (o.isMesh && e < 0) { o.material = o.material.clone === undefined ? o.material : o.material; } }); } }
+  const gset = () => { const k = ga * ga * (3 - 2 * ga); lv.forEach(q => { q.rotation.y = k * 1.72; }); const op = ga > 0.45; S0.t = op ? -99 : Y0; S0.b = op ? -99 : B0; }; gset();
+  const can = () => S.stage >= 8 || S.test;
   let zn = '', zt = 0;
   return {
-    boss: e, loot, enter() { zn = ''; for (const k in sh) sh[k].visible = !d.got[k]; },
+    boss: e, church: CC, court: CO, loot, enter() { zn = ''; CC.enter(); CO.enter(); for (const k in sh) sh[k].visible = !d.got[k]; },
     opts(q) {
       for (const k in M) if (!d.got[k]) q(...M[k], 2.4, k === 'maul' ? '拿起鐘匠巨槌' : '拿起星針', () => take(k));
       if (lift.st === 'home') q(0, 14, 134, 3.9, '啟動古老的升降機', () => { if (G.combat > 0) return G.toast('附近還有敵人'); ride(); });
-      q(0, 0, -96.5, 5, '查看主城大門', () => { sfx('no'); G.toast('門從裡面鎖死了。門縫後面傳來很重的腳步聲'); });
+      if (!d.got.gate) q(0, 3.2, -100.6, 4.4, can() ? '推開主城大門' : '查看主城大門', () => { if (!can()) { sfx('no'); return G.toast('門從裡面鎖死了。門縫後面傳來很重的腳步聲'); } d.got.gate = 1; gm_ = 1; sfx('gate2'); D.save(); });
+      CC.opts(q); CO.opts(q);
     },
     step(dt) {
-      if ((zt -= dt) < 0) { zt = 0.4; const z = d.zone(); if (z && z !== zn && P.ground !== false && !(G.boss?.on)) { if (zn) D.api.area(z); zn = z; } }
+      if (gm_ && ga < 1) { ga = min(1, ga + dt / 4.2); gset(); if (ga < 0.95) G.shake = max(G.shake || 0, 0.12); if (Math.random() < dt * 20) F.puff(R(-3, 3), 3.4, -104 + R(-0.6, 0.6), 1, { s: 0.7, a: 0.35, c: [0.42, 0.44, 0.50] }); } else if (d.got.gate && ga < 1) { ga = 1; gset(); }
+      CC.step(dt); CO.step(dt); if ((zt -= dt) < 0) { zt = 0.4; const z = d.zone(); if (z && z !== zn && P.ground !== false && !(G.boss?.on)) { if (zn) D.api.area(z); zn = z; } }
       if (e && !e.dead) { if (!G.en.includes(e)) G.en.push(e); const in_ = Math.abs(P.y - A.y) < 3 && e.far(P.x, P.z) < A.R - 0.4; if (!G.boss && P.hp > 0 && G.mode === 'play' && !P.fl && in_) e.start(); else if (G.boss === e && P.hp > 0 && (P.y < A.y - 7 || P.y > A.y + 9 || e.far(P.x, P.z) > 13)) { e.reset(); G.boss = null; } }
     }
   };

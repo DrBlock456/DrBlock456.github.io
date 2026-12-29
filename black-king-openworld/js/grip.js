@@ -75,7 +75,7 @@ export const wp = (t, lo, pts) => ({ t, lo, pts, kt: 1, pole: [new Float64Array(
 set(S[0], -30, SY, 1); set(S[1], 30, SY, 1);
 // T：想要的姿勢 { h, q, lock 接近打擊點 0~1, m 世界高度, fl 地面高 }；M：上一格的修正量
 function descend(T, w, M, dt, it) {
-  const x = M.x; if (!M.on) { if (!M.keep) x.fill(0); w.kt = 0; } else w.kt = clamp(0.35 / (dt * 60), 0.1, 1.4); M.x0.set(x); let c = sq(resid(T, w, x, M.x0, R0, A)); it ||= M.on ? (T.auth ? 9 : 4) : 30; M.on = 1;
+  const x = M.x; if (!M.on) { if (!M.keep) x.fill(0); w.kt = 0; } else w.kt = clamp(0.35 / (dt * 60), 0.1, 1.4); M.x0.set(x); let c = sq(resid(T, w, x, M.x0, R0, A)); it ||= M.on ? (T.auth ? 12 : 4) : 30; M.on = 1;
   for (let n = 0; n < it; n++) {
     for (let j = 0; j < N; j++) { const s = j < 3 ? 0.05 : 0.002, o = x[j]; x[j] = o + s; resid(T, w, x, M.x0, R1, B); x[j] = o; for (let i = 0; i < nr; i++) J[i * N + j] = (R1[i] - R0[i]) / s; }
     let ok = 0; for (let tr = 0; tr < 4 && !ok; tr++) {

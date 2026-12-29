@@ -1,6 +1,6 @@
 // 棋墓的兩把武器：裂棺巨斧、送葬燈杖。模型直接用程式做，格式和載入的模型一樣（握柄沿著 z 軸，刃朝 ±y）
-import * as T from './three.js?v=aa790628';
-import { tex } from './model.js?v=aa790628';
+import * as T from './three.js?v=9f01ff2f';
+import { tex } from './model.js?v=9f01ff2f';
 const PI = Math.PI, TL = ['#34393e', '#b9c3c8', '#b98d3e', '#3a2a20', '#1d1a1a', '#eafff9', '#8d8f86', '#59636a'];
 // 永夜之都的武器用的顏色：深藍鋼、亮銀、星金、木、黑皮、星光、灰石、藍鐵
 const TN = ['#34477f', '#c6d0e8', '#d49b3e', '#4a3324', '#26191a', '#bfe2ff', '#707a96', '#4d5e9c'], maps = {}, atlas = (TL_ = TL) => maps[TL_[0]] ??= (() => { const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = 512; c.height = 256; let s = 9; const r = () => (s = s * 16807 % 2147483647) / 2147483647;
@@ -58,10 +58,19 @@ export const RELIC = {
     L([[25, -40], [32, -42], [34, -37], [29, -28], [25, -10], [22.5, 8], [17, 17], [0, 19]], 2); L([[0, -24], [19, -27], [25, -40]], 4); add(new T.SphereGeometry(9, 16, 12), 1, 0, -34, Z); for (const [y, r] of [[-28, 29.4], [-2, 24.4]]) add(new T.TorusGeometry(r, 1.9, 8, 40).rotateX(PI / 2), 0, 0, y, Z); for (let i = 0; i < 6; i++) { const a = i * PI / 3; add(star(6.4, 0.34), 1, Math.sin(a) * 27.4, -14, Z + Math.cos(a) * 27.4, { ry: a }); }
     add(new T.BoxGeometry(30, 20, 30), 0, 0, 27, Z); for (const y of [17.5, 36.5]) add(new T.BoxGeometry(34, 4, 34), 2, 0, y, Z); add(new T.BoxGeometry(25, 6, 25), 7, 0, 41, Z);
   }, TN),
-  // 雙子星刃：一對彎短刃，這是其中一把（左手那把用同一個模型）
-  twinblade: () => build('twinblade', (add, rod) => {
-    const f = t => [13 * Math.sin(t * 2.6) * t, 11 + t * 70, 9.4 * (1 - t * t * 0.96) + 1.2 * Math.sin(t * PI)]; add(blade(f, 3.0), 1); add(blade(t => { const q = f(t * 0.72); return [q[0] + 0.4, q[1] + 3, 2.6 * (1 - t)]; }, 4.2), 5);
-    add(star(12, 0.36), 2, 0, 0, 10, { rz: PI / 4 }); rod(4, 2.9, 3.0, -16, 9, 12); for (const z of [-13, -7, -1, 5]) rod(2, 3.3, 3.3, z - 0.5, z + 0.5); add(new T.OctahedronGeometry(4.8), 5, 0, 0, -20);
+  // 雙城：鐵柄上架著一座橫放的塔樓，兩頭都是城垛，兩側各鑲一扇城門
+  bastion: () => build('bastion', (add, rod) => {
+    rod(0, 4.2, 4.4, -88, 70); rod(4, 5.0, 5.0, -62, -14); for (const z of [-64, -38, -12, 40, 62]) rod(2, 5.8, 5.8, z - 1.8, z + 1.8); rod(2, 6.4, 2.4, -98, -88, 8); rod(2, 7.4, 9.4, 64, 72, 8); const Z = 92, D = (r0, r1, y0, y1, t) => add(new T.CylinderGeometry(r1, r0, y1 - y0, 8).rotateY(PI / 8), t, 0, (y0 + y1) / 2, Z);
+    D(22, 22, -30, 30, 6); for (const e of [-1, 1]) { D(e > 0 ? 22 : 28, e > 0 ? 28 : 22, e > 0 ? 24 : -31, e > 0 ? 31 : -24, 6); D(28, 28, e > 0 ? 31 : -39, e > 0 ? 39 : -31, 6); D(21, 21, e > 0 ? 39 : -40, e > 0 ? 40 : -39, 0); for (let i = 0; i < 8; i++) { const a = i * PI / 4; add(new T.BoxGeometry(11, 9, 6), 6, Math.sin(a) * 22.6, e * 42, Z + Math.cos(a) * 22.6, { ry: a }); } add(new T.CylinderGeometry(24.4, 24.4, 3, 8).rotateY(PI / 8), 2, 0, e * 20, Z); }
+    for (const e of [-1, 1]) { const X = e * 21; add(new T.BoxGeometry(5, 34, 27), 3, X, 0, Z); for (const q of [-1, 1]) { add(new T.BoxGeometry(7, 38, 3.4), 7, X, 0, Z + q * 14); add(new T.BoxGeometry(7, 3.4, 31), 7, X, q * 18, Z); add(new T.BoxGeometry(6.4, 2.4, 27), 7, X, q * 8, Z); } const C = X + e * 3.4; add(new T.BoxGeometry(2, 17, 9), 2, C, 0, Z); add(new T.BoxGeometry(2.4, 3, 15), 2, C, -8, Z); add(new T.BoxGeometry(2.4, 5, 14), 2, C, 7, Z); for (const q of [-1, 0, 1]) add(new T.BoxGeometry(2.4, 4, 3.2), 2, C, 11, Z + q * 5.4); }
+    rod(2, 9, 6, Z + 21, Z + 27, 8); rod(1, 4.5, 0.3, Z + 27, Z + 40, 6);
+  }, TN),
+  // 星爐：藍鋼長柄，前端的彎月托著一座鏤空的香爐，裡面關著一顆星
+  censer: () => build('censer', (add, rod) => {
+    rod(0, 2.9, 2.9, -108, 104); rod(4, 3.7, 3.7, -88, -30); for (const z of [-110, -90, -28, 8, 48, 88]) rod(2, 4.2, 4.2, z - 1.7, z + 1.7); rod(2, 0.3, 3.4, -124, -110, 8); rod(2, 5.4, 3.4, 98, 106); const C = 134;
+    add(new T.TorusGeometry(25, 2.4, 10, 40, PI * 1.24).rotateZ(-PI * 1.12).rotateY(PI / 2).rotateX(PI / 2), 0, 0, 0, C); for (const e of [-1, 1]) add(new T.ConeGeometry(2.6, 13, 8), 1, 0, e * 23, C + 14, { rx: PI / 2 - e * 0.35 });
+    const L = (a, t) => add(nuv(new T.LatheGeometry(a.map(q => new T.Vector2(...q)), 26).rotateX(PI / 2)), t, 0, 0, C); L([[0, -21], [7, -19.5], [14, -13], [17, -5], [17.6, -3], [14.5, -3]], 2); L([[14.5, 5], [17, 5], [15.5, 9], [9, 17], [3, 23], [0, 24]], 2); L([[15.6, -5], [18.6, -4.4], [18.6, -2.6], [15.6, -2]], 0); rod(1, 2.6, 0.3, C + 23, C + 40, 8);
+    for (let i = 0; i < 8; i++) { const a = i * PI / 4; add(new T.CylinderGeometry(1.0, 1.0, 9, 6).rotateX(PI / 2), 2, Math.sin(a) * 15.6, Math.cos(a) * 15.6, C + 1); if (i % 2) add(new T.ConeGeometry(1.8, 8, 5), 1, Math.sin(a) * 21, Math.cos(a) * 21, C - 3.4, { rz: -a }); }
   }, TN),
   // 星針：渾天儀當護手的細劍
   needle: () => build('needle', (add, rod) => {

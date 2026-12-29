@@ -8,7 +8,7 @@ export const PLAN = {
   mirror: { del: [0, 1, 4, 9], stone: [3, 6, 10], ring: { 5: 'star', 8: 'mirage' }, key: [11] },
   tomb: { stone: [1, 4, 7, 10, 12], ring: { 8: 'grave' } },
   mine: { stone: [0, 2] }, sluice: { stone: [0, 1], ring: { 3: 'tide' } }, crypt: { stone: [1, 2], ring: { 3: 'pale' } },
-  night: { stone: [3, 7], ring: { 1: 'watch', 2: 'fallen', 5: 'rock' } },
+  night: { stone: [3, 7, 9], ring: { 1: 'watch', 2: 'fallen', 5: 'rock' } },
   vault: { stone: [0, 3], ring: { 1: 'newmoon', 4: 'fullmoon' } },
   w: { del: [0, 2, 3, 6, 7, 10, 11, 14, 16, 18, 19, 23, 24, 27, 31, 32, 34, 35, 40, 44], stone: [5, 15, 22, 25, 28, 37, 39, 42], key: [20, 30, 41, 43] },
   v: { stone: [2, 4, 6] }

@@ -1,7 +1,7 @@
 // 上城街區：主城大門後面，一層一層往上的街道。所有房子、圍牆、階梯都是實心的
-import * as T from '../three.js?v=9f01ff2f';
-import { sin, cos, abs, min, max, PI, round, R, rnd, at, quad, tri, box, geo, prism, solid, wp } from './night_kit.js?v=9f01ff2f';
-import { setLO, setLK, style, mat4, pane, slab, column, gable, wallLamp, chunk, drum, bowl, win, archway, pin, lamp, lantern, post, house, tower, hall, statue, stairs } from './night_city.js?v=9f01ff2f'; import { hollow, inside } from './night_church.js?v=9f01ff2f';
+import * as T from '../three.js?v=3dd79154';
+import { sin, cos, abs, min, max, PI, round, R, rnd, at, quad, tri, box, geo, prism, solid, wp } from './night_kit.js?v=3dd79154';
+import { setLO, setLK, style, mat4, pane, slab, column, gable, wallLamp, chunk, drum, bowl, win, archway, pin, lamp, lantern, post, house, tower, hall, statue, stairs } from './night_city.js?v=3dd79154'; import { hollow, inside } from './night_church.js?v=3dd79154'; import { mass } from './night_dig.js?v=3dd79154'; import { CRY } from './night_crypt.js?v=3dd79154';
 // [前緣 z, 高度, 半寬]
 export const ST = [[-98, 3.2, 150], [-122, 10, 135], [-146, 17, 120], [-172, 25, 108], [-196, 34, 96]];
 export const UPC = []; // 寶箱，排在原本的後面，舊存檔的編號才不會亂
@@ -45,7 +45,7 @@ function rampart(x, s) {
   for (const [z, y, h] of [[-103, 3.2, 26], [-146, 10, 30], [-196, 25, 34]]) tower(x + s * 2, y - 6, z, 3.4, h, { sol: 1, sp: 13 });
 }
 function church() { // 大教堂：外觀照舊，前面多一塊前庭；裡面挖空，寫在 night_church.js
-  at(0, 0, 0); box('wall', XL, -34, 3, CY, -190, PZ, { b: .7, top: 'pave', nb: 1 }); solid(XL, -34, 3, CY, -190, PZ); at(0, 0, PZ); box('trim', XL, -34, CY - .6, CY + .05, 0, .5, { s: 3 }); for (let q = -90; q <= -38; q += 6.5) { box('trim', q - .7, q + .7, 3.2, CY - 2, 0, 1.3, { s: 3 }); quad('trim', [q - .7, CY - 2, 1.3], [q + .7, CY - 2, 1.3], [q + .7, CY - .8, .2], [q - .7, CY - .8, .2], 3); } at(0, 0, 0);
+  at(0, 0, 0); box('wall', XL, -34, 3, CY, -190, PZ, { b: .7, top: 'pave', nb: 1 }); mass(XL, -34, 3, CY, -190, PZ, CRY); at(0, 0, PZ); box('trim', XL, -34, CY - .6, CY + .05, 0, .5, { s: 3 }); for (let q = -90; q <= -38; q += 6.5) { box('trim', q - .7, q + .7, 3.2, CY - 2, 0, 1.3, { s: 3 }); quad('trim', [q - .7, CY - 2, 1.3], [q + .7, CY - 2, 1.3], [q + .7, CY - .8, .2], [q - .7, CY - .8, .2], 3); } at(0, 0, 0);
   hall(CX, CY, -156, 24, 52, 34); for (const s of [1, -1]) for (let i = 0; i <= 7; i++) { const q = -182 + i * 52 / 7, X = CX + s * 12; if (q < -179 || q > -153) solid(X, X + s * 2.4, CY, CY + 21, q - .55, q + .55); } for (const e of [-1, 1]) solid(CX + e * 12 - 1.1, CX + e * 12 + 1.1, CY, CY + 35, -130.8, -128.6);
   for (const e of [-1, 1]) tower(CX + e * 16.5, CY, -131, 5.2, 48, { sp: 30, sol: 1 }); tower(CX, CY + 40, -166, 3.6, 22, { sp: 30 });
   for (const e of [-1, 1]) { const X = CX + e * 17; hall(X, CY, -166, 11, 26, 15, { face: 0 }); for (let i = 0; i <= 4; i++) solid(X + e * 5.5, X + e * 7.9, CY, CY + 9.3, -179 + i * 6.5 - .55, -179 + i * 6.5 + .55);
@@ -58,7 +58,7 @@ const around = (w, y0, y1, z) => { const S = (a, b, c) => solid(a, b, y0, y1, -3
 export function upper(mix) {
   const inR = x => x > XL - 4 && x < XR + 4;
   ST.forEach(([z, y, w], i) => {
-    const y0 = i ? ST[i - 1][1] : -12, brk = i === 3; at(0, 0, 0); box('wall', -w, w, y0, y, -320, z, { b: .65, top: 'pave', nb: 1, s: 3.8 }); brk ? around(w, y0, y, z) : solid(-w, w, i ? y0 : -12, y, -320, z); at(0, 0, z); box('trim', -w, w, y - .6, y + .05, 0, .5, { s: 3 });
+    const y0 = i ? ST[i - 1][1] : -12, brk = i === 3; at(0, 0, 0); box('wall', -w, w, y0, y, -320, z, { b: .65, top: 'pave', nb: 1, s: 3.8 }); brk ? around(w, y0, y, z) : mass(-w, w, i ? y0 : -12, y, -320, z, CRY); at(0, 0, z); box('trim', -w, w, y - .6, y + .05, 0, .5, { s: 3 });
     // 樓梯和大屋的位置不要扶壁
     const clear = [[], [[17, 31], [47.5, 53], [XL, -34]], [[31, 36], [XL, -34]], [[17.5, 36.5], [XL, -34]], []][i];
     for (let q = -w; q <= w; q += 8) { if (abs(q) < 11 || clear.some(c => q > c[0] - .9 && q < c[1] + .9)) continue; box('trim', q - .8, q + .8, y0, y - 1.6, 0, 1.6, { s: 3 }); quad('trim', [q - .8, y - 1.6, 1.6], [q + .8, y - 1.6, 1.6], [q + .8, y - .6, .2], [q - .8, y - .6, .2], 3); if (i && inR(q)) solid(q - .8, q + .8, y0, y - 1.6, z, z + 1.6); if (i && q + 8 <= w && !clear.some(c => q + 4 > c[0] - 1.6 && q + 4 < c[1] + 1.6)) win(q + 4, y0 + .8, 2.2, (y - y0) * .4, rnd() * .9, 0, .3); }

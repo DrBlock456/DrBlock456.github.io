@@ -1,5 +1,5 @@
 // 五項數值、職業、戒指、武器強化
-import { S, G, clamp } from './state.js?v=9f01ff2f';
+import { S, G, clamp } from './state.js?v=3dd79154';
 export const CAP = 99, KEYS = ['hp', 'mp', 'st', 'gun', 'mel'];
 export const STAT = {
   hp: { n: '生命', d: '體力上限（紅條）', c: '#b3261e' }, mp: { n: '法力', d: '戰技能量上限（藍條）', c: '#2f62b8' }, st: { n: '耐力', d: '耐力上限（綠條）', c: '#4f8a3a' },
@@ -32,7 +32,8 @@ export const RINGS = {
   star: { n: '星辰指環', d: '法力 +5', at: { mp: 5 }, c: '#6ea8ff', w: '蒼月鏡廊', t: '把它舉到月光下，裡面有一片會流動的夜空。' }, mirage: { n: '鏡影指環', d: '戰技消耗的能量少兩成', c: '#b9c8ff', w: '蒼月鏡廊', t: '鏡子裡的那隻手，也戴著一枚一樣的。' },
   grave: { n: '守墓指環', d: '增加戰技傷害', c: '#8fd0c4', w: '沉沒的棋墓', t: '每一位守墓人下葬時都戴著它。墓滿了，戒指只剩下一枚。' },
   tide: { n: '潮汐指環', d: '閃避與跳躍消耗的體力少三成', c: '#3fc7b8', w: '淹水的水道', t: '水閘守衛數了一輩子的漲潮和退潮。戴上它，腳步會跟著水走。' }, pale: { n: '白王指環', d: '倒下時，身上的金幣只會掉一半', c: '#e9e2d0', w: '白棋墓穴', t: '國王下葬時該有的東西都有，只少了一塊王冠。沒有人敢問是誰拿走的。' },
-  rock: { n: '石王指環', d: '出招時被打中不會被擊退，但閃避多耗三成五的體力', c: '#9aa6c4', w: '永夜之都', t: '從石王像的手指上敲下來的一圈石頭。戴上它，腳就像生了根。' }, fallen: { n: '墜星指環', d: '跳躍攻擊的傷害多兩成', c: '#5fa8ff', w: '永夜之都', t: '一顆落進城裡的星星，被鐘匠磨成了戒面。它還是一直想往下掉。' }, watch: { n: '守夜指環', d: '生命低於三成時，受到的傷害少四分之一', c: '#c9d2e6', w: '永夜之都', t: '守夜人換班時交接的戒指。最後一個戴著它的人，沒有等到天亮。' }
+  rock: { n: '石王指環', d: '出招時被打中不會被擊退，但閃避多耗三成五的體力', c: '#9aa6c4', w: '永夜之都', t: '從石王像的手指上敲下來的一圈石頭。戴上它，腳就像生了根。' }, fallen: { n: '墜星指環', d: '跳躍攻擊的傷害多兩成', c: '#5fa8ff', w: '永夜之都', t: '一顆落進城裡的星星，被鐘匠磨成了戒面。它還是一直想往下掉。' }, watch: { n: '守夜指環', d: '生命低於三成時，受到的傷害少四分之一', c: '#c9d2e6', w: '永夜之都', t: '守夜人換班時交接的戒指。最後一個戴著它的人，沒有等到天亮。' },
+  oldking: { n: '初王指環', d: '生命低於一半時，攻擊力提高兩成', c: '#8d86d8', w: '永夜之都', t: '第一位黑王一直戴著它。後來的每一位國王都以為，王冠才是最重要的那一件。' }
 };
 export const worn = k => S.rw.includes(k), val = k => S.at[k] + S.rw.reduce((a, r) => a + (RINGS[r]?.at?.[k] || 0), 0);
 export const ringIcon = (k, cl = '') => `<i class="ic rg ${cl}" style="--rc:${RINGS[k]?.c || '#555'}"><svg viewBox="0 0 48 48" aria-hidden="true"><ellipse cx="24" cy="30" rx="13" ry="13.5" fill="none" stroke="#3a1f0a" stroke-width="7.5"/><ellipse cx="24" cy="30" rx="13" ry="13.5" fill="none" stroke="#c8963a" stroke-width="5"/><path d="M13.5 23.5A13 13.5 0 0 1 24 16.6" fill="none" stroke="#ffe9a8" stroke-width="1.8" stroke-linecap="round"/><path d="M15.5 13 19 5.5h10l3.5 7.5L24 22z" fill="var(--rc)" stroke="#3a1f0a" stroke-width="1.8" stroke-linejoin="round"/><path d="M19 5.5 21.5 12 24 22 26.5 12 29 5.5M15.5 13h17" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1"/></svg></i>`;

@@ -1,12 +1,12 @@
 // 永夜之都接到遊戲裡的部分：掌燈人、寶箱和兩件擺著的武器、三個入口
-import * as T from './three.js?v=9f01ff2f';
-import { gm, lam, scene as WS_, floorY, DYN } from './world.js?v=9f01ff2f';
-import { G, S } from './state.js?v=9f01ff2f';
-import * as F from './vfx.js?v=9f01ff2f'; import { sfx } from './audio.js?v=9f01ff2f';
-import { P } from './hero.js?v=9f01ff2f'; import { olMesh } from './foes.js?v=9f01ff2f';
-import { need } from './kit.js?v=9f01ff2f'; import { stones, ringRise, ringGain } from './trove.js?v=9f01ff2f'; import { RINGS } from './stats.js?v=9f01ff2f';
-import { Lair, LAIR, makeLair, radOf } from './lair.js?v=9f01ff2f'; import { mesh, ss } from './wild.js?v=9f01ff2f'; import { lead, dart, healing } from './bfx.js?v=9f01ff2f';
-import { ride, lift, nightSide } from './nightlift.js?v=9f01ff2f'; import { WAY } from './dun/way.js?v=9f01ff2f'; import { GATED } from './dun/night_city.js?v=9f01ff2f'; import { church } from './nightchurch.js?v=9f01ff2f'; import { court } from './nightcourt.js?v=9f01ff2f';
+import * as T from './three.js?v=3dd79154';
+import { gm, lam, scene as WS_, floorY, DYN } from './world.js?v=3dd79154';
+import { G, S } from './state.js?v=3dd79154';
+import * as F from './vfx.js?v=3dd79154'; import { sfx } from './audio.js?v=3dd79154';
+import { P } from './hero.js?v=3dd79154'; import { olMesh } from './foes.js?v=3dd79154';
+import { need } from './kit.js?v=3dd79154'; import { stones, ringRise, ringGain } from './trove.js?v=3dd79154'; import { RINGS } from './stats.js?v=3dd79154';
+import { Lair, LAIR, makeLair, radOf } from './lair.js?v=3dd79154'; import { mesh, ss } from './wild.js?v=3dd79154'; import { lead, dart, healing } from './bfx.js?v=3dd79154';
+import { ride, lift, nightSide } from './nightlift.js?v=3dd79154'; import { WAY } from './dun/way.js?v=3dd79154'; import { GATED } from './dun/night_city.js?v=3dd79154'; import { church } from './nightchurch.js?v=3dd79154'; import { court } from './nightcourt.js?v=3dd79154'; import { inner } from './nightinner.js?v=3dd79154'; import { throne } from './nightthrone.js?v=3dd79154';
 const { sin, cos, min, max, hypot, atan2, PI } = Math, R = F.R, V = T.Vector3;
 const ph = (c, s, k, o) => new T.MeshPhongMaterial({ color: c, specular: s, shininess: k, ...o }), L2 = a => a.map(q => new T.Vector2(...q));
 // ---- 掌燈人：披著暗紅斗篷的老守燈人，手上一根長燈杖，燈裡是藍色的火 ----
@@ -63,8 +63,8 @@ export function night(d, D) {
   { const [x, y, z] = M.needle; for (const [r0, r1, h, Y] of [[0.62, 0.68, 0.22, 0.11], [0.36, 0.46, 0.62, 0.53], [0.50, 0.40, 0.16, 0.92]]) mesh(new T.CylinderGeometry(r0, r1, h, 8), dk, sc, x, y + Y, z); }
   for (const k in M) need(k).then(() => { const [x, y, z] = M[k], g = new T.Group(), a = arm(k, k === 'maul' ? 0.0108 : 0.0105); g.add(a); if (k === 'maul') { a.rotation.x = PI / 2; g.position.set(x, y + 0.62 + 1.32, z); g.rotation.set(0.05, 0.5, 0.03); } else { a.rotation.x = PI / 2; g.position.set(x, y + 0.86 + 1.32, z); g.rotation.set(0.06, 0.7, 0.05); } sc.add(g); sh[k] = g; g.visible = !d.got[k]; });
   const take = k => { if (d.got[k]) return; d.got[k] = 1; if (sh[k]) sh[k].visible = false; D.save(); D.api.weapon(k); };
-  const won = (_, x, y, z) => { S.wild.lnight = 1; S.kills++; G.drop(x, y + 1, z, LAIR.night.g); stones(4, x, y + 0.8, z); D.api.store(); D.api.area('掌燈人　倒下'); sfx('win'); }, e = S.wild.lnight ? null : makeLair('night', A, sc, won, { a: -PI / 2 }); if (e) { e.g.visible = true; e.pose(0); }
-  nightSide(d); const CC = church(d, D), CO = court(d, D);
+  const won = (_, x, y, z) => { S.wild.lnight = 1; S.kills++; G.drop(x, y + 1, z, LAIR.night.g); stones(4, x, y + 0.8, z); D.api.store(); D.api.area('掌燈人　倒下'); sfx('win'); }, mk = () => { const e = makeLair('night', A, sc, won, { a: -PI / 2 }); e.g.visible = true; e.pose(0); return e; }; let e = S.wild.lnight ? null : mk();
+  nightSide(d); const CC = church(d, D), CO = court(d, D), IC = inner(d, D, () => S.stage >= 8 || S.test), TK = throne(d, D);
   // ---- 主城大門：打倒飛天機甲以後推得開，兩扇往裡面轉 ----
   const W_ = 3.25, SP = 4.6, gd = new T.Group(), lv = [], S0 = GATED.s, Y0 = S0.t, B0 = S0.b; gd.position.set(0, 3.2, -104); sc.add(gd); let ga = d.got.gate ? 1 : 0, gm_ = 0;
   { const s = new T.Shape(), w = 6.5; s.moveTo(0, 0.02); s.lineTo(W_ - 0.03, 0.02); s.lineTo(W_ - 0.03, SP); for (let i = 1; i <= 12; i++) { const a = PI / 3 * i / 12; s.lineTo(max(0, -W_ + w * cos(a) - 0.03), SP + w * sin(a) - 0.03); } s.lineTo(0, 0.02);
@@ -76,16 +76,23 @@ export function night(d, D) {
   const can = () => S.stage >= 8 || S.test;
   let zn = '', zt = 0;
   return {
-    boss: e, church: CC, court: CO, loot, enter() { zn = ''; CC.enter(); CO.enter(); for (const k in sh) sh[k].visible = !d.got[k]; },
+    get boss() { return e; },
+    // 測試模式：把頭目叫回來，回傳玩家要站的位置 [x, y, z, 面向]
+    fight(k) {
+      if (k === 'lnight') { S.wild.lnight = 0; if (e) { e.dead = false; e.reset(); e.g.visible = true; } else e = mk(); return [A.x - 3.6, A.y + 0.02, A.z, PI / 2]; }
+      const M_ = { lstar: CC, ltwin: CO, lking: TK }[k]; if (M_) return M_.again();
+      const q = d.foes.find(f => f.elite && f.nk === k); if (!q) return null; const Y = q.f?.y ?? q.y0; for (const r of [7.5, 6, 9, 4.5, 3.2]) for (let i = 0; i < 16; i++) { const a = (q.a ?? 0) + (i & 1 ? -1 : 1) * Math.ceil(i / 2) * PI / 8, x = q.x0 + sin(a) * r, z = q.z0 + cos(a) * r, h = d.feetAt(x, Y + 0.7, z); if (Math.abs(h - Y) < 0.9 && !d.blocked(x, h, z, 0.6) && d.feetAt(x + 0.7, h + 0.5, z) > h - 0.6 && d.feetAt(x - 0.7, h + 0.5, z) > h - 0.6 && d.feetAt(x, h + 0.5, z + 0.7) > h - 0.6 && d.feetAt(x, h + 0.5, z - 0.7) > h - 0.6) return [x, h + 0.02, z, atan2(q.x0 - x, q.z0 - z)]; } return [q.x0, Y + 0.02, q.z0 + 2, PI];
+    },
+    church: CC, court: CO, inner: IC, throne: TK, loot, enter() { zn = ''; CC.enter(); CO.enter(); IC.enter(); TK.enter(); for (const k in sh) sh[k].visible = !d.got[k]; },
     opts(q) {
       for (const k in M) if (!d.got[k]) q(...M[k], 2.4, k === 'maul' ? '拿起鐘匠巨槌' : '拿起星針', () => take(k));
       if (lift.st === 'home') q(0, 14, 134, 3.9, '啟動古老的升降機', () => { if (G.combat > 0) return G.toast('附近還有敵人'); ride(); });
       if (!d.got.gate) q(0, 3.2, -100.6, 4.4, can() ? '推開主城大門' : '查看主城大門', () => { if (!can()) { sfx('no'); return G.toast('門從裡面鎖死了。門縫後面傳來很重的腳步聲'); } d.got.gate = 1; gm_ = 1; sfx('gate2'); D.save(); });
-      CC.opts(q); CO.opts(q);
+      CC.opts(q); CO.opts(q); IC.opts(q); TK.opts(q);
     },
     step(dt) {
       if (gm_ && ga < 1) { ga = min(1, ga + dt / 4.2); gset(); if (ga < 0.95) G.shake = max(G.shake || 0, 0.12); if (Math.random() < dt * 20) F.puff(R(-3, 3), 3.4, -104 + R(-0.6, 0.6), 1, { s: 0.7, a: 0.35, c: [0.42, 0.44, 0.50] }); } else if (d.got.gate && ga < 1) { ga = 1; gset(); }
-      CC.step(dt); CO.step(dt); if ((zt -= dt) < 0) { zt = 0.4; const z = d.zone(); if (z && z !== zn && P.ground !== false && !(G.boss?.on)) { if (zn) D.api.area(z); zn = z; } }
+      CC.step(dt); CO.step(dt); IC.step(dt); TK.step(dt); if ((zt -= dt) < 0) { zt = 0.4; const z = d.zone(); if (z && z !== zn && P.ground !== false && !(G.boss?.on)) { if (zn) D.api.area(z); zn = z; } }
       if (e && !e.dead) { if (!G.en.includes(e)) G.en.push(e); const in_ = Math.abs(P.y - A.y) < 3 && e.far(P.x, P.z) < A.R - 0.4; if (!G.boss && P.hp > 0 && G.mode === 'play' && !P.fl && in_) e.start(); else if (G.boss === e && P.hp > 0 && (P.y < A.y - 7 || P.y > A.y + 9 || e.far(P.x, P.z) > 13)) { e.reset(); G.boss = null; } }
     }
   };

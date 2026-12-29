@@ -1,6 +1,6 @@
 // 棋墓的兩把武器：裂棺巨斧、送葬燈杖。模型直接用程式做，格式和載入的模型一樣（握柄沿著 z 軸，刃朝 ±y）
-import * as T from './three.js?v=9f01ff2f';
-import { tex } from './model.js?v=9f01ff2f';
+import * as T from './three.js?v=3dd79154';
+import { tex } from './model.js?v=3dd79154';
 const PI = Math.PI, TL = ['#34393e', '#b9c3c8', '#b98d3e', '#3a2a20', '#1d1a1a', '#eafff9', '#8d8f86', '#59636a'];
 // 永夜之都的武器用的顏色：深藍鋼、亮銀、星金、木、黑皮、星光、灰石、藍鐵
 const TN = ['#34477f', '#c6d0e8', '#d49b3e', '#4a3324', '#26191a', '#bfe2ff', '#707a96', '#4d5e9c'], maps = {}, atlas = (TL_ = TL) => maps[TL_[0]] ??= (() => { const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = 512; c.height = 256; let s = 9; const r = () => (s = s * 16807 % 2147483647) / 2147483647;
@@ -57,6 +57,13 @@ export const RELIC = {
     rod(3, 4.0, 4.2, -88, 84); rod(4, 4.8, 4.8, -62, -14); for (const z of [-64, -38, -12, 40, 62]) rod(2, 5.6, 5.6, z - 1.8, z + 1.8); add(new T.SphereGeometry(6.2, 14, 10), 2, 0, 0, -90); const Z = 92, L = (a, t) => add(nuv(new T.LatheGeometry(a.map(q => new T.Vector2(...q)), 34)), t, 0, 0, Z);
     L([[25, -40], [32, -42], [34, -37], [29, -28], [25, -10], [22.5, 8], [17, 17], [0, 19]], 2); L([[0, -24], [19, -27], [25, -40]], 4); add(new T.SphereGeometry(9, 16, 12), 1, 0, -34, Z); for (const [y, r] of [[-28, 29.4], [-2, 24.4]]) add(new T.TorusGeometry(r, 1.9, 8, 40).rotateX(PI / 2), 0, 0, y, Z); for (let i = 0; i < 6; i++) { const a = i * PI / 3; add(star(6.4, 0.34), 1, Math.sin(a) * 27.4, -14, Z + Math.cos(a) * 27.4, { ry: a }); }
     add(new T.BoxGeometry(30, 20, 30), 0, 0, 27, Z); for (const y of [17.5, 36.5]) add(new T.BoxGeometry(34, 4, 34), 2, 0, y, Z); add(new T.BoxGeometry(25, 6, 25), 7, 0, 41, Z);
+  }, TN),
+  // 初王大劍：又寬又厚的暗鋼劍身，刃口磨亮，血槽裡嵌著一排金色的星；護手是一頂攤平的王冠
+  elder: () => build('elder', (add, rod) => {
+    rod(4, 3.5, 3.3, -27, 15, 12); for (const z of [-25, -13, -1, 11]) rod(2, 4.0, 4.0, z - 1.1, z + 1.1); rod(2, 2.6, 6.2, -36.5, -31, 8); rod(2, 6.2, 4.2, -31, -26, 8); rod(5, 2.4, 2.4, -37.6, -36, 6);
+    const W = [[21, 13.2], [40, 11.6], [70, 11.0], [104, 10.6], [128, 10.2], [143, 7.6], [157, 0.2]], blade = (kw, kt, t, z1) => { const P = [], U = [], q = (a, b, c, d) => { for (const v of [a, b, c, a, c, d]) { P.push(...v); U.push((v[1] / 14 + 1) / 2, (v[2] - 20) / 138); } }; for (let i = 0; i + 1 < W.length; i++) { let [za, wa] = W[i], [zb, wb] = W[i + 1]; if (za >= z1) break; if (zb > z1) { wb = wa + (wb - wa) * (z1 - za) / (zb - za); zb = z1; } wa *= kw; wb *= kw; const ta = kt * (1 - (za - 21) / 260), tb = zb > 156 ? 0.2 : kt * (1 - (zb - 21) / 260); for (const s of [1, -1]) for (const e of [1, -1]) { const A = [0, s * wa, za], B = [0, s * wb, zb], C = [e * tb, 0, zb], D = [e * ta, 0, za]; s * e > 0 ? q(A, B, C, D) : q(D, C, B, A); } } const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); g.computeVertexNormals(); return g; };
+    add(blade(1, 2.0, 1, 157), 1); add(blade(0.70, 3.1, 0, 146), 0); add(new T.BoxGeometry(6.2, 2.0, 88), 7, 0, 0, 66); for (let i = 0; i < 5; i++) for (const e of [-1, 1]) add(star(3.6 - i * 0.35, 0.5), 2, e * 3.1, 0, 34 + i * 17, { ry: e * PI / 2 }); for (const e of [-1, 1]) add(new T.BoxGeometry(6.6, 1, 88), 2, 0, e * 1.6, 66);
+    add(new T.BoxGeometry(8.6, 52, 7), 2, 0, 0, 18); add(new T.BoxGeometry(9.6, 46, 2.6), 0, 0, 0, 18); for (const [y, h] of [[-24, 15], [-16, 10], [16, 10], [24, 15]]) { add(new T.ConeGeometry(3.6, h, 4).rotateX(PI / 2), 2, 0, y, 21.5 + h / 2); add(new T.OctahedronGeometry(1.9), 5, 0, y, 22.5 + h); } for (const e of [-1, 1]) add(new T.SphereGeometry(4.6, 14, 10), 2, 0, e * 27, 18); add(new T.OctahedronGeometry(5.0).scale(1.1, 1, 1), 5, 0, 0, 18);
   }, TN),
   // 雙城：鐵柄上架著一座橫放的塔樓，兩頭都是城垛，兩側各鑲一扇城門
   bastion: () => build('bastion', (add, rod) => {

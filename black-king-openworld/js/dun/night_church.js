@@ -1,10 +1,10 @@
 // 大教堂裡面：中殿、兩翼、祭壇，後面的梯塔和通往城門前庭的迴廊
-import * as T from '../three.js?v=9f01ff2f';
-import { sin, cos, abs, min, max, PI, round, hypot, rnd, at, quad, tri, box, geo, prism, solid, carve, alias } from './night_kit.js?v=9f01ff2f';
-import { LAMP } from './night_city.js?v=9f01ff2f'; import { memo, mat4, pane, slab, gable, wallLamp, win, archway, pin, lamp, statue, stairs, PC } from './night_city.js?v=9f01ff2f';
-import { wall, hang, shelf, table } from './night_upper.js?v=9f01ff2f';
+import * as T from '../three.js?v=3dd79154';
+import { sin, cos, abs, min, max, PI, round, hypot, rnd, at, quad, tri, box, geo, prism, solid, carve, alias } from './night_kit.js?v=3dd79154';
+import { LAMP } from './night_city.js?v=3dd79154'; import { memo, mat4, pane, slab, gable, wallLamp, win, archway, pin, lamp, statue, stairs, PC } from './night_city.js?v=3dd79154';
+import { wall, hang, shelf, table } from './night_upper.js?v=3dd79154'; import { crypt, CRY } from './night_crypt.js?v=3dd79154'; import { mass } from './night_dig.js?v=3dd79154';
 export const CHC = []; // 教堂的寶箱，排在上城後面
-export const CH = { x: -64, y: 17, w: 11, z0: -181, z1: -131, wx: 21.9, a0: -178.2, a1: -153.8, px: 11.5, pz: [-172.5, -166, -159.5], ex: -57.3, ey: 34, hatch: [-81.4, -166], front: null, rear: null, gate: null };
+export const CH = { x: -64, y: 17, w: 11, z0: -181, z1: -131, wx: 21.9, a0: -178.2, a1: -153.8, px: 11.5, pz: [-172.5, -166, -159.5], ex: -57.3, ey: 34, hatch: [-81.4, -166.2], front: null, rear: null, gate: null };
 const X = CH.x, Y = CH.y, W = 11, SP = 24, FL = .04, BAY = [-175.75, -169.25, -162.75, -156.25];
 // 外殼蓋好以後先挖空，再砌裡面的牆
 export function hollow() {
@@ -38,7 +38,7 @@ function vault(z0, z1) {
 const rib = () => memo('rib', () => { const s = new T.Shape(), r = 2 * W, q = r - .75; s.moveTo(W, SP); s.absarc(-W, SP, r, 0, PI / 3, false); s.absarc(W, SP, r, PI * 2 / 3, PI, false); s.lineTo(-W + .75, SP); s.absarc(W, SP, q, PI, PI - Math.acos(W / q), true); s.absarc(-W, SP, q, Math.acos(W / q), 0, true); s.lineTo(W, SP); return new T.ExtrudeGeometry(s, { depth: .8, bevelEnabled: false, curveSegments: 10 }).toNonIndexed(); });
 const shaft = (x, z, s, h, r = .3) => { at(x, Y, z); box('trim', -r * 2, r * 2, 0, .5, -r * 2, r * 2, { s: 3 }); prism('trim', 0, 0, r * 1.5, r, .5, .9, 8, { s: 3 }); prism('trim', 0, 0, r, r, .9, h - .9, 8, { s: 3 }); prism('trim', 0, 0, r, r * 1.9, h - .9, h - .25, 8, { s: 3 }); box('trim', -r * 2, r * 2, h - .25, h, -r * 2, r * 2, { s: 3 }); at(0, 0, 0); };
 // 輪形吊燈：鐵圈上一圈蠟燭
-function wheel(x, y, z, r, top, i = 2) {
+export function wheel(x, y, z, r, top, i = 2) {
   at(x, y, z); geo('iron', memo(['wh', r], () => new T.TorusGeometry(r, .07, 6, 28).rotateX(PI / 2).toNonIndexed()), mat4(0, 0, 0), 1, 3); geo('gold', memo(['wg', r], () => new T.TorusGeometry(r, .035, 6, 28).rotateX(PI / 2).toNonIndexed()), mat4(0, .1, 0), 1, 3);
   for (const a of [0, PI / 2]) { at(x, y, z, a); box('iron', -r, r, -.035, .035, -.035, .035); } const n = round(r * 7); for (let k = 0; k < n; k++) { const a = k / n * 2 * PI, X_ = sin(a) * r, Z = cos(a) * r; at(x, y, z); prism('iron', X_, Z, .05, .11, .04, .12, 6, { t: 'iron' }); prism('trim', X_, Z, .045, .04, .12, .42, 6); prism('flame', X_, Z, .04, .01, .42, .6, 5); }
   const h = r * 1.5; for (let k = 0; k < 4; k++) { const a = k * PI / 2 + PI / 4, X_ = sin(a) * r, Z = cos(a) * r; geo('iron', memo('rod', () => new T.CylinderGeometry(.022, .022, 1, 5).translate(0, .5, 0).toNonIndexed()), new T.Matrix4().makeTranslation(X_, 0, Z).multiply(new T.Matrix4().makeRotationFromQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), new T.Vector3(-X_, h, -Z).normalize()))).multiply(new T.Matrix4().makeScale(1, hypot(r, h), 1)), 1, 3); }
@@ -53,7 +53,7 @@ export function inside() {
   alias.wall = 'pale'; const w0 = X - W, w1 = X + W;
   // ---- 地板：從中軸往外一格一格的棋盤，每格 2.5 公尺；兩翼是石板 ----
   at(0, 0, 0); const Q = 2.5, F = Y + FL; for (let i = -5; i < 5; i++) for (let j = 0; j < 20; j++) { const a = max(w0, X + i * Q), b = min(w1, X + (i + 1) * Q), z1 = -131 - j * Q, z0 = z1 - Q; if (b - a < .1) continue; quad((i + j) & 1 ? 'chkA' : 'chkB', [a, F, z1], [b, F, z1], [b, F, z0], [a, F, z0], 3.8, (i + j) & 1 ? null : [.62, .62, .62, .62]); }
-  for (const s of [-1, 1]) { const a = X + s * W, b = X + s * 22; quad('pave', [min(a, b), F, -153.8], [max(a, b), F, -153.8], [max(a, b), F, -178.2], [min(a, b), F, -178.2], 3.8); } quad('pave', [X - 2.75, F, -129.8], [X + 2.75, F, -129.8], [X + 2.75, F, -131], [X - 2.75, F, -131], 3.8); solid(w0 - 11, w1 + 11, Y - 1, F, -181, -129.95);
+  for (const s of [-1, 1]) { const a = X + s * W, b = X + s * 22; quad('pave', [min(a, b), F, -153.8], [max(a, b), F, -153.8], [max(a, b), F, -178.2], [min(a, b), F, -178.2], 3.8); } quad('pave', [X - 2.75, F, -129.8], [X + 2.75, F, -129.8], [X + 2.75, F, -131], [X - 2.75, F, -131], 3.8); mass(w0 - 11, w1 + 11, Y - 1, F, -181, -129.95, CRY);
   // ---- 中殿的四面牆 ----
   wall(X, Y, -130.02, 0, 24, 33.5, [[0, 0, 5.5, 7.48]], .98); wall(X, Y, -181, 0, 24, SP, [[CH.ex - X, 0, 2, 2.3]], 1);
   geo('wall', pane(2 * W, .01), mat4(X, Y + SP, -180.98), .9, 4); at(X, Y, -131.02, PI); geo('wall', pane(2 * W, .01), mat4(0, SP, 0), .9, 4); at(0, 0, 0);
@@ -81,10 +81,10 @@ export function inside() {
   // 東翼：歷任主教的石棺；西翼：書架、通往地下的鐵柵
   for (const z of [-157.6, -163.2, -168.8]) tomb(X + 18.6, z, 0); statue('B', X + 14, Y, -176.4, 3.6, 1.3); CHC.push([X + 18.4, Y + FL, -175.4, 0]);
   for (const z of [-158, -161.4]) shelf(X - 21.7, Y, z, PI / 2); shelf(X - 15, Y, -154, PI); table(X - 17, Y, -158.6, 1.5, .6); statue('B', X - 14, Y, -176.4, 3.6, 1.3);
-  { const [x, z] = CH.hatch; at(x, Y + FL, z); for (const e of [-1, 1]) { box('trim', e * 1.45 - .2, e * 1.45 + .2, 0, .16, -1.25, 1.25, { s: 3 }); box('trim', -1.25, 1.25, 0, .16, e * 1.05 - .2, e * 1.05 + .2, { s: 3 }); } quad('dark', [-1.25, .012, .85], [1.25, .012, .85], [1.25, .012, -.85], [-1.25, .012, -.85], 4, [.12, .12, .12, .12]); for (let i = -4; i <= 4; i++) box('iron', i * .27 - .03, i * .27 + .03, .05, .11, -.86, .86); for (const e of [-.4, .4]) box('iron', -1.25, 1.25, .04, .09, e - .04, e + .04); at(0, 0, 0); solid(x - 1.65, x + 1.65, Y, Y + .2, z - 1.25, z + 1.25); }
+  crypt();
   delete alias.wall; tower();
 }
-let gi = 0; const glass = (x, y, w, h) => { const k = gi++ % 4; geo('saint', memo(['sg', w, h, k], () => { const g = pane(w, h).clone(), u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setX(i, (u.getX(i) + k) / 4); return g; }), mat4(x, y, .04), .85 + rnd() * .25); geo('trim', memo(['gf', w, h], () => { const k = w + .5, s = new T.Shape(), p = new T.Path(), f = (o, w, h) => { o.moveTo(-w / 2, 0); o.lineTo(w / 2, 0); o.lineTo(w / 2, h); o.absarc(-w / 2, h, w, 0, PI / 3, false); o.absarc(w / 2, h, w, PI * 2 / 3, PI, false); o.lineTo(-w / 2, 0); }; f(s, k, h); f(p, w, h); s.holes.push(p); return new T.ExtrudeGeometry(s, { depth: .22, bevelEnabled: false, curveSegments: 6 }).toNonIndexed(); }), mat4(x, y, 0), 1, 3); box('trim', x - w / 2 - .5, x + w / 2 + .5, y - .3, y, 0, .4, { s: 3 }); };
+let gi = 0; export const glass = (x, y, w, h) => { const k = gi++ % 4; geo('saint', memo(['sg', w, h, k], () => { const g = pane(w, h).clone(), u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setX(i, (u.getX(i) + k) / 4); return g; }), mat4(x, y, .04), .85 + rnd() * .25); geo('trim', memo(['gf', w, h], () => { const k = w + .5, s = new T.Shape(), p = new T.Path(), f = (o, w, h) => { o.moveTo(-w / 2, 0); o.lineTo(w / 2, 0); o.lineTo(w / 2, h); o.absarc(-w / 2, h, w, 0, PI / 3, false); o.absarc(w / 2, h, w, PI * 2 / 3, PI, false); o.lineTo(-w / 2, 0); }; f(s, k, h); f(p, w, h); s.holes.push(p); return new T.ExtrudeGeometry(s, { depth: .22, bevelEnabled: false, curveSegments: 6 }).toNonIndexed(); }), mat4(x, y, 0), 1, 3); box('trim', x - w / 2 - .5, x + w / 2 + .5, y - .3, y, 0, .4, { s: 3 }); };
 // ---- 教堂後面的梯塔、迴廊 ----
 function tower() {
   const x0 = X - 8, x1 = X + 8, top = Y + 22.4, ex = CH.ex, EY = CH.ey, u = ex - X;

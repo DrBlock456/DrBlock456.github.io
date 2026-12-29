@@ -1,13 +1,13 @@
 // 王城門前：謎題「一步將死」、升起的鐵柵、城門背面的木門，以及王宮正面的出口門廊與石階
-import * as T from './three.js?v=9f01ff2f';
-import { scene, W, gm, lam, groundY, floorY, DYN, stamp } from './world.js?v=9f01ff2f';
-import { G, S, clamp } from './state.js?v=9f01ff2f';
-import * as F from './fx.js?v=9f01ff2f';
-import { P } from './hero.js?v=9f01ff2f';
-import { sfx } from './audio.js?v=9f01ff2f';
-import { mouth } from './pit.js?v=9f01ff2f';
-import { front, masonry } from './north.js?v=9f01ff2f';
-import { iron } from './deco.js?v=9f01ff2f';
+import * as T from './three.js?v=3dd79154';
+import { scene, W, gm, lam, groundY, floorY, DYN, stamp } from './world.js?v=3dd79154';
+import { G, S, clamp } from './state.js?v=3dd79154';
+import * as F from './fx.js?v=3dd79154';
+import { P } from './hero.js?v=3dd79154';
+import { sfx } from './audio.js?v=3dd79154';
+import { mouth } from './pit.js?v=3dd79154';
+import { front, masonry } from './north.js?v=3dd79154';
+import { iron } from './deco.js?v=3dd79154';
 const { R } = F, CW = 2.4, BX = -192, BZ = -388, ease = u => u * u * (3 - 2 * u);
 // 黑棋在南邊（玩家這一側），所以由南往北看：左邊是 h 線，最遠的是第一列
 const cell = (f, r) => [BX + (3.5 - f) * CW, BZ + (r - 3.5) * CW];

@@ -1,10 +1,10 @@
 // 白棋：每種棋子用自己的走法攻擊（方向固定在東西南北與斜角，地上會先亮格子）
-import { kneel } from './poise.js?v=9f01ff2f'; import { power, best } from './stats.js?v=9f01ff2f';
-import * as T from './three.js?v=9f01ff2f';
-import { scene, M, W, gm, floorY, blocked, move, ray, DYN } from './world.js?v=9f01ff2f';
-import { G, S, HARD, BHP, clamp, damp, angd } from './state.js?v=9f01ff2f';
-import * as F0 from './fx.js?v=9f01ff2f'; import * as VF from './vfx.js?v=9f01ff2f'; const F = F0, big = e => e.t.king || e.t.elite ? VF : F0;
-import { sfx } from './audio.js?v=9f01ff2f';
+import { kneel } from './poise.js?v=3dd79154'; import { power, best } from './stats.js?v=3dd79154';
+import * as T from './three.js?v=3dd79154';
+import { scene, M, W, gm, floorY, blocked, move, ray, DYN } from './world.js?v=3dd79154';
+import { G, S, HARD, BHP, clamp, damp, angd } from './state.js?v=3dd79154';
+import * as F0 from './fx.js?v=3dd79154'; import * as VF from './vfx.js?v=3dd79154'; const F = F0, big = e => e.t.king || e.t.elite ? VF : F0;
+import { sfx } from './audio.js?v=3dd79154';
 const { R } = F, V = T.Vector3, H = Math.PI / 4;
 export const TY = {
   pawn: { n: '白兵', hp: 34, s: 0.0165, r: 0.6, v: 3.6, g: 12, see: 30, dirs: [1, 3, 5, 7] }, knight: { n: '白騎士', hp: 80, s: 0.0185, r: 0.7, v: 4.2, g: 30, see: 36, dirs: [] }, bishop: { n: '白主教', hp: 60, s: 0.0180, r: 0.62, v: 3.8, g: 28, see: 42, dirs: [1, 3, 5, 7] },
@@ -69,7 +69,7 @@ export class Foe {
     if (this.barT > 0) this.barT -= dt;
   }
   ai(D, go, act) {
-    const p = G.p, t = this.t, [a, er] = t.dirs.length ? this.pick() : [0, 0], rdy = this.cd <= 0; const near = k => go(p.x - Math.sin(a) * k, p.z - Math.cos(a) * k, t.v * (D > 9 ? 1.35 : 1));
+    const p = G.p, t = this.t, [a, er] = t.dirs.length ? this.pick() : [0, 0], rdy = this.cd <= 0 && (t.king || t.elite || this.boss || G.en.reduce((n, e) => n + (e !== this && !e.dead && (e.st === 'wind' || e.st === 'act')), 0) < 4); const near = k => go(p.x - Math.sin(a) * k, p.z - Math.cos(a) * k, t.v * (D > 9 ? 1.35 : 1));
     switch (this.ty) {
       case 'pawn': if (rdy && D < 5 && er < 0.36) { this.wind(0.58, a); this.strip(a, 5.2, 2.0, this.wt, 0.4); } else near(D > 7 ? 4 : 3.2); break;
       case 'knight': if (rdy && D < 17) { const c = clamp(D / 2.236, 1.6, 6.5), px = p.x + p.vx * 0.45, pz = p.z + p.vz * 0.45; let b = null, bd = 1e9; for (const [i, j] of [[1, 2], [2, 1], [-1, 2], [-2, 1], [1, -2], [2, -1], [-1, -2], [-2, -1]]) { const x = this.x + i * c, z = this.z + j * c, d = Math.hypot(x - px, z - pz); if (d < bd && !blocked(x, z, this.r) && floorY(x, z) > -0.4) { bd = d; b = [x, z, i, j]; } } if (b) { this.to = b; this.wind(0.72, Math.atan2(b[0] - this.x, b[1] - this.z)); const n = Math.abs(b[2]) + Math.abs(b[3]); void n; this.W.push(F.warn({ x: b[0], z: b[1], w: 6.4, t: this.wt + 0.5, shape: 0 })); const lx = b[2] * c, lz = b[3] * c; for (let i = 1; i < 3; i++) { const f = Math.abs(b[2]) > 1; this.W.push(F.warn({ x: this.x + (f ? lx * i / 2 : 0), z: this.z + (f ? 0 : lz * i / 2), w: c * 0.6, t: this.wt, a: 0.45 })); } } } else go(p.x - this.dx / D * 9, p.z - this.dz / D * 9, t.v); break;

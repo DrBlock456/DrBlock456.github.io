@@ -1,6 +1,6 @@
 // 兩個表面剛好貼在同一個平面上時，顯示卡分不出前後，畫面會出現一條條閃爍的橫紋。
 // 場景建好後跑一次：方塊往內縮一點點錯開；其他形狀照 sepdata.js 的清單移開
-import * as T from './three.js?v=9f01ff2f'; import { NUDGE } from './sepdata.js?v=9f01ff2f';
+import * as T from './three.js?v=3dd79154'; import { NUDGE } from './sepdata.js?v=3dd79154';
 const done = new WeakSet(), { abs, min, max, hypot, floor, round } = Math, C = 4, GAP = 0.006, EPS = 0.0055;
 const isBox = g => { const P = g.attributes.position; if (P.count !== 24 || !g.index || g.index.count !== 36) return 0; const S = [abs(P.getX(0)), abs(P.getY(0)), abs(P.getZ(0))]; for (let i = 1; i < 24; i++) if (abs(abs(P.getX(i)) - S[0]) > 1e-4 || abs(abs(P.getY(i)) - S[1]) > 1e-4 || abs(abs(P.getZ(i)) - S[2]) > 1e-4) return 0; return S.map(v => v * 2); };
 const solid = m => m && !Array.isArray(m) && !m.transparent && m.depthWrite && !m.polygonOffset && !m.isShaderMaterial;

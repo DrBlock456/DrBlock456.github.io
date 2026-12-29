@@ -1,9 +1,9 @@
 // 大教堂接到遊戲裡的部分：大門、祭壇後的門、前庭的門、星夜主教、插在祭壇前的星爐
-import * as T from './three.js?v=9f01ff2f';
-import { gm, lam } from './world.js?v=9f01ff2f'; import { G, S } from './state.js?v=9f01ff2f'; import * as F from './vfx.js?v=9f01ff2f'; import { sfx } from './audio.js?v=9f01ff2f';
-import { P } from './hero.js?v=9f01ff2f'; import { olMesh } from './foes.js?v=9f01ff2f'; import { need } from './kit.js?v=9f01ff2f'; import { stones } from './trove.js?v=9f01ff2f';
-import { makeLair, LAIR } from './lair.js?v=9f01ff2f'; import { mesh } from './wild.js?v=9f01ff2f'; import './starbishop.js?v=9f01ff2f';
-import { CH } from './dun/night_church.js?v=9f01ff2f'; import { solid } from './dun/night_kit.js?v=9f01ff2f';
+import * as T from './three.js?v=3dd79154';
+import { gm, lam } from './world.js?v=3dd79154'; import { G, S } from './state.js?v=3dd79154'; import * as F from './vfx.js?v=3dd79154'; import { sfx } from './audio.js?v=3dd79154';
+import { P } from './hero.js?v=3dd79154'; import { olMesh } from './foes.js?v=3dd79154'; import { need } from './kit.js?v=3dd79154'; import { stones } from './trove.js?v=3dd79154';
+import { makeLair, LAIR } from './lair.js?v=3dd79154'; import { mesh } from './wild.js?v=3dd79154'; import './starbishop.js?v=3dd79154';
+import { CH } from './dun/night_church.js?v=3dd79154'; import { solid } from './dun/night_kit.js?v=3dd79154';
 const { sin, cos, min, max, abs, sqrt, PI } = Math, R = F.R;
 // 一扇木門：half＝尖拱門的半邊，不然就是整扇
 export function leaf(mats, w, sp, half) {
@@ -25,14 +25,13 @@ export function church(d, D) {
   const W = [X, Y + 0.04, -173.4]; let sh = null; const show = () => { if (sh) sh.visible = !!S.wild.lstar && !got.censer; }; need('censer').then(() => { const a = new T.Group(), q = new T.Mesh(gm('censer'), lam('censer')); q.castShadow = true; a.add(q, olMesh('censer', 0.8)); a.scale.setScalar(0.0138); a.rotation.x = -PI / 2; const g = sh = new T.Group(); g.add(a); g.position.set(W[0], W[1] + 1.55, W[2]); g.rotation.set(0.07, 0.6, 0.05); sc.add(g); show(); });
   const take = () => { if (got.censer) return; got.censer = 1; show(); D.save(); D.api.weapon('censer'); };
   const won = (_, x, y, z) => { S.wild.lstar = 1; S.kills++; G.drop(x, y + 1, z, LAIR.star.g); stones(6, x, y + 0.8, z); D.api.store(); D.api.area('星夜主教　倒下'); sfx('win'); show(); };
-  const e = S.wild.lstar ? null : makeLair('star', { x: X, y: Y + 0.04, z: -171.6, R: 14 }, sc, won, { a: PI }); if (e) { e.g.visible = true; e.pose(0); }
+  const mk = () => { const e = makeLair('star', { x: X, y: Y + 0.04, z: -171.6, R: 14 }, sc, won, { a: PI }); e.g.visible = true; e.pose(0); return e; }; let e = S.wild.lstar ? null : mk();
   const open = (k, s) => { got[k] = 1; doors[k].on = 1; sfx(s); D.save(); };
   return {
-    enter: show, e, doors,
+    enter: show, get e() { return e; }, doors, again() { S.wild.lstar = 0; if (e) { e.dead = false; e.reset(); e.g.visible = true; } else e = mk(); show(); return [X, Y + 0.05, -152, PI]; },
     opts(q) {
       if (!got.cgate) q(X, Y, -128.6, 4, '推開大教堂的門', () => open('cgate', 'gate2')); if (S.wild.lstar && !got.censer) q(...W, 2.4, '拿起星爐', take);
       if (!got.cback) q(CH.ex, Y, -180.4, 2.2, S.wild.lstar ? '打開祭壇後面的門' : '查看祭壇後面的門', () => { if (!S.wild.lstar) { sfx('no'); return G.toast('門鎖著。鑰匙掛在主教的腰上'); } open('cback', 'gate2'); });
-      q(CH.hatch[0], Y, CH.hatch[1], 2.6, '查看地上的鐵柵', () => { sfx('no'); G.toast('鐵柵從下面鎖著。很深的地方有水聲'); });
     },
     step(dt) {
       for (const k in doors) { const q = doors[k]; if (got[k] && q.k < 1) { q.k = q.on ? min(1, q.k + dt / q.T) : 1; q.set(); if (q.on && k === 'cgate' && q.k < 0.95) { G.shake = max(G.shake || 0, 0.10); if (Math.random() < dt * 16) F.puff(X + R(-2.6, 2.6), Y + 0.2, -130.6 + R(-0.6, 0.6), 1, { s: 0.7, a: 0.35, c: [0.42, 0.44, 0.50] }); } } }

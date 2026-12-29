@@ -1,8 +1,8 @@
 // 王城：城牆、城門、牆裡的守衛廊、城門前庭，還有後面的內城外觀
-import * as T from '../three.js?v=9f01ff2f';
-import { sin, cos, abs, min, max, PI, round, rnd, seed, at, quad, tri, box, geo, prism, solid, carve, lerp } from './night_kit.js?v=9f01ff2f';
-import { LAMP, setLO, setLK, memo, mat4, pane, slab, gable, wallLamp, win, archway, pin, lamp, tower, hall, statue, chunk, bowl, style } from './night_city.js?v=9f01ff2f';
-import { wall, hang, shelf, table } from './night_upper.js?v=9f01ff2f';
+import * as T from '../three.js?v=3dd79154';
+import { sin, cos, abs, min, max, PI, round, rnd, seed, at, quad, tri, box, geo, prism, solid, carve, lerp } from './night_kit.js?v=3dd79154';
+import { LAMP, setLO, setLK, memo, mat4, pane, slab, gable, wallLamp, win, archway, pin, lamp, tower, hall, statue, chunk, bowl, style } from './night_city.js?v=3dd79154';
+import { wall, hang, shelf, table } from './night_upper.js?v=3dd79154'; import { shell, inner as rooms } from './night_inner.js?v=3dd79154'; import { throne } from './night_throne.js?v=3dd79154';
 export const CT = { x: 24, y: 34, z0: -258, z1: -218, ex: -57.3, qx: -20, gx: [-59.3, -18], gz: [-215, -210], home: 9.6 };
 const Y = CT.y, X = CT.x, Z0 = CT.z0, Z1 = CT.z1, F = Y + .04, ZC = (Z0 + Z1) / 2;
 export function castle() {
@@ -14,7 +14,7 @@ export function castle() {
   // 碰撞
   const S = (a, b, c, d, y0 = Y, y1 = Y + 16) => solid(a, b, y0, y1, c, d); S(-92, 92, Z1, -204, Y - 6, Y); S(-92, CT.gx[0], Z1, -204); S(CT.gx[1], -4.8, Z1, -204); S(4.8, 92, Z1, -204); S(CT.gx[0], CT.gx[1], Z1, -204, Y + 5.6); S(CT.gx[0], CT.ex - 1.9, CT.gz[1], -204); S(CT.ex + 1.9, CT.gx[1], CT.gz[1], -204); S(CT.ex - 1.9, CT.ex + 1.9, CT.gz[1], -204, Y + 4.95);
   for (const q of [-1, 1]) for (let i = 0; i < 4; i++) solid(q * (22 + i * 22) - 4.6, q * (22 + i * 22) + 4.6, Y - 4, Y + 24, -208.6, -199.4, { r: 4.6, cx: q * (22 + i * 22), cz: -204 }); S(-9, -4.8, -212, -200, Y, Y + 26); S(4.8, 9, -212, -200, Y, Y + 26); S(-4.8, 4.8, -212, -200, Y + 15.6, Y + 26); for (const q of [-1, 1]) solid(q * 11 - 5.6, q * 11 + 5.6, Y - 4, Y + 30, -206.6, -195.4, { r: 5.6, cx: q * 11, cz: -201 });
-  inner(); setLO(0); setLK(.95); gate(); gallery(); court(); setLO(1); setLK(1); style();
+  inner(); setLO(0); setLK(.95); gate(); gallery(); court(); rooms(); throne(); setLO(1); setLK(1); style();
 }
 // ---- 城門洞：一條長長的尖拱 ----
 function gate() {
@@ -56,8 +56,8 @@ function court() {
 }
 // ---- 內城的外觀：左右高、中間低，把後面的石王讓出來 ----
 function inner() {
-  at(0, 0, 0); for (const s of [-1, 1]) { box('wall', min(s * X, s * 76), max(s * X, s * 76), Y, Y + 26, -320, Z1, { b: .8, top: 'pave' }); solid(s * X, s * 76, Y, Y + 26, -320, Z1); box('wall', min(s * 76, s * 92), max(s * 76, s * 92), Y, Y + 10, -320, Z1, { b: .8, top: 'pave' }); solid(s * 76, s * 92, Y, Y + 10, -320, Z1); } box('wall', -X, X, Y, Y + 26, -320, Z0, { b: .8, top: 'pave' }); solid(-X, X, Y, Y + 26, -320, Z0);
+  shell();
   for (const s of [-1, 1]) { hall(s * 37.6, Y + 16, -240, 20, 44, 26); hall(s * 60, Y + 10, -226, 15, 34, 20); tower(s * 50, Y + 10, -224, 5.6, 50, { sp: 32 }); tower(s * 74, Y + 6, -230, 5.4, 44, { sp: 28 }); tower(s * 58, Y + 20, -262, 8.5, 84, { sp: 54 }); tower(s * 84, Y + 10, -270, 6.4, 62, { sp: 40 }); tower(s * 33, Y + 24, -274, 5.4, 52, { sp: 36 }); tower(s * 19, Y + 16, -264, 3.6, 34, { sp: 22 }); }
-  hall(0, Y + 14, -285, 28, 50, 30); // 王座廳
+  hall(0, Y + 26, -285, 28, 50, 30); // 王座廳
   for (const s of [-1, 1]) { at(0, 0, 0); for (let i = 0; i < 10; i++) { const a = i / 10, b = (i + 1) / 10, X_ = t => s * lerp(38, 52, t), y = 92, p = [X_(a), X_(b)].sort((m, n) => m - n); box('trim', p[0], p[1], y - 1.2 - abs(a - .5) * 3, y, -266, -262, { s: 3 }); } } at(0, 0, 0);
 }

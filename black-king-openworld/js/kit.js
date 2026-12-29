@@ -1,10 +1,10 @@
 // 武器的取得與裝備欄：鐵匠鋪、插在石堆上的名器、兩格快捷欄
-import * as T from './three.js?v=9f01ff2f';
-import { scene, W, M, DYN, gm, lam, floorY, blocked } from './world.js?v=9f01ff2f';
-import { loadModel } from './model.js?v=9f01ff2f'; import { RELIC } from './relic.js?v=9f01ff2f';
-import { G, S } from './state.js?v=9f01ff2f';
-import { olMesh } from './foes.js?v=9f01ff2f';
-import * as F from './fx.js?v=9f01ff2f'; import { sfx } from './audio.js?v=9f01ff2f'; import * as H from './hero.js?v=9f01ff2f'; import { MW, SK } from './arms.js?v=9f01ff2f'; import * as Q from './stats.js?v=9f01ff2f'; import { KEY_IC, KEYQ, STONE_IC } from './trove.js?v=9f01ff2f';
+import * as T from './three.js?v=3dd79154';
+import { scene, W, M, DYN, gm, lam, floorY, blocked } from './world.js?v=3dd79154';
+import { loadModel } from './model.js?v=3dd79154'; import { RELIC } from './relic.js?v=3dd79154';
+import { G, S } from './state.js?v=3dd79154';
+import { olMesh } from './foes.js?v=3dd79154';
+import * as F from './fx.js?v=3dd79154'; import { sfx } from './audio.js?v=3dd79154'; import * as H from './hero.js?v=3dd79154'; import { MW, SK } from './arms.js?v=3dd79154'; import * as Q from './stats.js?v=3dd79154'; import { KEY_IC, KEYQ, STONE_IC } from './trove.js?v=3dd79154';
 const { P } = H, V = T.Vector3, { R } = F;
 export const info = k => H.WP[k] || MW[k], isGun = k => !!H.WP[k], has = k => isGun(k) ? S.weapons.includes(k) : S.mel.includes(k);
 export const ic = (k, c = '') => `<i class="ic i-${k} ${c}"></i>`;
@@ -19,8 +19,8 @@ export async function gain(k, say, got) {
   await new Promise(ok => A.panel(`<h3>帶上${q.n}？</h3><p style="text-align:center">快捷欄滿了，要換下哪一把？換下的會收進裝備欄，隨時可以換回來。</p>${e.s.map((o, i) => `<button data-a="${i}" class="wr">${ic(o)}<span>換下${info(o).n}</span></button>`).join('')}<button data-a="x" class="go">先收著</button>`, a => { if (a !== 'x') { e.s[+a] = k; e.i = +a; H.sync(); } A.store(); A.closeP(); ok(); }));
 }
 // ---- 裝備欄：左邊兩格快捷欄，中間所有武器，右邊說明。點一下或拖過去就換 ----
-const GUNS = ['gun1', 'gun2', 'gun3', 'gun4', 'gun5', 'gun6', 'gun7', 'gun8', 'gun9'], MELS = ['knife', 'longsword', 'dagger', 'katana', 'greatsword', 'ultra', 'hammer', 'sword', 'scythe', 'spear', 'glaive', 'coffin', 'lampstaff', 'oath', 'khopesh', 'pick', 'maul', 'needle', 'censer', 'bastion'];
-const RT = { bastion: [5, 1, 4], censer: [4, 3, 4], gun9: [4, 2, 5], maul: [5, 1, 4], needle: [3, 5, 4], gun1: [4, 2, 2], gun2: [5, 1, 5], gun3: [3, 5, 1], gun4: [5, 1, 4], gun5: [3, 5, 2], gun6: [3, 3, 5], gun7: [4, 5, 4], gun8: [3, 2, 3], longsword: [2, 4, 2], knife: [1, 5, 1], dagger: [1, 5, 1], katana: [3, 4, 3], greatsword: [4, 2, 4], ultra: [5, 1, 5], hammer: [5, 1, 3], sword: [3, 4, 2], scythe: [3, 3, 3], spear: [3, 5, 4], glaive: [4, 2, 4], coffin: [5, 1, 4], lampstaff: [4, 3, 4], oath: [3, 4, 3], khopesh: [4, 3, 3], pick: [5, 1, 4] };
+const GUNS = ['gun1', 'gun2', 'gun3', 'gun4', 'gun5', 'gun6', 'gun7', 'gun8', 'gun9'], MELS = ['knife', 'longsword', 'dagger', 'katana', 'greatsword', 'ultra', 'hammer', 'sword', 'scythe', 'spear', 'glaive', 'coffin', 'lampstaff', 'oath', 'khopesh', 'pick', 'maul', 'needle', 'censer', 'bastion', 'elder'];
+const RT = { elder: [5, 2, 5], bastion: [5, 1, 4], censer: [4, 3, 4], gun9: [4, 2, 5], maul: [5, 1, 4], needle: [3, 5, 4], gun1: [4, 2, 2], gun2: [5, 1, 5], gun3: [3, 5, 1], gun4: [5, 1, 4], gun5: [3, 5, 2], gun6: [3, 3, 5], gun7: [4, 5, 4], gun8: [3, 2, 3], longsword: [2, 4, 2], knife: [1, 5, 1], dagger: [1, 5, 1], katana: [3, 4, 3], greatsword: [4, 2, 4], ultra: [5, 1, 5], hammer: [5, 1, 3], sword: [3, 4, 2], scythe: [3, 3, 3], spear: [3, 5, 4], glaive: [4, 2, 4], coffin: [5, 1, 4], lampstaff: [4, 3, 4], oath: [3, 4, 3], khopesh: [4, 3, 3], pick: [5, 1, 4] };
 const isR = k => !!Q.RINGS[k];
 // 裝備欄共用的格子：左邊兩把武器、兩枚戒指；中間是全部的武器和戒指
 const LEFT = (e, sel) => [0, 1].map(i => { const k = e.s[i]; return `<button data-a="s${i}" data-w="${k || ''}" class="sl ${sel === i ? 'on' : ''}"><kbd>${i + 1}</kbd>${k ? ic(k) : '<i class="ic no"></i>'}<span>${k ? info(k).n + Q.plus(k) : '空格'}</span></button>`; }).join('') + `<div class="rs">${[0, 1].map(i => { const k = S.rw[i]; return `<button data-a="r${i}" class="rl ${sel === 'r' + i ? 'on' : ''}">${k ? Q.ringIcon(k) : '<i class="ic rg no"></i>'}<span>${k ? Q.RINGS[k].n : '戒指'}</span></button>`; }).join('')}</div>`;
@@ -54,12 +54,12 @@ addEventListener('pointerdown', e => { const b = e.target.closest?.('.card.eq [d
 addEventListener('pointermove', e => { if (!drag.k || e.pointerId !== drag.id) return; if (!drag.g) { if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 9) return; drag.g = document.createElement('div'); drag.g.className = 'dg'; drag.g.innerHTML = ic(drag.k); document.body.append(drag.g); } drag.g.style.transform = `translate(${e.clientX}px,${e.clientY}px) translate(-50%,-50%)`; const s = document.elementFromPoint(e.clientX, e.clientY)?.closest('.eqs .sl'); for (const q of document.querySelectorAll('.eqs .sl')) q.classList.toggle('dr', q === s); });
 const drop = e => { if (e.pointerId !== drag.id) return; const k = drag.k, g = drag.g; drag.k = drag.g = null; if (!g) return; g.remove(); drag.t = performance.now(); const s = e.type === 'pointerup' && document.elementFromPoint(e.clientX, e.clientY)?.closest('.eqs .sl'); if (s) drag.done(k, +s.dataset.a[1]); }; addEventListener('pointerup', drop); addEventListener('pointercancel', drop);
 // ---- 模型在背景慢慢下載 ----
-const LIST = ['smith', 'cairn', 'longsword', 'dagger', 'katana', 'greatsword', 'ultra', 'hammer', 'gun6', 'scythe', 'spear', 'glaive', 'gun7b', 'gun7', 'gun8', 'coffin', 'lampstaff', 'oath', 'khopesh', 'pick', 'gun9', 'maul', 'needle', 'censer', 'bastion'], P_ = {}, wait = [];
+const LIST = ['smith', 'cairn', 'longsword', 'dagger', 'katana', 'greatsword', 'ultra', 'hammer', 'gun6', 'scythe', 'spear', 'glaive', 'gun7b', 'gun7', 'gun8', 'coffin', 'lampstaff', 'oath', 'khopesh', 'pick', 'gun9', 'maul', 'needle', 'censer', 'bastion', 'elder'], P_ = {}, wait = [];
 export const need = k => P_[k] ??= (async () => { if (k === 'gun7') await need('gun7b'); if (!M[k] && LIST.includes(k)) M[k] = RELIC[k] ? RELIC[k]() : await loadModel(k); if (info(k)) H.addGuns([k]); else if (!M[k]) return; })().catch(() => { delete P_[k]; });
 export async function loadArms() { for (const k of [...(S.eq?.s || []), ...LIST]) if (LIST.includes(k)) { await need(k); if (M[k]) for (let i = wait.length - 1; i >= 0; i--) if (wait[i].n.every(q => M[q])) wait.splice(i, 1)[0].f(); } }
 const when = (n, f) => { if (n.every(q => M[q])) f(); else wait.push({ n, f }); };
 // ---- 鐵匠鋪 ----
-const SHOP = { gun1: 120, dagger: 150, longsword: 200, katana: 450, greatsword: 550, hammer: 800, ultra: 950, gun6: 1200 }, LORE = { sword: ['冰晶聖劍'], scythe: ['血鐮刀'], spear: ['龍膽亮銀槍'], glaive: ['鬼龍斬月刀'], gun8: ['毒龍涎'], coffin: ['裂棺巨斧'], lampstaff: ['送葬燈杖'], oath: ['斷誓軍刀'], khopesh: ['殘月彎刀'], pick: ['開山鎬'], gun9: ['墜星弓'], maul: ['鐘匠巨槌'], needle: ['星針'], censer: ['星爐'], bastion: ['雙城'], gun7: ['蜂王加特林'] };
+const SHOP = { gun1: 120, dagger: 150, longsword: 200, katana: 450, greatsword: 550, hammer: 800, ultra: 950, gun6: 1200 }, LORE = { sword: ['冰晶聖劍'], scythe: ['血鐮刀'], spear: ['龍膽亮銀槍'], glaive: ['鬼龍斬月刀'], gun8: ['毒龍涎'], coffin: ['裂棺巨斧'], lampstaff: ['送葬燈杖'], oath: ['斷誓軍刀'], khopesh: ['殘月彎刀'], pick: ['開山鎬'], gun9: ['墜星弓'], maul: ['鐘匠巨槌'], needle: ['星針'], censer: ['星爐'], bastion: ['雙城'], elder: ['初王大劍'], gun7: ['蜂王加特林'] };
 async function smith() {
   if (!S.talk.sm) { S.talk.sm = 1; await A.talk('黑鐵匠', ['陛下！爐子還熱著，我一直等您回來。', '架上的都是我打的，從匕首到特大劍都有，付得起就拿走。', '更好的武器我打不出來。牠們散在各地，我把聽到的傳聞都記在牆上了。']); A.store(); } shop();
 }

@@ -1,11 +1,11 @@
 // 由草圖轉成的關卡（自動產生）
-import { makeChest, OPEN } from '../chest.js?v=9f01ff2f';
-import * as T from '../three.js?v=9f01ff2f';
-import { ROOM, PLAT, RAMP, LAD, GEAR, MOV, AXE, CRUSH, ROLL, PLATE, FRAG, DROP, FIRE, SWITCH, CHEST, TORCH, WALL, COL, HOLE, GATE, SPIRE, SHELF, VENT, SURGE, MAPS, ELITE, BLOCK, ROOF } from './castle_level.js?v=9f01ff2f';
-import { makeSky } from '../sky.js?v=9f01ff2f';
-import { banner } from '../deco.js?v=9f01ff2f';
-import { uniforms } from '../world.js?v=9f01ff2f';
-import { L as LT } from '../shade.js?v=9f01ff2f';
+import { makeChest, OPEN } from '../chest.js?v=3dd79154';
+import * as T from '../three.js?v=3dd79154';
+import { ROOM, PLAT, RAMP, LAD, GEAR, MOV, AXE, CRUSH, ROLL, PLATE, FRAG, DROP, FIRE, SWITCH, CHEST, TORCH, WALL, COL, HOLE, GATE, SPIRE, SHELF, VENT, SURGE, MAPS, ELITE, BLOCK, ROOF } from './castle_level.js?v=3dd79154';
+import { makeSky } from '../sky.js?v=3dd79154';
+import { banner } from '../deco.js?v=3dd79154';
+import { uniforms } from '../world.js?v=3dd79154';
+import { L as LT } from '../shade.js?v=3dd79154';
 export default function (H) {
 
 

@@ -1,8 +1,8 @@
 // 鎖定敵人：鏡頭跟著牠、主角面向牠；左右快速一撥就換下一個；打倒了就解除，不會自己轉去找下一個
-import * as T from './three.js?v=e0859b3e';
-import { G, clamp, angd } from './state.js?v=e0859b3e';
-import { W, ray } from './world.js?v=e0859b3e';
-import { P, cam, WP } from './hero.js?v=e0859b3e'; import { sfx } from './audio.js?v=e0859b3e';
+import * as T from './three.js?v=104230d5';
+import { G, clamp, angd } from './state.js?v=104230d5';
+import { W, ray } from './world.js?v=104230d5';
+import { P, cam, WP } from './hero.js?v=104230d5'; import { sfx } from './audio.js?v=104230d5';
 const V = T.Vector3, v = new V(), o = new V(), s = new V(), HOLD = 2.2; let fl = 0, cd = 0, hid = 0, tk = 0, rec = 0, nxt = 0, vp = 0.16, dot, last; // vp：鎖定時鏡頭的俯角，跟平常走路時一樣
 // 還沒現身的敵人不能鎖：睡著的、躲在水裡的、裝死還沒起身的、假裝成寶箱的
 const ok = e => !e.dead && !e.e?.hid && !e.mute && e.st !== 'sleep' && e.st !== 'spawn' && e.on !== false && !(e.e?.nk === 'sham' && !e.e.wk);

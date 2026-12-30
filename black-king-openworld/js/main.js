@@ -1,38 +1,38 @@
 // 主程式：載入、任務、互動、操作、介面、主迴圈
-import { buffs } from './buffs.js?v=e0859b3e';
-import { wayN } from './dun/way.js?v=e0859b3e';
-import { bindNight } from './nightx.js?v=e0859b3e'; import { bindLift, nightGate, stepLift } from './nightlift.js?v=e0859b3e';
-import { stepPoise } from './poise.js?v=e0859b3e'; import { initImpact, stepImpact } from './impact.js?v=e0859b3e';
-import * as T from './three.js?v=e0859b3e';
-import { L } from './shade.js?v=e0859b3e';
-import { post } from './post.js?v=e0859b3e';
-import { GR, A2C } from './flora.js?v=e0859b3e';
-import { loadWorld, loadNorth, loadPalace, loadVoid, NN, setRealm, showRealm, updateWorld, SHD, scene, W, M, sun, floorY, groundY, blocked, DYN, gm, lam, uniforms, ray } from './world.js?v=e0859b3e';
-import { loadModel } from './model.js?v=e0859b3e';
-import { G, S, OPT, setSave, newSave, load, store, hasSave, saveOpt, clamp, angd, testKey } from './state.js?v=e0859b3e';
-import * as F from './fx.js?v=e0859b3e'; import { initVfx, stepVfx, stepBoss, setQ } from './vfx.js?v=e0859b3e';
-import { Foe, olMesh, TY } from './foes.js?v=e0859b3e';
-import { Dragon } from './dragon.js?v=e0859b3e';
-import { Mech } from './mech.js?v=e0859b3e';
-import { Sov } from './sov.js?v=e0859b3e';
-import { God } from './god.js?v=e0859b3e';
-import { GraveBishop } from './gravebishop.js?v=e0859b3e'; import { FERRY } from './cellar.js?v=e0859b3e';
-import { Warden } from './warden.js?v=e0859b3e';
-import { TILES, PATHS, VX, VZ, VF, ISLE, ARENA, isV, inVoid, buildVoid, updateVoid, mirrorGate, setSafe, vmp, drawMap, SEAL } from './void.js?v=e0859b3e';
-import * as H from './hero.js?v=e0859b3e'; import * as LK from './lockon.js?v=e0859b3e'; import * as Q from './stats.js?v=e0859b3e'; import { what, POT, ESS, CAGEPOT, MAXPOT } from './loot.js?v=e0859b3e'; import { WILD, bindWild, stepWild, wildNear } from './wild.js?v=e0859b3e'; import { VIAL_IC, ESS_IC, MAXESS } from './flask.js?v=e0859b3e'; import { bindTrove, vialGain, essGain, stones, keyGain, ringRise, ringGain } from './trove.js?v=e0859b3e';
-import { SK, MW, skill, price } from './arms.js?v=e0859b3e';
-import { kit } from './bag.js?v=e0859b3e'; import { need, gain, grant, info, ic, buildKit, updateKit, loadArms, spots } from './kit.js?v=e0859b3e';
-import { D, DUN, isD, dn, sealed as lostIn } from './dungeon.js?v=e0859b3e';
-import { flames } from './skin.js?v=e0859b3e';
-import * as Rite from './rite.js?v=e0859b3e'; import { separate, parts } from './sep.js?v=e0859b3e';
-import { makeChest, OPEN } from './chest.js?v=e0859b3e';
-import { LAMPS } from './deco.js?v=e0859b3e';
-import { ISL, PIT, GAL, CEL, VAULT, NOOK, NIGHT, LFT, mouth } from './pit.js?v=e0859b3e';
-import { stepMate, podium, doors } from './mate.js?v=e0859b3e';
-import { stepMirror, sill, reflectOut, mg } from './mirrorgate.js?v=e0859b3e';
-import { buildPuzzles, stepPuzzles, sealed, goalPos, goalText, sign, fail } from './puzzle.js?v=e0859b3e';
-import { northPos, northText } from './north.js?v=e0859b3e';
-import { sfx, initAudio, music, vol } from './audio.js?v=e0859b3e';
+import { buffs } from './buffs.js?v=104230d5';
+import { wayN } from './dun/way.js?v=104230d5';
+import { bindNight } from './nightx.js?v=104230d5'; import { bindLift, nightGate, stepLift } from './nightlift.js?v=104230d5';
+import { stepPoise } from './poise.js?v=104230d5'; import { initImpact, stepImpact } from './impact.js?v=104230d5';
+import * as T from './three.js?v=104230d5';
+import { L } from './shade.js?v=104230d5';
+import { post } from './post.js?v=104230d5';
+import { GR, A2C } from './flora.js?v=104230d5';
+import { loadWorld, loadNorth, loadPalace, loadVoid, NN, setRealm, showRealm, updateWorld, SHD, scene, W, M, sun, floorY, groundY, blocked, DYN, gm, lam, uniforms, ray } from './world.js?v=104230d5';
+import { loadModel } from './model.js?v=104230d5';
+import { G, S, OPT, setSave, newSave, load, store, hasSave, saveOpt, clamp, angd, testKey } from './state.js?v=104230d5';
+import * as F from './fx.js?v=104230d5'; import { initVfx, stepVfx, stepBoss, setQ } from './vfx.js?v=104230d5';
+import { Foe, olMesh, TY } from './foes.js?v=104230d5';
+import { Dragon } from './dragon.js?v=104230d5';
+import { Mech } from './mech.js?v=104230d5';
+import { Sov } from './sov.js?v=104230d5';
+import { God } from './god.js?v=104230d5';
+import { GraveBishop } from './gravebishop.js?v=104230d5'; import { FERRY } from './cellar.js?v=104230d5';
+import { Warden } from './warden.js?v=104230d5';
+import { TILES, PATHS, VX, VZ, VF, ISLE, ARENA, isV, inVoid, buildVoid, updateVoid, mirrorGate, setSafe, vmp, drawMap, SEAL } from './void.js?v=104230d5';
+import * as H from './hero.js?v=104230d5'; import * as LK from './lockon.js?v=104230d5'; import * as Q from './stats.js?v=104230d5'; import { what, POT, ESS, CAGEPOT, MAXPOT } from './loot.js?v=104230d5'; import { WILD, bindWild, stepWild, wildNear } from './wild.js?v=104230d5'; import { VIAL_IC, ESS_IC, MAXESS } from './flask.js?v=104230d5'; import { bindTrove, vialGain, essGain, stones, keyGain, ringRise, ringGain } from './trove.js?v=104230d5';
+import { SK, MW, skill, price } from './arms.js?v=104230d5';
+import { kit } from './bag.js?v=104230d5'; import { need, gain, grant, info, ic, buildKit, updateKit, loadArms, spots } from './kit.js?v=104230d5';
+import { D, DUN, isD, dn, sealed as lostIn } from './dungeon.js?v=104230d5';
+import { flames } from './skin.js?v=104230d5';
+import * as Rite from './rite.js?v=104230d5'; import { separate, parts } from './sep.js?v=104230d5';
+import { makeChest, OPEN } from './chest.js?v=104230d5';
+import { LAMPS } from './deco.js?v=104230d5';
+import { ISL, PIT, GAL, CEL, VAULT, NOOK, NIGHT, LFT, mouth } from './pit.js?v=104230d5';
+import { stepMate, podium, doors } from './mate.js?v=104230d5';
+import { stepMirror, sill, reflectOut, mg } from './mirrorgate.js?v=104230d5';
+import { buildPuzzles, stepPuzzles, sealed, goalPos, goalText, sign, fail } from './puzzle.js?v=104230d5';
+import { northPos, northText } from './north.js?v=104230d5';
+import { sfx, initAudio, music, vol } from './audio.js?v=104230d5';
 const { P, cam } = H, { R } = F, V = T.Vector3, $ = s => document.querySelector(s), X = x => (x - 1200) * 0.6, Z = y => (y - 1400) * 0.6;
 const FN = { shore: '破船灘', village: '黑兵村', millroad: '風車路口', hills: '石丘山口', canyonmouth: '峽谷入口', river: '河岸廢墟', gateroad: '龍門古道', eastcape: '東岬', northbank: '北岸橋頭', townroad: '溪谷小路', bordercamp: '邊境營地', labroad: '齒輪小徑', citygate: '王城門前', courtyard: '王城中庭', hallroad: '王宮長廊', moonpath: '月影小徑', thronestep: '王座階前', voidshore: '鏡之岸', voidhub: '碎格渡口', voidheart: '深淵階前', jailgate: '監牢門前' }; for (const k in DUN) for (let i = 0; i < DUN[k].fires; i++) FN[k + ':' + i] = DUN[k].fn ? `${DUN[k].n}．${DUN[k].fn[i]}` : i ? `${DUN[k].n}．第${'一二三四五六七八九十'[i - 1]}營火` : `${DUN[k].n}．入口`;
 const mx_ = x => (x + VX) / 0.6 + 1200, mz_ = z => (z + VZ) / 0.6 + 1400, vc = k => [mx_(ISLE[k][0]), mz_(ISLE[k][1])];
@@ -376,13 +376,15 @@ const pb = {}, padZ = [0, 0, 0, 0], padB = []; let padOn = false, padA = 0, padC
 const ren = new T.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }); ren.toneMapping = T.CustomToneMapping;  ren.shadowMap.enabled = true; ren.shadowMap.type = T.PCFShadowMap; G.cam = new T.PerspectiveCamera(60, 1, 0.12, 1500); scene.add(G.cam);
 ren.setOpaqueSort((a, b) => a.groupOrder - b.groupOrder || a.renderOrder - b.renderOrder || (a.renderOrder === 0.4 ? a.object.userData.d - b.object.userData.d : a.material.id - b.material.id || a.z - b.z) || a.id - b.id);
 sun.castShadow = true; if (!post.test(ren)) for (const q of A2C) { q.alphaToCoverage = false; q.needsUpdate = true; }
-let pr = 1, vw = 1, vh = 1; function size() { vw = innerWidth; vh = innerHeight; ren.setPixelRatio(pr); ren.setSize(vw, vh, false); G.cam.aspect = vw / vh; G.cam.updateProjectionMatrix(); if (!D.k && !W.void && W.cull) W.cull(G.cam); } addEventListener('resize', size);
+let pr = 1, vw = 1, vh = 1; const cw = () => canvas.clientWidth || innerWidth || 1, ch = () => canvas.clientHeight || innerHeight || 1; function size() { vw = cw(); vh = ch(); ren.setPixelRatio(pr); ren.setSize(vw, vh, false); G.cam.aspect = vw / vh; G.cam.updateProjectionMatrix(); if (!D.k && !W.void && W.cull) W.cull(G.cam); } addEventListener('resize', size);
+// iPad 旋轉、分割畫面、切回遊戲時，resize 可能漏掉或拿到舊的尺寸：每一幀都跟畫布實際大小核對，不合就重算
+const fit = () => { if (cw() !== vw || ch() !== vh || Math.abs(G.cam.aspect - vw / vh) > 0.001) size(); };
 // 畫質階梯：[解析度上限, 後製等級, 草量, 影子]。「自動」從頂端開始，跑不順就一階一階往下
 const TIER = [[1.6, 3, 1, 1], [1.35, 3, 0.8, 1], [1.2, 2, 0.65, 1], [1, 2, 0.5, 1], [0.9, 1, 0.35, 1, 1], [0.75, 1, 0.25, 0, 1], [0.6, 1, 0.12, 0, 1]], QK = 'bk-openworld-tier'; let qT = 0; try { qT = Math.min(4, +(localStorage.getItem(QK) ?? (matchMedia('(pointer:coarse)').matches ? 1 : 0)) || 0); } catch { }
 function quality(re) { const t = OPT.q === 'hi' ? [2, 4, 1.25, 1] : OPT.q === 'lo' ? [1, 1, 0.3, 0, 1] : TIER[qT]; pr = Math.min(devicePixelRatio || 1, t[0]); post.lv = t[1]; GR.k = Math.min(1, t[2]); SHD.on = !!t[3]; setQ(post.lv >= 3 ? 1 : post.lv >= 2 ? 0.75 : 0.5); L.uSMp.value.w = t[4] || 0; if (re) size(); }
 const fT = []; let fS = 0; function adapt(ms) { if (OPT.q !== 'auto' || G.mode !== 'play' && G.mode !== 'title') { fT.length = 0; fS = 0; return; } fT.push(ms); fS += ms; if (fS < 1600 || fT.length < 12) return; const md = fT.sort((a, b) => a - b)[fT.length >> 1]; fT.length = 0; fS = 0; if (md > 25 && qT < TIER.length - 1) { qT = Math.min(TIER.length - 1, qT + (md > 55 ? 2 : 1)); try { localStorage.setItem(QK, qT); } catch { } quality(true); } }
 // 畫一張：遠山的影子 → 場景 → 後製
-let nt_ = 0, tk_ = 0.12; const tone = [1, 1.06, 0]; function draw() { const dn = !!D.k || W.void || LFT.deep > 0.5, k = tk_; tone[2] += ((dn ? 1 : 0) - tone[2]) * k; post.room(tone[2] * (1 - 0.85 * nt_)); const wn = D.k ? wayN() : null; nt_ += ((wn ?? (D.k === 'night' || LFT.deep > 0.5 ? 1 : 0)) - nt_) * k; tone[0] += ((W.void ? 0.9 : wn !== null ? 1 + 0.4 * wn : D.k === 'night' || LFT.deep > 0.5 ? 1.4 : dn ? 1 : W.ev || 1) - tone[0]) * k; tone[1] += ((dn ? 1.02 : 1.06) - tone[1]) * k; L.uTone.value.set(tone[0], tone[1]); post.rays = dn ? 0 : 0.5 * (1 - W.night); W.pre(ren); post.frame(ren, G.cam, () => D.draw(ren, G.cam)); }
+let nt_ = 0, tk_ = 0.12; const tone = [1, 1.06, 0]; function draw() { fit(); const dn = !!D.k || W.void || LFT.deep > 0.5, k = tk_; tone[2] += ((dn ? 1 : 0) - tone[2]) * k; post.room(tone[2] * (1 - 0.85 * nt_)); const wn = D.k ? wayN() : null; nt_ += ((wn ?? (D.k === 'night' || LFT.deep > 0.5 ? 1 : 0)) - nt_) * k; tone[0] += ((W.void ? 0.9 : wn !== null ? 1 + 0.4 * wn : D.k === 'night' || LFT.deep > 0.5 ? 1.4 : dn ? 1 : W.ev || 1) - tone[0]) * k; tone[1] += ((dn ? 1.02 : 1.06) - tone[1]) * k; L.uTone.value.set(tone[0], tone[1]); post.rays = dn ? 0 : 0.5 * (1 - W.night); W.pre(ren); post.frame(ren, G.cam, () => D.draw(ren, G.cam)); }
 // 武器欄與戰技
 let ak = ''; const skE = document.querySelectorAll('[data-sk]'), qb = [...document.querySelectorAll('#qb [data-q]')]; function arms() {
   const e = S.eq, id = P.mh || P.wi, k = [id, e.i, ...e.s].join(); s_(el.en, P.en / P.men); { const L = [P.mhp, P.men, P.mst].join(); if (el._L !== L) { el._L = L; [[el.hp, P.mhp], [el.en, P.men], [el.st, P.mst]].forEach(([b, v]) => b.parentElement.style.width = clamp(66 + (v - 80) * 0.15, 60, 112) + '%'); } } if (ak !== k) { ak = k; document.body.classList.toggle('mel', !!P.mh); for (let i = 0; i < 2; i++) { const w = e.s[i]; qb[i].className = (i === e.i ? 'on ' : '') + (w ? '' : 'no'); qb[i].lastElementChild.className = 'ic ' + (w ? 'i-' + w : 'no'); qb[i].setAttribute('aria-label', w ? '換成' + info(w).n : '空格'); } }

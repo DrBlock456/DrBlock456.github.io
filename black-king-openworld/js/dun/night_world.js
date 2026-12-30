@@ -1,11 +1,11 @@
 // 永夜之都的場景：星空、城、水、燈火、星光瀑布。整座城只蓋一次，重新開始或讀檔都用同一份
-import * as T from '../three.js?v=e0859b3e';
-import { L as SH_ } from '../shade.js?v=e0859b3e';
-import { sin, cos, abs, min, max, hypot, PI, floor, sqrt, exp, clamp, lerp, sm, glow, glassT, roseT, build, under, solid, seed, R, rnd } from './night_kit.js?v=e0859b3e';
-import { SKY, skyUni, starList } from './night_sky.js?v=e0859b3e'; import { KINGS, STAR, ROOF, city, shaft, LAMP, WELL, LIFT, WATER, PC, CHEST } from './night_city.js?v=e0859b3e'; import { UPC } from './night_upper.js?v=e0859b3e'; import { INC } from './night_inner.js?v=e0859b3e'; import { CHC, heavenT, saintT } from './night_church.js?v=e0859b3e';
-import { skin, pane, ENV } from './night_skin.js?v=e0859b3e'; import { SKIN } from '../skin.js?v=e0859b3e';
+import * as T from '../three.js?v=104230d5';
+import { L as SH_ } from '../shade.js?v=104230d5';
+import { sin, cos, abs, min, max, hypot, PI, floor, sqrt, exp, clamp, lerp, sm, glow, glassT, roseT, build, under, solid, seed, R, rnd } from './night_kit.js?v=104230d5';
+import { SKY, skyUni, starList } from './night_sky.js?v=104230d5'; import { KINGS, STAR, ROOF, city, shaft, LAMP, WELL, LIFT, WATER, PC, CHEST } from './night_city.js?v=104230d5'; import { UPC } from './night_upper.js?v=104230d5'; import { INC } from './night_inner.js?v=104230d5'; import { CHC, heavenT, saintT } from './night_church.js?v=104230d5';
+import { skin, pane, ENV } from './night_skin.js?v=104230d5'; import { SKIN } from '../skin.js?v=104230d5';
 let PRE = null, WD = null;
-export const prep = async () => { if (!PRE) { const r = await fetch('w/king.bin?v=e0859b3e'); if (!r.ok) throw Error('king'); PRE = await r.arrayBuffer(); } };
+export const prep = async () => { if (!PRE) { const r = await fetch('w/king.bin?v=104230d5'); if (!r.ok) throw Error('king'); PRE = await r.arrayBuffer(); } };
 export function world(ren, FIRE) {
 if (WD) return WD; const V = T.Vector3, C = c => new T.Color(c), v = new V(), v2 = new V(), scene = new T.Group(), FOG = C(0x1c2a50), U = { t: { value: 0 } };
 // ---- 星空 ----

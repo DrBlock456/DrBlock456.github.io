@@ -1,14 +1,14 @@
 // 世界：地形、水、天空、草、樹、石頭、建築、晝夜、碰撞
-import { ISL, HOLE, holeAt, HH, MOUTHS, CEL, cellarCut, NIGHT, LFT } from './pit.js?v=e0859b3e';
-import { longBridge, moldRiver, dryGrass, warpImg, wallEnds, TALL } from './river.js?v=e0859b3e'; import { moldIsle, moldVaults, moldNooks, tintIsle, buildIsle } from './isle.js?v=e0859b3e';
-import * as T from './three.js?v=e0859b3e';
-import { getJSON, getImg, tex, loadModel, geo } from './model.js?v=e0859b3e';
-import { DECOR, PLANTED, cragGeo, terraceGeo, slabGeo, slabTex } from './nature.js?v=e0859b3e';
-import { LITTER, litterMat } from './litter.js?v=e0859b3e';
-import { L } from './shade.js?v=e0859b3e';
-import { loadLand, landMat, landNormals, initFar, farShadow, landU, LANDU, GROUND_GLSL, ROCK_GLSL, WALL_GLSL, THATCH_GLSL } from './land.js?v=e0859b3e';
-import { S as SK, makeSky, makeWater, timeOfDay } from './sky.js?v=e0859b3e';
-import { loadLeaf, leafMat, TREE, SZ, PLANT, shootTrees, farMat, makeGrass, updateGrass, trample, growBack, GR } from './flora.js?v=e0859b3e';
+import { ISL, HOLE, holeAt, HH, MOUTHS, CEL, cellarCut, NIGHT, LFT } from './pit.js?v=104230d5';
+import { longBridge, moldRiver, dryGrass, warpImg, wallEnds, TALL } from './river.js?v=104230d5'; import { moldIsle, moldVaults, moldNooks, tintIsle, buildIsle } from './isle.js?v=104230d5';
+import * as T from './three.js?v=104230d5';
+import { getJSON, getImg, tex, loadModel, geo } from './model.js?v=104230d5';
+import { DECOR, PLANTED, cragGeo, terraceGeo, slabGeo, slabTex } from './nature.js?v=104230d5';
+import { LITTER, litterMat } from './litter.js?v=104230d5';
+import { L } from './shade.js?v=104230d5';
+import { loadLand, landMat, landNormals, initFar, farShadow, landU, LANDU, GROUND_GLSL, ROCK_GLSL, WALL_GLSL, THATCH_GLSL } from './land.js?v=104230d5';
+import { S as SK, makeSky, makeWater, timeOfDay } from './sky.js?v=104230d5';
+import { loadLeaf, leafMat, TREE, SZ, PLANT, shootTrees, farMat, makeGrass, updateGrass, trample, growBack, GR } from './flora.js?v=104230d5';
 
 export const W = { t: 0, day: 0.30 };          // day：0 午夜、0.5 正午
 export const scene = new T.Scene();

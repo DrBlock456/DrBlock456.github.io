@@ -1,7 +1,7 @@
 // 上城街區：主城大門後面，一層一層往上的街道。所有房子、圍牆、階梯都是實心的
-import * as T from '../three.js?v=e0859b3e';
-import { sin, cos, abs, min, max, PI, round, R, rnd, at, quad, tri, box, geo, prism, solid, wp } from './night_kit.js?v=e0859b3e';
-import { setLO, setLK, style, mat4, pane, slab, column, gable, wallLamp, chunk, drum, bowl, win, archway, pin, lamp, lantern, post, house, tower, hall, statue, stairs } from './night_city.js?v=e0859b3e'; import { hollow, inside } from './night_church.js?v=e0859b3e'; import { mass } from './night_dig.js?v=e0859b3e'; import { CRY } from './night_crypt.js?v=e0859b3e';
+import * as T from '../three.js?v=104230d5';
+import { sin, cos, abs, min, max, PI, round, R, rnd, at, quad, tri, box, geo, prism, solid, wp } from './night_kit.js?v=104230d5';
+import { setLO, setLK, style, mat4, pane, slab, column, gable, wallLamp, chunk, drum, bowl, win, archway, pin, lamp, lantern, post, house, tower, hall, statue, stairs } from './night_city.js?v=104230d5'; import { hollow, inside } from './night_church.js?v=104230d5'; import { mass } from './night_dig.js?v=104230d5'; import { CRY } from './night_crypt.js?v=104230d5';
 // [前緣 z, 高度, 半寬]
 export const ST = [[-98, 3.2, 150], [-122, 10, 135], [-146, 17, 120], [-172, 25, 108], [-196, 34, 96]];
 export const UPC = []; // 寶箱，排在原本的後面，舊存檔的編號才不會亂

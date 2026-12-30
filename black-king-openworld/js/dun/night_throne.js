@@ -1,8 +1,8 @@
 // 王座廳：兩排跪著的石卒，盡頭一張空了很久的王座。屋頂和後牆的上半部分開存，打到一半會塌下來
-import * as T from '../three.js?v=e0859b3e';
-import { sin, cos, abs, min, max, PI, rnd, R, at, quad, tri, box, geo, prism, solid, carve, seed, seedNow, group } from './night_kit.js?v=e0859b3e';
-import { LAMP, memo, mat4, pane, archway, lamp, bowl, pin, chunk, PC, style } from './night_city.js?v=e0859b3e';
-import { wall } from './night_upper.js?v=e0859b3e'; import { wheel } from './night_church.js?v=e0859b3e'; import { cand, rug, tape } from './night_inner.js?v=e0859b3e';
+import * as T from '../three.js?v=104230d5';
+import { sin, cos, abs, min, max, PI, rnd, R, at, quad, tri, box, geo, prism, solid, carve, seed, seedNow, group } from './night_kit.js?v=104230d5';
+import { LAMP, memo, mat4, pane, archway, lamp, bowl, pin, chunk, PC, style } from './night_city.js?v=104230d5';
+import { wall } from './night_upper.js?v=104230d5'; import { wheel } from './night_church.js?v=104230d5'; import { cand, rug, tape } from './night_inner.js?v=104230d5';
 export const TH = { y: 60.06, x: 9.6, z0: -300.6, z1: -262.8, dz: -302.4, up: .72, seat: [0, 62.62, -305.75], q: 2.4, soft: [], lamps: [], cap: 71 };
 const F = TH.y, ZC = -285, B = 50 / 7, zi = i => -310 + i * B;
 // 跪著的石卒：身體往前彎，雙手撐著插在地上的劍

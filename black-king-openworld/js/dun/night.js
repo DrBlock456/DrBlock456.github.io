@@ -1,11 +1,11 @@
 // 永夜之都：地底的星空城。獨立的場景，從星見台的升降機、腐木棋寨的直井、棋墓的暗道進來
-import * as T from '../three.js?v=e0859b3e';
-import { sin, cos, abs, min, max, hypot, PI, floor, exp, clamp, lerp, sm, near, under as und0, solid } from './night_kit.js?v=e0859b3e';
-import { wayClear, wayFloor, wayMesh } from './way.js?v=e0859b3e'; import * as TR from './night_tri.js?v=e0859b3e';
+import * as T from '../three.js?v=104230d5';
+import { sin, cos, abs, min, max, hypot, PI, floor, exp, clamp, lerp, sm, near, under as und0, solid } from './night_kit.js?v=104230d5';
+import { wayClear, wayFloor, wayMesh } from './way.js?v=104230d5'; import * as TR from './night_tri.js?v=104230d5';
 const wc = (x, y, z) => wayClear('night', x, y, z), blocked = (x, y, z, r = .42, H, st) => wc(x, y + .1, z) < min(r, .4) && TR.depth(x, y, z, r, H, st) > 1e-4, pen = (x, y, z, r) => wc(x, y + .1, z) < min(r, .4) ? TR.depth(x, y, z, r) : 0, under = (x, y, z, r = .3) => wayFloor('night', x, y, z, 0) ?? max(und0(x, y, z, r), TR.under(x, y, z, r));
-import { world, prep } from './night_world.js?v=e0859b3e';
-import { BOSS, STAR, ROOF, REG, CHEST, WELL, LIFT, WATER, LEDGE, LIFTD } from './night_city.js?v=e0859b3e';
-import { makeChest, OPEN } from '../chest.js?v=e0859b3e'; import { S as SAVE } from '../state.js?v=e0859b3e'; import { sfx } from '../audio.js?v=e0859b3e'; import { LFT } from '../pit.js?v=e0859b3e'; import * as F from '../fx.js?v=e0859b3e'; import { DEF, make as makeNF } from '../nightfoe.js?v=e0859b3e'; import { stones } from '../trove.js?v=e0859b3e';
+import { world, prep } from './night_world.js?v=104230d5';
+import { BOSS, STAR, ROOF, REG, CHEST, WELL, LIFT, WATER, LEDGE, LIFTD } from './night_city.js?v=104230d5';
+import { makeChest, OPEN } from '../chest.js?v=104230d5'; import { S as SAVE } from '../state.js?v=104230d5'; import { sfx } from '../audio.js?v=104230d5'; import { LFT } from '../pit.js?v=104230d5'; import * as F from '../fx.js?v=104230d5'; import { DEF, make as makeNF } from '../nightfoe.js?v=104230d5'; import { stones } from '../trove.js?v=104230d5';
 export { prep };
 const V = T.Vector3, { atan2 } = Math;
 // 營火 [x, z, y]：星見台、市集廣場、星井樓頂、高樓群、鐘匠區、王陵、上城、大教堂

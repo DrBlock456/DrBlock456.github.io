@@ -1,6 +1,6 @@
 // 大河與王城城牆：河道比原圖寬、城牆比原圖高，騎馬連跳也過不去
-import * as T from './three.js?v=e0859b3e';
-import { NOOK } from './pit.js?v=e0859b3e';
+import * as T from './three.js?v=104230d5';
+import { NOOK } from './pit.js?v=104230d5';
 const { min, max, abs, hypot, floor, ceil } = Math, clamp = (v, a, b) => min(b, max(a, v)), sm = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const WIDE = 50, F = 32, ADD = 9.6, POST = 14.6;   // ADD：橋兩頭各加長多少；POST：橋柱離中心的距離，柱子只移動不拉長
 const unStretch = d => { const a = abs(d), e = POST + ADD; return Math.sign(d) * (a > e ? a - ADD : a * POST / e); };

@@ -1,9 +1,9 @@
 // 終焉虛界：漂在虛空裡的碎棋盤。島嶼配置、高度圖、天空、場景物件、跌落
-import * as T from './three.js?v=3dd79154';
-import { scene, M, W, gm, lam, uniforms as UN, setRealm, defineVoid, floorY, DYN } from './world.js?v=3dd79154';
-import { G, S, clamp } from './state.js?v=3dd79154';
-import * as F from './fx.js?v=3dd79154';
-import { RAW } from './shade.js?v=3dd79154';
+import * as T from './three.js?v=e0859b3e';
+import { scene, M, W, gm, lam, uniforms as UN, setRealm, defineVoid, floorY, DYN } from './world.js?v=e0859b3e';
+import { G, S, clamp } from './state.js?v=e0859b3e';
+import * as F from './fx.js?v=e0859b3e';
+import { RAW } from './shade.js?v=e0859b3e'; import { gem } from './stats.js?v=e0859b3e';
 const { R } = F;
 export const VX = 4000, VZ = 0, VH = 20, isV = id => /^void/.test(id || '');
 const rnd = s => { let k = s; return () => (k = (k * 16807) % 2147483647) / 2147483647; };
@@ -83,7 +83,7 @@ export function updateVoid(dt, P, place) {
   if (!W.void || !g) return; const t = W.t; for (const o of debris) { o.position.y = o.userData.y + Math.sin(t * 0.4 + o.userData.k) * 1.6; o.rotation.y += dt * 0.08; } for (const k in orbs) { const q = orbs[k], on = !S.camps[k]; q.v.visible = on; q.b.scale.setScalar(on ? 1 + 0.06 * Math.sin(t * 3) : 0.55); if (Math.random() < dt * (on ? 16 : 5)) F.glow.add({ x: q.b.position.x + R(-1.6, 1.6), y: q.b.position.y + R(-1, 1), z: q.b.position.z + R(-1.6, 1.6), vy: R(1, 4), s: 0.12, l: 1.3, c: SEAL[k] }); } wall.visible = S.stage < 13;
   if (Math.random() < dt * 20) F.glow.add({ x: P.x + R(-26, 26), y: P.y + R(-4, 9), z: P.z + R(-26, 26), vy: R(0.2, 0.7), s: 0.05, l: 3, fi: 1, c: [0.72, 0.5, 1] });
   for (let i = crumb.length - 1; i >= 0; i--) { const c = crumb[i]; c.k -= dt; if (c.k > 0) continue; c.v += 22 * dt; c.y -= c.v * dt; c.a += dt * c.w; tileAt(c.t, c.y, c.a); if (c.y < -50) crumb.splice(i, 1); }
-  if (P.hp > 0 && P.y < 9) { const d = P.mhp * 0.12; place(safe[0], safe[1]); P.y += 0.2; P.inv = 0; G.hurtP(S.armor ? d / 0.75 : d, null); P.inv = 1.2; G.toast('虛空把你推回了石板上'); return; }
+  if (P.hp > 0 && P.y < 9) { const d = P.mhp * 0.12; place(safe[0], safe[1]); P.y += 0.2; P.inv = 0; G.hurtP(gem('armor') ? d / 0.75 : d, null); P.inv = 1.2; G.toast('虛空把你推回了石板上'); return; }
   if (P.ground && P.hp > 0 && (sT -= dt) < 0) { sT = 0.25; if ([[1.3, 0], [-1.3, 0], [0, 1.3], [0, -1.3]].every(([a, b]) => solid(P.x + a, P.z + b))) safe = [P.x, P.z]; }
   if (S.stage < 13 && P.z < VZ - 76 && G.mode === 'play') { P.z = VZ - 76; F.spark(P.x, P.y + 1, P.z - 0.4, 3, [0.7, 0.4, 1], 3); }
 }

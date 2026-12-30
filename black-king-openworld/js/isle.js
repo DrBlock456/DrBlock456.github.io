@@ -1,6 +1,6 @@
 // 東北海上的灰島：棋墓的地面。大世界這邊的島和墓裡的地面是同一座，飛進灰霧就接過去，飛出來就回到海上
-import * as T from './three.js?v=3dd79154';
-import { tex } from './soft.js?v=3dd79154'; import { ISL, VAULT, NOOK } from './pit.js?v=3dd79154';
+import * as T from './three.js?v=e0859b3e';
+import { tex } from './soft.js?v=e0859b3e'; import { ISL, VAULT, NOOK } from './pit.js?v=e0859b3e';
 const { sin, cos, hypot, max, min, abs, PI } = Math, sm = (a, b, x) => { const t = min(1, max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, lerp = (a, b, k) => a + (b - a) * k;
 // 跟 dun/tomb.js 的地面同一條公式（關卡座標）
 const isle = (x, z) => hypot((x - 50) / 150, (z - 60) / 125) + .035 * sin(x * .07 + z * .03) + .03 * sin(z * .09 - x * .04), FLAT = [[0, 84, 30], [124, 12, 24], [-41, 130, 14], [118, 26, 14]];
@@ -27,8 +27,8 @@ const EARTH = { mine: [11.6, 8, 8, 'rgba(116,92,62,.9)'], sluice: [6.4, 15, 15, 
 export function moldNooks(hs, W) {
   const out = [], { nx, ny, x0, z0, step } = W; for (const k_ in NOOK) {
     const [X, Z, Y, d] = NOOK[k_], [H, wl, wr] = EARTH[k_]; for (let j = max(0, Math.floor((Z - 36 - z0) / step)); j <= min(ny - 1, (Z + 36 - z0) / step); j++) for (let i = max(0, Math.floor((X - 26 - x0) / step)); i <= min(nx - 1, (X + 26 - x0) / step); i++) {
-      const dx = (x0 + i * step - X) * -d, dz = (z0 + j * step - Z) * -d, k = j * nx + i, a = abs(dx), f = sm(dx < 0 ? wl : wr, 4.8, a) * sm(13, 6, dz) * sm(-9, -6, dz); hs[k] = lerp(hs[k], Y - .05, f);
-      const s = a < 4.6 ? 2.7 : k_ === 'sluice' && a < 10.6 ? 2.2 : 1, n = 1 + .10 * sin(dx * .7 + X) * cos(dz * .5), m = H * sm(16.5, 5.5, hypot(dx, max(0, -dz - 8) * .92)) * sm(s, s + 2.4, -dz) * n; hs[k] = max(hs[k], Y - .3 + m); if (a < 4.6 && dz > -2.7) hs[k] = min(hs[k], Y - .05); }
+      const dx = (x0 + i * step - X) * -d, dz = (z0 + j * step - Z) * -d, k = j * nx + i, a = abs(dx), f = sm(dx < 0 ? wl : wr, 4.8, a) * (k_ === 'sluice' ? sm(17 + 1.6 * sin(dx * .55), 8, hypot(dx, max(0, dz) * 1.25)) : sm(13, 6, dz)) * sm(-9, -6, dz); hs[k] = lerp(hs[k], Y - .05, f);
+      const s = a < 4.6 ? 2.7 : k_ === 'sluice' && a < 10.6 ? 2.2 : 1, n = 1 + .10 * sin(dx * .7 + X) * cos(dz * .5), m = H * sm(16.5, 5.5, hypot(dx, max(0, -dz - 8) * .92)) * sm(s, s + 2.4, -dz) * n; hs[k] = k_ === 'sluice' ? lerp(hs[k], max(hs[k], Y - .3 + m), sm(0, .8, m)) : max(hs[k], Y - .3 + m); if (a < 4.6 && dz > -2.7) hs[k] = min(hs[k], Y - .05); }
     for (let i = W.trees.length; i--;) { const t = W.trees[i], a = (t[1] - X) * -d, b = (t[2] - Z) * -d; if (abs(a) < 12 && b > -20 && b < 14) { out.push([t[1], t[2], 2.2]); W.trees.splice(i, 1); } } if (W.rocks) for (let i = W.rocks.length; i--;) { const t = W.rocks[i], a = (t[1] - X) * -d, b = (t[3] - Z) * -d; if (abs(a) < 13 && b > -22 && b < 13) { out.push([t[1], t[3], 2 + 9 * t[5]]); W.rocks.splice(i, 1); } }
   }
   // 風車崖的柵欄在坑口上方往內退一點，木樁才不會插到坡下

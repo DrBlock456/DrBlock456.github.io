@@ -1,8 +1,8 @@
 // 內城裡面：宴會廳、書庫、兵器庫、星廊、國王寢室，屋頂的天橋，城牆上的升降台
-import * as T from '../three.js?v=3dd79154';
-import { sin, cos, abs, min, max, PI, lerp, round, rnd, R, at, quad, box, geo, prism, solid, carve, alias } from './night_kit.js?v=3dd79154';
-import { LAMP, memo, mat4, slab, column, arcade, stairs, archway, wallLamp, win, pin, statue, bowl, lamp, PC } from './night_city.js?v=3dd79154';
-import { wall, hang, shelf, table } from './night_upper.js?v=3dd79154'; import { faces, cut, mass, ramp } from './night_dig.js?v=3dd79154'; import { wheel, glass } from './night_church.js?v=3dd79154';
+import * as T from '../three.js?v=e0859b3e';
+import { sin, cos, abs, min, max, PI, lerp, round, rnd, R, at, quad, box, geo, prism, solid, carve, alias } from './night_kit.js?v=e0859b3e';
+import { LAMP, memo, mat4, slab, column, arcade, stairs, archway, wallLamp, win, pin, statue, bowl, lamp, PC } from './night_city.js?v=e0859b3e';
+import { wall, hang, shelf, table } from './night_upper.js?v=e0859b3e'; import { faces, cut, mass, ramp } from './night_dig.js?v=e0859b3e'; import { wheel, glass } from './night_church.js?v=e0859b3e';
 const Y = 34, F1 = 35, F2 = 47, F3 = 60; export const INC = []; // 寶箱，排在教堂後面
 export const IN = { deck: [21.8, 40, -218, -209.2], dock: [33, 60, -206.75], low: [17.5, .06, -17.6], beam: 69, fire: [37.2, -213.6, 60], hallZ: -260 };
 const S1 = [-53.2, -50.5], S2 = [-56.6, -53.9];

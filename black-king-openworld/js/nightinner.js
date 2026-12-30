@@ -1,8 +1,8 @@
 // 內城接到遊戲裡的部分：地下墓室的鐵柵、從王城吊到市集的升降機、王座廳的門
-import * as T from './three.js?v=3dd79154';
-import { G, S } from './state.js?v=3dd79154'; import * as F from './vfx.js?v=3dd79154'; import { sfx } from './audio.js?v=3dd79154';
-import * as Hero from './hero.js?v=3dd79154'; import { mesh } from './wild.js?v=3dd79154'; import { leaf } from './nightchurch.js?v=3dd79154';
-import { CH } from './dun/night_church.js?v=3dd79154'; import { HT } from './dun/night_crypt.js?v=3dd79154'; import { IN } from './dun/night_inner.js?v=3dd79154'; import { solid } from './dun/night_kit.js?v=3dd79154';
+import * as T from './three.js?v=e0859b3e';
+import { G, S } from './state.js?v=e0859b3e'; import * as F from './vfx.js?v=e0859b3e'; import { sfx } from './audio.js?v=e0859b3e';
+import * as Hero from './hero.js?v=e0859b3e'; import { mesh } from './wild.js?v=e0859b3e'; import { leaf } from './nightchurch.js?v=e0859b3e';
+import { CH } from './dun/night_church.js?v=e0859b3e'; import { HT } from './dun/night_crypt.js?v=e0859b3e'; import { IN } from './dun/night_inner.js?v=e0859b3e'; import { solid } from './dun/night_kit.js?v=e0859b3e';
 const { P } = Hero, { sin, cos, min, max, abs, hypot, sqrt, sign, PI } = Math, R = F.R;
 // ---- 升降機的路：先順著鐵索橫越整座城，到市集上空再垂直放下來 ----
 const [ax, ay, az] = IN.dock, [bx, by, bz] = IN.low, LH = hypot(bx - ax, bz - az), RC = 8, SAG = 3, sagA = t => SAG * 4 * t * (1 - t), H1 = LH - RC, Y1 = ay - sagA(H1 / LH), DOWN = Y1 - RC - by, LEN = H1 + RC * PI / 2 + DOWN;

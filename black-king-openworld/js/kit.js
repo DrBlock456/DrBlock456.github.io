@@ -1,10 +1,10 @@
 // 武器的取得與裝備欄：鐵匠鋪、插在石堆上的名器、兩格快捷欄
-import * as T from './three.js?v=3dd79154';
-import { scene, W, M, DYN, gm, lam, floorY, blocked } from './world.js?v=3dd79154';
-import { loadModel } from './model.js?v=3dd79154'; import { RELIC } from './relic.js?v=3dd79154';
-import { G, S } from './state.js?v=3dd79154';
-import { olMesh } from './foes.js?v=3dd79154';
-import * as F from './fx.js?v=3dd79154'; import { sfx } from './audio.js?v=3dd79154'; import * as H from './hero.js?v=3dd79154'; import { MW, SK } from './arms.js?v=3dd79154'; import * as Q from './stats.js?v=3dd79154'; import { KEY_IC, KEYQ, STONE_IC } from './trove.js?v=3dd79154';
+import * as T from './three.js?v=e0859b3e';
+import { scene, W, M, DYN, gm, lam, floorY, blocked } from './world.js?v=e0859b3e';
+import { loadModel } from './model.js?v=e0859b3e'; import { RELIC } from './relic.js?v=e0859b3e';
+import { G, S } from './state.js?v=e0859b3e';
+import { olMesh } from './foes.js?v=e0859b3e';
+import * as F from './fx.js?v=e0859b3e'; import { sfx } from './audio.js?v=e0859b3e'; import * as H from './hero.js?v=e0859b3e'; import { MW, SK } from './arms.js?v=e0859b3e'; import * as Q from './stats.js?v=e0859b3e'; import { KEY_IC, KEYQ, STONE_IC } from './trove.js?v=e0859b3e';
 const { P } = H, V = T.Vector3, { R } = F;
 export const info = k => H.WP[k] || MW[k], isGun = k => !!H.WP[k], has = k => isGun(k) ? S.weapons.includes(k) : S.mel.includes(k);
 export const ic = (k, c = '') => `<i class="ic i-${k} ${c}"></i>`;
@@ -18,41 +18,8 @@ export async function gain(k, say, got) {
   let i = e.s.indexOf(k); if (i < 0) i = e.s.indexOf(null); if (i >= 0) { e.s[i] = k; e.i = i; H.sync(); A.store(); return; }
   await new Promise(ok => A.panel(`<h3>帶上${q.n}？</h3><p style="text-align:center">快捷欄滿了，要換下哪一把？換下的會收進裝備欄，隨時可以換回來。</p>${e.s.map((o, i) => `<button data-a="${i}" class="wr">${ic(o)}<span>換下${info(o).n}</span></button>`).join('')}<button data-a="x" class="go">先收著</button>`, a => { if (a !== 'x') { e.s[+a] = k; e.i = +a; H.sync(); } A.store(); A.closeP(); ok(); }));
 }
-// ---- 裝備欄：左邊兩格快捷欄，中間所有武器，右邊說明。點一下或拖過去就換 ----
-const GUNS = ['gun1', 'gun2', 'gun3', 'gun4', 'gun5', 'gun6', 'gun7', 'gun8', 'gun9'], MELS = ['knife', 'longsword', 'dagger', 'katana', 'greatsword', 'ultra', 'hammer', 'sword', 'scythe', 'spear', 'glaive', 'coffin', 'lampstaff', 'oath', 'khopesh', 'pick', 'maul', 'needle', 'censer', 'bastion', 'elder'];
-const RT = { elder: [5, 2, 5], bastion: [5, 1, 4], censer: [4, 3, 4], gun9: [4, 2, 5], maul: [5, 1, 4], needle: [3, 5, 4], gun1: [4, 2, 2], gun2: [5, 1, 5], gun3: [3, 5, 1], gun4: [5, 1, 4], gun5: [3, 5, 2], gun6: [3, 3, 5], gun7: [4, 5, 4], gun8: [3, 2, 3], longsword: [2, 4, 2], knife: [1, 5, 1], dagger: [1, 5, 1], katana: [3, 4, 3], greatsword: [4, 2, 4], ultra: [5, 1, 5], hammer: [5, 1, 3], sword: [3, 4, 2], scythe: [3, 3, 3], spear: [3, 5, 4], glaive: [4, 2, 4], coffin: [5, 1, 4], lampstaff: [4, 3, 4], oath: [3, 4, 3], khopesh: [4, 3, 3], pick: [5, 1, 4] };
-const isR = k => !!Q.RINGS[k];
-// 裝備欄共用的格子：左邊兩把武器、兩枚戒指；中間是全部的武器和戒指
-const LEFT = (e, sel) => [0, 1].map(i => { const k = e.s[i]; return `<button data-a="s${i}" data-w="${k || ''}" class="sl ${sel === i ? 'on' : ''}"><kbd>${i + 1}</kbd>${k ? ic(k) : '<i class="ic no"></i>'}<span>${k ? info(k).n + Q.plus(k) : '空格'}</span></button>`; }).join('') + `<div class="rs">${[0, 1].map(i => { const k = S.rw[i]; return `<button data-a="r${i}" class="rl ${sel === 'r' + i ? 'on' : ''}">${k ? Q.ringIcon(k) : '<i class="ic rg no"></i>'}<span>${k ? Q.RINGS[k].n : '戒指'}</span></button>`; }).join('')}</div>`;
-const GRID = (e, cur) => { const tile = k => { const o = e.s.indexOf(k), h = has(k); return `<button data-a="${k}" ${h ? `data-w="${k}"` : ''} class="tl ${cur === k ? 'cu' : ''} ${o >= 0 ? 'eq' : ''} ${h ? '' : 'un'}">${o >= 0 ? `<kbd>${o + 1}</kbd>` : ''}${ic(k, h ? '' : 'dk')}<span>${h ? info(k).n + Q.plus(k) : '？？？'}</span></button>`; }, rt = k => { const h = S.rings.includes(k); return `<button data-a="${k}" class="tl ${cur === k ? 'cu' : ''} ${Q.worn(k) ? 'eq' : ''} ${h ? '' : 'un'}">${Q.ringIcon(k, h ? '' : 'dk')}<span>${h ? Q.RINGS[k].n : '？？？'}</span></button>`; };
-  return `<h4>槍械</h4><div class="gr">${GUNS.map(tile).join('')}</div><h4>近戰武器</h4><div class="gr">${MELS.map(tile).join('')}</div><h4>戒指　${S.rings.length}／${Object.keys(Q.RINGS).length}</h4><div class="gr">${Object.keys(Q.RINGS).map(rt).join('')}</div><h4>道具</h4><p class="lo">${KEY_IC}<span><b>${KEYQ.n}　×${S.key}</b><br>${KEYQ.d}</span></p>`; };
-const TIP = '<p class="tip">一次帶兩把武器、戴兩枚戒指。先點左邊的格子，再點想換上的東西；武器也可以直接拖過去。</p><button data-a="x" class="go">關閉</button>';
-// 選到戒指時的畫面。sel 是 'r0' 或 'r1'
-function ringKit(back, sel, cur) {
-  const e = S.eq, q = Q.RINGS[cur], h = q && S.rings.includes(cur), w = S.rw.indexOf(cur), st = A.scroll();
-  A.panel(`<h3>裝備欄</h3><div class="eqw"><div class="eqs">${LEFT(e, sel)}</div><div class="eqg">${GRID(e, cur)}</div><div class="eqi">${q ? `${Q.ringIcon(cur, h ? 'big' : 'big dk')}<b>${h ? q.n : '還沒找到'}</b>${h ? `<p class="sk"><b>${q.d}</b></p><p>${q.t}</p>` : '<p>？？？</p>'}${w >= 0 ? '<button data-a="roff">拿下來</button>' : ''}` : '<b>空的戒指格</b><p>點一枚戒指，就會戴在這一格。</p>'}</div></div>${TIP}`, a => {
-    if (drag.t && performance.now() - drag.t < 400) return; if (a === 'x') return back(); if (/^s\d$/.test(a)) return kit(back, +a[1]); if (/^r\d$/.test(a)) return ringKit(back, a, S.rw[a[1]]); if (a === 'roff') { S.rw[w] = null; ringOk(); return ringKit(back, sel, cur); }
-    if (!isR(a)) { if (has(a)) put(a, e.i); return kit(back, e.i, a); } wear(a, sel); ringKit(back, sel, a);
-  }, 'eq'); A.scroll(st); drag.done = (k, i) => { put(k, i); kit(back, i, k); };
-}
-const ringOk = () => { sfx('coin'); H.calcStats(); A.store(); };
-function wear(k, sel) { if (!S.rings.includes(k)) return; const i = +sel[1], o = S.rw.indexOf(k); if (o === i) return; if (o >= 0) [S.rw[o], S.rw[i]] = [S.rw[i], k]; else S.rw[i] = k; ringOk(); }
-export function kit(back, sel = S.eq.i, cur = S.eq.s[sel] || S.eq.s[S.eq.i]) {
-  if (isR(cur) || typeof sel === 'string') return ringKit(back, sel, cur);
-  const e = S.eq, bar = (t, n) => `<p class="rt"><span>${t}</span><i style="--n:${n}"></i></p>`, st = A.scroll();
-  const q = info(cur), h = has(cur), r = RT[cur], on = e.s.indexOf(cur);
-  A.panel(`<h3>裝備欄</h3><div class="eqw"><div class="eqs">${LEFT(e, sel)}</div><div class="eqg">${GRID(e, cur)}</div><div class="eqi">${ic(cur, h ? 'big' : 'big dk')}<b>${h ? q.n + Q.plus(cur) : '還沒找到'}</b>${h ? `<p>${q.desc}。</p>${Q.up(cur) ? `<p class="sk"><b>強化 +${Q.up(cur)}</b>　傷害 +${Q.up(cur) * 8}%</p>` : ''}${bar('傷害', r[0])}${bar('速度', r[1])}${bar('距離', r[2])}${SK[cur] ? `<p class="sk"><b>戰技　${SK[cur].n}</b>（能量 ${SK[cur].c}）<br>${SK[cur].d}。</p>` : '<p class="sk"><b>沒有戰技</b></p>'}<p class="sk"><b>跳躍攻擊　${isGun(cur) ? '槍托墜擊' : q.j.nm}</b>${isGun(cur) ? '（跳起來按槍托）' : ''}</p>` : '<p>？？？</p>'}${on >= 0 && e.s.filter(Boolean).length > 1 ? '<button data-a="off">收起來</button>' : ''}</div></div>${TIP}`, a => {
-    if (drag.t && performance.now() - drag.t < 400) return; if (a === 'x') return back(); if (/^s\d$/.test(a)) return kit(back, +a[1], e.s[+a[1]] || cur); if (/^r\d$/.test(a)) { ringKit(back, a, S.rw[a[1]]); return A.scroll(9999); } if (isR(a)) { const i = S.rw.indexOf(a), z = i >= 0 ? i : Math.max(0, S.rw.indexOf(null)); wear(a, 'r' + z); return ringKit(back, 'r' + z, a); } if (a === 'off') { e.s[on] = null; H.sync(); A.store(); return kit(back, sel, cur); }
-    if (!has(a)) return kit(back, sel, a); put(a, sel); kit(back, sel, a);
-  }, 'eq'); A.scroll(st);
-  drag.done = (k, i) => { put(k, i); kit(back, i, k); };
-}
-function put(k, i) { const e = S.eq, o = e.s.indexOf(k); if (o === i) return; if (o >= 0) [e.s[o], e.s[i]] = [e.s[i], k]; else e.s[i] = k; e.i = i; need(k); sfx('slash'); H.sync(1); A.store(); }
-// 拖放：滑鼠直接拖；手指往旁邊拖（上下是捲動）
-const drag = { k: null, g: null, t: 0, done: null };
-addEventListener('pointerdown', e => { const b = e.target.closest?.('.card.eq [data-w]'); if (b?.dataset.w && drag.done) { drag.k = b.dataset.w; drag.x = e.clientX; drag.y = e.clientY; drag.id = e.pointerId; } });
-addEventListener('pointermove', e => { if (!drag.k || e.pointerId !== drag.id) return; if (!drag.g) { if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 9) return; drag.g = document.createElement('div'); drag.g.className = 'dg'; drag.g.innerHTML = ic(drag.k); document.body.append(drag.g); } drag.g.style.transform = `translate(${e.clientX}px,${e.clientY}px) translate(-50%,-50%)`; const s = document.elementFromPoint(e.clientX, e.clientY)?.closest('.eqs .sl'); for (const q of document.querySelectorAll('.eqs .sl')) q.classList.toggle('dr', q === s); });
-const drop = e => { if (e.pointerId !== drag.id) return; const k = drag.k, g = drag.g; drag.k = drag.g = null; if (!g) return; g.remove(); drag.t = performance.now(); const s = e.type === 'pointerup' && document.elementFromPoint(e.clientX, e.clientY)?.closest('.eqs .sl'); if (s) drag.done(k, +s.dataset.a[1]); }; addEventListener('pointerup', drop); addEventListener('pointercancel', drop);
+// 裝備、背包、圖鑑三頁的畫面在 bag.js
+export const tool = () => A;
 // ---- 模型在背景慢慢下載 ----
 const LIST = ['smith', 'cairn', 'longsword', 'dagger', 'katana', 'greatsword', 'ultra', 'hammer', 'gun6', 'scythe', 'spear', 'glaive', 'gun7b', 'gun7', 'gun8', 'coffin', 'lampstaff', 'oath', 'khopesh', 'pick', 'gun9', 'maul', 'needle', 'censer', 'bastion', 'elder'], P_ = {}, wait = [];
 export const need = k => P_[k] ??= (async () => { if (k === 'gun7') await need('gun7b'); if (!M[k] && LIST.includes(k)) M[k] = RELIC[k] ? RELIC[k]() : await loadModel(k); if (info(k)) H.addGuns([k]); else if (!M[k]) return; })().catch(() => { delete P_[k]; });

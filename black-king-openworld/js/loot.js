@@ -13,6 +13,13 @@ export const PLAN = {
   w: { del: [0, 2, 3, 6, 7, 10, 11, 14, 16, 18, 19, 23, 24, 27, 31, 32, 34, 35, 40, 44], stone: [5, 15, 22, 25, 28, 37, 39, 42], key: [20, 30, 41, 43] },
   v: { stone: [2, 4, 6] }
 };
+// 藥水瓶全遊戲共 12 個（老黑兵的直接能喝，其他是星辰空瓶）：老黑兵 3、救黑兵每 8 個 1（共 2）、寶箱 7（磨坊的 mill 另外寫在 main.js）
+// 宇宙精華全遊戲共 8 份；v 是虛界
+export const ESS = { w: [13, 29], v: [7], gear: [12], castle: [22], mirror: [2], tomb: [2], night: [10] };
+export const essCount = s => { let n = 0; for (const k in ESS) for (const i of ESS[k]) if (k === 'w' ? s.chests?.[i] : k === 'v' ? s.chests?.['v' + i] : s.dun?.[k]?.c?.includes(i)) n++; return n; };
+export const MAXPOT = 12, CAGEPOT = 8, POT = { w: [9, 21, 36], blight: [7], castle: [12], night: [12] };
+// 照開過的箱子重算有幾瓶：減量以前的存檔用
+export const potCount = s => { const c = s.chests || {}, has = i => c[i] ? 1 : 0; let n = (s.pb ? 3 : 0) + has('mill') + Math.floor(Object.keys(s.cages || {}).length / CAGEPOT); for (const i of POT.w) n += has(i); for (const k in POT) if (k !== 'w') for (const i of POT[k]) if (s.dun?.[k]?.c?.includes(i)) n++; return Math.min(MAXPOT, n); };
 export const what = (area, i) => { const p = PLAN[area]; return !p ? null : p.del?.includes(i) ? 'del' : p.stone?.includes(i) ? 'stone' : p.ring?.[i] ? p.ring[i] : p.mimic === i ? 'mimic' : p.key?.includes(i) ? 'key' : null; };
 // 有黑夜鑰匙以前的存檔：裝鑰匙的箱子重新鎖上；已經進過棋墓的，地窖當作開著
 export function rekey(s) {

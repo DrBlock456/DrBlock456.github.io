@@ -1,8 +1,8 @@
 // 王城：城牆、城門、牆裡的守衛廊、城門前庭，還有後面的內城外觀
-import * as T from '../three.js?v=3dd79154';
-import { sin, cos, abs, min, max, PI, round, rnd, seed, at, quad, tri, box, geo, prism, solid, carve, lerp } from './night_kit.js?v=3dd79154';
-import { LAMP, setLO, setLK, memo, mat4, pane, slab, gable, wallLamp, win, archway, pin, lamp, tower, hall, statue, chunk, bowl, style } from './night_city.js?v=3dd79154';
-import { wall, hang, shelf, table } from './night_upper.js?v=3dd79154'; import { shell, inner as rooms } from './night_inner.js?v=3dd79154'; import { throne } from './night_throne.js?v=3dd79154';
+import * as T from '../three.js?v=e0859b3e';
+import { sin, cos, abs, min, max, PI, round, rnd, seed, at, quad, tri, box, geo, prism, solid, carve, lerp } from './night_kit.js?v=e0859b3e';
+import { LAMP, setLO, setLK, memo, mat4, pane, slab, gable, wallLamp, win, archway, pin, lamp, tower, hall, statue, chunk, bowl, style } from './night_city.js?v=e0859b3e';
+import { wall, hang, shelf, table } from './night_upper.js?v=e0859b3e'; import { shell, inner as rooms } from './night_inner.js?v=e0859b3e'; import { throne } from './night_throne.js?v=e0859b3e';
 export const CT = { x: 24, y: 34, z0: -258, z1: -218, ex: -57.3, qx: -20, gx: [-59.3, -18], gz: [-215, -210], home: 9.6 };
 const Y = CT.y, X = CT.x, Z0 = CT.z0, Z1 = CT.z1, F = Y + .04, ZC = (Z0 + Z1) / 2;
 export function castle() {

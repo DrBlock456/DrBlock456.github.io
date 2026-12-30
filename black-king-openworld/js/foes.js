@@ -1,10 +1,10 @@
 // 白棋：每種棋子用自己的走法攻擊（方向固定在東西南北與斜角，地上會先亮格子）
-import { kneel } from './poise.js?v=3dd79154'; import { power, best } from './stats.js?v=3dd79154';
-import * as T from './three.js?v=3dd79154';
-import { scene, M, W, gm, floorY, blocked, move, ray, DYN } from './world.js?v=3dd79154';
-import { G, S, HARD, BHP, clamp, damp, angd } from './state.js?v=3dd79154';
-import * as F0 from './fx.js?v=3dd79154'; import * as VF from './vfx.js?v=3dd79154'; const F = F0, big = e => e.t.king || e.t.elite ? VF : F0;
-import { sfx } from './audio.js?v=3dd79154';
+import { kneel } from './poise.js?v=e0859b3e'; import { power, best, gem } from './stats.js?v=e0859b3e';
+import * as T from './three.js?v=e0859b3e';
+import { scene, M, W, gm, floorY, blocked, move, ray, DYN } from './world.js?v=e0859b3e';
+import { G, S, HARD, BHP, clamp, damp, angd } from './state.js?v=e0859b3e';
+import * as F0 from './fx.js?v=e0859b3e'; import * as VF from './vfx.js?v=e0859b3e'; const F = F0, big = e => e.t.king || e.t.elite ? VF : F0;
+import { sfx } from './audio.js?v=e0859b3e';
 const { R } = F, V = T.Vector3, H = Math.PI / 4;
 export const TY = {
   pawn: { n: '白兵', hp: 34, s: 0.0165, r: 0.6, v: 3.6, g: 12, see: 30, dirs: [1, 3, 5, 7] }, knight: { n: '白騎士', hp: 80, s: 0.0185, r: 0.7, v: 4.2, g: 30, see: 36, dirs: [] }, bishop: { n: '白主教', hp: 60, s: 0.0180, r: 0.62, v: 3.8, g: 28, see: 42, dirs: [1, 3, 5, 7] },
@@ -33,7 +33,7 @@ export class Foe {
   cancel(t) { F.unwarn(this.W); this.W = []; this.st = 'rec'; this.k = t; }
   alert() { sfx('warn', this.x, this.z); for (const e of G.en) if (e !== this && e.st === 'idle' && Math.hypot(e.x - this.x, e.z - this.z) < 15) e.st = 'chase'; }
   die(o = {}) {
-    if (this.dead) return; F.unwarn(this.W); const big = this.t.king || this.t.elite; F.shatter(this.x, this.y + this.air, this.z, this.h, big ? 60 : 20, WHITE, big ? 1.6 : 1, o.dx !== undefined ? { x: o.dx * Math.min(1, (o.kb || 0) / 8), z: o.dz * Math.min(1, (o.kb || 0) / 8) } : null); F.puff(this.x, this.y + 0.5, this.z, 9, { c: [0.86, 0.82, 0.72], s: this.h * 0.45 }); F.spark(this.x, this.y + this.h * 0.6, this.z, 12, [1, 0.8, 0.4], 7); sfx('shatter', this.x, this.z); G.drop(this.x, this.y + 1, this.z, this.t.g * (this.gk ?? 1)); S.kills++; if (S.blaze && !o.bz) blaze(this); if (S.rose && G.p.hp > 0) G.p.hp = Math.min(G.p.mhp, G.p.hp + 4); if (big) { G.shake = Math.max(G.shake, 0.6); G.slowmo(0.25, 0.7); } this.gone(); G.onDie(this, o);
+    if (this.dead) return; F.unwarn(this.W); const big = this.t.king || this.t.elite; F.shatter(this.x, this.y + this.air, this.z, this.h, big ? 60 : 20, WHITE, big ? 1.6 : 1, o.dx !== undefined ? { x: o.dx * Math.min(1, (o.kb || 0) / 8), z: o.dz * Math.min(1, (o.kb || 0) / 8) } : null); F.puff(this.x, this.y + 0.5, this.z, 9, { c: [0.86, 0.82, 0.72], s: this.h * 0.45 }); F.spark(this.x, this.y + this.h * 0.6, this.z, 12, [1, 0.8, 0.4], 7); sfx('shatter', this.x, this.z); G.drop(this.x, this.y + 1, this.z, this.t.g * (this.gk ?? 1)); S.kills++; if (gem('blaze') && !o.bz) blaze(this); if (gem('rose') && G.p.hp > 0) G.p.hp = Math.min(G.p.mhp, G.p.hp + 4); if (big) { G.shake = Math.max(G.shake, 0.6); G.slowmo(0.25, 0.7); } this.gone(); G.onDie(this, o);
   }
   dir8() { return ((Math.round(Math.atan2(this.dx, this.dz) / H) % 8) + 8) % 8; }
   pick() { const a = Math.atan2(this.dx, this.dz); let b = 0, bd = 9; for (const d of this.t.dirs) { const q = Math.abs(angd(d * H, a)); if (q < bd) { bd = q; b = d; } } return [b * H, bd]; }

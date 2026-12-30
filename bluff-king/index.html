@@ -46,6 +46,7 @@ textarea{width:100%;padding:12px 16px;border:2px solid var(--ink);border-radius:
 .row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1 1 140px}
 .room{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:#fff;color:var(--ink);border:2px solid var(--ink)}
 .room svg{width:44px;flex:none}.room span{flex:1}
+.code{text-align:center}.fact.code b{font-size:38px;letter-spacing:.12em;line-height:1.2}
 .note a{color:var(--acc);font-weight:700}
 .note{font-size:14px;line-height:1.6}
 details{border-top:2px solid #f1d5b5;padding-top:12px}summary{font-weight:900;min-height:44px;cursor:pointer}
@@ -226,6 +227,13 @@ const inRoom=()=>solo?[]:peers().filter(p=>p.presence.code===code);
 const isBot=id=>!!S?.p[id]?.b;
 const online=id=>mode==='pass'||isBot(id)||id===me.pid||inRoom().some(p=>p.presence.pid===id);
 const okState=s=>s&&typeof s==='object'&&Array.isArray(s.o)&&s.o.length<=8&&s.p&&typeof s.p==='object'&&s.o.every(i=>s.p[i])&&typeof s.ph==='string';
+const PH=['lobby','role','study','ready','talk','vote','result','final'];
+function cleanState(q){
+  const n=v=>typeof v==='number'&&isFinite(v)?v:0,i=v=>Math.max(0,Math.min(99,n(v)|0)),t=(v,l)=>typeof v==='string'?v.slice(0,l):'';
+  const o=[...new Set(q.o.map(x=>t(x,16)))].filter(x=>x&&Object.hasOwn(q.p,x)),p={},d={};
+  for(const x of o){const a=q.p[x]||{};p[x]={n:t(a.n,8)||'玩家',c:i(a.c)&7,s:n(a.s)|0};if(a.b)p[x].b=1;if(q.d&&Object.hasOwn(q.d,x))d[x]=n(q.d[x])|0}
+  if(!o.length||!PH.includes(q.ph))return null;
+  return{v:n(q.v),ph:q.ph,host:t(q.host,16),o,p,d,r:i(q.r),k:i(q.k),end:n(q.end),h:t(q.h,16),pick:q.pick?t(q.pick,16):null,tx:[t(q.tx?.[0],20),t(q.tx?.[1],120)],bs:t(q.bs,120),c:allCf(q.c),t:t(q.t,16)}}
 const P=id=>(S.p[id])||{n:'？',c:0,s:0};
 const det=()=>S.o[S.r%S.o.length],spk=()=>S.o[(S.r+1+S.k)%S.o.length];
 const C=k=>fix(k,S.c?.[k]),dur=ph=>ph==='role'?5:ph==='peek'?C('study'):['study','talk','ready'].includes(ph)?C(ph):0,total=()=>S.o.length*C('lap');
@@ -323,6 +331,61 @@ function act(from,a){
 }
 function doAct(d){const a={k:key(),d};if(isHost())act(mode==='pass'?(S.ph==='vote'?det():spk()):me.pid,a);else{myAct=a;send({act:a})}}
 
+/* ---------- 網站版連線：MQTT over WebSocket，經公共轉接伺服器，內容以房間代碼加密 ---------- */
+const BROKERS=window.__BR||['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];
+const te=new TextEncoder(),td=new TextDecoder();
+function mqtt(url,topic,will,onMsg,onState){
+  let ws,up=false,dead=false,wait=1500,ping,last=0,rb=new Uint8Array(0);
+  const cat=(...a)=>{const o=new Uint8Array(a.reduce((n,x)=>n+x.length,0));let i=0;for(const x of a){o.set(x,i);i+=x.length}return o};
+  const str=b=>{b=typeof b==='string'?te.encode(b):b;return cat([b.length>>8,b.length&255],b)};
+  const pkt=(h,b)=>{const l=[];let n=b.length;do{let d=n%128;n=n/128|0;if(n)d|=128;l.push(d)}while(n);return cat([h],l,b)};
+  const down=()=>{clearInterval(ping);if(up){up=false;onState()}};
+  const handle=(h,b)=>{
+    if(h>>4===2){if(b[1])return ws.close();ws.send(pkt(0x82,cat([0,1],str(topic),[0])))}
+    else if(h>>4===9){up=true;wait=1500;onState()}
+    else if(h>>4===3){const n=b[0]<<8|b[1];onMsg(b.slice(2+n+((h>>1&3)?2:0)))}};
+  function open(){
+    if(dead)return;rb=new Uint8Array(0);
+    try{ws=new WebSocket(url,'mqtt')}catch{return void setTimeout(open,wait)}
+    ws.binaryType='arraybuffer';const me=ws,to=setTimeout(()=>{if(!up)me.close()},9000);
+    ws.onopen=()=>{ws.send(pkt(0x10,cat(str('MQTT'),[4,6,0,30],str('xb'+rid(16)),str(topic),str(will))));last=Date.now();ping=setInterval(()=>{if(Date.now()-last>45000)return me.close();try{me.send(new Uint8Array([0xc0,0]))}catch{}},15000)};
+    ws.onmessage=e=>{last=Date.now();rb=cat(rb,new Uint8Array(e.data));
+      for(;;){let i=1,n=0,m=1,ok=false;while(i<rb.length&&i<5){const d=rb[i++];n+=(d&127)*m;m*=128;if(!(d&128)){ok=true;break}}
+        if(!ok||rb.length<i+n)break;const h=rb[0],b=rb.slice(i,i+n);rb=rb.slice(i+n);handle(h,b)}};
+    ws.onclose=()=>{clearTimeout(to);down();if(!dead){setTimeout(open,wait);wait=Math.min(15000,wait*1.7)}};
+  }
+  open();
+  return{up:()=>up,pub(b){if(up&&ws.readyState===1)ws.send(pkt(0x30,cat(str(topic),b)))},close(){dead=true;try{ws.close()}catch{}}}}
+async function webRoom(c){
+  const id=rid(12),raw=await crypto.subtle.importKey('raw',te.encode(c),'PBKDF2',false,['deriveBits','deriveKey']);
+  const kd=salt=>({name:'PBKDF2',hash:'SHA-256',iterations:120000,salt:te.encode(salt)});
+  const key=await crypto.subtle.deriveKey(kd('xiabai-key'),raw,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+  const tb=new Uint8Array(await crypto.subtle.deriveBits(kd('xiabai-topic'),raw,128)),topic='xiabai/'+[...tb].map(x=>x.toString(16).padStart(2,'0')).join('');
+  const seal=async o=>{const iv=crypto.getRandomValues(new Uint8Array(12)),e=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,te.encode(JSON.stringify(o)))),u=new Uint8Array(12+e.length);u.set(iv);u.set(e,12);return u};
+  const others=new Map(),gone=new Set(),hp=[],hc=[];let mine={},q=0,timer=null,lastS=0,closed=false,chain=Promise.resolve(),lst=[];
+  const fire=()=>{const by=new Map();for(const o of others.values()){const z=by.get(o.p.pid);if(!z||o.t0>z.t0)by.set(o.p.pid,o)}lst=[...by.values()].map(o=>({peer:o.id,kind:'viewer',presence:o.p}));hp.forEach(h=>h())};
+  const conn=()=>cs.some(x=>x.up());
+  const flush=()=>{timer=null;if(closed||!mine.pid)return;lastS=Date.now();const m={id,q:++q,p:mine};chain=chain.then(()=>seal(m)).then(b=>cs.forEach(x=>x.pub(b))).catch(()=>{})};
+  const soon=()=>{if(!timer)timer=setTimeout(flush,Math.max(0,110-(Date.now()-lastS)))};
+  async function got(b){
+    let m;try{if(b.length>8000)return;m=JSON.parse(td.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},key,b.slice(12))))}catch{return}
+    if(closed||!m||typeof m.id!=='string'||m.id===id||gone.has(m.id))return;const o=others.get(m.id);
+    if(m.bye){if(!o)return;if(m.w)o.t=Math.min(o.t,Date.now()-9000);else{gone.add(m.id);others.delete(m.id);fire()}return}
+    if(typeof m.q!=='number'||!m.p||typeof m.p!=='object'||typeof m.p.pid!=='string'||(o&&m.q<=o.q))return;
+    if(!o&&others.size>=40)return;
+    others.set(m.id,{id:m.id,q:m.q,p:m.p,t:Date.now(),t0:o?.t0||Date.now()});if(!o)soon();fire()}
+  const will=await seal({id,bye:1,w:1}),bye=await seal({id,bye:1});
+  const cs=[];for(const u of BROKERS)cs.push(mqtt(u,topic,will,got,()=>{const c=conn();if(c)soon();hc.forEach(h=>h(c))}));
+  const iv=setInterval(()=>{if(Date.now()-lastS>2500)flush();let ch=false;for(const[k,o]of others)if(Date.now()-o.t>13000){others.delete(k);ch=true}if(ch)fire()},1000);
+  const quit=()=>cs.forEach(x=>x.pub(bye));addEventListener('pagehide',quit);
+  const vis=()=>{if(!document.hidden)soon()};document.addEventListener('visibilitychange',vis);
+  return{connected:conn,peers:()=>lst,onPeers(h){hp.push(h);queueMicrotask(h)},onConnection(h){hc.push(h);queueMicrotask(()=>h(conn()))},
+    presence(p){for(const k in p)p[k]===null?delete mine[k]:mine[k]=p[k];mine={...mine};soon();return Promise.resolve()},
+    close(){closed=true;clearInterval(iv);removeEventListener('pagehide',quit);document.removeEventListener('visibilitychange',vis);cs.forEach(x=>{x.pub(bye);setTimeout(()=>x.close(),200)})}}}
+const codeOf=x=>String(x||'').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,6);
+let homeMsg='',copied='';
+const inviteUrl=()=>location.origin+location.pathname+'#'+code;
+
 /* ---------- 連線 ---------- */
 function syncLobby(){
   if(!isHost()||mode!=='net'||S.ph!=='lobby')return;
@@ -342,7 +405,7 @@ function onPeers(){
     if(best&&(!S||best.st.v>S.v||(best.st.v===S.v&&S.host!==me.pid&&best.st.host===S.host))){
       if(offHost!==best.pid){offHost=best.pid;off=null}
       if(typeof best.hb==='number'){const o=Date.now()-best.hb;off=off===null?o:Math.min(off,o)}
-      if(!S||S.v!==best.st.v){if(!S||S.ph!==best.st.ph||S.r!==best.st.r)sel=null;S=JSON.parse(JSON.stringify(best.st));if(myAct&&myAct.k!==key())myAct=null}
+      if(!S||S.v!==best.st.v){if(!S||S.ph!==best.st.ph||S.r!==best.st.r)sel=null;const cs=cleanState(best.st);if(!cs)return draw();S=cs;if(myAct&&myAct.k!==key())myAct=null}
     }
     if(isHost()){syncLobby();for(const p of inRoom())if(p.presence.pid!==me.pid)act(p.presence.pid,p.presence.act)}
     if(S&&S.ph==='talk'&&spk()!==me.pid){const q=inRoom().find(p=>p.presence.pid===spk());if(q)hear(q.presence)}
@@ -351,17 +414,23 @@ function onPeers(){
 }
 function enter(c,st){
   audio();code=c;mode='net';S=st;off=null;hostGone=0;myAct=null;
-  send({pid:me.pid,name:me.name,c:me.c,code,st:st||null,act:null,au:null,say:null,hb:st?Date.now():null});save();if(st)syncLobby();draw();
+  send({pid:me.pid,name:me.name,c:me.c,code,st:st||null,act:null,au:null,say:null,hb:st?Date.now():null});save();if(st)syncLobby();if(WEB&&!solo){netErr=false;copied='';window.__w=0;try{history.replaceState(null,'','#'+c)}catch{}net()}draw();
 }
 function leave(){
   stopMic();hush();if(mode==='net')send({code:null,st:null,act:null,au:null,say:null,hb:null});
+  if(WEB&&room){room.close();room=null;connected=false}
+  if(WEB)try{history.replaceState(null,'',location.pathname)}catch{}
   mode=null;S=null;code=null;solo=false;view='home';save();draw();
 }
 async function net(){
-  try{room=await window.claude?.use?.('room')??null}catch{room=null}
+  if(WEB){
+    if(mode!=='net'||solo||!code)return;const c=code;let x=null;
+    try{x=await webRoom(c)}catch{}
+    if(code!==c||mode!=='net'){x?.close();return}room=x;
+  }else try{room=await window.claude?.use?.('room')??null}catch{room=null}
   if(!room){netErr=true;draw();return}
   const bad=()=>{netErr=true;connected=false;draw()};
-  room.onConnection(c=>{connected=c;draw()},bad);room.onPeers(onPeers,bad);
+  const mineRoom=room;room.onConnection(c=>{if(room===mineRoom){connected=c;draw()}},bad);room.onPeers(()=>{if(room===mineRoom)onPeers()},bad);
   if(mode==='net')send({pid:me.pid,name:me.name,c:me.c,code,st:isHost()?S:null,hb:isHost()?Date.now():null});
 }
 
@@ -404,7 +473,7 @@ async function startMic(){
       while(buf.length>=2560)send({au:enc(buf.splice(0,2560))});
     };
     src.connect(proc);proc.connect(ac.destination);micOn=true;
-  }catch(e){micOn=false;micMsg='這裡不能用麥克風。如果剛剛按了允許，再點一次；如果在 Claude App 裡，請改用瀏覽器開啟，或用打字的。'}
+  }catch(e){micOn=false;micMsg=WEB?'麥克風打不開。請到瀏覽器設定允許這個網站使用麥克風，或用打字的。':'這裡不能用麥克風。如果剛剛按了允許，再點一次；如果在 Claude App 裡，請改用瀏覽器開啟，或用打字的。'}
   draw();
 }
 function stopMic(){micOn=false;stream?.getTracks().forEach(t=>t.stop());try{proc?.disconnect()}catch{}stream=proc=null;if(mode==='net')send({au:null})}
@@ -413,7 +482,7 @@ function stopMic(){micOn=false;stream?.getTracks().forEach(t=>t.stop());try{proc
 let sig='';
 function draw(){
   const rooms=mode?'':peers().filter(p=>okState(p.presence.st)&&p.presence.st.host===p.presence.pid&&p.presence.code).map(p=>p.presence.pid+p.presence.st.ph+p.presence.st.o.length).join();
-  const n=[mode,view,names.length,S?.v,S?.host,sel,micOn,spkOn,micMsg,force,JSON.stringify(cf),canEd,view==='edit'?[dbv,ed,delAsk]:'',netErr,!!room,connected,rooms,hostGone>5,myAct?.k,mode==='net'&&S?S.o.map(online).join():''].join('|');
+  const n=[mode,view,names.length,S?.v,S?.host,homeMsg,copied,sel,micOn,spkOn,micMsg,force,JSON.stringify(cf),canEd,view==='edit'?[dbv,ed,delAsk]:'',netErr,!!room,connected,rooms,hostGone>5,myAct?.k,mode==='net'&&S?S.o.map(online).join():''].join('|');
   if(n===sig)return;sig=n;
   const f=document.activeElement?.id,vals={};app.querySelectorAll('input,textarea').forEach(i=>vals[i.id]=[i.value,i.selectionStart]);const open=$('details')?.open;
   app.innerHTML=!mode?(view==='edit'?editor():home()):!S?waiting():play();
@@ -429,7 +498,7 @@ function home(){
     const ok=room&&connected&&!netErr;
     body=`<label for="nick"><h2>你的名字</h2></label><input id="nick" maxlength="8" placeholder="最多 8 個字" value="${esc(me.name)}" autocomplete="off">
     ${ok?`${rs.map(p=>{const s=p.presence.st;return`<button class="room" data-a="join" data-c="${esc(p.presence.code)}">${face(s.p[s.host]?.c)}<span>${esc(s.p[s.host]?.n)}的房間<br><small>${s.ph==='lobby'?s.o.length+' 人等待中':'遊戲進行中，可以觀戰'}</small></span>${s.ph==='lobby'?'加入':'觀戰'}</button>`}).join('')}<button class="main" data-a="create">開新房間</button><p class="note">${rs.length?'':'朋友開好房間後，會自動出現在這裡。'}</p>`
-    :WEB?`<p class="note">這是網站版，可以用一支手機輪流玩，或跟假人測試。連線對戰和編輯題庫只有在 Claude 裡的版本才有，要先收到主人的邀請。</p><p class="note"><a href="https://claude.ai/artifact/M4DdBX7cWdY49641Y5NQho">打開可以連線的版本</a></p>`:`<p class="note">${netErr?'這裡連不上線。連線玩需要登入 Claude，並由遊戲的主人用「分享」邀請你。':'正在連線…'}</p>`}
+    :WEB?`${homeMsg?`<p role="alert"><b>${homeMsg}</b></p>`:''}<button class="main" data-a="create">開新房間</button><label for="rcode"><b>朋友給你代碼？</b></label><div class="nm"><input id="rcode" maxlength="8" placeholder="6 位房間代碼" value="${esc(codeOf(location.hash))}" autocomplete="off" autocapitalize="none" spellcheck="false"><button data-a="wjoin">加入</button></div>`:`<p class="note">${netErr?'這裡連不上線。連線玩需要登入 Claude，並由遊戲的主人用「分享」邀請你。':'正在連線…'}</p>`}
     <button class="soft" data-a="pass">大家在同一個地方？用一支手機玩</button><button class="soft" data-a="test">測試模式：自己跟假人玩</button>${canEd?'<button class="soft" data-a="editor">編輯題庫</button>':''}${RULES}`;
   }
   return`<div class="bar"><b></b><claude-share></claude-share></div><main class="home"><div class="poster"><h1>瞎掰大王</h1><p>只有一個人說真話，其他人都在亂講。</p><div class="crowd" style="--m:.8">${[1,2,0,3,4].map((c,i)=>face(c,i===2)).join('')}</div></div><div class="sheet"><div class="in">${body}</div></div></main>`}
@@ -448,7 +517,7 @@ function seats(){
     return`<${V&&!D?`button data-a="sel" data-i="${esc(id)}"`:'div'} class="${cl}" data-seat="${esc(id)}" style="left:${x.toFixed(1)}%;top:${y.toFixed(1)}%">${inner}</${V&&!D?'button':'div'}>`}).join('')}
 function board(win){const o=[...S.o].sort((a,b)=>P(b).s-P(a).s),max=P(o[0]).s;
   return`<ol class="score">${o.map(i=>`<li class="${win&&P(i).s===max?'win':''}">${face(P(i).c)}<span>${esc(P(i).n)}</span>${!win&&S.d?.[i]?`<u>${S.d[i]>0?'+':'−'}${Math.abs(S.d[i])}</u>`:''}<b>${P(i).s} 分</b></li>`).join('')}</ol>`}
-function micRow(){return mode==='net'?`<div class="row"><button class="soft" data-a="mic">${micOn?'關閉麥克風':'開啟麥克風'}</button><button class="soft" data-a="spk">${spkOn?'關掉別人的聲音':'播放別人的聲音'}</button></div>${micMsg?`<p class="note" role="status">${micMsg}</p>`:''}`:''}
+function micRow(){return mode==='net'?`${!connected&&!solo&&S.ph!=='lobby'?'<p class="note">連線中斷，正在重新連線…</p>':''}<div class="row"><button class="soft" data-a="mic">${micOn?'關閉麥克風':'開啟麥克風'}</button><button class="soft" data-a="spk">${spkOn?'關掉別人的聲音':'播放別人的聲音'}</button></div>${micMsg?`<p class="note" role="status">${micMsg}</p>`:''}`:''}
 function play(){
   const pass=mode==='pass',t=Array.isArray(S.tx)?S.tx:['',''],my=pass?null:me.pid,inG=pass||S.o.includes(my),D=S.ph!=='lobby'?det():null,H=isHost();
   let mid='',pan='',cover='';
@@ -459,7 +528,7 @@ function play(){
   switch(S.ph){
   case'lobby':
     mid=`<h2>${S.o.length} 人</h2><small>${S.o.length<3?'至少要 3 人':'可以開始了'}</small>`;
-    pan=`<h3>${solo?'測試模式':H?'等大家進來':'等房主開始'}</h3>${solo?'<p>只有你和假人，別人看不到這個房間。覺得太久可以按「跳過這一步」。</p>':''}<p>發言會照畫面上的座位逆時針進行。</p>${micRow()}<p class="note">麥克風只會在輪到你講話時傳送聲音。第一次允許後頁面會重新整理，請再點一次開啟。大家坐在一起的話，把聲音關掉就好。</p>${inG?'':'<p>房間滿了，先觀戰。</p>'}${H?'':`<p><b>這場的設定</b><br>讀題 ${C('study')} 秒，講話 ${C('talk')} 秒，每人當 ${C('lap')} 次偵探。<br>猜對各得 ${C('win')} 分，猜錯扣 ${C('lose')} 分，騙到偵探得 ${C('fool')} 分。</p>`}${H?`<div class="row"><button class="soft" data-a="bot" ${S.o.length<8?'':'disabled'}>加一個假人</button><button class="soft" data-a="unbot" ${S.o.some(isBot)?'':'disabled'}>移除假人</button><button class="soft" data-a="mix">隨機換座位</button></div>${solo?`<p><b>第一輪我要當</b></p><div class="row four">${[['random','隨機'],['det','偵探'],['honest','老實人'],['bluff','瞎掰人']].map(([k,n])=>`<button class="soft" aria-pressed="${force===k}" data-a="force" data-i="${k}">${n}</button>`).join('')}</div>`:''}${setBox(S.o.length)}<button class="main" data-a="start" ${S.o.length<3?'disabled':''}>開始遊戲</button>`:''}`;break;
+    pan=`${WEB&&!solo?`<div class="fact code"><small>房間代碼</small><b>${esc(code)}</b></div><button class="main" data-a="invite">${copied||'邀請朋友'}</button><p class="note">${connected?'已連線。朋友打開連結，或輸入代碼就能加入。':'正在連線…'}</p>`:''}<h3>${solo?'測試模式':H?'等大家進來':'等房主開始'}</h3>${solo?'<p>只有你和假人，別人看不到這個房間。覺得太久可以按「跳過這一步」。</p>':''}<p>發言會照畫面上的座位逆時針進行。</p>${micRow()}<p class="note">麥克風只會在輪到你講話時傳送聲音。${WEB?'':'第一次允許後頁面會重新整理，請再點一次開啟。'}${WEB&&!solo?'聲音和遊戲資料會先加密，再經過公共轉接伺服器傳給同房間的人。':''}大家坐在一起的話，把聲音關掉就好。</p>${inG?'':'<p>房間滿了，先觀戰。</p>'}${H?'':`<p><b>這場的設定</b><br>讀題 ${C('study')} 秒，講話 ${C('talk')} 秒，每人當 ${C('lap')} 次偵探。<br>猜對各得 ${C('win')} 分，猜錯扣 ${C('lose')} 分，騙到偵探得 ${C('fool')} 分。</p>`}${H?`<div class="row"><button class="soft" data-a="bot" ${S.o.length<8?'':'disabled'}>加一個假人</button><button class="soft" data-a="unbot" ${S.o.some(isBot)?'':'disabled'}>移除假人</button><button class="soft" data-a="mix">隨機換座位</button></div>${solo?`<p><b>第一輪我要當</b></p><div class="row four">${[['random','隨機'],['det','偵探'],['honest','老實人'],['bluff','瞎掰人']].map(([k,n])=>`<button class="soft" aria-pressed="${force===k}" data-a="force" data-i="${k}">${n}</button>`).join('')}</div>`:''}${setBox(S.o.length)}<button class="main" data-a="start" ${S.o.length<3?'disabled':''}>開始遊戲</button>`:''}`;break;
   case'role':
     mid=`<small>第 ${S.r+1} 輪</small>${clock}`;
     pan=!inG?'<h3>你正在觀戰</h3>':`<h3>你是${role}</h3><p>${role==='偵探'?'仔細聽，找出唯一說真話的人。':role==='老實人'?'等一下你會看到正確說明，把它背起來。':'等一下你只看得到名稱，裝得像真的知道一樣。'}</p>`;break;
@@ -507,7 +576,7 @@ setInterval(()=>{
   if(Date.now()-lastHb>2000){lastHb=Date.now();
     if(mode==='net'){if(S&&S.host===me.pid)send({hb:Date.now()});
       const g=hostGone;hostGone=S&&S.host!==me.pid&&!online(S.host)?hostGone+2:0;if(g!==hostGone)draw();
-      if(!S&&connected&&(window.__w=(window.__w||0)+1)>5){window.__w=0;leave()}else if(S)window.__w=0}}
+      if(!S&&(connected||WEB)&&(window.__w=(window.__w||0)+1)>(WEB?8:5)){window.__w=0;homeMsg=connected?'找不到這個房間。請確認代碼，或請房主把遊戲畫面開著。':'連不上轉接伺服器。換個網路（例如手機行動網路）再試一次。';leave()}else if(S)window.__w=0}}
 },150);
 
 /* ---------- 操作 ---------- */
@@ -515,9 +584,9 @@ const A={
   pass(){readNick();view='pass';if(me.name&&!names[0])names[0]=me.name},home(){readN();view='home'},
   add(){readN();names.push('')},del(b){readN();names.splice(+b.dataset.i,1);sig='';app.innerHTML=''},
   gopass(){readN();const p={},o=names.map((n,i)=>{const id='p'+i;p[id]={n:n.trim()||'玩家'+(i+1),c:i,s:0};return id});mode='pass';S={v:1,ph:'lobby',host:'local',o,p,r:0,k:0};startGame()},
-  create(){if(!nick())return;enter(rid(6),{v:1,ph:'lobby',c:{...cf},host:me.pid,o:[me.pid],p:{[me.pid]:{n:me.name,c:me.c,s:0}},r:0,k:0,end:0})},
+  create(){homeMsg='';if(!nick())return;enter(rid(6),{v:1,ph:'lobby',c:{...cf},host:me.pid,o:[me.pid],p:{[me.pid]:{n:me.name,c:me.c,s:0}},r:0,k:0,end:0})},
   join(b){if(!nick())return;enter(b.dataset.c,null);onPeers()},
-  test(){readNick();me.name=me.name||'我';solo=true;enter('solo',{v:1,ph:'lobby',c:{...cf},host:me.pid,o:[me.pid],p:{[me.pid]:{n:me.name,c:me.c,s:0}},r:0,k:0,end:0});for(let i=0;i<3;i++)addBot()},
+  test(){homeMsg='';readNick();me.name=me.name||'我';solo=true;enter('solo',{v:1,ph:'lobby',c:{...cf},host:me.pid,o:[me.pid],p:{[me.pid]:{n:me.name,c:me.c,s:0}},r:0,k:0,end:0});for(let i=0;i<3;i++)addBot()},
   editor(){readNick();view='edit';ed=null;edMsg='';scrollTo(0,0)},home2(){view='home';ed=null;scrollTo(0,0)},
   edit(b){ed=b.dataset.i;edMsg='';delAsk=false;scrollTo(0,0)},ednew(){ed='new';edMsg='';scrollTo(0,0)},edbulk(){ed='bulk';edMsg='';scrollTo(0,0)},edback(){ed=null;edMsg='';delAsk=false},
   async tsave(){
@@ -539,6 +608,9 @@ const A={
   cfg(b){const k=b.dataset.i;if(view==='pass')readN();cf={...cf,[k]:fix(k,cf[k]+CF[k][4]*+b.dataset.d)};A.cfgsave()},cfgdef(){if(view==='pass')readN();cf=allCf();A.cfgsave()},
   cfgsave(){const l=local();if(l)store.set('xbcf',cf,l);if(mode==='net'&&isHost()&&S.ph==='lobby'){S.c={...cf};S.v++;push()}},
   bot:addBot,unbot(){const b=S.o.filter(isBot).pop();if(b){S.o=S.o.filter(i=>i!==b);delete S.p[b];S.v++;push()}},force(b){force=b.dataset.i},
+  wjoin(){homeMsg='';const c=codeOf($('#rcode').value);if(!nick())return;if(c.length!==6){homeMsg='房間代碼是 6 個英文字母或數字。';return}enter(c,null)},
+  async invite(){const u=inviteUrl(),t='來玩瞎掰大王！房間代碼：'+code;
+    try{if(navigator.share&&matchMedia('(pointer:coarse)').matches){await navigator.share({title:'瞎掰大王',text:t,url:u});return}await navigator.clipboard.writeText(t+'\n'+u);copied='連結複製好了'}catch(e){if(e?.name!=='AbortError')copied='複製不了，請把代碼告訴朋友'}draw()},
   leave,start:startGame,next:advance,skip(){if(S.ph!=='vote')advance()},done(){doAct('done')},
   mix(){S.o=shuf(S.o);S.v++;push()},
   sel(b){sel=b.dataset.i},judge(){if(sel)doAct(sel)},novote(){to('result',{pick:null,d:{}})},
@@ -559,6 +631,7 @@ function boot(d){
   if(!me.name){const l=local();me.name=(l&&store.get('xbn',l))||''}
   draw();net();initDb();
 }
+if(WEB)addEventListener('hashchange',()=>{if(!mode){const e=$('#rcode');if(e)e.value=codeOf(location.hash)}});
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({me,code,mode,S:S&&isHost()?S:null,used,spkOn,names,solo}));
 if(hot?.ready)hot.ready(boot);else boot(hot?.data);
 }

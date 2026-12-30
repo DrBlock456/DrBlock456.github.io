@@ -88,7 +88,18 @@ details ol{padding-left:1.3em;margin:0}details li{margin-bottom:6px}
 .cover svg{width:min(44vw,190px)}.cover h2{font-size:32px;font-weight:900;line-height:1.2}
 @media(min-width:900px) and (min-height:600px){.home{grid-template:1fr/1.1fr 1fr}.poster{display:flex;flex-direction:column;justify-content:center;padding-bottom:0}.crowd{margin-bottom:0;margin-top:20px;width:100%}.sheet{padding-top:48px}}
 </style>
+<style>
+#fx{position:absolute;left:0;top:0;width:0;height:0;z-index:6;pointer-events:none}
+#fx>*{position:absolute;width:64px;height:64px;margin:-32px 0 0 -32px}
+#fx svg{display:block;width:100%;height:100%;overflow:visible}
+#gm{position:absolute;z-index:7;display:flex;gap:8px;background:var(--paper);border:3px solid var(--ink);border-radius:18px;padding:8px}
+#gm button{width:92px;min-height:84px;padding:6px 4px;background:#ffd9b8;color:var(--ink);font-size:15px;line-height:1.3}
+#gm button:active{background:#ffc38f}
+#gm svg{display:block;width:44px;height:44px;margin:0 auto 2px;overflow:visible}
+</style>
 <div id="app"></div>
+<div id="fx" aria-hidden="true"></div>
+<div id="gm" role="group" hidden></div>
 <noscript>這個遊戲需要開啟 JavaScript。</noscript>
 <script>
 /* 題庫：[名稱, 說明] */
@@ -295,6 +306,61 @@ function send(x){if(room&&!solo)room.presence(x).catch(()=>{})}
 function push(){if(mode==='net'&&S.host===me.pid)send({st:S,hb:Date.now()});save();draw()}
 function to(ph,extra){Object.assign(S,extra);S.ph=ph;S.v++;S.end=dur(ph)?Date.now()+dur(ph)*1000:0;push()}
 
+/* ---------- 砸雞蛋、送玫瑰 ---------- */
+const ART={
+  e:'<svg viewBox="0 0 64 64"><path d="M32 6c12 0 21 18 21 31S44 58 32 58 11 50 11 37 20 6 32 6z" fill="#fff3df" stroke="#2b0f1c" stroke-width="3"/><path d="M41 12c8 8 11 18 10 27-2 12-10 17-19 17 10-6 14-24 9-44z" fill="#e9c9a0"/><ellipse cx="24" cy="24" rx="4" ry="7" fill="#fff" transform="rotate(20 24 24)"/></svg>',
+  r:'<svg viewBox="0 0 64 64"><path d="M32 34q3 14-2 28" stroke="#1f7a3d" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M32 50q12-12 18-4-6 10-18 4zM31 55q-12-9-17-1 6 8 17 1z" fill="#2fa455"/><path d="M14 18q2-10 11-9 7-8 14 0 10-2 11 9 2 20-18 22-20-2-18-22z" fill="#e0193f" stroke="#2b0f1c" stroke-width="2.5"/><path d="M32 38q-14-6-12-18 8 2 12 8 4-6 12-8 2 12-12 18z" fill="#ff4d6a"/><path d="M26 17q6-6 12 0-1 7-6 8-6-2-6-8z" fill="#a80d2c"/></svg>'};
+const SPLAT='<svg viewBox="0 0 64 64"><path d="M30 6q8-4 10 6 10-6 12 4 10 2 5 11 8 8-3 12 2 9-7 7l-1 13q-3 5-5 0l-1-9q-6 5-11 1l-1 8q-3 4-5 0V48q-9 3-10-6-11-2-6-11-7-8 4-12 0-10 9-7 3-7 10-6z" fill="#fff" stroke="#2b0f1c" stroke-width="2"/><circle cx="33" cy="28" r="11" fill="#ffc21a"/><path d="M27 24q3-5 8-4" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/><path d="m12 14 7 3-3 6zM50 46l6 2-5 5z" fill="#f1d3ab" stroke="#2b0f1c" stroke-width="1.5"/></svg>';
+const PETAL='<svg viewBox="0 0 64 64"><path d="M32 20q14 6 8 22-8 6-16 0-6-16 8-22z" fill="#ff4d6a"/></svg>';
+const gm=$('#gm'),fx=$('#fx'),seatEl=id=>app.querySelector(`[data-seat="${CSS.escape(id)}"]`);
+let gT=null,gSeq=0,gList=[],gClr=null,gAt=0,seenG={};
+const mid=el=>{const b=(el.querySelector('svg')||el).getBoundingClientRect();return{x:b.left+b.width/2+scrollX,y:b.top+b.height/2+scrollY,w:b.width}};
+function closeGift(){gT=null;gm.hidden=true}
+function openGift(id){
+  const e=seatEl(id);if(!e)return;gT=id;const p=mid(e);gm.setAttribute('aria-label','送給'+P(id).n);
+  gm.innerHTML=`<button data-k="e">${ART.e}砸雞蛋</button><button data-k="r">${ART.r}送玫瑰</button>`;gm.hidden=false;
+  const W=gm.offsetWidth,H=gm.offsetHeight,vw=document.documentElement.clientWidth;
+  let y=p.y+p.w*.95;if(y+H>scrollY+innerHeight-8)y=p.y-p.w*.65-H;
+  gm.style.left=Math.max(8,Math.min(vw-W-8,p.x-W/2))+'px';gm.style.top=Math.max(scrollY+8,y)+'px'}
+function sfx(k){
+  if(!spkOn||!ac||ac.state!=='running')return;const t=ac.currentTime,g=ac.createGain();g.connect(ac.destination);
+  if(k==='e'){const n=ac.sampleRate*.16|0,b=ac.createBuffer(1,n,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n)**2;const s=ac.createBufferSource(),q=ac.createBiquadFilter();q.type='lowpass';q.frequency.value=1100;s.buffer=b;s.connect(q);q.connect(g);g.gain.value=.35;s.start(t)}
+  else[784,988,1319].forEach((h,i)=>{const o=ac.createOscillator(),v=ac.createGain();o.frequency.value=h;o.connect(v);v.connect(g);v.gain.setValueAtTime(0,t+i*.08);v.gain.linearRampToValueAtTime(.09,t+i*.08+.02);v.gain.exponentialRampToValueAtTime(.001,t+i*.08+.35);o.start(t+i*.08);o.stop(t+i*.08+.4)})}
+function put1(html,x,y,w){const d=document.createElement('div');d.innerHTML=html;d.style.cssText=`left:${x}px;top:${y}px;width:${w}px;height:${w}px;margin:${-w/2}px 0 0 ${-w/2}px`;fx.append(d);return d}
+const bye=(d,frames,o)=>{const a=d.animate(frames,{fill:'forwards',...o});a.onfinish=a.oncancel=()=>d.remove()};
+function fly(from,to,k){
+  const T=seatEl(to);if(!T||fx.children.length>60||document.hidden)return;
+  const F=from&&seatEl(from),b=mid(T),a=F?mid(F):{x:document.documentElement.clientWidth/2,y:scrollY+innerHeight},calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const jx=(Math.random()-.5)*b.w*.35,jy=(Math.random()-.5)*b.w*.3,ex=b.x+jx,ey=b.y+jy;
+  const land=()=>{
+    sfx(k);
+    if(k==='e'){const d=put1(SPLAT,ex,ey,b.w*.8);bye(d,calm?[{opacity:1},{opacity:1,offset:.7},{opacity:0}]:[{transform:'scale(.2)',opacity:1},{transform:'scale(1.15)',offset:.06},{transform:'scale(1)',offset:.12},{transform:'translateY(4px) scale(1,1.08)',opacity:1,offset:.7},{transform:'translateY(12px) scale(.95,1.2)',opacity:0}],{duration:1900});
+      if(!calm)seatEl(to)?.querySelector('svg')?.animate([{transform:'rotate(0)'},{transform:'rotate(-12deg)'},{transform:'rotate(10deg)'},{transform:'rotate(-5deg)'},{transform:'rotate(0)'}],{duration:380})}
+    else{const d=put1(ART.r,b.x+b.w*.36,b.y+b.w*.12,b.w*.62);bye(d,calm?[{opacity:1},{opacity:1,offset:.7},{opacity:0}]:[{transform:'scale(.5)',opacity:1},{transform:'scale(1.2) rotate(8deg)',offset:.1},{transform:'scale(1)',offset:.2},{transform:'scale(1)',opacity:1,offset:.75},{transform:'translateY(-10px)',opacity:0}],{duration:1900});
+      if(!calm)for(let i=0;i<7;i++){const q=i/7*6.28+Math.random(),l=b.w*(.5+Math.random()*.5),e=put1(PETAL,b.x,b.y,b.w*.3);bye(e,[{transform:'translate(0,0) scale(.4)',opacity:1},{transform:`translate(${Math.cos(q)*l}px,${Math.sin(q)*l*.7-10}px) rotate(120deg) scale(1)`,opacity:1,offset:.45},{transform:`translate(${Math.cos(q)*l*1.1}px,${Math.sin(q)*l*.7+b.w*.6}px) rotate(300deg) scale(.8)`,opacity:0}],{duration:1300,easing:'ease-out'})}}};
+  if(calm)return land();
+  const d=put1(ART[k],0,0,b.w*.55),h=Math.max(60,Math.hypot(ex-a.x,ey-a.y)*.35),fr=[];
+  for(let i=0;i<=12;i++){const t=i/12;fr.push({transform:`translate(${a.x+(ex-a.x)*t}px,${a.y+(ey-a.y)*t-h*4*t*(1-t)}px) rotate(${(k==='e'?620:360)*t}deg)`})}
+  const an=d.animate(fr,{duration:620,fill:'forwards'});an.onfinish=()=>{d.remove();land()};an.oncancel=()=>d.remove()}
+function share(o){gList=[...gList,{i:++gSeq,...o}].slice(-4);send({g:gList});clearTimeout(gClr);gClr=setTimeout(()=>{gList=[];send({g:null})},4000)}
+function botBack(bot,to,k){if(!S||!isHost()||mode!=='net'||!isBot(bot)||isBot(to)||Math.random()>.7)return;
+  setTimeout(()=>{if(!S||mode!=='net'||!S.p[bot]||!S.p[to])return;fly(bot,to,k);share({t:to,k,f:bot})},900+Math.random()*900)}
+function give(k){
+  if(!S||!gT||!S.p[gT]||Date.now()-gAt<250)return;gAt=Date.now();audio();
+  if(mode==='pass')return fly(null,gT,k);
+  if(!S.o.includes(me.pid))return;fly(me.pid,gT,k);share({t:gT,k});botBack(gT,me.pid,k)}
+function gifts(){
+  for(const p of inRoom()){const q=p.presence,L=Array.isArray(q.g)?q.g.slice(-4).filter(x=>x&&Number.isSafeInteger(x.i)):[],hi=Math.max(0,...L.map(x=>x.i));
+    if(q.pid===me.pid)continue;
+    if(seenG[p.peer]===undefined){seenG[p.peer]=hi;continue}
+    for(const x of L){if(x.i<=seenG[p.peer]||(x.k!=='e'&&x.k!=='r')||!S?.o.includes(x.t))continue;
+      const from=x.f?(q.pid===S.host&&isBot(x.f)?x.f:null):q.pid;if(!from||!S.o.includes(from)||from===x.t)continue;
+      fly(from,x.t,x.k);if(!x.f)botBack(x.t,from,x.k)}
+    seenG[p.peer]=Math.max(seenG[p.peer],hi)}}
+gm.addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b)give(b.dataset.k)});
+document.addEventListener('pointerdown',e=>{if(!gm.hidden&&!gm.contains(e.target)&&!e.target.closest?.('[data-a=poke]'))closeGift()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeGift()});addEventListener('resize',closeGift);
+
 /* ---------- 題庫 ---------- */
 let db=null,canEd=false,rows={},only=false,dbSt='load',ed=null,edMsg='',dbv=0,busy=false;
 const NL=20,DL=120;
@@ -458,6 +524,7 @@ function onPeers(){
       if(typeof best.hb==='number'){const o=Date.now()-best.hb;off=off===null?o:Math.min(off,o)}
       if(!S||S.v!==best.st.v){if(!S||S.ph!==best.st.ph||S.r!==best.st.r)sel=null;const cs=cleanState(best.st);if(!cs)return draw();S=cs;if(myAct&&myAct.k!==key())myAct=null}
     }
+    gifts();
     if(isHost()){syncLobby();for(const p of inRoom())if(p.presence.pid!==me.pid)act(p.presence.pid,p.presence.act)}
     if(S&&S.ph==='talk'&&spk()!==me.pid){const q=inRoom().find(p=>p.presence.pid===spk());if(q)hear(q.presence)}
   }
@@ -465,10 +532,10 @@ function onPeers(){
 }
 function enter(c,st){
   audio();code=c;mode='net';S=st;off=null;hostGone=0;myAct=null;
-  send({pid:me.pid,name:me.name,c:me.c,code,st:st||null,act:null,au:null,say:null,hb:st?Date.now():null});save();if(st)syncLobby();if(WEB&&!solo){netErr=false;copied='';window.__w=0;try{history.replaceState(null,'','#'+c)}catch{}net()}draw();
+  send({pid:me.pid,name:me.name,c:me.c,code,st:st||null,act:null,au:null,say:null,g:null,hb:st?Date.now():null});seenG={};gList=[];save();if(st)syncLobby();if(WEB&&!solo){netErr=false;copied='';window.__w=0;try{history.replaceState(null,'','#'+c)}catch{}net()}draw();
 }
 function leave(){
-  stopMic();hush();if(mode==='net')send({code:null,st:null,act:null,au:null,say:null,hb:null});
+  stopMic();hush();closeGift();if(mode==='net')send({code:null,st:null,g:null,act:null,au:null,say:null,hb:null});
   if(WEB&&room){room.close();room=null;connected=false}
   if(WEB)try{history.replaceState(null,'',location.pathname)}catch{}
   mode=null;S=null;code=null;solo=false;view='home';save();draw();
@@ -532,6 +599,7 @@ function stopMic(){micOn=false;stream?.getTracks().forEach(t=>t.stop());try{proc
 /* ---------- 畫面 ---------- */
 let sig='';
 function draw(){
+  if(gT&&(!S||!S.p[gT]||S.ph==='hand'||(S.ph==='vote'&&(mode==='pass'||det()===me.pid))))closeGift();
   const rooms=mode?'':peers().filter(p=>okState(p.presence.st)&&p.presence.st.host===p.presence.pid&&p.presence.code).map(p=>p.presence.pid+p.presence.st.ph+p.presence.st.o.length).join();
   const n=[mode,view,names.length,S?.v,S?.host,homeMsg,copied,sel,micOn,spkOn,micMsg,force,JSON.stringify(cf),canEd,view==='edit'?[dbv,ed,delAsk]:'',netErr,!!room,connected,rooms,hostGone>5,myAct?.k,mode==='net'&&S?S.o.map(online).join():''].join('|');
   if(n===sig)return;sig=n;
@@ -540,7 +608,7 @@ function draw(){
   for(const i in vals){const e=document.getElementById(i);if(e&&!e.dataset.fresh){e.value=vals[i][0];if(f===i){e.focus();try{e.setSelectionRange(vals[i][1],vals[i][1])}catch{}}}}
   if(open&&$('details'))$('details').open=true;filt();tick();
 }
-const RULES=`<details><summary>怎麼玩</summary><ol class="note"><li>每輪有一位偵探、一位老實人，其他人都是瞎掰人。每個人都會當一次偵探。</li><li>題目是真實存在的冷門東西。大家先有一段時間準備：只有老實人看得到正確說明，瞎掰人只看得到名稱，要假裝在背。</li><li>照逆時針方向輪流講，每人時間一樣。</li><li>偵探指出誰是老實人。猜對：偵探和老實人得分。猜錯：偵探扣分，被選中的瞎掰人得分。</li><li>每個人都當過偵探就結算，分數最高的贏。</li><li>時間、分數和輪數，開房間的人都可以調整。預設讀題和講話各 30 秒，猜對各得 2 分，猜錯扣 1 分，騙到偵探得 1 分。</li></ol></details>`;
+const RULES=`<details><summary>怎麼玩</summary><ol class="note"><li>每輪有一位偵探、一位老實人，其他人都是瞎掰人。每個人都會當一次偵探。</li><li>題目是真實存在的冷門東西。大家先有一段時間準備：只有老實人看得到正確說明，瞎掰人只看得到名稱，要假裝在背。</li><li>照逆時針方向輪流講，每人時間一樣。</li><li>偵探指出誰是老實人。猜對：偵探和老實人得分。猜錯：偵探扣分，被選中的瞎掰人得分。</li><li>隨時點別人的角色，都可以砸雞蛋或送玫瑰，不影響分數。只有偵探投票時，點角色是選人。</li><li>每個人都當過偵探就結算，分數最高的贏。</li><li>時間、分數和輪數，開房間的人都可以調整。預設讀題和講話各 30 秒，猜對各得 2 分，猜錯扣 1 分，騙到偵探得 1 分。</li></ol></details>`;
 function home(){
   let body;
   if(view==='pass')body=`<h2>一支手機輪流傳</h2><p>照逆時針的座位順序輸入名字，3 到 8 人。</p>${names.map((n,i)=>`<div class="nm"><input id="n${i}" maxlength="8" aria-label="第 ${i+1} 位玩家" placeholder="第 ${i+1} 位" value="${esc(n)}">${names.length>3?`<button class="soft" data-a="del" data-i="${i}" aria-label="移除第 ${i+1} 位">移除</button>`:''}</div>`).join('')}<div class="row">${names.length<8?'<button class="soft" data-a="add">加一位</button>':''}<button class="soft" data-a="home">返回</button></div>${setBox(names.length)}<button class="main" data-a="gopass">開始遊戲</button>`;
@@ -565,7 +633,8 @@ function seats(){
     const cl=['seat',now&&'now',!online(id)&&'off',V&&!D&&'pick',sel===id&&'sel'].filter(Boolean).join(' ');
     if(V&&!D)tag=sel===id?'選他':'點選';
     const inner=`${face(p.c,D)}<i>${esc(p.n)}</i>${tag?`<em>${tag}</em>`:''}`;
-    return`<${V&&!D?`button data-a="sel" data-i="${esc(id)}"`:'div'} class="${cl}" data-seat="${esc(id)}" style="left:${x.toFixed(1)}%;top:${y.toFixed(1)}%">${inner}</${V&&!D?'button':'div'}>`}).join('')}
+    const pk=!(V&&!D)&&id!==me.pid&&(mode==='pass'||S.o.includes(me.pid)),B=V&&!D||pk;
+    return`<${V&&!D?`button data-a="sel" data-i="${esc(id)}"`:pk?`button data-a="poke" data-i="${esc(id)}" title="砸雞蛋或送玫瑰"`:'div'} class="${cl}" data-seat="${esc(id)}" style="left:${x.toFixed(1)}%;top:${y.toFixed(1)}%">${inner}</${B?'button':'div'}>`}).join('')}
 function board(win){const o=[...S.o].sort((a,b)=>P(b).s-P(a).s),max=P(o[0]).s;
   return`<ol class="score">${o.map(i=>`<li class="${win&&P(i).s===max?'win':''}">${face(P(i).c)}<span>${esc(P(i).n)}</span>${!win&&S.d?.[i]?`<u>${S.d[i]>0?'+':'−'}${Math.abs(S.d[i])}</u>`:''}<b>${P(i).s} 分</b></li>`).join('')}</ol>`}
 function micRow(){return mode==='net'?`${!connected&&!solo&&S.ph!=='lobby'?'<p class="note">連線中斷，正在重新連線…</p>':''}<div class="row"><button class="soft" data-a="mic">${micOn?'關閉麥克風':'開啟麥克風'}</button><button class="soft" data-a="spk">${spkOn?'關掉別人的聲音':'播放別人的聲音'}</button></div>${micMsg?`<p class="note" role="status">${micMsg}</p>`:''}`:''}
@@ -579,7 +648,7 @@ function play(){
   switch(S.ph){
   case'lobby':
     mid=`<h2>${S.o.length} 人</h2><small>${S.o.length<3?'至少要 3 人':'可以開始了'}</small>`;
-    pan=`${WEB&&!solo?`<div class="fact code"><small>房間代碼</small><b>${esc(code)}</b></div><button class="main" data-a="invite">${copied||'邀請朋友'}</button><p class="note">${connected?'已連線。朋友打開連結，或輸入代碼就能加入。':'正在連線…'}</p>`:''}<h3>${solo?'測試模式':H?'等大家進來':'等房主開始'}</h3>${solo?'<p>只有你和假人，別人看不到這個房間。覺得太久可以按「跳過這一步」。</p>':''}<p>發言會照畫面上的座位逆時針進行。</p>${micRow()}<p class="note">麥克風只會在輪到你講話時傳送聲音。${WEB?'':'第一次允許後頁面會重新整理，請再點一次開啟。'}${WEB&&!solo?'聲音和遊戲資料會先加密，再經過公共轉接伺服器傳給同房間的人。':''}大家坐在一起的話，把聲音關掉就好。</p>${inG?'':'<p>房間滿了，先觀戰。</p>'}${H?'':`<p><b>這場的設定</b><br>讀題 ${C('study')} 秒，講話 ${C('talk')} 秒，每人當 ${C('lap')} 次偵探。<br>猜對各得 ${C('win')} 分，猜錯扣 ${C('lose')} 分，騙到偵探得 ${C('fool')} 分。</p>`}${H?`<div class="row"><button class="soft" data-a="bot" ${S.o.length<8?'':'disabled'}>加一個假人</button><button class="soft" data-a="unbot" ${S.o.some(isBot)?'':'disabled'}>移除假人</button><button class="soft" data-a="mix">隨機換座位</button></div>${solo?`<p><b>第一輪我要當</b></p><div class="row four">${[['random','隨機'],['det','偵探'],['honest','老實人'],['bluff','瞎掰人']].map(([k,n])=>`<button class="soft" aria-pressed="${force===k}" data-a="force" data-i="${k}">${n}</button>`).join('')}</div>`:''}${setBox(S.o.length)}<button class="main" data-a="start" ${S.o.length<3?'disabled':''}>開始遊戲</button>`:''}`;break;
+    pan=`${WEB&&!solo?`<div class="fact code"><small>房間代碼</small><b>${esc(code)}</b></div><button class="main" data-a="invite">${copied||'邀請朋友'}</button><p class="note">${connected?'已連線。朋友打開連結，或輸入代碼就能加入。':'正在連線…'}</p>`:''}<h3>${solo?'測試模式':H?'等大家進來':'等房主開始'}</h3>${solo?'<p>只有你和假人，別人看不到這個房間。覺得太久可以按「跳過這一步」。</p>':''}<p>發言會照畫面上的座位逆時針進行。點別人的角色，可以砸雞蛋或送玫瑰。</p>${micRow()}<p class="note">麥克風只會在輪到你講話時傳送聲音。${WEB?'':'第一次允許後頁面會重新整理，請再點一次開啟。'}${WEB&&!solo?'聲音和遊戲資料會先加密，再經過公共轉接伺服器傳給同房間的人。':''}大家坐在一起的話，把聲音關掉就好。</p>${inG?'':'<p>房間滿了，先觀戰。</p>'}${H?'':`<p><b>這場的設定</b><br>讀題 ${C('study')} 秒，講話 ${C('talk')} 秒，每人當 ${C('lap')} 次偵探。<br>猜對各得 ${C('win')} 分，猜錯扣 ${C('lose')} 分，騙到偵探得 ${C('fool')} 分。</p>`}${H?`<div class="row"><button class="soft" data-a="bot" ${S.o.length<8?'':'disabled'}>加一個假人</button><button class="soft" data-a="unbot" ${S.o.some(isBot)?'':'disabled'}>移除假人</button><button class="soft" data-a="mix">隨機換座位</button></div>${solo?`<p><b>第一輪我要當</b></p><div class="row four">${[['random','隨機'],['det','偵探'],['honest','老實人'],['bluff','瞎掰人']].map(([k,n])=>`<button class="soft" aria-pressed="${force===k}" data-a="force" data-i="${k}">${n}</button>`).join('')}</div>`:''}${setBox(S.o.length)}<button class="main" data-a="start" ${S.o.length<3?'disabled':''}>開始遊戲</button>`:''}`;break;
   case'role':
     mid=`<small>第 ${S.r+1} 輪</small>${clock}`;
     pan=!inG?'<h3>你正在觀戰</h3>':`<h3>你是${role}</h3><p>${role==='偵探'?'仔細聽，找出唯一說真話的人。':role==='老實人'?'等一下你會看到正確說明，把它背起來。':'等一下你只看得到名稱，裝得像真的知道一樣。'}</p>`;break;
@@ -662,6 +731,7 @@ const A={
   wjoin(){homeMsg='';const c=codeOf($('#rcode').value);if(!nick())return;if(c.length!==6){homeMsg='房間代碼是 6 個英文字母或數字。';return}enter(c,null)},
   async invite(){const u=inviteUrl(),t='來玩瞎掰大王！房間代碼：'+code;
     try{if(navigator.share&&matchMedia('(pointer:coarse)').matches){await navigator.share({title:'瞎掰大王',text:t,url:u});return}await navigator.clipboard.writeText(t+'\n'+u);copied='連結複製好了'}catch(e){if(e?.name!=='AbortError')copied='複製不了，請把代碼告訴朋友'}draw()},
+  poke(b){gT===b.dataset.i?closeGift():openGift(b.dataset.i)},
   leave,start:startGame,next:advance,skip(){if(S.ph!=='vote')advance()},done(){doAct('done')},
   mix(){S.o=shuf(S.o);S.v++;push()},
   sel(b){sel=b.dataset.i},judge(){if(sel)doAct(sel)},novote(){to('result',{pick:null,d:{}})},

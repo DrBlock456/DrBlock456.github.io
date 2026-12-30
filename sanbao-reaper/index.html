@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>三寶靈魂收割器</title>
+<meta name="claude:search" content="第三人稱 3D 開車動作遊戲「三寶靈魂收割器」。玩家在台灣街區開車巡邏，系統偵測到逆向、蛇行、龜速、闖紅燈等危險駕駛後亮出血條，要開車截停、把人拉下車，再用法國麵包、折凳、棒球棍、板手打爆並收走靈魂升級。黃昏街景、招牌與騎樓，漫畫式打擊效果，支援鍵盤滑鼠與觸控，類似俠盜獵車手。">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#1b1a22">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="c"></canvas><div id="vig"></div><div id="words"></div>
+<div id="hud" hidden>
+  <div id="bub"></div><div id="mk" hidden><i></i><span></span></div>
+  <div id="stat"><div id="hp" class="bar"><i></i></div><div id="nos" class="bar"><i></i></div><div id="sl"><i></i><b>0</b><span id="cb"></span></div></div>
+  <div id="foe" hidden><div class="t"><b id="fn"></b><span id="fk"></span></div><div class="hpb"><b></b><i></i></div><div class="stp"><span>截停</span><u><i></i></u></div><p id="ftip"></p></div>
+  <button id="pz" aria-label="暫停"><i></i><i></i></button>
+  <div id="ticket"><small>違規舉發單</small><em id="tno"></em><h2>偵測到三寶</h2><p>違規事實<b id="tk"></b></p><p>駕駛代號<b id="tn"></b></p><strong>收割</strong></div>
+  <div id="toast"></div>
+  <canvas id="map" width="300" height="300"></canvas><div id="spd"><b>0</b><small>km/h</small></div>
+  <div id="wp"><span id="an"></span><div id="arms"></div></div>
+  <div id="stick"><i></i></div>
+  <button id="use" data-k="use" hidden><kbd>F</kbd><span></span></button><button id="call" data-k="call" hidden><kbd>G</kbd><span>召喚座駕</span></button>
+  <div id="tc"><button data-k="brk">煞車</button><button data-k="gas" class="big">油門</button><button data-k="drift">甩尾</button><button data-k="nos">氮氣</button><button data-k="horn">喇叭</button></div>
+  <div id="tf"><button data-k="atk" class="big">揮擊</button><button data-k="heavy" id="heavy"><span></span></button><button data-k="dodge">翻滾</button></div>
+  <p id="keys"><span class="k1"><kbd>WASD</kbd>駕駛 <kbd>空白</kbd>甩尾 <kbd>Shift</kbd>氮氣 <kbd>H</kbd>喇叭</span><span class="k2"><kbd>左鍵</kbd>揮擊 <kbd>右鍵</kbd>絕招 <kbd>空白</kbd>翻滾 <kbd>1-4</kbd>換武器</span></p>
+</div>
+<section id="menu" hidden><h1><span>三寶</span><span>靈魂收割器</span></h1><div class="go"><p>攔下馬路上的危險駕駛，拉下車，用折凳講道理。</p><button id="go">開始巡邏</button><small id="rec"></small></div></section>
+<section id="pause" hidden><div class="card"><h2>休息一下</h2><p class="nums"><span>靈魂<b id="ps">0</b></span><span>已收割<b id="pk">0</b></span><span>最高連續<b id="pb">0</b></span></p><h3>用靈魂升級</h3><div id="ups"></div><div class="row"><button id="res">繼續巡邏</button><button id="mute">聲音：開</button></div>
+<details><summary>操作說明</summary><p>開車：WASD 或方向鍵，空白鍵甩尾，Shift 氮氣，H 按喇叭。截停後按 F 下車，走到對方車門旁再按 F 拉人。</p><p>打鬥：左鍵或 J 揮擊，連按三下有終結技；右鍵或 E 放絕招；空白鍵翻滾，看到「！」就躲。1 到 4 或 Q 換武器。</p><p>絕招：法國麵包吃一口補血、折凳範圍震暈、棒球棍全壘打、板手丟出去會飛回來。每第五個是魔王。</p></details></div></section>
+<div id="load">街區施工中</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

@@ -332,9 +332,10 @@ function act(from,a){
 function doAct(d){const a={k:key(),d};if(isHost())act(mode==='pass'?(S.ph==='vote'?det():spk()):me.pid,a);else{myAct=a;send({act:a})}}
 
 /* ---------- 網站版連線：MQTT over WebSocket，經公共轉接伺服器，內容以房間代碼加密 ---------- */
-const BROKERS=window.__BR||['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];
+const BROKERS=window.__BR||['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt',['wss://public.cloud.shiftr.io','public','public']];  // 最後一台走 443，給會擋連接埠的網路用
 const te=new TextEncoder(),td=new TextDecoder();
-function mqtt(url,topic,will,onMsg,onState){
+function mqtt(srv,topic,will,onMsg,onState){
+  const[url,usr,pwd]=[].concat(srv);
   let ws,up=false,dead=false,wait=1500,ping,last=0,rb=new Uint8Array(0);
   const cat=(...a)=>{const o=new Uint8Array(a.reduce((n,x)=>n+x.length,0));let i=0;for(const x of a){o.set(x,i);i+=x.length}return o};
   const str=b=>{b=typeof b==='string'?te.encode(b):b;return cat([b.length>>8,b.length&255],b)};
@@ -348,7 +349,7 @@ function mqtt(url,topic,will,onMsg,onState){
     if(dead)return;rb=new Uint8Array(0);
     try{ws=new WebSocket(url,'mqtt')}catch{return void setTimeout(open,wait)}
     ws.binaryType='arraybuffer';const me=ws,to=setTimeout(()=>{if(!up)me.close()},9000);
-    ws.onopen=()=>{ws.send(pkt(0x10,cat(str('MQTT'),[4,6,0,30],str('xb'+rid(16)),str(topic),str(will))));last=Date.now();ping=setInterval(()=>{if(Date.now()-last>45000)return me.close();try{me.send(new Uint8Array([0xc0,0]))}catch{}},15000)};
+    ws.onopen=()=>{ws.send(pkt(0x10,cat(str('MQTT'),[4,usr?0xc6:6,0,30],str('xb'+rid(16)),str(topic),str(will),usr?str(usr):[],usr?str(pwd):[])));last=Date.now();ping=setInterval(()=>{if(Date.now()-last>45000)return me.close();try{me.send(new Uint8Array([0xc0,0]))}catch{}},15000)};
     ws.onmessage=e=>{last=Date.now();rb=cat(rb,new Uint8Array(e.data));
       for(;;){let i=1,n=0,m=1,ok=false;while(i<rb.length&&i<5){const d=rb[i++];n+=(d&127)*m;m*=128;if(!(d&128)){ok=true;break}}
         if(!ok||rb.length<i+n)break;const h=rb[0],b=rb.slice(i,i+n);rb=rb.slice(i+n);handle(h,b)}};

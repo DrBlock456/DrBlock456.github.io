@@ -1,9 +1,9 @@
 // 古老的升降機：石盤真的從地面沉進地底。上半段在大世界的石井裡，走到完全封閉的地方才接到永夜之都，接縫前後是同一座井
-import * as T from './three.js?v=bb599636';
-import { scene as WS_, floorY, DYN, W } from './world.js?v=bb599636';
-import { G } from './state.js?v=bb599636'; import * as F from './vfx.js?v=bb599636'; import { sfx } from './audio.js?v=bb599636';
-import * as Hero from './hero.js?v=bb599636'; import { mesh } from './wild.js?v=bb599636'; import { NIGHT, LFT } from './pit.js?v=bb599636';
-import { skin } from './dun/night_skin.js?v=bb599636'; import { PARS, SKIN, loadSkin } from './skin.js?v=bb599636';
+import * as T from './three.js?v=82787c85';
+import { scene as WS_, floorY, DYN, W } from './world.js?v=82787c85';
+import { G } from './state.js?v=82787c85'; import * as F from './vfx.js?v=82787c85'; import { sfx } from './audio.js?v=82787c85';
+import * as Hero from './hero.js?v=82787c85'; import { mesh } from './wild.js?v=82787c85'; import { NIGHT, LFT } from './pit.js?v=82787c85';
+import { skin } from './dun/night_skin.js?v=82787c85'; import { PARS, SKIN, loadSkin } from './skin.js?v=82787c85';
 const { P, cam } = Hero, { sin, cos, min, max, abs, hypot, exp, sqrt, PI } = Math, sm = (a, b, x) => { x = min(1, max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
 // s＝離地面多深；永夜之都的高度＝NT－s
 export const NT = 230, END = NT - 14.2, SWAP = 26, OPEN = 62, AX = [0, 134], R0 = 4.4, RW = 4.72;
@@ -61,7 +61,7 @@ export function stepLift(dt) {
   if (!dw || !D) return; const inN = D.k === 'night'; L.ph += dt; const lit = L.st === 'home' ? 0.75 + 0.12 * sin(L.ph * 1.7) : min(1.15, 0.75 + L.t * 0.4); GEM.color.setRGB(0.42 * lit, 0.85 * lit, 1.65 * lit);
   if (D.k && !inN || W.void) { if (L.st !== 'home') home(); L.k = D.k; return; }
   if (L.k !== D.k) { if (L.st === 'home' || !L.sw) home(); L.sw = 0; L.k = D.k; }
-  if (L.st === 'wake') { L.t += dt; if (Math.random() < dt * 20) dust(); if (L.rdy && L.t > 0.9) { if (!D.has('night')) { D.make('night'); D.warm(D.ren, 'night'); return; } if (L.t > 1.4) { L.st = 'go'; sfx('gate2'); G.shake = max(G.shake, 0.7); } } }
+  if (L.st === 'wake') { L.t += dt; if (Math.random() < dt * 20) dust(); if (L.rdy && L.t > 0.9) { if (!D.ease('night')) return; if (L.t > 1.4) { L.st = 'go'; sfx('gate2'); G.shake = max(G.shake, 0.7); } } }
   if (L.st === 'go') {
     const on = onDisc(); if (!on && P.hp > 0) L.dir = inN ? 1 : -1; const to = L.dir > 0 ? inN ? END : 1e9 : inN ? -1e9 : 0, left = abs(to - L.s), vm = min(12, sqrt(2 * 3.2 * left) + 0.15, inN && !on ? 9 : 99); L.v += max(-9 * dt, min(3 * dt, L.dir * vm - L.v)); if (abs(L.v) > vm) L.v = Math.sign(L.v) * vm; let ds = L.v * dt; if (left < abs(ds) + 0.004 && ds * L.dir > 0) { ds = to - L.s; }
     L.s += ds; if (on) { const q = inN ? D.d.P : P; P.y -= ds; Hero.capeMove(0, -ds * 0.985, 0); if (inN) { q.y -= ds; q.top -= ds; D.H.py -= ds; } else if (cam.py !== undefined) cam.py -= ds; }

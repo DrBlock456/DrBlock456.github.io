@@ -1,12 +1,11 @@
 // 三座小地牢共用的擺設：燈、營火、木箱、酒桶、礦車、鐵軌、碎石、石柱
-import * as T from '../three.js?v=bb599636';
-import { gm } from '../world.js?v=bb599636';
-import { mx, BLK, BRK, SMO, WOD, IRN, RCK } from './kit.js?v=bb599636';
+import * as T from '../three.js?v=82787c85';
+import { gm } from '../world.js?v=82787c85';
+import { mx, BLK, BRK, SMO, WOD, IRN, RCK } from './kit.js?v=82787c85';
 const { sin, cos, abs, min, max, hypot, PI, atan2, floor } = Math, V = T.Vector3;
 export const WD = [0x7d5a38, 0x6d4d30, 0x896643, 0x5f442b], IRC = 0x5b5e63, WARM = [1, .64, .27];
 export function props(K) { const { R, rnd, pick } = K, Q = {};
-  // 營火：一圈石頭、交疊的柴、插在中間的劍
-  Q.fire = (p, x, y, z, c = 0x8a8478) => { p.cyl(x, y - .1, z, 1.02, .92, .16, 0x3a332c, SMO, { n: 20 }); for (let i = 0; i < 9; i++) { const a = i / 9 * 2 * PI + .2; p.box(x + sin(a) * .88, y + .1, z + cos(a) * .88, R(.30, .40), R(.22, .32), R(.26, .34), c, SMO, a + R(-.2, .2), 0, R(-.15, .15), .06); } for (let i = 0; i < 5; i++) { const a = i / 5 * 2 * PI + .5; p.bar([x + sin(a) * .62, y + .06, z + cos(a) * .62], [x - sin(a) * .06, y + .42, z - cos(a) * .06], .12, .12, 0x3b2a1c, WOD, i); } p.box(x, y + .80, z, .075, 1.5, .03, 0xb4bac2, IRN, .4, 0, .12); p.box(x - .08, y + 1.24, z + .05, .42, .06, .07, 0xa8843c, IRN, .4, 0, .12); K.light(x, y + .3, z, 1.25, [1, .60, .22], { f: 1.15 }); };
+    Q.fire = (p, x, y, z, c = 0x8a8478) => { p = new p.constructor(K, -1, {}); /* 模型改用大世界的營火（dungeon.js 的 hearth），這裡只留下原本的亂數順序 */ p.cyl(x, y - .1, z, 1.02, .92, .16, 0x3a332c, SMO, { n: 20 }); for (let i = 0; i < 9; i++) { const a = i / 9 * 2 * PI + .2; p.box(x + sin(a) * .88, y + .1, z + cos(a) * .88, R(.30, .40), R(.22, .32), R(.26, .34), c, SMO, a + R(-.2, .2), 0, R(-.15, .15), .06); } for (let i = 0; i < 5; i++) { const a = i / 5 * 2 * PI + .5; p.bar([x + sin(a) * .62, y + .06, z + cos(a) * .62], [x - sin(a) * .06, y + .42, z - cos(a) * .06], .12, .12, 0x3b2a1c, WOD, i); } p.box(x, y + .80, z, .075, 1.5, .03, 0xb4bac2, IRN, .4, 0, .12); p.box(x - .08, y + 1.24, z + .05, .42, .06, .07, 0xa8843c, IRN, .4, 0, .12); K.light(x, y + .45, z, 1.25, [1, .60, .22], { f: 1.15, fire: 1, nobake: 1 }); };
   // 吊燈籠：掛在 (x, y, z) 底下
   Q.lantern = (p, x, y, z, o = {}) => { const s = o.s || 1, l = o.l ?? .35, c = o.c || WARM, Y = y - l - .22 * s; p.cyl(x, y - l, z, .012, .012, l, IRC, IRN, { n: 5 }); p.lathe([[.02, .24], [.05, .20], [.15, .12], [.16, .09], [0, .09]], x, Y, z, 0x4a4c50, IRN, 8, s); p.lathe([[0, -.20], [.14, -.20], [.15, -.16], [0, -.15]], x, Y, z, 0x4a4c50, IRN, 8, s); for (let i = 0; i < 4; i++) { const a = i * PI / 2 + .6; p.cyl(x + cos(a) * .125 * s, Y - .17 * s, z + sin(a) * .125 * s, .012 * s, .012 * s, .28 * s, IRC, IRN, { n: 5 }); } K.light(x, Y - .03, z, (o.p || .9), c, { b: .085 * s }); };
   // 壁上的火把座

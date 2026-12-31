@@ -1,6 +1,6 @@
 // 永夜之都的實體：直接拿畫面上的模型當碰撞，屋頂、邊框、柱子看得到就碰得到
 // 先把所有的面分到 8 公尺的大格子；走到附近才把那一格整理成 2 公尺的小格子
-import { SOL, near, floor, min, max, abs, hypot, sqrt, clamp } from './night_kit.js?v=bb599636';
+import { SOL, near, floor, min, max, abs, hypot, sqrt, clamp } from './night_kit.js?v=82787c85';
 const BIG = 8, FC = 2, NF = 4, Y0 = -16, NY = 32, OFF = 64, NX = 128, SKIP = /^(glass|glass2|glassb|saint|dark|rose|flame|blue|pool|star)$/;
 let src = null, head = null, list = null; const cache = new Map();
 const key = (i, j, k) => ((i + OFF) * NX + j + OFF) * NY + k, okc = (i, j, k) => i >= -OFF && i < OFF && j >= -OFF && j < OFF && k >= 0 && k < NY;

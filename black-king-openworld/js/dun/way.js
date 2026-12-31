@@ -1,7 +1,7 @@
 // 地底的天然石隙：把腐木棋寨、沉沒的棋墓和永夜之都真的連在一起，一路走過去。
 // 兩張圖各放一條形狀完全一樣的通道，在兩頭都看不到的彎道裡換手，畫面不中斷
-import * as T from '../three.js?v=bb599636';
-import { PARS, SKIN } from '../skin.js?v=bb599636';
+import * as T from '../three.js?v=82787c85';
+import { PARS, SKIN } from '../skin.js?v=82787c85';
 const { sin, cos, min, max, abs, hypot, floor, PI } = Math, V = T.Vector3, cl = (x, a, b) => max(a, min(b, x)), sm = (a, b, x) => { const t = cl((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, lp = (a, b, t) => a + (b - a) * t;
 const HW = 1.25, U = { uP: { value: new V() }, uI: { value: 1 } };
 class Way {
@@ -64,10 +64,10 @@ let last = null, told = 1; export const wayN = () => last ? last.n : null;
 export function wayStep(D, P, G, ok) {
   last = null; if (!LS[D.k]) return; for (const [w, nn] of LS[D.k]) {
     const o = nn ? w.off : [0, 0, 0], x = P.x - o[0], y = P.y - o[1], z = P.z - o[2], q = w.at(x, y, z); if (w.k === 'blight' && !nn && !D.has('night') && P.y > 40 && P.y < 100 && hypot(P.x - 16.5, P.z + 9) < 9) D.fetch('night'); if (!q || w.clear(x, y + 0.2, z) < -0.45 || q.over > 1) continue;
-    const to = nn ? w.k : 'night', dep = nn ? w.L - q.s : q.s; if (!D.has(to)) { if (!D.ready(to)) { if (!w.ld) { w.ld = 1; D.fetch(to).finally(() => { w.ld = 0; }); } } else if (dep > 6 && P.ground) { D.make(to); D.warm(D.ren, to); } }
+    const to = nn ? w.k : 'night', dep = nn ? w.L - q.s : q.s; const rdy = D.ease(to);
     last = { w, nn, s: q.s, dep, n: sm(w.S - 9, w.S + 9, q.s), k: sm(1, 8, dep) };
     if (dep < 4.5 && !told) { told = 1; D.api.area(nn ? '永夜之都' : w.k === 'blight' ? '腐木棋寨' : '沉沒的棋墓'); }
-    if (nn ? q.s < w.S - 0.6 : q.s > w.S + 0.6) { if (!D.has(to) || !ok()) { const i = Math.round(w.S / w.d), p = w.p[i], e = D.d.P; e.x = P.x = p.x + o[0]; e.z = P.z = p.z + o[2]; return; } const e = nn ? -1 : 1; D.hop(to, w.off[0] * e, w.off[1] * e, w.off[2] * e); told = 0; last.nn = nn ? 0 : 1; }
+    if (nn ? q.s < w.S - 0.6 : q.s > w.S + 0.6) { if (!rdy || !ok()) { if (!rdy && !w.tl && (w.tw = (w.tw || 0) + 1) > 60) { w.tl = 1; G.toast('前面的路還在載入，稍等一下'); } const i = Math.round(w.S / w.d), p = w.p[i], e = D.d.P; e.x = P.x = p.x + o[0]; e.z = P.z = p.z + o[2]; return; } const e = nn ? -1 : 1; D.hop(to, w.off[0] * e, w.off[1] * e, w.off[2] * e); told = 0; last.nn = nn ? 0 : 1; }
     return;
   }
 }

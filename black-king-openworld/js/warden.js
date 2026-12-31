@@ -1,9 +1,9 @@
 // 典獄長：大監牢的頭目。手持巨鑰戟的鐵甲巨漢，打中與否由戟刃實際掃過的位置決定
-import * as T from './three.js?v=bb599636';
-import { M, W, gm, lam } from './world.js?v=bb599636';
-import { G, HARD, clamp, damp, angd } from './state.js?v=bb599636';
-import * as F from './vfx.js?v=bb599636'; import { sfx } from './audio.js?v=bb599636'; import { olMesh } from './foes.js?v=bb599636';
-import { Rig, PARTS, REST, mix } from './wrig.js?v=bb599636'; import { lead, track, healing, bladeMat } from './bfx.js?v=bb599636';
+import * as T from './three.js?v=82787c85';
+import { M, W, gm, lam } from './world.js?v=82787c85';
+import { G, HARD, clamp, damp, angd } from './state.js?v=82787c85';
+import * as F from './vfx.js?v=82787c85'; import { sfx } from './audio.js?v=82787c85'; import { olMesh } from './foes.js?v=82787c85';
+import { Rig, PARTS, REST, mix } from './wrig.js?v=82787c85'; import { lead, track, healing, bladeMat } from './bfx.js?v=82787c85';
 const { R } = F, V = T.Vector3, SC = 0.0192, FIRE = [1, 0.62, 0.2], EMB = [1, 0.28, 0.04], STL = [0.80, 0.86, 0.95], NR = 160, ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 export const WD_PARTS = PARTS;
 // 姿勢

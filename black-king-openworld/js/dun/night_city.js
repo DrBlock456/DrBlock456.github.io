@@ -1,7 +1,7 @@
 // 永夜之都：配置（公尺，y 往上，z 變小＝往主城走）
-import * as T from '../three.js?v=bb599636';
-import { alias, near, pow, wp, sin, cos, abs, min, max, hypot, PI, floor, round, sqrt, clamp, lerp, sm, R, rnd, seed, fbm, at, group, tri, quad, box, geo, prism, solid, carve } from './night_kit.js?v=bb599636';
-import { banks } from './night_banks.js?v=bb599636'; import { castle } from './night_court.js?v=bb599636'; import { upper } from './night_upper.js?v=bb599636';
+import * as T from '../three.js?v=82787c85';
+import { alias, near, pow, wp, sin, cos, abs, min, max, hypot, PI, floor, round, sqrt, clamp, lerp, sm, R, rnd, seed, fbm, at, group, tri, quad, box, geo, prism, solid, carve } from './night_kit.js?v=82787c85';
+import { banks } from './night_banks.js?v=82787c85'; import { castle } from './night_court.js?v=82787c85'; import { upper } from './night_upper.js?v=82787c85';
 export const setLO = v => { LO = v; }, setLK = v => { LK = v; };
 export { style, memo, mat4, pane, slab, column, arcade, ruin, stump, drum, chunk, bowl, gable, wallLamp, finial, lodTemple, domeG, orb };
 export const LAMP = [], WELL = { x: 23, z: 9, r: 8.6, y0: 170, y1: 258 }, LEDGE = [], REG = [], FALLS = [], WATER = -6;
@@ -68,17 +68,18 @@ const column = (x, y, z, r, h) => { at(x, y, z); box('trim', -r * 1.5, r * 1.5, 
 function arcade(x0, z0, x1, z1, y, h, n, th = 1) { const L = hypot(x1 - x0, z1 - z0), a = abs(x1 - x0) > abs(z1 - z0) ? 0 : PI / 2, b = L / n, w = b - .9, sp = h - w * .866 - .9; for (let i = 0; i <= n; i++) column(lerp(x0, x1, i / n), y, lerp(z0, z1, i / n), .4, sp); at((x0 + x1) / 2, y, (z0 + z1) / 2, a); for (let i = 0; i < n; i++) { const c = -L / 2 + (i + .5) * b; const s = new T.Shape(); s.moveTo(-b / 2, sp); s.lineTo(-b / 2, h); s.lineTo(b / 2, h); s.lineTo(b / 2, sp); s.lineTo(w / 2, sp); s.absarc(-w / 2, sp, w, 0, PI / 3, false); s.absarc(w / 2, sp, w, PI * 2 / 3, PI, false); const g = memo(['ac', b, h, th], () => new T.ExtrudeGeometry(s, { depth: th * .8, bevelEnabled: false, curveSegments: 7 }).toNonIndexed()); geo('wall', g, mat4(c, 0, -th * .4), 1, 4); for (const e of [1, -1]) geo('trim', memo(['ar', w, th], () => { const q = new T.Shape(); q.moveTo(-w / 2 - .22, 0); q.absarc(w / 2, 0, w + .22, PI, PI * 2 / 3 + .02, true); q.absarc(-w / 2, 0, w + .22, PI / 3 - .02, 0, true); q.lineTo(w / 2, 0); q.absarc(-w / 2, 0, w, 0, PI / 3, false); q.absarc(w / 2, 0, w, PI * 2 / 3, PI, false); return new T.ExtrudeGeometry(q, { depth: .16, bevelEnabled: false, curveSegments: 7 }).toNonIndexed(); }), mat4(c, sp, e > 0 ? th * .4 : -th * .4 - .16), 1, 3); } at(0, 0, 0); }
 
 // ================= 城市 =================
-export function city() {
+// 一區一區蓋：每個 yield 可以停下來，下一格再繼續，畫面才不會卡住
+export function* city() {
   seed(4711); G_('w');
   // 下城：四面環水的石島
   isle(-40, 77, -72, 60, [1, 1, 1, 0]); isle(-77, -40, 10, 60, [1, 1, 0, 1]); quay(-40, -31, PI / 2 * -1, 82); at(0, 0, 0);
   const H = house; // x, z, w, d, 樓層
   // 老街：暖燈、尖頂，石材和屋瓦一棟一棟不同
   const HV = (st, ...q) => { style(st); H(...q); style(); };
-  high_town(); abbey();
+  yield; high_town(); yield; abbey(); yield;
   // 東側近運河的兩棟、北角兩棟
   HV(1, 67, 6, 13, 14, 2, { roof: 'hip' }); HV(2, 46, -61, 13, 14, 2, {}); HV(0, 66, -61, 14, 14, 3, {});
-  throne_court(); sunken(); observatory(58, -34); tower_houses(); aqueduct();
+  yield; throne_court(); sunken(); yield; observatory(58, -34); yield; tower_houses(); yield; aqueduct(); yield;
   HV(1, -21, -63.5, 18, 11, 3, {}); HV(2, 21, -63.5, 18, 11, 2, { p: .8 });
   // 市集廣場兩側長廊：屋頂可以走
   for (const s of [-1, 1]) { const a = s * 26, b = s * 32.5; slab(min(a, b), max(a, b), 6.4, 7, -52, -15, 'trim', 'pave', { s: 3 }); arcade(a - s * .45, -15.6, a - s * .45, -51.4, 0, 6.4, 7); at(0, 0, 0); box('wall', b - .3, b + .3, 0, 6.4, -52, -15); solid(b - .3, b + .3, 0, 6.4, -52, -15); for (let i = 0; i < 7; i++) { at(b - s * .3, 0, -18 - i * 5.1, -s * PI / 2); win(0, 1.6, 1.5, 1.6, rnd() * .6 + .4); at(0, 0, 0); } for (const z of [-20, -33.5, -47]) { at(s * 29.2, 0, z); lantern(0, 4.6, 0, 1.3); box('iron', -.03, .03, 5.3, 6.4, -.03, .03); at(0, 0, 0); lamp(s * 29.2, 4.6, z, 1); } for (const z of [-15.6, -51.4]) { at(a, 7, z); pin(0, 0, 0, .3, 2.2); at(0, 0, 0); } }
@@ -92,10 +93,10 @@ export function city() {
   gate(0, -58, 6.5, 0); 
   // 橋：下城到上城
   bridge(0, -72, -98, 0, 3.2, 5); bridge(0, 60, 88, 0, 0, 5);
-  gate(0, -103, 6.5, 3.2, 1);
+  gate(0, -103, 6.5, 3.2, 1); yield;
   // 星見台（升降機）
-  terrace(); duct();
-  LO = 1; upper(mix); LO = 1; seed(909); castle(); seed(1469160595); outskirts(); LO = 0; seed(5150); banks();
+  terrace(); duct(); yield;
+  LO = 1; upper(mix); yield; LO = 1; seed(909); castle(); yield; seed(1469160595); outskirts(); LO = 0; yield; seed(5150); banks(); yield;
 }
 function stall(x, z, a) { at(x, 0, z, a - PI / 2); for (const e of [-1, 1]) for (const f of [-1, 1]) box('wood', e * 1.9 - .08, e * 1.9 + .08, 0, f > 0 ? 2.5 : 3.1, f * 1.1 - .08, f * 1.1 + .08); box('wood', -1.9, 1.9, .85, 1, -.2, 1.15); box('wood', -1.8, 1.8, 0, .85, .95, 1.05); quad('cloth', [-2.2, 2.42, 1.6], [2.2, 2.42, 1.6], [2.2, 3.2, -1.3], [-2.2, 3.2, -1.3], 2); quad('cloth', [2.2, 2.4, 1.6], [-2.2, 2.4, 1.6], [-2.2, 3.18, -1.3], [2.2, 3.18, -1.3], 2, [.4, .4, .4, .4]); for (let i = 0; i < 9; i++) { const X = -1.6 + i * .4; geo(i % 3 ? 'gold' : 'trim', PC['PRBQK'[i % 5]], mat4(X, 1, .5 + (i % 2) * .25, .42)); } lantern(1.5, 2.1, .9, .8); const c = cos(a - PI / 2), s = sin(a - PI / 2); at(0, 0, 0); lamp(x + 1.5 * c + .9 * s, 2.1, z - 1.5 * s + .9 * c, .7); const w = abs(s) > .5 ? [1.2, 2] : [2, 1.2]; solid(x - w[0], x + w[0], 0, 1, z - w[1], z + w[1]); }
 function gate(x, z, w, y, big = 0) { const T0 = big ? 6 : 4.2, h = big ? 22 : 13; for (const e of [-1, 1]) { at(0, 0, 0); box('wall', x + e * (w / 2 + .3) - (e < 0 ? T0 : 0), x + e * (w / 2 + .3) + (e > 0 ? T0 : 0), y - 1, y + h, z - 2.5, z + 2.5, { b: .7 }); solid(x + e * (w / 2 + .3), x + e * (w / 2 + .3 + T0), y - 1, y + h, z - 2.5, z + 2.5); tower(x + e * (w / 2 + T0), y, z, big ? 4 : 2.6, big ? 30 : 16, { sol: 1 }); }

@@ -1,10 +1,10 @@
 // 寶箱裡的東西：戒指、強化石；以及會咬人的寶箱
-import * as T from './three.js?v=bb599636';
-import { G, S, HARD, clamp } from './state.js?v=bb599636';
-import * as F from './fx.js?v=bb599636';
-import * as H from './hero.js?v=bb599636';
-import { sfx } from './audio.js?v=bb599636';
-import { RINGS } from './stats.js?v=bb599636'; import { VIALQ, ESSQ, vialMesh, essMesh } from './flask.js?v=bb599636';
+import * as T from './three.js?v=82787c85';
+import { G, S, HARD, clamp } from './state.js?v=82787c85';
+import * as F from './fx.js?v=82787c85';
+import * as H from './hero.js?v=82787c85';
+import { sfx } from './audio.js?v=82787c85';
+import { RINGS } from './stats.js?v=82787c85'; import { VIALQ, ESSQ, vialMesh, essMesh } from './flask.js?v=82787c85';
 const { P } = H, V = T.Vector3, { R } = F;
 let A = null; export const bindTrove = a => { A = a; };
 const rgb = h => { const c = new T.Color(h); return [c.r * 1.1 + 0.05, c.g * 1.1 + 0.05, c.b * 1.1 + 0.05]; };
@@ -15,7 +15,7 @@ export function stones(n, x, y, z) { S.stone += n; sfx('win'); F.spark(x, y, z, 
 const MOON = 'M31 5A12 12 0 1 0 31 23 9.5 9.5 0 1 1 31 5z';
 export const KEY_IC = `<i class="ic stn"><svg viewBox="0 0 48 48" aria-hidden="true"><g stroke="#1b1822" stroke-width="2.2" stroke-linejoin="round"><path d="M21 25h5v19h-5z" fill="#4b4a63"/><path d="M26 33h7v4h-3v2h3v4h-7z" fill="#4b4a63"/><path d="M18.5 24h10v4h-10z" fill="#8f92bd"/><path d="${MOON}" fill="#aab4ea"/></g><circle cx="28" cy="14" r="3" fill="#eaf0ff" stroke="#1b1822" stroke-width="1.4"/></svg></i>`;
 export const KEYQ = { n: '黑夜鑰匙', c: 0x8f9cff, d: '能打開刻著彎月的鎖，用一次就會消失' };
-import { crescent } from './lune.js?v=bb599636'; export { crescent };
+import { crescent } from './lune.js?v=82787c85'; export { crescent };
 let gk_ = null; export function keyMesh() {
   if (!gk_) { const st = new T.MeshPhongMaterial({ color: 0x55587c, specular: 0xc8d0ff, shininess: 70, emissive: 0x0c0e20 }), mo = new T.MeshPhongMaterial({ color: 0xaab4ea, specular: 0xffffff, shininess: 90, emissive: 0x3a46a0, emissiveIntensity: 0.7 }), cy = (a, b, h, y) => new T.CylinderGeometry(a, b, h, 12).translate(0, y, 0), bx = (w, h, x, y) => new T.BoxGeometry(w, h, 0.028).translate(x, y, 0); gk_ = [[crescent(0.1, 0.02), mo, 0.15], [new T.OctahedronGeometry(0.034, 0), mo, 0.15], [cy(0.034, 0.026, 0.035, 0.036), mo, 0], [cy(0.017, 0.017, 0.33, -0.13), st, 0], [cy(0.027, 0.027, 0.018, -0.05), mo, 0], [cy(0.024, 0.014, 0.03, -0.30), st, 0], [bx(0.085, 0.026, 0.05, -0.20), st, 0], [bx(0.065, 0.026, 0.04, -0.245), st, 0], [bx(0.022, 0.05, 0.082, -0.212), st, 0]]; }
   const g = new T.Group(); gk_.forEach(([q, m, y], i) => { const e = new T.Mesh(q, m); e.position.y = y; if (i < 1) { e.rotation.z = Math.PI / 2; e.position.y = 0.155; } else if (i === 1) e.position.y = 0.19; g.add(e); }); return g;

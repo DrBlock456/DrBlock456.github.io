@@ -1,38 +1,39 @@
 // 主程式：載入、任務、互動、操作、介面、主迴圈
-import { buffs } from './buffs.js?v=bb599636';
-import { wayN } from './dun/way.js?v=bb599636';
-import { bindNight } from './nightx.js?v=bb599636'; import { bindLift, nightGate, stepLift } from './nightlift.js?v=bb599636';
-import { stepPoise } from './poise.js?v=bb599636'; import { initImpact, stepImpact } from './impact.js?v=bb599636';
-import * as T from './three.js?v=bb599636';
-import { L } from './shade.js?v=bb599636';
-import { post } from './post.js?v=bb599636';
-import { GR, A2C } from './flora.js?v=bb599636';
-import { loadWorld, loadNorth, loadPalace, loadVoid, NN, setRealm, showRealm, updateWorld, SHD, scene, W, M, sun, floorY, groundY, blocked, DYN, gm, lam, uniforms, ray } from './world.js?v=bb599636';
-import { loadModel } from './model.js?v=bb599636';
-import { G, S, OPT, setSave, newSave, load, store, hasSave, saveOpt, clamp, angd, testKey } from './state.js?v=bb599636';
-import * as F from './fx.js?v=bb599636'; import { initVfx, stepVfx, stepBoss, setQ } from './vfx.js?v=bb599636';
-import { Foe, olMesh, TY } from './foes.js?v=bb599636';
-import { Dragon } from './dragon.js?v=bb599636';
-import { Mech } from './mech.js?v=bb599636';
-import { Sov } from './sov.js?v=bb599636';
-import { God } from './god.js?v=bb599636';
-import { GraveBishop } from './gravebishop.js?v=bb599636'; import { FERRY } from './cellar.js?v=bb599636';
-import { Warden } from './warden.js?v=bb599636';
-import { TILES, PATHS, VX, VZ, VF, ISLE, ARENA, isV, inVoid, buildVoid, updateVoid, mirrorGate, setSafe, vmp, drawMap, SEAL } from './void.js?v=bb599636';
-import * as H from './hero.js?v=bb599636'; import * as LK from './lockon.js?v=bb599636'; import * as Q from './stats.js?v=bb599636'; import { what, POT, ESS, CAGEPOT, MAXPOT } from './loot.js?v=bb599636'; import { buildEnd, stepEnd, elderEnd, endDbg } from './endgame.js?v=bb599636'; import { buildRobe, stepRobe, elderRobe, robeDbg } from './robe.js?v=bb599636'; import { buildPawn, stepPawn, elderPawn, pawnCall, pawnDbg } from './pawn.js?v=bb599636'; import { buildOld, stepOld, elderOld, wearCap, oldRoad } from './old.js?v=bb599636'; import { WILD, bindWild, stepWild, wildNear } from './wild.js?v=bb599636'; import { VIAL_IC, ESS_IC, MAXESS } from './flask.js?v=bb599636'; import { bindTrove, vialGain, essGain, stones, keyGain, ringRise, ringGain } from './trove.js?v=bb599636';
-import { SK, MW, skill, price } from './arms.js?v=bb599636';
-import { kit } from './bag.js?v=bb599636'; import { need, gain, grant, info, ic, buildKit, updateKit, loadArms, spots } from './kit.js?v=bb599636';
-import { D, DUN, isD, dn, sealed as lostIn } from './dungeon.js?v=bb599636';
-import { flames } from './skin.js?v=bb599636';
-import * as Rite from './rite.js?v=bb599636'; import { separate, parts } from './sep.js?v=bb599636';
-import { makeChest, OPEN } from './chest.js?v=bb599636';
-import { LAMPS } from './deco.js?v=bb599636';
-import { ISL, PIT, GAL, CEL, VAULT, NOOK, NIGHT, LFT, mouth } from './pit.js?v=bb599636';
-import { stepMate, podium, doors } from './mate.js?v=bb599636';
-import { stepMirror, sill, reflectOut, mg } from './mirrorgate.js?v=bb599636';
-import { buildPuzzles, stepPuzzles, sealed, goalPos, goalText, sign, fail } from './puzzle.js?v=bb599636';
-import { northPos, northText } from './north.js?v=bb599636';
-import { sfx, initAudio, music, vol } from './audio.js?v=bb599636';
+import './zoom.js?v=82787c85';
+import { buffs } from './buffs.js?v=82787c85';
+import { wayN } from './dun/way.js?v=82787c85';
+import { bindNight } from './nightx.js?v=82787c85'; import { bindLift, nightGate, stepLift } from './nightlift.js?v=82787c85';
+import { stepPoise } from './poise.js?v=82787c85'; import { initImpact, stepImpact } from './impact.js?v=82787c85';
+import * as T from './three.js?v=82787c85';
+import { L } from './shade.js?v=82787c85';
+import { post } from './post.js?v=82787c85';
+import { GR, A2C } from './flora.js?v=82787c85';
+import { loadWorld, loadNorth, loadPalace, loadVoid, NN, setRealm, showRealm, updateWorld, SHD, scene, W, M, sun, floorY, groundY, blocked, DYN, gm, lam, uniforms, ray } from './world.js?v=82787c85';
+import { loadModel } from './model.js?v=82787c85';
+import { G, S, OPT, setSave, newSave, load, store, hasSave, saveOpt, clamp, angd, testKey } from './state.js?v=82787c85';
+import * as F from './fx.js?v=82787c85'; import { initVfx, stepVfx, stepBoss, setQ } from './vfx.js?v=82787c85';
+import { Foe, olMesh, TY } from './foes.js?v=82787c85';
+import { Dragon } from './dragon.js?v=82787c85';
+import { Mech } from './mech.js?v=82787c85';
+import { Sov } from './sov.js?v=82787c85';
+import { God } from './god.js?v=82787c85';
+import { GraveBishop } from './gravebishop.js?v=82787c85'; import { FERRY } from './cellar.js?v=82787c85';
+import { Warden } from './warden.js?v=82787c85';
+import { TILES, PATHS, VX, VZ, VF, ISLE, ARENA, isV, inVoid, buildVoid, updateVoid, mirrorGate, setSafe, vmp, drawMap, SEAL } from './void.js?v=82787c85';
+import * as H from './hero.js?v=82787c85'; import * as LK from './lockon.js?v=82787c85'; import * as Q from './stats.js?v=82787c85'; import { what, POT, ESS, CAGEPOT, MAXPOT } from './loot.js?v=82787c85'; import { buildEnd, stepEnd, elderEnd, endDbg } from './endgame.js?v=82787c85'; import { buildRobe, stepRobe, elderRobe, robeDbg } from './robe.js?v=82787c85'; import { buildPawn, stepPawn, elderPawn, pawnCall, pawnDbg } from './pawn.js?v=82787c85'; import { buildOld, stepOld, elderOld, wearCap, oldRoad } from './old.js?v=82787c85'; import { WILD, bindWild, stepWild, wildNear } from './wild.js?v=82787c85'; import { VIAL_IC, ESS_IC, MAXESS } from './flask.js?v=82787c85'; import { bindTrove, vialGain, essGain, stones, keyGain, ringRise, ringGain } from './trove.js?v=82787c85';
+import { SK, MW, skill, price } from './arms.js?v=82787c85';
+import { kit } from './bag.js?v=82787c85'; import { need, gain, grant, info, ic, buildKit, updateKit, loadArms, spots } from './kit.js?v=82787c85';
+import { D, DUN, isD, dn, sealed as lostIn } from './dungeon.js?v=82787c85';
+import { flames } from './skin.js?v=82787c85';
+import * as Rite from './rite.js?v=82787c85'; import { separate, parts } from './sep.js?v=82787c85';
+import { makeChest, OPEN } from './chest.js?v=82787c85';
+import { LAMPS } from './deco.js?v=82787c85';
+import { ISL, PIT, GAL, CEL, VAULT, NOOK, NIGHT, LFT, mouth } from './pit.js?v=82787c85';
+import { stepMate, podium, doors } from './mate.js?v=82787c85';
+import { stepMirror, sill, reflectOut, mg } from './mirrorgate.js?v=82787c85';
+import { buildPuzzles, stepPuzzles, sealed, goalPos, goalText, sign, fail } from './puzzle.js?v=82787c85';
+import { northPos, northText } from './north.js?v=82787c85';
+import { sfx, initAudio, music, vol } from './audio.js?v=82787c85';
 const { P, cam } = H, { R } = F, V = T.Vector3, $ = s => document.querySelector(s), X = x => (x - 1200) * 0.6, Z = y => (y - 1400) * 0.6;
 const FN = { shore: '破船灘', village: '黑兵村', millroad: '風車路口', hills: '石丘山口', canyonmouth: '峽谷入口', river: '河岸廢墟', gateroad: '龍門古道', eastcape: '東岬', northbank: '北岸橋頭', townroad: '溪谷小路', bordercamp: '邊境營地', labroad: '齒輪小徑', citygate: '王城門前', courtyard: '王城中庭', hallroad: '王宮長廊', moonpath: '月影小徑', thronestep: '王座階前', voidshore: '鏡之岸', voidhub: '碎格渡口', voidheart: '深淵階前', jailgate: '監牢門前' }; for (const k in DUN) for (let i = 0; i < DUN[k].fires; i++) FN[k + ':' + i] = DUN[k].fn ? `${DUN[k].n}．${DUN[k].fn[i]}` : i ? `${DUN[k].n}．第${'一二三四五六七八九十'[i - 1]}營火` : `${DUN[k].n}．入口`;
 const mx_ = x => (x + VX) / 0.6 + 1200, mz_ = z => (z + VZ) / 0.6 + 1400, vc = k => [mx_(ISLE[k][0]), mz_(ISLE[k][1])];
@@ -156,6 +157,8 @@ let warp = false; function openMap(w = false) {
 }
 function closeMap() { el.map.hidden = true; G.mode = 'play'; } $('#map .x').onclick = closeMap;
 function place(x, z, yaw) { Rite.clear(); P.dry = [x, z]; P.sunk = 0; P.onT = false; P.x = x; P.z = z; P.y = floorY(x, z); P.vx = P.vz = P.vy = P.mvx = P.mvz = 0; P.ground = true; P.capeInit = 1; if (yaw !== undefined) P.yaw = cam.yaw = yaw; cam.py = P.y; cam.pit = 0.14; }
+// 毒龍要在敵人名單裡才會動；換新遊戲時把打倒過的牠放回來
+const dragonIn = () => { if (S.stage >= 4) { dragon.gone(); G.en = G.en.filter(e => e !== dragon); return; } if (dragon.dead) { dragon.dead = false; scene.add(dragon.g); dragon.reset(); } if (!G.en.includes(dragon)) G.en.push(dragon); };
 const realm = v => { if (W.void !== v) { setRealm(v); showRealm(); for (const e of [...G.en]) if (!e.dragon) e.gone(); G.en = G.en.filter(e => e.dragon && !e.dead); } };
 function atFire(id) { if (isD(id)) return D.jump(...dn(id)); D.leave(); realm(isV(id)); const f = W.fires.find(f => f[0] === id) || W.fires[0]; for (let a = 0.8; a < 7; a += 0.5) { const x = f[1] + Math.cos(a) * 2.4, z = f[2] + Math.sin(a) * 2.4; if (!blocked(x, z, 0.5) && floorY(x, z) > 0) { place(x, z, W.void ? Math.PI : Math.PI / 2); if (W.void) setSafe(x, z); return; } } place(f[1] + 2.4, f[2], 1.57); }
 async function goDun(k, at, first) {
@@ -422,7 +425,7 @@ function world(dt) { updateKit(dt); stepWild(dt, tier());
   if (G.gateY < 5.5 && G.gateY >= 0) { G.gateY = Math.min(5.5, G.gateY + dt * 1.6); G.shake = Math.max(G.shake, 0.2); } if (W.gateMesh && G.gateY !== undefined) { const y0 = W.gateMesh.userData.y0 ??= W.gateMesh.position.y; if (G.gateY > 0 && !W.gateMesh.userData.done) { W.gateMesh.position.y = y0 - Math.min(G.gateY, 5.5) * 3.4; W.gateMesh.updateMatrix(); W.gateMesh.matrixWorldNeedsUpdate = true; if (G.gateY >= 5.5) W.gateMesh.userData.done = 1; } }
   if ((S.stage === 8 || S.stage > 8) && !W.pal && !palT && W.north) { palT = 1; loadPalace().catch(() => { palT = 0; }); } { const u = stepMate(dt, D.has('castle') && W.pal), m = G.portM; if (m) { m.visible = u < 1; m.position.y = m.userData.y0 + u * u * (3 - 2 * u) * 8.4; m.updateMatrix(); m.matrixWorldNeedsUpdate = true; } G.port.on = u < 0.85; } stepMirror(dt); if (S.stage > 10 && W.pal && !W.void) mirUp(); if (G.kn2 && S.stage > 10) G.kn2.g.rotation.y += angd(G.kn2.g.rotation.y, Math.atan2(P.x - G.kn2.x, P.z - G.kn2.z)) * dt * 3;
   if (mb && S.stage > 7) mb.idleWreck(dt); else if (!mb && !mbL && S.stage > 5 && W.north && Math.hypot(GATE[0] - P.x, GATE[1] - P.z) < 200) mechLoad().then(() => { if (S.stage > 7 && S.wreck) mb.wreck(...wrk()); }).catch(() => { }); if (S.stage === 7 && !G.boss && Math.hypot(GATE[0] - P.x, GATE[1] - P.z) < 130 && W.t % 9 < 6) eyes(GATE[0], groundY(...GATE) + 3.4 + Math.sin(W.t * 0.7) * 0.15, Z(714) + 3.7, 0.7 + 0.15 * Math.sin(W.t * 2)); if (G.kn && S.stage > 4) G.kn.g.rotation.y += angd(G.kn.g.rotation.y, Math.atan2(P.x - G.kn.x, P.z - G.kn.z)) * dt * 3;
-  if (S.stage === 3 && !dragon.dead && !dragon.on && P.hp > 0 && G.mode === 'play' && Math.hypot(P.x - W.lair[0], P.z - W.lair[1]) < 44) { if (P.mount) H.mount(false); dragon.start(); area('毒龍'); }
+  if (S.stage === 3 && !dragon.dead && !dragon.on && P.hp > 0 && G.mode === 'play' && Math.hypot(P.x - W.lair[0], P.z - W.lair[1]) < 44) { if (P.mount) H.mount(false); dragonIn(); dragon.start(); area('毒龍'); }
   if (S.stage === 6 && G.mode === 'play' && P.hp > 0 && P.ground && Math.hypot(P.x - GATE[0], P.z - GATE[1]) < 27 && P.y > 60) cityGate();
   for (const a of AR) if (Math.hypot(P.x - X(a[1]), P.z - Z(a[2])) < a[3] * 0.6) { if (ar !== a[0]) { ar = a[0]; area(ar); } break; }
   usable = null; let bd = 9; if (G.mode === 'play' && P.hp > 0) for (const it of inter) { if (it.on && !it.on()) { if (it.locked?.() && Math.hypot(it.x - P.x, it.z - P.z) < 2.6) { el.use.textContent = '寶箱上了鎖：先擊碎白王指揮官'; el.use._h = ''; usable = { act() { } }; } continue; } const d = Math.hypot(it.x - P.x, it.z - P.z); if (d < it.r && d < bd) { bd = d; usable = it; } } usable ??= pawnCall(); el.use.hidden = !usable; if (usable?.t) { const h = (G.touch ? '' : '<kbd>E</kbd>') + usable.t; if (el.use._h !== h || el.use.innerHTML !== h) { el.use._h = h; el.use.innerHTML = h; } }
@@ -456,7 +459,7 @@ G.render = draw; G.info = ren.info;
 
 function start(cont, k) {
   Rite.clear(); P.fl = 0;
-  D.forget(); initAudio(); if (cont) { if (!load()) setSave(newSave()); } else setSave(newSave()); if (k) { S.cls = k; S.at = Q.base(k); } S.cls ||= 'king'; D.make('blight'); D.warm(ren, 'blight'); G.started = true; G.mode = 'play'; $('#title').hidden = true; if (gd?.on) gd.reset(); $('#hud').hidden = false; W.day = S.day; fogIn(S.fog); H.calcStats(); P.hp = P.mhp; P.st = P.mst; H.fill(); P.wi = 'gun1'; P.mh = null; H.sync(1); P.en = P.men; loadArms(); if (!S.camps.warden || S.cp.startsWith('prison')) jailMake(); G.noIntro = window.__noIntro || 0; it0.forEach(f => f()); folkSync(); if (S.stage >= 3) gate(false); if (S.stage >= 5) { bridge(); D.make('gear'); D.warm(ren, 'gear'); } realm(false); const inV = cont && isV(S.cp) && S.fires[S.cp], up = S.stage >= 9 || S.pz.mate, need = !inV && (up ? !W.pal : S.stage >= 5 && !W.north); if (need) north(!!up).then(ok => { if (ok) { spawnAll(); it0.forEach(f => f()); castleUp(); } }); else castleUp(); if (S.stage >= 4) { dragon.gone(); G.en = G.en.filter(e => e !== dragon); } if (!need && !inV) spawnAll();
+  D.forget(); initAudio(); if (cont) { if (!load()) setSave(newSave()); } else setSave(newSave()); if (k) { S.cls = k; S.at = Q.base(k); } S.cls ||= 'king'; D.make('blight'); D.warm(ren, 'blight'); G.started = true; G.mode = 'play'; $('#title').hidden = true; if (gd?.on) gd.reset(); $('#hud').hidden = false; W.day = S.day; fogIn(S.fog); H.calcStats(); P.hp = P.mhp; P.st = P.mst; H.fill(); P.wi = 'gun1'; P.mh = null; H.sync(1); P.en = P.men; loadArms(); if (!S.camps.warden || S.cp.startsWith('prison')) jailMake(); G.noIntro = window.__noIntro || 0; it0.forEach(f => f()); folkSync(); if (S.stage >= 3) gate(false); if (S.stage >= 5) { bridge(); D.make('gear'); D.warm(ren, 'gear'); } realm(false); const inV = cont && isV(S.cp) && S.fires[S.cp], up = S.stage >= 9 || S.pz.mate, need = !inV && (up ? !W.pal : S.stage >= 5 && !W.north); if (need) north(!!up).then(ok => { if (ok) { spawnAll(); it0.forEach(f => f()); castleUp(); } }); else castleUp(); if (S.stage < 4) dragon.reset(); dragonIn(); if (!need && !inV) spawnAll();
   // 永夜之都的模型比較大：先站在地面上，載好了再下去
   if (cont && S.cp.startsWith('night') && S.fires[S.cp]) { const cp = S.cp; place(X(368), Z(1549), 1.15); el.fade.style.opacity = 1; travel(cp).then(() => { if (D.k !== 'night') { S.cp = 'village'; atFire('village'); spawnAll(); } }); return; }
   if (cont && isD(S.cp) && S.fires[S.cp]) { atFire(S.cp); area(FN[S.cp]); el.fade.style.opacity = 0; return; } if (S.moved === 2) { delete S.moved; setTimeout(() => G.toast('王城改建了：從城門走進去，穿過街區和皇宮'), 1500); } else if (S.moved) { delete S.moved; setTimeout(() => G.mode === 'play' && talk('旁白', ['南境的地圖改了。等級、武器、金幣和寶物都還在，路要重新走一遍。']).then(store), 900); G.noIntro = 1; }

@@ -1,6 +1,6 @@
 // 裝備（身上穿戴的）、背包（撿到的全部東西）、圖鑑（還有哪些沒找到）
-import { S, G } from './state.js?v=bb599636'; import { sfx } from './audio.js?v=bb599636'; import * as H from './hero.js?v=bb599636'; import { SK } from './arms.js?v=bb599636'; import * as Q from './stats.js?v=bb599636';
-import { GUNS, MELS, info, isGun, has, ic, need, tool } from './kit.js?v=bb599636'; import { KEY_IC, KEYQ, STONE_IC } from './trove.js?v=bb599636'; import { VIAL_IC, VIALQ, ESS_IC, ESSQ } from './flask.js?v=bb599636'; import { RED_IC, BLUE_IC, GEMS } from './gems.js?v=bb599636';
+import { S, G } from './state.js?v=82787c85'; import { sfx } from './audio.js?v=82787c85'; import * as H from './hero.js?v=82787c85'; import { SK } from './arms.js?v=82787c85'; import * as Q from './stats.js?v=82787c85';
+import { GUNS, MELS, info, isGun, has, ic, need, tool } from './kit.js?v=82787c85'; import { KEY_IC, KEYQ, STONE_IC } from './trove.js?v=82787c85'; import { VIAL_IC, VIALQ, ESS_IC, ESSQ } from './flask.js?v=82787c85'; import { RED_IC, BLUE_IC, GEMS } from './gems.js?v=82787c85';
 const { P } = H;
 
 const RT = { elder: [5, 2, 5], bastion: [5, 1, 4], censer: [4, 3, 4], gun9: [4, 2, 5], maul: [5, 1, 4], needle: [3, 5, 4], gun1: [4, 2, 2], gun2: [5, 1, 5], gun3: [3, 5, 1], gun4: [5, 1, 4], gun5: [3, 5, 2], gun6: [3, 3, 5], gun7: [4, 5, 4], gun8: [3, 2, 3], longsword: [2, 4, 2], knife: [1, 5, 1], dagger: [1, 5, 1], katana: [3, 4, 3], greatsword: [4, 2, 4], ultra: [5, 1, 5], hammer: [5, 1, 3], sword: [3, 4, 2], scythe: [3, 3, 3], spear: [3, 5, 4], glaive: [4, 2, 4], coffin: [5, 1, 4], lampstaff: [4, 3, 4], oath: [3, 4, 3], checker: [3, 4, 3], khopesh: [4, 3, 3], pick: [5, 1, 4] };

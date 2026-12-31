@@ -1,12 +1,12 @@
 // 永夜之都接到遊戲裡的部分：掌燈人、寶箱和兩件擺著的武器、三個入口
-import * as T from './three.js?v=bb599636';
-import { gm, lam, scene as WS_, floorY, DYN } from './world.js?v=bb599636';
-import { G, S } from './state.js?v=bb599636';
-import * as F from './vfx.js?v=bb599636'; import { sfx } from './audio.js?v=bb599636';
-import { P } from './hero.js?v=bb599636'; import { olMesh } from './foes.js?v=bb599636';
-import { need } from './kit.js?v=bb599636'; import { stones, ringRise, ringGain, vialGain, essGain } from './trove.js?v=bb599636'; import { RINGS } from './stats.js?v=bb599636'; import { POT, ESS } from './loot.js?v=bb599636';
-import { Lair, LAIR, makeLair, radOf } from './lair.js?v=bb599636'; import { mesh, ss } from './wild.js?v=bb599636'; import { lead, dart, healing } from './bfx.js?v=bb599636';
-import { ride, lift, nightSide } from './nightlift.js?v=bb599636'; import { WAY } from './dun/way.js?v=bb599636'; import { GATED } from './dun/night_city.js?v=bb599636'; import { church } from './nightchurch.js?v=bb599636'; import { court } from './nightcourt.js?v=bb599636'; import { inner } from './nightinner.js?v=bb599636'; import { throne } from './nightthrone.js?v=bb599636'; import { pawnOpts } from './pawn.js?v=bb599636';
+import * as T from './three.js?v=82787c85';
+import { gm, lam, scene as WS_, floorY, DYN } from './world.js?v=82787c85';
+import { G, S } from './state.js?v=82787c85';
+import * as F from './vfx.js?v=82787c85'; import { sfx } from './audio.js?v=82787c85';
+import { P } from './hero.js?v=82787c85'; import { olMesh } from './foes.js?v=82787c85';
+import { need } from './kit.js?v=82787c85'; import { stones, ringRise, ringGain, vialGain, essGain } from './trove.js?v=82787c85'; import { RINGS } from './stats.js?v=82787c85'; import { POT, ESS } from './loot.js?v=82787c85';
+import { Lair, LAIR, makeLair, radOf } from './lair.js?v=82787c85'; import { mesh, ss } from './wild.js?v=82787c85'; import { lead, dart, healing } from './bfx.js?v=82787c85';
+import { ride, lift, nightSide } from './nightlift.js?v=82787c85'; import { WAY } from './dun/way.js?v=82787c85'; import { GATED } from './dun/night_city.js?v=82787c85'; import { church } from './nightchurch.js?v=82787c85'; import { court } from './nightcourt.js?v=82787c85'; import { inner } from './nightinner.js?v=82787c85'; import { throne } from './nightthrone.js?v=82787c85'; import { pawnOpts } from './pawn.js?v=82787c85';
 const { sin, cos, min, max, hypot, atan2, PI } = Math, R = F.R, V = T.Vector3;
 const ph = (c, s, k, o) => new T.MeshPhongMaterial({ color: c, specular: s, shininess: k, ...o }), L2 = a => a.map(q => new T.Vector2(...q));
 // ---- 掌燈人：披著暗紅斗篷的老守燈人，手上一根長燈杖，燈裡是藍色的火 ----

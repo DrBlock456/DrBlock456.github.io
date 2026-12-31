@@ -1,10 +1,10 @@
 // 三座小型地牢的頭目：礦坑工頭、水閘守衛、碎冠白王。骨架沿用野外小頭目，場地是圓廳
-import * as T from './three.js?v=104230d5';
-import { gm } from './world.js?v=104230d5';
-import { G, clamp, angd } from './state.js?v=104230d5';
-import * as F from './vfx.js?v=104230d5'; import { sfx } from './audio.js?v=104230d5'; import { olMesh } from './foes.js?v=104230d5';
-import { Ribbon, swipe, lead, ring, wave, dart, healing } from './bfx.js?v=104230d5';
-import { Wild, mesh, ss, ease } from './wild.js?v=104230d5';
+import * as T from './three.js?v=f6917c40';
+import { gm } from './world.js?v=f6917c40';
+import { G, clamp, angd } from './state.js?v=f6917c40';
+import * as F from './vfx.js?v=f6917c40'; import { sfx } from './audio.js?v=f6917c40'; import { olMesh } from './foes.js?v=f6917c40';
+import { Ribbon, swipe, lead, ring, wave, dart, healing } from './bfx.js?v=f6917c40';
+import { Wild, mesh, ss, ease } from './wild.js?v=f6917c40';
 const { R } = F, V = T.Vector3, PI = Math.PI, { sin, cos, min, max, hypot, atan2, abs, floor } = Math;
 const ph = (c, s, k, o) => new T.MeshPhongMaterial({ color: c, specular: s, shininess: k, ...o }), IR = () => ph(0x4a4c50, 0x9aa0a8, 40), BRA = () => ph(0xa07a38, 0xffe0a0, 60), LEA = () => ph(0x4b3322, 0x2a1c10, 14, { side: T.DoubleSide }), VER = () => ph(0x6f9384, 0xa8d8c8, 40), WOO = () => ph(0x6e4c2e, 0x241a10, 12);
 export const radOf = (n, s) => { const p = gm(n).attributes.position; return (y0, y1) => { let r = 0; for (let i = 0; i < p.count; i++) { const y = p.getY(i) * s; if (y > y0 && y < y1) r = max(r, hypot(p.getX(i), p.getZ(i)) * s); } return r; }; };

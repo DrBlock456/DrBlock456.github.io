@@ -1,11 +1,11 @@
 // 永夜之都：地底的星空城。獨立的場景，從星見台的升降機、腐木棋寨的直井、棋墓的暗道進來
-import * as T from '../three.js?v=104230d5';
-import { sin, cos, abs, min, max, hypot, PI, floor, exp, clamp, lerp, sm, near, under as und0, solid } from './night_kit.js?v=104230d5';
-import { wayClear, wayFloor, wayMesh } from './way.js?v=104230d5'; import * as TR from './night_tri.js?v=104230d5';
+import * as T from '../three.js?v=f6917c40';
+import { sin, cos, abs, min, max, hypot, PI, floor, exp, clamp, lerp, sm, near, under as und0, solid } from './night_kit.js?v=f6917c40';
+import { wayClear, wayFloor, wayMesh } from './way.js?v=f6917c40'; import * as TR from './night_tri.js?v=f6917c40';
 const wc = (x, y, z) => wayClear('night', x, y, z), blocked = (x, y, z, r = .42, H, st) => wc(x, y + .1, z) < min(r, .4) && TR.depth(x, y, z, r, H, st) > 1e-4, pen = (x, y, z, r) => wc(x, y + .1, z) < min(r, .4) ? TR.depth(x, y, z, r) : 0, under = (x, y, z, r = .3) => wayFloor('night', x, y, z, 0) ?? max(und0(x, y, z, r), TR.under(x, y, z, r));
-import { world, prep } from './night_world.js?v=104230d5';
-import { BOSS, STAR, ROOF, REG, CHEST, WELL, LIFT, WATER, LEDGE, LIFTD } from './night_city.js?v=104230d5';
-import { makeChest, OPEN } from '../chest.js?v=104230d5'; import { S as SAVE } from '../state.js?v=104230d5'; import { sfx } from '../audio.js?v=104230d5'; import { LFT } from '../pit.js?v=104230d5'; import * as F from '../fx.js?v=104230d5'; import { DEF, make as makeNF } from '../nightfoe.js?v=104230d5'; import { stones } from '../trove.js?v=104230d5';
+import { world, prep } from './night_world.js?v=f6917c40';
+import { BOSS, STAR, ROOF, REG, CHEST, WELL, LIFT, WATER, LEDGE, LIFTD } from './night_city.js?v=f6917c40';
+import { makeChest, OPEN } from '../chest.js?v=f6917c40'; import { S as SAVE } from '../state.js?v=f6917c40'; import { sfx } from '../audio.js?v=f6917c40'; import { LFT } from '../pit.js?v=f6917c40'; import * as F from '../fx.js?v=f6917c40'; import { DEF, make as makeNF } from '../nightfoe.js?v=f6917c40'; import { stones } from '../trove.js?v=f6917c40';
 export { prep };
 const V = T.Vector3, { atan2 } = Math;
 // 營火 [x, z, y]：星見台、市集廣場、星井樓頂、高樓群、鐘匠區、王陵、上城、大教堂
@@ -32,7 +32,7 @@ let ADD = null; const chestSolid = () => { if (ADD) return; ADD = 1; for (const 
 
 export default function (H) {
 const ren = H.ren, w = world(ren, FIRE), { mesh, S, BX, mats, U } = w; chestSolid(); TR.load(w.W, mats); LFT.n = y => { LIFTD.s.t = y; LIFTD.s.b = y - .5; };
-const scene = new T.Scene(), cam = new T.PerspectiveCamera(60, 1, .12, 1500), FOG = w.FOG, DEEP = new T.Color(0x0a1020); scene.fog = new T.FogExp2(FOG, .0026); scene.add(w.scene); scene.add(wayMesh('night')); w.W.visible = true;
+const scene = new T.Scene(), cam = new T.PerspectiveCamera(60, 1, .12, 1500), FOG = w.FOG, DEEP = new T.Color(0x0a1020); scene.fog = new T.FogExp2(FOG, .0034); scene.add(w.scene); scene.add(wayMesh('night')); w.W.visible = true;
 const P = { x: START[0], y: START[2], z: START[1], vy: 0, kx: 0, kz: 0, yaw: PI, hp: 100, g: true, cp: 0, top: 0, lad: null, inv: 0, psn: 0, fly: 0, on: null, gl: 0 }, I = { x: 0, y: 0, run: false };
 const got = { maul: 0, needle: 0 }; let t = 0, yaw = PI, pit = .2, cd = 5, first = 0; const R = F.R, say = s => H.say(s), hurt = (d, why) => { if (P.hp > 0) P.hp = H.hurt(d, why); };
 // ---- 碰撞與視線：170 公尺以上只有直井、走道和升降梯井是空的 ----
@@ -115,7 +115,7 @@ let baked = false; const bake = () => { baked = true; const hid = []; for (const
 const v = new V(), v2 = new V(), sz = new T.Vector2();
 function view(dt) {
   if (!baked) bake(); const tw = inT(P), hi = P.y > 150 && !tw, city = tw ? P.y < 174 : P.y < 230, deep = tw ? 0 : sm(172, 235, P.y); for (const g of w.ROOFS) g.visible = city && !w.fell; w.RUIN.visible = city && !!w.fell; w.king.position.y = 26 - 17 * (P.y > 58 && P.y < 72 && abs(P.x) < 14 && P.z > -311 ? sm(-259.5, -264, P.z) : 0); w.SH.visible = hi; w.W.visible = w.water.visible = w.king.visible = city; for (const c of w.FL) c.visible = city; for (const c of chests) c.g.visible = c.y > 170 ? hi : city && hypot(c.x - P.x, c.z - P.z) < 130; w.bigStar.visible = P.y < 150; w.fires.forEach((f, i) => { const ok = i !== 9 || !!SAVE.wild.lking, on = ok && !!SAVE.fires['night:' + i]; f.g.visible = city && ok; f.f.visible = on; f.l[3] = on ? 1.5 : 0; });
-  scene.fog.density = lerp(.0026, .016, P.y > 172 ? deep : 0); scene.fog.color.copy(FOG).lerp(DEEP, deep); w.sun.intensity = 2.1 * (1 - sm(160, 178, P.y)); U.h.value = ren.getDrawingBufferSize(sz).y;
+  scene.fog.density = lerp(.0034, .016, P.y > 172 ? deep : 0); scene.fog.color.copy(FOG).lerp(DEEP, deep); w.sun.intensity = 2.1 * (1 - sm(160, 178, P.y)); U.h.value = ren.getDrawingBufferSize(sz).y;
   H.py += (P.y - H.py) * min(1, dt * 14); if (abs(H.py - P.y) > 4 || P.gl) H.py = P.y; const f = v.set(sin(yaw) * cos(pit), -sin(pit), cos(yaw) * cos(pit)), pv = v2.set(P.x, H.py + 1.9, P.z), rx = -cos(yaw), rz = sin(yaw); if (!clr(pv)) pv.y = P.y + 1.45; { let o = H.off; const y = pv.y; while (o > .05 && !clr({ x: P.x + rx * (o + .15), y, z: P.z + rz * (o + .15) })) o -= .1; H.o2 = (H.o2 ?? o) + (o - (H.o2 ?? o)) * min(1, dt * 14); pv.x += rx * max(0, H.o2); pv.z += rz * max(0, H.o2); }
   const D0 = P.gl ? max(7.5, H.camD) : H.camD; let d = D0; for (let s = .3; s <= D0; s += .2) if (!clr({ x: pv.x - f.x * s, y: pv.y - f.y * s, z: pv.z - f.z * s })) { d = max(.45, s - .3); break; } cd += (d - cd) * min(1, dt * (d < cd ? 25 : 4)); cam.position.copy(pv).addScaledVector(f, -cd); cam.lookAt(cam.position.x + f.x, cam.position.y + f.y, cam.position.z + f.z); cam.updateMatrixWorld(); w.lights(P, dt || 1);
   w.dome.position.copy(cam.position); w.stars.position.copy(cam.position); w.motes.material.uniforms.o.value.copy(cam.position); w.dome.visible = w.stars.visible = w.haze.visible = P.y <= 172;

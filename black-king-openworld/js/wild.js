@@ -1,10 +1,10 @@
 // 野外小頭目：平常站在自己的地盤上，靠近或打牠才會動手。打贏以後不會再出現
-import * as T from './three.js?v=104230d5';
-import { scene, W, M, gm, lam, floorY, move, blocked } from './world.js?v=104230d5';
-import { G, S, BHP, clamp, damp, angd } from './state.js?v=104230d5';
-import * as F from './vfx.js?v=104230d5'; import { sfx } from './audio.js?v=104230d5'; import { olMesh } from './foes.js?v=104230d5';
-import { Ribbon, swipe, lead, track, ring, dart, wave, healing } from './bfx.js?v=104230d5';
-import { kneel } from './poise.js?v=104230d5'; import { RELIC } from './relic.js?v=104230d5';
+import * as T from './three.js?v=f6917c40';
+import { scene, W, M, gm, lam, floorY, move, blocked } from './world.js?v=f6917c40';
+import { G, S, BHP, clamp, damp, angd } from './state.js?v=f6917c40';
+import * as F from './vfx.js?v=f6917c40'; import { sfx } from './audio.js?v=f6917c40'; import { olMesh } from './foes.js?v=f6917c40';
+import { Ribbon, swipe, lead, track, ring, dart, wave, healing } from './bfx.js?v=f6917c40';
+import { kneel } from './poise.js?v=f6917c40'; import { RELIC } from './relic.js?v=f6917c40';
 const { R } = F, V = T.Vector3, PI = Math.PI; export const ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, ease = (a, b, x) => ss(a, b, x); const UP = new V(0, 1, 0);
 const STN = [[0.84, 0.79, 0.68], [0.68, 0.63, 0.53], [0.78, 0.6, 0.25]]; export const mat = (c, o) => new T.MeshLambertMaterial({ color: c, ...o });
 export const mesh = (g, m, p, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => { const e = new T.Mesh(g, m); e.position.set(x, y, z); e.rotation.set(rx, ry, rz); e.castShadow = true; p.add(e); return e; };
@@ -39,7 +39,7 @@ export class Wild {
   slam(x, z, r, n, kb = 11) { const y = this.fl(x, z), p = G.p, d = Math.hypot(p.x - x, p.z - z) || 1; F.boom(x, y, z, r, false); F.shatter(x, y, z, 0.8, 22, [[0.5, 0.45, 0.36], [0.36, 0.32, 0.26]], 1.4); F.puff(x, y, z, 16, { s: 1.5, v: r * 1.5, c: this.o.dc || [0.6, 0.54, 0.43] }); sfx('boom', x, z); G.shakeAt(x, z, 0.9); if (d < r && p.y - y < 1.1) this.hitP(n, (p.x - x) / d * kb, (p.z - z) / d * kb); }
   update(dt) {
     if (this.dead) return; const p = G.p; this.dx = p.x - this.x; this.dz = p.z - this.z; this.d = Math.hypot(this.dx, this.dz) || 1e-3; this.toP = Math.atan2(this.dx, this.dz); this.g.visible = this.d < 190 && !W.void;
-    if (this.st === 'sleep') { if (this.d < 130) { if (this.duo ? this === this.duo.a : 1) if (this.d < this.see && Math.abs(p.y - this.y) < 6 && G.mode === 'play' && p.hp > 0 && !p.fl && !G.boss?.on) this.start(); this.rest?.(dt); this.settle(dt); this.pose(dt); } return; }
+    if (this.st === 'sleep') { if (this.d < 130) { if (this.duo ? this === this.duo.a : 1) if (this.d < this.see && Math.abs(p.y - this.y) < (this.see > 20 ? 11 : 6) && G.mode === 'play' && p.hp > 0 && !p.fl && !G.boss?.on) this.start(); this.rest?.(dt); this.settle(dt); this.pose(dt); } return; }
     this.k -= dt; const u = this.k0 - this.k; G.combat = 3.5; if (!this.duo || this.duo.lead === this) track(dt); this.mv = 0; this.tr = 0; let lean = 0, roll = 0; this.tw = this.sw ? this.tw : damp(this.tw, 0, 9, dt);
     if (p.hp <= 0 && !['dying', 'intro', 'hold', 'stun'].includes(this.st)) { this.air = 0; this.hold(1); }
     switch (this.st) {
@@ -101,7 +101,7 @@ class Hulk extends Wild {
   rock() { const q = lead(1.1, 0.8), x = q.x + R(-1.4, 1.4), z = q.z + R(-1.4, 1.4), o = this.at(0, this.h * 1.02, 0), y1 = floorY(x, z), m = new T.Mesh(new T.DodecahedronGeometry(0.75, 0), mat(0x8d8775)); m.castShadow = true; scene.add(m); let t = 0; sfx('bash', this.x, this.z); this.shot((dt, end) => { t += dt / 1.1; if (end) { m.removeFromParent(); return false; } const w = Math.min(1, t); m.position.set(o.x + (x - o.x) * w, o.y + (y1 - o.y) * w + Math.sin(w * PI) * 6, o.z + (z - o.z) * w); m.rotation.set(t * 5, t * 3, 0); if (Math.random() < 0.5) F.puff(m.position.x, m.position.y, m.position.z, 1, { s: 0.6, c: [0.6, 0.55, 0.45], a: 0.4 }); if (w < 1) return true; m.removeFromParent(); this.slam(x, z, 2.3, 13, 9); return false; }); }
 }
 // ---- 雙子主教：一個近身、一個遠遠放火；先倒下一個，另一個就會發狂 ----
-class Twin extends Wild {
+export class Twin extends Wild {
   deck(b, s) { const c = this.o.gl, gd = mat(this.o.m2); mesh(new T.TorusGeometry(25 * s, 0.11, 10, 36), gd, b, 0, 73 * s, 0, PI / 2); this.halo = mesh(new T.TorusGeometry(0.62, 0.05, 8, 40), new T.MeshBasicMaterial({ color: new T.Color(...c) }), b, 0, 120 * s, -24 * s, 0.1); this.halo.castShadow = false; for (let i = 0; i < 8; i++) { const a = i * PI / 4, e = mesh(new T.OctahedronGeometry(0.1, 0), this.halo.material, this.halo, Math.sin(a) * 0.86, Math.cos(a) * 0.86, 0, 0, 0, -a); e.scale.set(0.7, 2.0, 0.7); e.castShadow = false; } }
   limb(dt) { this.halo.rotation.z += dt * (this.mad ? 2.4 : 0.6); }
   start() { this.duo.start(); }
@@ -194,11 +194,11 @@ class Captain extends Wild {
 }
 // ---- 名單：位置、開放的進度、獎勵 ----
 export const WILD = {
-  horn: { K: Horn, no: 0, n: '斷角騎士', x: -260, z: 100, a: 1.2, m: 'knight', h: 4.4, r: 1.3, hp: 850, v: 4.5, gap: 8, c: [0.80, 0.75, 0.66], fx: [1, 0.70, 0.28], sp: [[0.8, 1.35], [2.2, 1.0], [3.5, 1.05, 1.5]], g: 500, st: 1 },
-  hulk: { K: Hulk, no: 0, n: '擱淺的巨車', x: 68, z: 188, a: 0.4, m: 'rook', h: 7.2, r: 2.5, hp: 1450, v: 2.4, gap: 3.5, ar: 32, cam: 12, see: 15, c: [0.56, 0.64, 0.57], fx: [0.32, 0.88, 0.80], sp: [[1, 2.5], [3, 1.9], [4.8, 1.9], [6.3, 2.3, 1.35]], g: 900, st: 2 },
-  twin: { K: Duo, no: 1, n: '雙子主教', x: 20, z: -220, a: 0, m: 'bishop', h: 4.5, r: 1.1, hp: 1150, v: 4.6, ar: 30, sp: [[0.8, 1.15], [2.1, 0.95], [3.5, 0.95, 1.5]], A: { c: [0.98, 0.78, 0.50], gl: [1, 0.68, 0.22], m2: 0xb08c42, far: 0 }, B: { c: [0.52, 0.62, 0.92], gl: [0.4, 0.62, 1], m2: 0x8a94ac, far: 1 }, g: 1500, ring: 'twin' },
-  mare: { K: Mare, no: 1, n: '無主戰馬', x: 380, z: -160, a: -0.8, m: 'knightB', h: 4.2, r: 1.25, hp: 1700, v: 14, ar: 36, cam: 10.5, see: 20, c: [1.5, 1.05, 0.8], fx: [1, 0.44, 0.12], sp: [[0.8, 1.3], [2.1, 1.0], [3.4, 1.05, 1.5]], g: 1800, st: 2, sh: [[0.30, 0.18, 0.12], [0.2, 0.13, 0.1], [0.45, 0.13, 0.1]] },
-  captain: { K: Captain, no: 2, n: '叛變的白衛隊長', x: 314, z: -390, a: 2.4, m: 'guard', geo: capGeo, h: 4.8, r: 1.15, hp: 2700, v: 5, ar: 30, c: [0.62, 0.62, 0.70], fx: [0.52, 0.74, 1], sp: [[0.8, 1.2], [2.3, 1.0], [3.7, 0.9, 1.5]], g: 3200, w: 'oath' }
+  horn: { K: Horn, no: 0, n: '斷角騎士', x: -260, z: 100, a: 1.2, m: 'knight', h: 4.4, r: 1.3, hp: 850, v: 4.5, gap: 8, see: 32, c: [0.80, 0.75, 0.66], fx: [1, 0.70, 0.28], sp: [[0.8, 1.35], [2.2, 1.0], [3.5, 1.05, 1.5]], g: 500, st: 1 },
+  hulk: { K: Hulk, no: 0, n: '擱淺的巨車', x: 68, z: 188, a: 0.4, m: 'rook', h: 7.2, r: 2.5, hp: 1450, v: 2.4, gap: 3.5, ar: 32, cam: 12, see: 30, c: [0.56, 0.64, 0.57], fx: [0.32, 0.88, 0.80], sp: [[1, 2.5], [3, 1.9], [4.8, 1.9], [6.3, 2.3, 1.35]], g: 900, st: 2 },
+  twin: { K: Duo, no: 1, n: '雙子主教', x: 20, z: -220, a: 0, m: 'bishop', h: 4.5, r: 1.1, hp: 1150, v: 4.6, ar: 30, see: 34, sp: [[0.8, 1.15], [2.1, 0.95], [3.5, 0.95, 1.5]], A: { c: [0.98, 0.78, 0.50], gl: [1, 0.68, 0.22], m2: 0xb08c42, far: 0, bn: '雙子主教・金' }, B: { c: [0.52, 0.62, 0.92], gl: [0.4, 0.62, 1], m2: 0x8a94ac, far: 1, bn: '雙子主教・藍' }, g: 1500, ring: 'twin' },
+  mare: { K: Mare, no: 1, n: '無主戰馬', x: 380, z: -160, a: -0.8, m: 'knightB', h: 4.2, r: 1.25, hp: 1700, v: 14, ar: 36, cam: 10.5, see: 38, c: [1.5, 1.05, 0.8], fx: [1, 0.44, 0.12], sp: [[0.8, 1.3], [2.1, 1.0], [3.4, 1.05, 1.5]], g: 1800, st: 2, sh: [[0.30, 0.18, 0.12], [0.2, 0.13, 0.1], [0.45, 0.13, 0.1]] },
+  captain: { K: Captain, no: 2, n: '叛變的白衛隊長', x: 314, z: -390, a: 2.4, m: 'guard', geo: capGeo, h: 4.8, r: 1.15, hp: 2700, v: 5, ar: 30, see: 34, c: [0.62, 0.62, 0.70], fx: [0.52, 0.74, 1], sp: [[0.8, 1.2], [2.3, 1.0], [3.7, 0.9, 1.5]], g: 3200, w: 'oath' }
 };
 export const wildNear = (x, z, r) => Object.values(WILD).some(q => Math.hypot(q.x - x, q.z - z) < r);
 const live = {}; export const bindWild = a => { api = a; G.wild = live; };

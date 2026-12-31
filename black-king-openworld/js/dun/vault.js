@@ -1,7 +1,7 @@
 // 彎月寶庫：五間圓廳共用同一個場景，沿著 x 每隔 200 公尺一間。石階往下、星空穹頂、一束月光、鐵柵後面的寶箱
-import * as T from '../three.js?v=104230d5';
-import { soft as glowTex } from '../soft.js?v=104230d5'; import { makeChest, OPEN } from '../chest.js?v=104230d5'; import { RAW } from '../shade.js?v=104230d5'; import { G } from '../state.js?v=104230d5'; import { sfx } from '../audio.js?v=104230d5'; import * as F from '../fx.js?v=104230d5';
-import { gm, TX } from '../world.js?v=104230d5'; import { VX_ as VX } from '../pit.js?v=104230d5'; import { PHASE, moonGeo } from '../cellar.js?v=104230d5'; import { crescent } from '../trove.js?v=104230d5';
+import * as T from '../three.js?v=f6917c40';
+import { soft as glowTex } from '../soft.js?v=f6917c40'; import { makeChest, OPEN } from '../chest.js?v=f6917c40'; import { RAW } from '../shade.js?v=f6917c40'; import { G } from '../state.js?v=f6917c40'; import { sfx } from '../audio.js?v=f6917c40'; import * as F from '../fx.js?v=f6917c40';
+import { gm, TX } from '../world.js?v=f6917c40'; import { VX_ as VX } from '../pit.js?v=f6917c40'; import { PHASE, moonGeo } from '../cellar.js?v=f6917c40'; import { crescent } from '../trove.js?v=f6917c40';
 const V = T.Vector3, { sin, cos, abs, min, max, hypot, PI, floor, atan2, exp, sqrt, asin } = Math, clamp = (v, a, b) => max(a, min(b, v)), lerp = (a, b, k) => a + (b - a) * k, sm = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 export const F0 = -5, CZ = -36, RR = 17;   // 廳的地面高度、圓心、半徑
 // 每間的主題：雕像、火光顏色、石頭色調、星空底色

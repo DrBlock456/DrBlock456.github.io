@@ -1,23 +1,23 @@
 // 箱庭關卡：把關卡模組接上遊戲的主角、鏡頭、武器、敵人模型與存檔
-import { wayStep, wayLight } from './dun/way.js?v=104230d5';
-import { kneel } from './poise.js?v=104230d5'; import { crowd } from './crowd.js?v=104230d5'; import { power, worn, gem, RINGS } from './stats.js?v=104230d5'; import { what, POT, ESS } from './loot.js?v=104230d5'; import { Mimic, stones, ringRise, ringGain, seam, stepSeams, keyGain, vialGain, essGain } from './trove.js?v=104230d5'; import { makeChest } from './chest.js?v=104230d5'; import { NK, NAMES, need, convert, look, brood } from './brood.js?v=104230d5';
-import * as Rite from './rite.js?v=104230d5';
-import * as T from './three.js?v=104230d5';
-import { WD_PARTS } from './warden.js?v=104230d5';
-import { loadModel } from './model.js?v=104230d5';
-import { scene, W, M, SHD, gm, lam, sun, hemi, groundY, floorY } from './world.js?v=104230d5';
-import { G, S, HARD, clamp, damp } from './state.js?v=104230d5';
-import * as F from './fx.js?v=104230d5';
-import * as Hero from './hero.js?v=104230d5';
-import { TY, olMesh } from './foes.js?v=104230d5';
-import { sfx } from './audio.js?v=104230d5';
-import { EXTRA } from './dunx.js?v=104230d5';
-import { PIT, MOUTHS, tf, ISL } from './pit.js?v=104230d5'; import { separate, parts } from './sep.js?v=104230d5';
-import { SHAFT, wallR } from './dun/blight_level.js?v=104230d5';
-import { L } from './shade.js?v=104230d5';
-import { post } from './post.js?v=104230d5';
-import { archGeo } from './moon.js?v=104230d5';
-import { skin, loadSkin, near as lit, feet } from './skin.js?v=104230d5';
+import { wayStep, wayLight } from './dun/way.js?v=f6917c40';
+import { kneel } from './poise.js?v=f6917c40'; import { crowd } from './crowd.js?v=f6917c40'; import { CUT, power, worn, gem, RINGS } from './stats.js?v=f6917c40'; import { what, POT, ESS } from './loot.js?v=f6917c40'; import { Mimic, stones, ringRise, ringGain, seam, stepSeams, keyGain, vialGain, essGain } from './trove.js?v=f6917c40'; import { makeChest } from './chest.js?v=f6917c40'; import { NK, NAMES, need, convert, look, brood } from './brood.js?v=f6917c40';
+import * as Rite from './rite.js?v=f6917c40';
+import * as T from './three.js?v=f6917c40';
+import { WD_PARTS } from './warden.js?v=f6917c40';
+import { loadModel } from './model.js?v=f6917c40';
+import { scene, W, M, SHD, gm, lam, sun, hemi, groundY, floorY } from './world.js?v=f6917c40';
+import { G, S, HARD, clamp, damp } from './state.js?v=f6917c40';
+import * as F from './fx.js?v=f6917c40';
+import * as Hero from './hero.js?v=f6917c40';
+import { TY, olMesh } from './foes.js?v=f6917c40';
+import { sfx } from './audio.js?v=f6917c40';
+import { EXTRA } from './dunx.js?v=f6917c40';
+import { PIT, MOUTHS, tf, ISL } from './pit.js?v=f6917c40'; import { separate, parts } from './sep.js?v=f6917c40';
+import { SHAFT, wallR } from './dun/blight_level.js?v=f6917c40';
+import { L } from './shade.js?v=f6917c40';
+import { post } from './post.js?v=f6917c40';
+import { archGeo } from './moon.js?v=f6917c40';
+import { skin, loadSkin, near as lit, feet } from './skin.js?v=f6917c40';
 const { P, cam } = Hero, { R } = F, V = T.Vector3, WHITE = [[0.86, 0.80, 0.68], [0.72, 0.66, 0.55], [0.92, 0.88, 0.78], [0.82, 0.58, 0.20]];
 // n 名稱、at 入口在地面的位置、hp／dmg 敵人強度、gold 寶箱金幣
 export const DUN = { prison: { n: '南境大監牢', fn: ['最底層', '地下二層', '地下一層', '守衛大廳', '典獄長門前'], at: PIT.prison.at, hp: 0.42, dmg: 0.6, gold: [40, 90], fires: 5, yaw: Math.PI }, blight: { n: '腐木棋寨', at: PIT.blight.at, hp: 1.25, dmg: 1, gold: [110, 190], fires: 9 }, gear: { n: '齒輪古城', at: PIT.gear.at, hp: 1.7, dmg: 1.3, gold: [240, 400], fires: 5, yaw: Math.PI }, castle: { n: '王城', at: PIT.castle.at, hp: 2, dmg: 1.45, gold: [420, 700], fires: 10, yaw: Math.PI }, mirror: { n: '蒼月鏡廊', at: PIT.mirror.at, hp: 2.2, dmg: 1.55, gold: [600, 950], fires: 6, yaw: Math.PI }, tomb: { n: '沉沒的棋墓', fn: ['墓原營火', '大廳入口', '岔路前', '軌道暗道', '棋盤前', '升降亭'], at: PIT.tomb.at, hp: 2.7, dmg: 1.9, gold: [560, 900], fires: 6, yaw: Math.PI }, night: { n: '永夜之都', fn: ['星見台', '市集廣場', '星井樓頂', '高樓群', '鐘匠區', '王陵', '上城街區', '大教堂前庭', '內城升降台', '王座廳'], at: PIT.night.at, hp: 3, dmg: 2, gold: [640, 980], fires: 10, yaw: Math.PI }, vault: { n: '彎月寶庫', at: [0, 0, 0], hp: 1.6, dmg: 1.3, gold: [600, 900], fires: 0, yaw: Math.PI },
@@ -69,7 +69,7 @@ class Px {
   update(dt) {
     const e = this.e; if (e.dead) { this.dead = true; if (e.dead < 1.5) { if (e.nk) D.H.brood.die(this); S.kills++; G.drop(P.x, P.y + 2, P.z, this.t.g * 0.6); } return; } const dx = P.x - e.x, dz = P.z - e.z; if (e.nk) D.H.brood.heal(this, dt); this.d = e.st === 'wait' || e.st === 'frozen' || e.st === 'stand' ? 99 : Math.hypot(dx, dz) + Math.abs(P.y - e.y) * 2; this.barT -= dt; this.hit = Math.max(0, this.hit - dt * 5); this.sq = Math.max(0, this.sq - dt * 5); if (e.st === 'wind' || e.st === 'dash') G.combat = 3.5;
     if (this.frost > 0) { this.frost -= dt; if (e.st === 'wind' || e.st === 'rest') e.k += dt * 0.5; if (Math.random() < dt * 8) F.spark(e.x, e.y + R(this.h), e.z, 1, [0.6, 0.9, 1], 1, { g: 1 }); }
-    if (this.burn > 0) { this.burn -= dt; this.bt = (this.bt || 0) - dt; if (Math.random() < dt * 26) F.glow.add({ x: e.x + R(-0.4, 0.4), y: e.y + R(this.h), z: e.z + R(-0.4, 0.4), vy: 1.6, s: 0.22, gs: 0.3, l: 0.4, c: [1, 0.6, 0.2], c2: [0.8, 0.1, 0], k: 1 }); if (this.bt <= 0) { this.bt = 0.4; this.hurt(3 + (power(1) - 1) * 3.3, { cls: 'fire' }); if (this.dead) return; } }
+    if (this.burn > 0) { this.burn -= dt; this.bt = (this.bt || 0) - dt; if (Math.random() < dt * 26) F.glow.add({ x: e.x + R(-0.4, 0.4), y: e.y + R(this.h), z: e.z + R(-0.4, 0.4), vy: 1.6, s: 0.22, gs: 0.3, l: 0.4, c: [1, 0.6, 0.2], c2: [0.8, 0.1, 0], k: 1 }); if (this.bt <= 0) { this.bt = 0.4; this.hurt(CUT * (3 + (power(1) - 1) * 3.3), { cls: 'fire' }); if (this.dead) return; } }
     if (e.g.visible) { const k = this.hit * 0.5, f = this.frost > 0 ? 0.25 : 0; e.gm.emissive.setRGB(k, k * 0.9 + f * 0.3, k * 0.7 + f); const s = 1 + this.sq * 0.12; e.gx.scale.set(this.t.s * s, this.t.s * (2 - s), this.t.s * s); e.gx.rotation.x += (kneel(this) * 1.6 - e.gx.rotation.x) * Math.min(1, dt * 12); }
   }
 }
@@ -104,7 +104,7 @@ const sync = yaw => { const q = D.d.P; Object.assign(q, { vy: 0, kx: 0, kz: 0, p
 // 站到第 i 座營火旁，或指定的 [x, y, z, yaw]
 D.put = at => { Rite.clear(); const d = D.d; if (Array.isArray(at)) { d.put(0); Object.assign(d.P, { x: at[0], y: at[1], z: at[2] }); sync(at[3]); } else { d.put(at); const f = d.FIRE[at]; sync(at ? Math.atan2(f[0] - d.P.x, f[1] - d.P.z) : DUN[D.k].yaw ?? Math.PI / 2); } D.respawn(); };
 const FERRY0 = [341.5, -605]; // 在島外的海上停止飛行時，回到對面的海崖
-const mods = {}; D.ready = k => !!mods[k] && !D.lazy[k]; D.lazy = {}; D.prep = k => D.lazy[k] === 1 && (D.lazy[k] = 2, D.fetch(k)); D.fetch = async (k, lazy) => { const [m] = await Promise.all([mods[k] ? 0 : import(`./dun/${k}.js?v=104230d5`), loadSkin(), need(k), ...(k === 'prison' ? [...WD_PARTS, 'cage'].map(async n => { M[n] ??= await loadModel(n); }) : [])]); mods[k] ??= m.default; const f = preps[k] ??= m.prep; if (lazy) { D.lazy[k] = 1; return; } if (f) await f(); D.lazy[k] = 0; }; const preps = {};
+const mods = {}; D.ready = k => !!mods[k] && !D.lazy[k]; D.lazy = {}; D.prep = k => D.lazy[k] === 1 && (D.lazy[k] = 2, D.fetch(k)); D.fetch = async (k, lazy) => { const [m] = await Promise.all([mods[k] ? 0 : import(`./dun/${k}.js?v=f6917c40`), loadSkin(), need(k), ...(k === 'prison' ? [...WD_PARTS, 'cage'].map(async n => { M[n] ??= await loadModel(n); }) : [])]); mods[k] ??= m.default; const f = preps[k] ??= m.prep; if (lazy) { D.lazy[k] = 1; return; } if (f) await f(); D.lazy[k] = 0; }; const preps = {};
 D.make = k => {
   if (cache[k]) return cache[k];
   const H = host(k), d = mods[k](H); H.door = () => { sfx('gate2'); save(); D.api.store(); }; convert(d, k); crowd(d, k); d.foes.forEach(dress); H.brood = brood(d, k, H); d.fill = new T.PointLight(k === 'mirror' || k === 'vault' || k === 'night' ? 0xc4d6ff : k === 'sluice' ? 0xd2ece4 : k === 'crypt' ? 0xe2e2ea : 0xffd9a8, 5, 11, 1.4); d.scene.add(d.fill); d.load(S.dun[k] || {}); stock(d, k); if (k === 'blight') d.scene.add(rim(d)); cache[k] = { d, H, x: EXTRA[k]?.(d, D), fresh: 1 }; if (k !== 'tomb' && k !== 'vault' && k !== 'night' && !NK3(k)) skin(d, k); if (k !== 'night') { const s = parts(d.foes, d.scene); for (const o of D.objs) s.add(o); separate(d.scene, s, k); } return cache[k];

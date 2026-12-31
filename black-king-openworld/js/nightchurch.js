@@ -1,9 +1,9 @@
 // 大教堂接到遊戲裡的部分：大門、祭壇後的門、前庭的門、星夜主教、插在祭壇前的星爐
-import * as T from './three.js?v=104230d5';
-import { gm, lam } from './world.js?v=104230d5'; import { G, S } from './state.js?v=104230d5'; import * as F from './vfx.js?v=104230d5'; import { sfx } from './audio.js?v=104230d5';
-import { P } from './hero.js?v=104230d5'; import { olMesh } from './foes.js?v=104230d5'; import { need } from './kit.js?v=104230d5'; import { stones } from './trove.js?v=104230d5';
-import { makeLair, LAIR } from './lair.js?v=104230d5'; import { mesh } from './wild.js?v=104230d5'; import './starbishop.js?v=104230d5';
-import { CH } from './dun/night_church.js?v=104230d5'; import { solid } from './dun/night_kit.js?v=104230d5';
+import * as T from './three.js?v=f6917c40';
+import { gm, lam } from './world.js?v=f6917c40'; import { G, S } from './state.js?v=f6917c40'; import * as F from './vfx.js?v=f6917c40'; import { sfx } from './audio.js?v=f6917c40';
+import { P } from './hero.js?v=f6917c40'; import { olMesh } from './foes.js?v=f6917c40'; import { need } from './kit.js?v=f6917c40'; import { stones } from './trove.js?v=f6917c40';
+import { makeLair, LAIR } from './lair.js?v=f6917c40'; import { mesh } from './wild.js?v=f6917c40'; import './starbishop.js?v=f6917c40';
+import { CH } from './dun/night_church.js?v=f6917c40'; import { solid } from './dun/night_kit.js?v=f6917c40';
 const { sin, cos, min, max, abs, sqrt, PI } = Math, R = F.R;
 // 一扇木門：half＝尖拱門的半邊，不然就是整扇
 export function leaf(mats, w, sp, half) {

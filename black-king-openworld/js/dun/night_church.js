@@ -1,8 +1,8 @@
 // 大教堂裡面：中殿、兩翼、祭壇，後面的梯塔和通往城門前庭的迴廊
-import * as T from '../three.js?v=104230d5';
-import { sin, cos, abs, min, max, PI, round, hypot, rnd, at, quad, tri, box, geo, prism, solid, carve, alias } from './night_kit.js?v=104230d5';
-import { LAMP } from './night_city.js?v=104230d5'; import { memo, mat4, pane, slab, gable, wallLamp, win, archway, pin, lamp, statue, stairs, PC } from './night_city.js?v=104230d5';
-import { wall, hang, shelf, table } from './night_upper.js?v=104230d5'; import { crypt, CRY } from './night_crypt.js?v=104230d5'; import { mass } from './night_dig.js?v=104230d5';
+import * as T from '../three.js?v=f6917c40';
+import { sin, cos, abs, min, max, PI, round, hypot, rnd, at, quad, tri, box, geo, prism, solid, carve, alias } from './night_kit.js?v=f6917c40';
+import { LAMP } from './night_city.js?v=f6917c40'; import { memo, mat4, pane, slab, gable, wallLamp, win, archway, pin, lamp, statue, stairs, PC } from './night_city.js?v=f6917c40';
+import { wall, hang, shelf, table } from './night_upper.js?v=f6917c40'; import { crypt, CRY } from './night_crypt.js?v=f6917c40'; import { mass } from './night_dig.js?v=f6917c40';
 export const CHC = []; // 教堂的寶箱，排在上城後面
 export const CH = { x: -64, y: 17, w: 11, z0: -181, z1: -131, wx: 21.9, a0: -178.2, a1: -153.8, px: 11.5, pz: [-172.5, -166, -159.5], ex: -57.3, ey: 34, hatch: [-81.4, -166.2], front: null, rear: null, gate: null };
 const X = CH.x, Y = CH.y, W = 11, SP = 24, FL = .04, BAY = [-175.75, -169.25, -162.75, -156.25];

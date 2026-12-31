@@ -1,10 +1,11 @@
 // 光影：所有材質共用的太陽、天光、陰影、雲影、遠近霧色。改的是 three 的著色器片段，各處材質不用另外接線
-import * as T from './three.js?v=104230d5';
+import * as T from './three.js?v=f6917c40';
 export const L = {                              // 共用的著色器參數
   uW: { value: 1 },                             // 1＝大世界、0＝箱庭或虛界（用原本的打光）
   uSunW: { value: new T.Vector3(0, 1, 0) },     // 光源方向（夜裡是月亮）
   uSunC: { value: new T.Color() }, uSkyC: { value: new T.Color() }, uGndC: { value: new T.Color() },
   uFogA: { value: new T.Color() }, uFogB: { value: new T.Color() }, uFogG: { value: new T.Vector4(0.0016, 0.02, 0, 0) }, // 霧：遠方色、逆光色、[濃度, 隨高度變薄, 基準高, 谷霧]
+  uAir: { value: new T.Vector3(0.72, 1, 1.42) },   // 大氣透視：紅、綠、藍各自被空氣吃掉多快。藍光散得最快，所以中距離偏藍、最遠才融進天色
   uSM: { value: null }, uSMx: { value: new T.Matrix4() }, uPl: { value: new T.Vector4(0, -99, 0, 0.7) }, uSMp: { value: new T.Vector4(1 / 2048, 0.05, 1, 0) },          // 近處陰影：深度圖、矩陣、[一格, 偏移, 開關, 省電]
   uFS: { value: null }, uFSr: { value: new T.Vector4() }, uAO: { value: null },                                          // 遠處陰影：影子頂端的高度；天空露出多少
   uCN: { value: null }, uCl: { value: new T.Vector4(0, 0, 0.5, 1) },                                                      // 雲的雜訊、[飄移 x, z, 雲量, 雲影深淺]
@@ -45,9 +46,12 @@ vec3 filmic(vec3 x){x=max(x*uTone.x,0.);const float m=.24,l=.36;float S0=m+(1.-m
 `;
 // ---- 霧：越遠越融進天色，朝太陽的方向偏暖；谷地比山頂濃。天空的地平線用同一個公式，接縫才看不出來 ----
 export const FOG_GLSL = `
-uniform vec3 uFogA,uFogB,uSunF; uniform vec4 uFogG;
+uniform vec3 uFogA,uFogB,uSunF,uAir; uniform vec4 uFogG;
 vec3 fogCol(vec3 v){float s=max(dot(v,uSunF),0.);return mix(uFogA,uFogB,clamp(pow(s,4.)*.55+pow(s,24.)*.45,0.,1.));}
-float fogAmt(vec3 d,float cy){float l=length(d),t=d.y*uFogG.y,u=abs(t)>1e-3?(1.-exp(-t))/t:1.;return 1.-exp(-(uFogG.x*l*smoothstep(4.,90.,l)+uFogG.w*l*exp(-max(cy-uFogG.z,0.)*uFogG.y)*u));}
+float airOD(vec3 d,float cy){float l=length(d),t=d.y*uFogG.y,u=abs(t)>1e-3?(1.-exp(-t))/t:1.,e=l*.00128;e*=e*e;return uFogG.x*l*smoothstep(8.,190.,l)+uFogG.w*l*exp(-max(cy-uFogG.z,0.)*uFogG.y)*u*smoothstep(0.,75.,l)+e*e;}
+float fogAmt(vec3 d,float cy){return 1.-exp(-airOD(d,cy));}
+// 空氣本身的光：薄的時候偏藍，厚到底就是地平線的顏色
+vec3 airMix(vec3 c,vec3 f,vec3 d,float cy){float o=airOD(d,cy);vec3 t=exp(-o*uAir);return c*t+f*mix(vec3(.84,.95,1.10),vec3(1.),1.-exp(-o*1.6))*(1.-t);}
 `;
 const OUTS = `
 #define OUTSRGB (linearToOutputTexel(vec4(.5)).r>.6)
@@ -66,10 +70,11 @@ C.fog_pars_fragment = `uniform float uW;
 #ifdef USE_FOG
 uniform vec3 fogColor; varying float vFogDepth; varying vec3 vFogW; uniform float fogDensity;
 ${OUTS}${FILMIC}${FOG_GLSL}
-vec3 outFog(vec3 c){vec3 f=fogCol(normalize(vFogW));if(OUTSRGB)f=linearToOutputTexel(vec4(filmic(f),1.)).rgb;return mix(c,f,fogAmt(vFogW,cameraPosition.y));}
+vec3 outFog(vec3 c){vec3 f=fogCol(normalize(vFogW));if(OUTSRGB)f=linearToOutputTexel(vec4(filmic(f),1.)).rgb;return airMix(c,f,vFogW,cameraPosition.y);}
 #endif`;
+// 箱庭：藍色的夜霧也分層，黑漆漆的地牢照舊
 C.fog_fragment = `#ifdef USE_FOG
-if(uW<.5){float ff=1.-exp(-fogDensity*fogDensity*vFogDepth*vFogDepth);gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,ff*.96);}else gl_FragColor.rgb=outFog(gl_FragColor.rgb);
+if(uW<.5){vec3 ff=1.-exp(-fogDensity*fogDensity*vFogDepth*vFogDepth*mix(vec3(1.),vec3(.70,1.,1.45),smoothstep(.006,.03,fogColor.b-fogColor.r)));gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,ff*.96);}else gl_FragColor.rgb=outFog(gl_FragColor.rgb);
 #endif`;
 // 不走後製時（低畫質）直接在材質裡套同一條曲線
 C.tonemapping_pars_fragment = C.tonemapping_pars_fragment.replace(/vec3 CustomToneMapping\( vec3 color \) \{ return color; \}/, 'uniform vec2 uToneD; vec3 CustomToneMapping(vec3 x){x=max(x*uToneD.x,0.);const float m=.24,l=.36;float S0=m+(1.-m)*l,CP=-1./(1.-S0);vec3 w0=1.-smoothstep(0.,m,x),w2=step(S0,x),w1=1.-w0-w2;return m*pow(x/m,vec3(uToneD.y))*w0+x*w1+(1.-(1.-S0)*exp(CP*(x-S0)))*w2;}');

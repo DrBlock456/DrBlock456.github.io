@@ -1,8 +1,8 @@
 // 後製：先把整個畫面畫到高動態範圍的底片上，再加接觸陰影、光暈、日光束、色調與銳利化
-import * as T from './three.js?v=104230d5';
-import { L, FILMIC } from './shade.js?v=104230d5';
+import * as T from './three.js?v=f6917c40';
+import { L, FILMIC, LIGHT_GLSL, withL } from './shade.js?v=f6917c40';
 const V2 = T.Vector2, V3 = T.Vector3;
-export const post = { lv: 3, ok: true, rays: 0, night: 0, cave: 0, look: { sat: 1, warm: new V3(1, 1, 1), cool: new V3(1, 1, 1), con: 0 } };
+export const post = { lv: 3, ok: true, rays: 0, air: 0, night: 0, cave: 0, look: { sat: 1, warm: new V3(1, 1, 1), cool: new V3(1, 1, 1), con: 0 } };
 const cam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1), tri = new T.BufferGeometry(); tri.setAttribute('position', new T.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
 const quad = new T.Mesh(tri); quad.frustumCulled = false;
 const VS = 'varying vec2 u;void main(){u=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}';
@@ -30,26 +30,39 @@ const dnM = mat(`uniform sampler2D tC;uniform vec2 px;vec3 t(float x,float y){re
 const upM = mat(`uniform sampler2D tC;uniform vec2 px;uniform float k;vec3 t(float x,float y){return texture2D(tC,u+vec2(x,y)*px).rgb;}void main(){gl_FragColor=vec4((t(0.,0.)*4.+(t(-1.,0.)+t(1.,0.)+t(0.,-1.)+t(0.,1.))*2.+t(-1.,-1.)+t(1.,-1.)+t(-1.,1.)+t(1.,1.))/16.*k,1.);}`, { tC: t1(), px: v2(), k: { value: 1 } }); upM.blending = T.AdditiveBlending; upM.transparent = true;
 // 日光束：從太陽的位置往外拖
 const ryM = mat(`uniform sampler2D tC;uniform vec2 sp;uniform float st,ar,first;void main(){vec2 d=(sp-u)*st/8.;float s=0.;vec2 q=u+d*fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))));for(int i=0;i<8;i++){vec4 c=texture2D(tC,q);float v=first>.5?c.a:c.r;if(first>.5){vec2 e=(q-sp)*vec2(ar,1.);v*=exp(-dot(e,e)*3.2);}s+=v;q+=d;}gl_FragColor=vec4(vec3(s/8.),1.);}`, { tC: t1(), sp: v2(), st: { value: 1 }, ar: { value: 1 }, first: { value: 1 } });
-const fiM = mat(`uniform sampler2D tC,tA,tB,tR;uniform vec2 px;uniform vec4 on;uniform vec3 rc,warm,cool;uniform float sat,shp,vig,tm,bk;${FILMIC}
+// 空氣裡的光束：從鏡頭往前一段一段問「這裡曬不曬得到太陽」，樹影、屋影、山影、雲影之間就會透出一道道光
+const NV = 14, vlM = mat(`${DEP}uniform vec3 cp,cr,cu,cf;${LIGHT_GLSL}
+void main(){float z=lz(u);vec3 d=cf+cr*(u.x*2.-1.)+cu*(u.y*2.-1.);float dl=length(d),l=min(z*dl,260.);vec3 v=d/dl;
+ float j=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715)))),s=0.,w=0.;
+ for(int i=0;i<NV;i++){float a=(float(i)+j)/float(NV),t=l*a*a;vec3 p=cp+v*t;float dt=2.*a*exp(-max(p.y-6.,0.)*.022);
+  vec3 q=(uSMx*vec4(p,1.)).xyz;vec2 e=abs(q.xy-.5)*2.;float k=(1.-smoothstep(.84,.97,max(e.x,e.y)))*uSMp.z*step(q.z,1.),h=k>0.?texture(uSM,vec3(q.xy,q.z-.0002)):1.;
+  vec4 f=landAt(p.xz);float r=min(smoothstep(-1.5,1.5,p.y-f.r),smoothstep(-1.5,1.5,p.y-f.g));s+=cloudSh(p)*mix(r,h*smoothstep(-1.5,1.5,p.y-f.r),k)*dt;w+=dt;}
+ float vis=s/max(w,1e-3),A=(1.-exp(-l*w/float(NV)*.0085))*smoothstep(3.,40.,l),m=max(dot(v,uSunW),0.);
+ gl_FragColor=vec4(vis*A*(.035+.20*pow(m,4.)+.25*pow(m,16.)),A*(1.-vis),min(z,255.)/255.,1.);}`, { tD: t1(), pr: { value: new T.Vector4() }, cp: { value: new V3() }, cr: { value: new V3() }, cu: { value: new V3() }, cf: { value: new V3() } }, { NV }); withL(vlM);
+const vbM = mat(`uniform sampler2D tA;uniform vec2 px;void main(){vec4 c=texture2D(tA,u);vec2 s=vec2(0.);float w=0.;for(int j=-2;j<=2;j++)for(int i=-2;i<=2;i++){vec4 q=texture2D(tA,u+vec2(i,j)*px);float k=(abs(i)==2?.5:1.)*(abs(j)==2?.5:1.)*(exp(-abs(q.b-c.b)*40.*(1.-c.b*.7))+.002);s+=q.rg*k;w+=k;}gl_FragColor=vec4(s/w,c.b,1.);}`, { tA: t1(), px: v2() });
+const fiM = mat(`${DEP}uniform sampler2D tC,tA,tB,tR,tV;uniform vec4 vk;uniform vec2 px;uniform vec4 on;uniform vec3 rc,warm,cool;uniform float sat,shp,vig,tm,bk;${FILMIC}
 void main(){vec3 c=texture2D(tC,u).rgb;
  if(on.w>.5){vec3 a=texture2D(tC,u+vec2(px.x,0.)).rgb,b=texture2D(tC,u-vec2(px.x,0.)).rgb,d=texture2D(tC,u+vec2(0.,px.y)).rgb,e=texture2D(tC,u-vec2(0.,px.y)).rgb;vec3 lo=min(c,min(min(a,b),min(d,e))),hi=max(c,max(max(a,b),max(d,e)));c=clamp(c+(c*4.-a-b-d-e)*shp,lo*.92,hi*1.06);}
  if(on.x>.5){float o=texture2D(tA,u).r;float l=dot(c,vec3(.3,.6,.1));c*=mix(vec3(o)*vec3(1.,.985,.96)+vec3(0.,.004,.012)*(1.-o),vec3(1.),smoothstep(1.2,3.,l)*.7);}
+ if(vk.w>.0){// 光束只算四分之一大小：放大時挑深度相近的格子，樹梢、屋簷的邊才不會被糊掉
+  ivec2 ts=textureSize(tV,0);vec2 g=u*vec2(ts)-.5,fr=fract(g);ivec2 g0=ivec2(floor(g));float z=min(lz(u),255.)/255.,ws=1e-5;vec2 v=vec2(0.);
+  for(int j=0;j<2;j++)for(int i=0;i<2;i++){vec4 q=texelFetch(tV,clamp(g0+ivec2(i,j),ivec2(0),ts-1),0);float k=((i==0?1.-fr.x:fr.x)*(j==0?1.-fr.y:fr.y)+.01)/(.004+abs(q.b-z));v+=q.rg*k;ws+=k;}v/=ws;c=c*(1.-v.g*.30*vk.w)+vk.rgb*v.r*vk.w;}
  if(on.y>.5)c+=texture2D(tB,u).rgb*bk;
  if(on.z>.0)c+=rc*texture2D(tR,u).r*on.z;
  c=filmic(c);float l=dot(c,vec3(.2126,.7152,.0722));c=mix(vec3(l),c,sat);c*=mix(cool,warm,smoothstep(.05,.62,l));
  vec2 q=u-.5;c*=1.-vig*smoothstep(.12,.62,dot(q,q)*1.35);
  c=mix(c*12.92,1.055*pow(max(c,vec3(1e-6)),vec3(1./2.4))-.055,step(.0031308,c));
- c+=(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5)/255.;gl_FragColor=vec4(c,1.);}`, { tC: t1(), tA: t1(), tB: t1(), tR: t1(), px: v2(), on: { value: new T.Vector4() }, rc: { value: new V3() }, warm: { value: new V3(1.012, 1.002, 0.982) }, cool: { value: new V3(0.985, 1, 1.03) }, sat: { value: 1.07 }, shp: { value: 0.16 }, vig: { value: 0.11 }, tm: { value: 0 }, bk: { value: 1 }, uTone: L.uTone });
+ c+=(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5)/255.;gl_FragColor=vec4(c,1.);}`, { tC: t1(), tA: t1(), tB: t1(), tR: t1(), tV: t1(), tD: t1(), pr: { value: new T.Vector4() }, vk: { value: new T.Vector4() }, px: v2(), on: { value: new T.Vector4() }, rc: { value: new V3() }, warm: { value: new V3(1.012, 1.002, 0.982) }, cool: { value: new V3(0.985, 1, 1.03) }, sat: { value: 1.11 }, shp: { value: 0.16 }, vig: { value: 0.11 }, tm: { value: 0 }, bk: { value: 1 }, uTone: L.uTone });
 export const finM = fiM;
 // 室內：火光很集中，光暈和飽和度收一點，才不會糊成一片黃
-post.room = k => { const u = fiM.uniforms; brM.uniforms.th.value = 1 + 0.7 * k; u.sat.value = 1.07 - 0.10 * k; u.bk.value = 1 - 0.55 * k; u.warm.value.set(1 + 0.012 * (1 - k), 1 + 0.002 * (1 - k), 1 - 0.018 * (1 - k)); u.cool.value.set(1 - 0.015 * (1 - k), 1, 1 + 0.03 * (1 - k)); };
-let W = 0, H = 0, ms = -1, rt = null, ao = null, ao2 = null, bl = [], r1 = null, r2 = null;
+post.room = k => { const u = fiM.uniforms; brM.uniforms.th.value = 1 + 0.7 * k; u.sat.value = 1.11 - 0.14 * k; u.bk.value = 1 - 0.55 * k; u.warm.value.set(1 + 0.012 * (1 - k), 1 + 0.002 * (1 - k), 1 - 0.018 * (1 - k)); u.cool.value.set(1 - 0.015 * (1 - k), 1, 1 + 0.03 * (1 - k)); };
+let W = 0, H = 0, ms = -1, rt = null, ao = null, ao2 = null, bl = [], r1 = null, r2 = null, v1 = null, v2_ = null;
 const RT = (w, h, o = {}) => { const t = new T.WebGLRenderTarget(Math.max(1, Math.round(w)), Math.max(1, Math.round(h)), { type: T.HalfFloatType, depthBuffer: false, minFilter: T.LinearFilter, magFilter: T.LinearFilter, ...o }); t.texture.generateMipmaps = false; return t; };
-const drop = () => { rt?.depthTexture?.dispose(); for (const t of [rt, ao, ao2, r1, r2, ...bl]) t?.dispose(); rt = ao = ao2 = r1 = r2 = null; bl = []; };
+const drop = () => { rt?.depthTexture?.dispose(); for (const t of [rt, ao, ao2, r1, r2, v1, v2_, ...bl]) t?.dispose(); rt = ao = ao2 = r1 = r2 = v1 = v2_ = null; bl = []; };
 function fit(ren) {
   const s = ren.getDrawingBufferSize(new V2()), m = post.lv >= 4 ? 4 : post.lv >= 2 ? 4 : 2; if (rt && s.x === W && s.y === H && m === ms) return; drop(); W = s.x; H = s.y; ms = m;
   const dt = new T.DepthTexture(W, H, T.UnsignedIntType); rt = RT(W, H, { depthBuffer: true, samples: m, depthTexture: dt });
-  const b = { type: T.UnsignedByteType }; ao = RT(W / 2, H / 2, b); ao2 = RT(W / 2, H / 2, b); for (let i = 0, w = W / 4, h = H / 4; i < 5 && h > 6; i++, w /= 2, h /= 2) bl.push(RT(w, h)); r1 = RT(W / 4, H / 4, b); r2 = RT(W / 4, H / 4, b);
+  const b = { type: T.UnsignedByteType }; ao = RT(W / 2, H / 2, b); ao2 = RT(W / 2, H / 2, b); for (let i = 0, w = W / 4, h = H / 4; i < 5 && h > 6; i++, w /= 2, h /= 2) bl.push(RT(w, h)); r1 = RT(W / 4, H / 4, b); r2 = RT(W / 4, H / 4, b); v1 = RT(W / 4, H / 4, b); v2_ = RT(W / 4, H / 4, b);
 }
 const pass = (ren, m, to) => { quad.material = m; ren.setRenderTarget(to); ren.render(quad, cam); };
 // 編譯著色器前先接上底片，之後就不用重編
@@ -61,6 +74,10 @@ post.frame = (ren, c, draw) => {
   fit(ren); ren.setRenderTarget(rt); draw(); const ac = ren.autoClear, sa = ren.shadowMap.autoUpdate; ren.autoClear = false; ren.shadowMap.autoUpdate = false;
   const P = c.projectionMatrix.elements, pr = [1 / P[0], 1 / P[5], c.near, c.far], lv = post.lv, U = fiM.uniforms;
   if (lv >= 3) { const a = aoM.uniforms; a.tD.value = rt.depthTexture; a.pr.value.set(...pr); a.px.value.set(1 / W, 1 / H); pass(ren, aoM, ao); blM.uniforms.tA.value = ao.texture; pass(ren, blM, ao2); bmM.uniforms.tA.value = ao2.texture; pass(ren, bmM, ao); }
+  let va = 0; if (lv >= 3 && post.air > 0.01) {
+    va = post.air; const a = vlM.uniforms, e = c.matrixWorld.elements; a.tD.value = rt.depthTexture; a.pr.value.set(...pr); a.cp.value.setFromMatrixPosition(c.matrixWorld); a.cr.value.set(e[0], e[1], e[2]).multiplyScalar(pr[0]); a.cu.value.set(e[4], e[5], e[6]).multiplyScalar(pr[1]); a.cf.value.set(-e[8], -e[9], -e[10]); pass(ren, vlM, v1);
+    vbM.uniforms.tA.value = v1.texture; vbM.uniforms.px.value.set(1 / v1.width, 1 / v1.height); pass(ren, vbM, v2_); U.tV.value = v2_.texture; U.tD.value = rt.depthTexture; U.pr.value.set(...pr);
+  } U.vk.value.set(L.uSunC.value.r, L.uSunC.value.g, L.uSunC.value.b, va);
   let ry = 0; if (lv >= 2) {
     const b = brM.uniforms; b.tC.value = rt.texture; b.tD.value = rt.depthTexture; b.px.value.set(1 / W, 1 / H); pass(ren, brM, bl[0]);
     if (lv >= 3 && post.rays > 0.01) { sv.copy(L.uSunW.value).multiplyScalar(500).add(c.position); c.getWorldDirection(sd); const f = sd.dot(L.uSunW.value); if (f > 0.15) { sv.project(c); const o = Math.max(Math.abs(sv.x), Math.abs(sv.y)); ry = post.rays * T.MathUtils.smoothstep(f, 0.15, 0.6) * (1 - T.MathUtils.smoothstep(o, 1.1, 2.4)); if (ry > 0.01) { const r = ryM.uniforms; r.sp.value.set(sv.x * 0.5 + 0.5, sv.y * 0.5 + 0.5); r.ar.value = W / H; r.tC.value = bl[0].texture; r.first.value = 1; r.st.value = 0.85; pass(ren, ryM, r1); r.tC.value = r1.texture; r.first.value = 0; r.st.value = 0.13; pass(ren, ryM, r2); } } }

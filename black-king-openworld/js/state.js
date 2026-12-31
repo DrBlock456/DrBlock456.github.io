@@ -1,9 +1,9 @@
-import { reseal, rekey, potCount, essCount, MAXPOT } from './loot.js?v=104230d5';
+import { reseal, rekey, potCount, essCount, MAXPOT } from './loot.js?v=f6917c40';
 export const G = { p: null, en: [], shots: [], inter: [], cam: null, time: 0, slow: 1, shake: 0, mode: 'title', boss: null, combat: 0 };
 export const HARD = 3; // 敵人和頭目的血量、傷害倍率
 export const BHP = HARD * 2 / 3; // 頭目血量倍率（典獄長除外）
 export let KEY = 'bk-openworld-2'; export const testKey = v => { KEY = v ? 'bk-openworld-test' : 'bk-openworld-2'; }; const OLD = 'bk-openworld-1'; // 新地圖用新的存檔，舊的那份不動
-export const newSave = () => ({ v: 1, gold: 0, cls: null, at: { hp: 10, mp: 8, st: 10, gun: 10, mel: 10 }, rings: [], rw: [null, null], stone: 0, key: 0, kb: 0, wild: {}, up: {}, mim: {}, ice: 0, pot: 0, po: 2, gw: 1, vial: 0, ess: 0, el: 0, pb: 0, jl: 1, weapons: [], mel: ['knife'], eq: { s: ['knife', null], i: 0 }, sword: false, armor: false, rose: false, cloak: false, moon: false, crown: false, revive: false, blaze: false, swift: false, god: false, wreck: null, fires: {}, chests: {}, cages: {}, camps: {}, elites: {}, stage: 0, cp: 'prison:0', day: 0.35, time: 0, kills: 0, deaths: 0, lost: null, fog: '', talk: {}, mv: 2, pz: {}, dun: {} });
+export const newSave = () => ({ v: 1, gold: 0, cls: null, at: { hp: 10, mp: 8, st: 10, gun: 10, mel: 10 }, rings: [], rw: [null, null], stone: 0, key: 0, kb: 0, wild: {}, up: {}, mim: {}, ice: 0, pot: 0, po: 2, gw: 1, vial: 0, ess: 0, el: 0, pb: 0, jl: 1, weapons: [], mel: ['knife'], eq: { s: ['knife', null], i: 0 }, sword: false, armor: false, rose: false, cloak: false, moon: false, crown: false, revive: false, blaze: false, swift: false, god: false, vow: false, old: {}, pwn: { n: 0, m: 0, h: 0 }, robe: {}, mates: [], mateH: 0, wreck: null, fires: {}, chests: {}, cages: {}, camps: {}, elites: {}, stage: 0, cp: 'prison:0', day: 0.35, time: 0, kills: 0, deaths: 0, lost: null, fog: '', talk: {}, mv: 2, pz: {}, dun: {} });
 // 地圖改版：等級、武器、金幣、寶物留著，地圖進度重新走
 const REDO = () => ({ mv: 2, stage: 0, cp: 'shore', fires: {}, camps: {}, elites: {}, wreck: null, lost: null, fog: '', talk: {}, pz: {}, dun: {} });
 export let S = newSave();
@@ -16,7 +16,7 @@ function arms(s, had) {
   if (s.sword && !s.mel.includes('sword')) s.mel.push('sword'); const w = s.weapons, own = k => w.includes(k) || s.mel.includes(k), e = had || { g: w.slice(0, 3), m: s.sword ? 'sword' : null };
   const L = (e.s || [...(e.g || []), e.m]).map(k => own(k) ? k : null), q = []; for (const k of L) q.push(k && !q.includes(k) ? k : null); if (!e.s) q.sort((a, b) => !a - !b); while (q.length < 2) q.push(null); if (!q.some(Boolean)) q[0] = w[0] || s.mel[0]; let n = e.i || 0; if (!q[n]) n = q.findIndex(Boolean); if (q.length > 2) { const h = q[n], o = q.filter((k, i) => k && i !== n)[0] || null, f = n > 0 && o && q.indexOf(o) < n; q.splice(0, 9, ...(f ? [o, h] : [h, o])); n = f ? 1 : 0; } s.eq = { s: q, i: n };
 }
-export const OPT = { snd: 1, mus: 1, shake: 1, sens: 1, inv: 0, q: 'auto' };
+export const OPT = { vol: 1, snd: 1, mus: 1, shake: 1, sens: 1, inv: 0, q: 'auto' };
 try { Object.assign(OPT, JSON.parse(localStorage.getItem(OLD + '-opt') || '{}')); } catch { }
 export const saveOpt = () => { try { localStorage.setItem(OLD + '-opt', JSON.stringify(OPT)); } catch { } };
 export const hasSave = () => { try { return !!(localStorage.getItem(KEY) || localStorage.getItem(OLD)); } catch { return false; } };

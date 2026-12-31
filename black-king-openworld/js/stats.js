@@ -1,5 +1,5 @@
 // 五項數值、職業、戒指、武器強化
-import { S, G, clamp } from './state.js?v=104230d5';
+import { S, G, clamp } from './state.js?v=f6917c40';
 export const CAP = 99, KEYS = ['hp', 'mp', 'st', 'gun', 'mel'];
 export const STAT = {
   hp: { n: '生命', d: '體力上限（紅條）', c: '#b3261e' }, mp: { n: '法力', d: '戰技能量上限（藍條）', c: '#2f62b8' }, st: { n: '耐力', d: '耐力上限（綠條）', c: '#4f8a3a' },
@@ -33,7 +33,8 @@ export const RINGS = {
   grave: { n: '守墓指環', d: '增加戰技傷害', c: '#8fd0c4', w: '沉沒的棋墓', t: '每一位守墓人下葬時都戴著它。墓滿了，戒指只剩下一枚。' },
   tide: { n: '潮汐指環', d: '閃避與跳躍消耗的體力少 30%', c: '#3fc7b8', w: '淹水的水道', t: '水閘守衛數了一輩子的漲潮和退潮。戴上它，腳步會跟著水走。' }, pale: { n: '白王指環', d: '倒下時，身上的金幣只會掉 50%', c: '#e9e2d0', w: '白棋墓穴', t: '國王下葬時該有的東西都有，只少了一塊王冠。沒有人敢問是誰拿走的。' },
   rock: { n: '石王指環', d: '出招時被打中不會被擊退，但閃避多耗 35% 的體力', c: '#9aa6c4', w: '永夜之都', t: '從石王像的手指上敲下來的一圈石頭。戴上它，腳就像生了根。' }, fallen: { n: '墜星指環', d: '跳躍攻擊的傷害多 20%', c: '#5fa8ff', w: '永夜之都', t: '一顆落進城裡的星星，被鐘匠磨成了戒面。它還是一直想往下掉。' }, watch: { n: '守夜指環', d: '生命低於 30% 時，受到的傷害少 25%', c: '#c9d2e6', w: '永夜之都', t: '守夜人換班時交接的戒指。最後一個戴著它的人，沒有等到天亮。' },
-  oldking: { n: '初王指環', d: '生命低於 50% 時，攻擊力提高 20%', c: '#8d86d8', w: '永夜之都', t: '第一位黑王一直戴著它。後來的每一位國王都以為，王冠才是最重要的那一件。' }
+  oldking: { n: '初王指環', d: '生命低於 50% 時，攻擊力提高 20%', c: '#8d86d8', w: '永夜之都', t: '第一位黑王一直戴著它。後來的每一位國王都以為，王冠才是最重要的那一件。' },
+  robe: { n: '白袍指環', get d() { return S.robe?.e === 2 ? '喝藥水的恢復量多 20%' : '擊倒敵人後的 8 秒內，攻擊力提高 15%'; }, c: '#e9e4d6', w: '溪谷小路', get t() { return S.robe?.e === 2 ? '藥師配藥時戴了三十年的戒指，內側磨得發亮，還留著淡淡的苦味。' : '從白袍底下撿起來的戒指。怎麼擦，縫裡都還有一點爐灰。'; } }
 };
 // 身上兩格，戒指和寶物共用。寶物在格子裡記成 'g-名字'，跟戒指分開
 export const gem = k => S.rw.includes('g-' + k);
@@ -43,6 +44,9 @@ export const ringIcon = (k, cl = '') => `<i class="ic rg ${cl}" style="--rc:${RI
 // ---- 強化 ----
 export const UPMAX = 5, NEED = [1, 1, 2, 3, 3], up = k => S.up[k] || 0, upk = k => 1 + 0.08 * up(k), plus = k => up(k) ? ` +${up(k)}` : '';
 // ---- 傷害與等級 ----
+export const CUT = 0.85;   // 小刀以外所有傷害的倍率
 export const power = (isGun, w) => F_[isGun ? 'gun' : 'mel'](val(isGun ? 'gun' : 'mel')) * (w ? upk(w) : 1), best = () => Math.max(power(1), power(0));
 export const level = () => KEYS.reduce((a, k) => a + S.at[k], 0) - cls().at.reduce((a, b) => a + b) + 1;            // 剛開局是 1 級
 export const cost = () => { const l = level() - 1; return Math.round(25 + 2.2 * l + 0.045 * l * l); };
+// 身邊有幾個敵人（徽章用），四分之一秒數一次
+let cT = -9, cN = 0; export const crowdN = () => { if (Math.abs(G.time - cT) > 0.25) { cT = G.time; cN = 0; for (const e of G.en) if (!e.dead && e.st !== 'sleep' && Math.hypot(e.x - G.p.x, e.z - G.p.z) - (e.r || 0) < 8 && Math.abs((e.y || 0) - G.p.y) < 4) cN++; } return cN; };

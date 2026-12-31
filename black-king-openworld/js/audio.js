@@ -1,14 +1,16 @@
 // 聲音：全部用 WebAudio 即時合成
-import { OPT, G, S } from './state.js?v=104230d5'; import { W } from './world.js?v=104230d5';
-let A, out, mus, nb, rev; const now = () => A.currentTime;
+import { OPT, G, S } from './state.js?v=f6917c40'; import { W } from './world.js?v=f6917c40';
+let A, out, mus, nb, rev, all; const now = () => A.currentTime;
 export function initAudio() {
   if (A) { A.resume?.().catch(() => { }); return; } try { A = new (window.AudioContext || window.webkitAudioContext)(); } catch { return; }
-  A.resume?.().catch(() => { }); const c = A.createDynamicsCompressor(); c.threshold.value = -14; c.ratio.value = 6; c.connect(A.destination); out = A.createGain(); out.connect(c); mus = A.createGain(); mus.connect(c); nb = A.createBuffer(1, A.sampleRate * 2, A.sampleRate); const d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  A.resume?.().catch(() => { }); const c = A.createDynamicsCompressor(); c.threshold.value = -14; c.ratio.value = 6; all = A.createGain(); c.connect(all); all.connect(A.destination); out = A.createGain(); out.connect(c); mus = A.createGain(); mus.connect(c); nb = A.createBuffer(1, A.sampleRate * 2, A.sampleRate); const d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   rev = A.createConvolver(); const ir = A.createBuffer(2, A.sampleRate * 1.8, A.sampleRate); for (let k = 0; k < 2; k++) { const q = ir.getChannelData(k); for (let i = 0; i < q.length; i++) q[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / q.length, 3.2); } rev.buffer = ir; const rg = A.createGain(); rg.gain.value = 0.32; rev.connect(rg); rg.connect(c); vol(); wind();
 }
-export function vol() { if (!A) return; out.gain.value = OPT.snd ? 0.8 : 0; mus.gain.value = OPT.mus ? 0.5 : 0; }
+// 音量 0～1；耳朵聽起來是平方的關係，拉到一半才會像一半
+const amp = v => v * v;
+export function vol() { if (!A) return; const T = now(), to = (g, v) => { g.gain.cancelScheduledValues(T); g.gain.setTargetAtTime(v, T, 0.02); }; to(all, amp(OPT.vol)); to(out, 0.8 * amp(OPT.snd)); to(mus, 0.5 * amp(OPT.mus)); }
 document.addEventListener('visibilitychange', () => { if (A) (document.hidden ? A.suspend() : A.resume()).catch?.(() => { }); });
-function env(v, a, d, t = 0, wet = 0.2, to = out) { const g = A.createGain(), T = now() + t; g.gain.setValueAtTime(0.0001, T); g.gain.linearRampToValueAtTime(v, T + a); g.gain.exponentialRampToValueAtTime(0.0001, T + a + d); g.connect(to); if (wet) { const w = A.createGain(); w.gain.value = wet * (to === mus ? (OPT.mus ? 0.6 : 0) : OPT.snd); g.connect(w); w.connect(rev); } return g; }
+function env(v, a, d, t = 0, wet = 0.2, to = out) { const g = A.createGain(), T = now() + t; g.gain.setValueAtTime(0.0001, T); g.gain.linearRampToValueAtTime(v, T + a); g.gain.exponentialRampToValueAtTime(0.0001, T + a + d); g.connect(to); if (wet) { const w = A.createGain(); w.gain.value = wet * (to === mus ? 0.6 * amp(OPT.mus) : amp(OPT.snd)); g.connect(w); w.connect(rev); } return g; }
 function noise(v, a, d, f0, f1, ty = 'lowpass', q = 0.8, t = 0, wet) { const s = A.createBufferSource(); s.buffer = nb; s.loop = true; const f = A.createBiquadFilter(); f.type = ty; f.Q.value = q; const T = now() + t; f.frequency.setValueAtTime(f0, T); f.frequency.exponentialRampToValueAtTime(Math.max(20, f1), T + a + d); s.connect(f); f.connect(env(v, a, d, t, wet)); s.start(T, Math.random()); s.stop(T + a + d + 0.05); }
 function tone(v, a, d, f0, f1, ty = 'sine', t = 0, wet, to) { const o = A.createOscillator(), T = now() + t; o.type = ty; o.frequency.setValueAtTime(f0, T); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), T + a + d); o.connect(env(v, a, d, t, wet, to)); o.start(T); o.stop(T + a + d + 0.05); }
 const bell = f => [[1, 0.3], [2.01, 0.16], [2.74, 0.12], [4.1, 0.06]].forEach(([m, v]) => tone(v, 0.002, 2.4 / m + 0.4, f * m, f * m * 0.998, 'sine', 0, 0.7));

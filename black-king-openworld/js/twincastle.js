@@ -1,8 +1,8 @@
 // 雙生城堡：站在內城門兩邊的兩座石塔。一座扛著比人高的城門盾，一座拖著攻城槌；只會走直線
-import * as T from './three.js?v=104230d5';
-import { G, clamp, angd } from './state.js?v=104230d5'; import * as F from './vfx.js?v=104230d5'; import { sfx } from './audio.js?v=104230d5';
-import { Lair, LAIR } from './lair.js?v=104230d5'; import { Wild, mesh, ss, ease } from './wild.js?v=104230d5'; import { lead, healing } from './bfx.js?v=104230d5';
-import { impact, rift } from './impact.js?v=104230d5'; import { bricks } from './bricks.js?v=104230d5'; import { CT } from './dun/night_court.js?v=104230d5';
+import * as T from './three.js?v=f6917c40';
+import { G, clamp, angd } from './state.js?v=f6917c40'; import * as F from './vfx.js?v=f6917c40'; import { sfx } from './audio.js?v=f6917c40';
+import { Lair, LAIR } from './lair.js?v=f6917c40'; import { Wild, mesh, ss, ease } from './wild.js?v=f6917c40'; import { lead, healing } from './bfx.js?v=f6917c40';
+import { impact, rift } from './impact.js?v=f6917c40'; import { bricks } from './bricks.js?v=f6917c40'; import { CT } from './dun/night_court.js?v=f6917c40';
 const { R } = F, V = T.Vector3, PI = Math.PI, { sin, cos, min, max, abs, hypot, atan2, floor, round } = Math, UP = new V(0, 1, 0);
 const ph = (c, s, k, o) => new T.MeshPhongMaterial({ color: c, specular: s, shininess: k, ...o }), L2 = a => a.map(q => new T.Vector2(...q));
 const CARD = [0, PI / 2, PI, -PI / 2], STO = [[0.40, 0.42, 0.50], [0.24, 0.26, 0.34], [0.52, 0.50, 0.48]], FLC = [0.30, 0.32, 0.40], DC = [0.40, 0.42, 0.50];
@@ -103,7 +103,7 @@ class Castle extends Lair {
 }
 let SHT = null; const G_shade = () => { if (SHT) return SHT; const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), q = g.createRadialGradient(64, 64, 0, 64, 64, 63); q.addColorStop(0, 'rgba(255,255,255,1)'); q.addColorStop(0.55, 'rgba(255,255,255,.85)'); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(0, 0, 128, 128); return SHT = new T.CanvasTexture(c); };
 class Castles {
-  constructor(k, o) { Object.assign(this, { key: k, o, wild: 1, dragon: 1, cls: 'wb', name: o.n, hx: 0, hz: CT.z0 + 6, ar: 60, cam: o.cam, on: false, want: null, pt: 9, left_: null, t: { king: 0, hp: 9999, s: 1, g: 0 } }); this.a = new Castle(k, { ...o, shield: 1, x: -CT.home, z: ZN, rp: -2.2, rz: -0.7 }); this.b = new Castle(k, { ...o, shield: 0, x: CT.home, z: ZN, rp: -2.0, rz: -0.8 }); this.L = [this.a, this.b]; this.a.fs = -1; this.b.fs = 1; for (const e of this.L) { e.duo = this; e.pose(0); } }
+  constructor(k, o) { Object.assign(this, { key: k, o, wild: 1, dragon: 1, cls: 'wb', name: o.n, hx: 0, hz: CT.z0 + 6, ar: 60, cam: o.cam, on: false, want: null, pt: 9, left_: null, t: { king: 0, hp: 9999, s: 1, g: 0 } }); this.a = new Castle(k, { ...o, shield: 1, bn: '雙生城堡・盾', x: -CT.home, z: ZN, rp: -2.2, rz: -0.7 }); this.b = new Castle(k, { ...o, shield: 0, bn: '雙生城堡・槌', x: CT.home, z: ZN, rp: -2.0, rz: -0.8 }); this.L = [this.a, this.b]; this.a.fs = -1; this.b.fs = 1; for (const e of this.L) { e.duo = this; e.pose(0); } }
   get hp() { return this.L.reduce((a, e) => a + max(0, e.hp), 0); } get mhp() { return this.a.mhp + this.b.mhp; } get dead() { return this.L.every(e => e.dead); } get lead() { return this.L.find(e => !e.dead); } get x() { return this.lead?.x ?? this.hx; } get z() { return this.lead?.z ?? this.hz; } get inHall() { return this.a.inHall; } get y() { return this.o.fl; } get h() { return this.o.h; } get r() { return this.o.r; } get st() { return this.lead?.st; } get air() { return 0; } get aim() { return this.lead?.aim ?? new V(0, 38, this.hz); }
   start() { if (this.on || this.dead || !this.inHall || G.p.fl) return; this.on = true; this.pt = 9; this.want = null; for (const e of this.L) { e.mad = 0; e.wake(); } G.boss = this; }
   // 兩座都有空的時候，每隔一陣子就從兩邊夾過來

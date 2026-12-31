@@ -1,12 +1,12 @@
 // 永夜之城的七種新敵人：簷獸、銀淚卒、空盔騎士、織夜蛛，和三個精英：斷冠、無聲、星墜騎士
 // 長相交給 brood.js 套上，走路、招式、受擊的規矩都在這裡；night.js 每一格呼叫 run()
-import * as T from './three.js?v=104230d5';
-import { G } from './state.js?v=104230d5';
-import { M, gm, lam } from './world.js?v=104230d5';
-import { MW } from './arms.js?v=104230d5';
-import * as F from './fx.js?v=104230d5';
-import * as Hero from './hero.js?v=104230d5';
-import { sfx } from './audio.js?v=104230d5';
+import * as T from './three.js?v=f6917c40';
+import { G } from './state.js?v=f6917c40';
+import { M, gm, lam } from './world.js?v=f6917c40';
+import { MW } from './arms.js?v=f6917c40';
+import * as F from './fx.js?v=f6917c40';
+import * as Hero from './hero.js?v=f6917c40';
+import { sfx } from './audio.js?v=f6917c40';
 const V = T.Vector3, PI = Math.PI, { sin, cos, abs, min, max, hypot, atan2, floor, exp, random } = Math, H0 = Hero.P;
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x, ss = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, lerp = (a, b, k) => a + (b - a) * k, ad = (a, b) => atan2(sin(b - a), cos(b - a)), R = (a, b) => a + random() * (b - a);
 const B0 = { hp: 2, sp: 3, see: 14, r: 2.6, wind: .6, dash: 5, dt: .24, push: 10, up: 4, dmg: 10, rest: 1.1 };
@@ -21,7 +21,7 @@ export const DEF = {
 };
 export const MODELS = ['knight', 'wking'];
 // 手握在武器的哪裡（跟主角的握點一樣）
-const GRIP = { longsword: 3, knife: 1, dagger: 0, katana: 8, sword: -7, khopesh: 5, oath: -1, needle: -4, greatsword: 5, elder: 5, ultra: 2, hammer: -33, coffin: -35, pick: -33, maul: -35, glaive: -64, lampstaff: -62, scythe: -60, spear: -58 };
+const GRIP = { longsword: 3, knife: 1, dagger: 0, katana: 8, sword: -7, khopesh: 5, oath: -1, checker: -1, needle: -4, greatsword: 5, elder: 5, ultra: 2, hammer: -33, coffin: -35, pick: -33, maul: -35, glaive: -64, lampstaff: -62, scythe: -60, spear: -58 };
 const WHY = { garg: '被簷獸撲下來撞碎了', tear: '被銀淚卒學走的招式打倒了', hollow: '被空盔騎士撞倒了', spin: '被織夜蛛咬倒了', exec: '被行刑者「斷冠」劈倒了', bell: '被鐘樓守「無聲」震倒了', star: '被星墜騎士刺穿了' };
 
 // ==== 長相 ====

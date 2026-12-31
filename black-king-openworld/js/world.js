@@ -1,15 +1,17 @@
 // 世界：地形、水、天空、草、樹、石頭、建築、晝夜、碰撞
-import { ISL, HOLE, holeAt, HH, MOUTHS, CEL, cellarCut, NIGHT, LFT } from './pit.js?v=104230d5';
-import { longBridge, moldRiver, dryGrass, warpImg, wallEnds, TALL } from './river.js?v=104230d5'; import { moldIsle, moldVaults, moldNooks, tintIsle, buildIsle } from './isle.js?v=104230d5';
-import * as T from './three.js?v=104230d5';
-import { getJSON, getImg, tex, loadModel, geo } from './model.js?v=104230d5';
-import { DECOR, PLANTED, cragGeo, terraceGeo, slabGeo, slabTex } from './nature.js?v=104230d5';
-import { LITTER, litterMat } from './litter.js?v=104230d5';
-import { L } from './shade.js?v=104230d5';
-import { loadLand, landMat, landNormals, initFar, farShadow, landU, LANDU, GROUND_GLSL, ROCK_GLSL, WALL_GLSL, THATCH_GLSL } from './land.js?v=104230d5';
-import { S as SK, makeSky, makeWater, timeOfDay } from './sky.js?v=104230d5';
-import { loadLeaf, leafMat, TREE, SZ, PLANT, shootTrees, farMat, makeGrass, updateGrass, trample, growBack, GR } from './flora.js?v=104230d5';
+import { ISL, HOLE, holeAt, HH, MOUTHS, CEL, cellarCut, NIGHT, LFT } from './pit.js?v=f6917c40';
+import { longBridge, moldRiver, dryGrass, warpImg, wallEnds, TALL } from './river.js?v=f6917c40'; import { moldIsle, moldVaults, moldNooks, tintIsle, buildIsle } from './isle.js?v=f6917c40';
+import * as T from './three.js?v=f6917c40';
+import { getJSON, getImg, tex, loadModel, geo } from './model.js?v=f6917c40';
+import { DECOR, PLANTED, cragGeo, terraceGeo, slabGeo, slabTex } from './nature.js?v=f6917c40';
+import { LITTER, litterMat } from './litter.js?v=f6917c40';
+import { L } from './shade.js?v=f6917c40';
+import { loadLand, landMat, landNormals, initFar, farShadow, landU, LANDU, GROUND_GLSL, ROCK_GLSL, WALL_GLSL, THATCH_GLSL } from './land.js?v=f6917c40';
+import { S as SK, makeSky, makeWater, timeOfDay } from './sky.js?v=f6917c40';
+import { loadLeaf, leafMat, TREE, SZ, PLANT, shootTrees, farMat, makeGrass, updateGrass, trample, growBack, GR } from './flora.js?v=f6917c40';
 
+// 野外五盤石棋的位置：[x, z, 轉的角度]，棋盤上不長樹
+export const SITES = [[-455, 120, 0.22], [120, 190, -0.35], [135, -300, 0.5], [-415, -415, -0.15], [285, -470, 0.3]];
 export const W = { t: 0, day: 0.30 };          // day：0 午夜、0.5 正午
 export const scene = new T.Scene();
 export const sun = new T.DirectionalLight(0xffffff, 2), hemi = new T.HemisphereLight(0xffffff, 0x887755, 2);
@@ -117,7 +119,7 @@ export async function loadWorld(on, ren) {
   const di2 = (() => { const c = document.createElement('canvas'); c.width = dw; c.height = dh; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(di, 0, 0); g.globalCompositeOperation = 'multiply'; g.fillStyle = '#ffff00'; dryGrass(g, W); g.beginPath(); g.arc((NIGHT[0] - x0) / cell, (NIGHT[1] - z0) / cell, 6.7 / cell, 0, 7); g.fill(); return c; })(); // 古老升降機的石盤上不長草
   const dt = tex(di2, { linear: 1 }); dt.generateMipmaps = false; dt.minFilter = T.LinearFilter; UN.dT.value = dt; UN.uD.value.set(x0, z0, dw * cell, dh * cell); GLSL = HGLSL.replace('DW', dw.toFixed(1)).replace('DH', dh.toFixed(1));
   const gt = tex(tintIsle(warpImg(gi, W), W), { an: 4 }); UN.gT.value = gt;
-  for (const t of W.trees) if (t[0] === 11) t[0] = 9; W.trees.push(...PLANTED); initFar(groundY, ob, dw, dh, cell, x0, z0, W.trees, SZ);
+  for (const t of W.trees) if (t[0] === 11) t[0] = 9; W.trees.push(...PLANTED); W.trees = W.trees.filter(t => !SITES.some(q => { const x = t[1] - q[0], z = t[2] - q[1], c = Math.cos(q[2]), n = Math.sin(q[2]); return Math.abs(x * c - z * n) < 8 && Math.abs(x * n + z * c) < 9.5; })); initFar(groundY, ob, dw, dh, cell, x0, z0, W.trees, SZ);
   terrain(gt); water(wi); sky(); grass(); trees(ren); decor(w[5].dec.filter(q => !W.dry(q[1], q[2]))); props(); boards(); shadowMap();
   scene.fog = new T.FogExp2(0xcdb988, 0.0032); scene.add(sun, sun.target, hemi);
   return W;
@@ -269,12 +271,13 @@ export function updateWorld(dt, p, cam) {
   const B = W.lair, q = Math.hypot(p.x - B[0], p.z - B[1]); lairK += ((q < 90 ? Math.min(1, (90 - q) / 45) : 0) - lairK) * Math.min(1, dt * 2);
   const ad = Math.abs(d - 0.5), night = T.MathUtils.smoothstep(ad, 0.27, 0.36); UN.uNight.value = night; W.night = night;
   const an = (d - 0.25) * Math.PI * 2, v = UN.uSun.value.set(Math.cos(an) * 0.8, Math.max(-0.4, Math.sin(an) * 0.9), 0.42).normalize(), lv = dv.copy(v); if (night > 0.5) lv.set(-v.x, 0.75, 0.5).normalize(); else if (lv.y < 0.25) { lv.y = 0.25; lv.normalize(); }
+  const low = T.MathUtils.smoothstep(ad, 0.17, 0.25) * (1 - night), day = 1 - night; // low：太陽貼近地平線
   // 日月交班時先暗下來再換方向；光的方向一小格一小格地動，影子邊緣才穩
   const swap = T.MathUtils.smoothstep(Math.abs(ad - 0.315), 0, 0.022); if (LD.dot(lv) < 0.999996) LD.copy(lv);
   if (W.void) { voidLight(p); return; }
-  const lk = lairK, dim = 1 - 0.30 * lk; aimSun(p, cam); sun.color.copy(n.s); sun.intensity = n.si * swap * dim; hemi.color.copy(n.h).lerp(warm, lk * 0.45); hemi.groundColor.copy(n.g).lerp(warm, lk * 0.6); hemi.intensity = n.hi * (1 - 0.15 * lk);
+  const lk = lairK, dim = 1 - 0.30 * lk; aimSun(p, cam); sun.color.copy(n.s); sun.intensity = n.si * swap * dim * (1.10 + 0.08 * low); hemi.color.copy(n.h).lerp(warm, lk * 0.45); hemi.groundColor.copy(n.g).lerp(warm, lk * 0.6); hemi.intensity = n.hi * (1 - 0.15 * lk) * (1 - 0.05 * day);
   L.uSunW.value.copy(LD); L.uSunC.value.copy(sun.color).multiplyScalar(sun.intensity); L.uSkyC.value.copy(hemi.color).multiplyScalar(hemi.intensity); L.uGndC.value.copy(hemi.groundColor).multiplyScalar(hemi.intensity);
-  cT.copy(warm).multiplyScalar(0.25 + 0.75 * Math.min(1, n.si / 4)); L.uFogA.value.copy(n.a).lerp(cT, lk * 0.7); L.uFogB.value.copy(n.b).lerp(cT, lk * 0.6); SK.zen.value.copy(n.z).lerp(cT, lk * 0.6); L.uFogG.value.set(0.00105 + 0.0004 * night + 0.0016 * lk, 0.030, 2, 0.0011 + 0.0009 * night + 0.0010 * T.MathUtils.smoothstep(ad, 0.16, 0.24) * (1 - night)); scene.fog.color.copy(L.uFogA.value); scene.fog.density = 0.003;
+  cT.copy(warm).multiplyScalar(0.25 + 0.75 * Math.min(1, n.si / 4)); L.uFogA.value.copy(n.a).lerp(cT, lk * 0.7); L.uFogB.value.copy(n.b).lerp(cT, lk * 0.6); SK.zen.value.copy(n.z).lerp(cT, lk * 0.6); L.uAir.value.set(0.72 + 0.16 * low, 1, 1.42 - 0.20 * low); L.uFogG.value.set(0.00125 + 0.0003 * night + 0.0016 * lk, 0.030, 2, 0.0010 + 0.0008 * night + 0.0009 * T.MathUtils.smoothstep(ad, 0.16, 0.24) * (1 - night)); scene.fog.color.copy(L.uFogA.value); scene.fog.density = 0.003;
   SK.uN.value = night; SK.sunD.value.copy(v); SK.cLit.value.copy(n.s).multiplyScalar(night > 0.5 ? 0.16 : 0.35 + 0.65 * Math.min(1, n.si / 4)); SK.cShd.value.copy(n.h).multiplyScalar(n.hi * (0.42 - 0.20 * night)).lerp(cT, lk * 0.5); SK.sunK.value = night > 0.5 ? swap : swap;
   const mk = W.mk = mistK(p); if (mk > 0) { const g = GREY.setRGB(0.262, 0.309, 0.309).multiplyScalar(0.16 + 0.84 * (1 - night)); L.uFogA.value.lerp(g, mk); L.uFogB.value.lerp(g, mk); SK.zen.value.lerp(g, mk); SK.cLit.value.lerp(g, mk); SK.cShd.value.lerp(g, mk); SK.sunK.value *= 1 - mk; L.uFogG.value.x += 0.030 * mk * mk; sun.intensity *= 1 - 0.6 * mk; L.uSunC.value.multiplyScalar(1 - 0.6 * mk); scene.fog.color.copy(L.uFogA.value); }
   (W.dayC ??= new T.Color()).copy(hemi.color).multiplyScalar(hemi.intensity * 0.30); W.dayC.r += sun.color.r * sun.intensity * 0.10; W.dayC.g += sun.color.g * sun.intensity * 0.10; W.dayC.b += sun.color.b * sun.intensity * 0.10;

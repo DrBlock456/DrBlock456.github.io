@@ -1,8 +1,8 @@
 // 第一位黑王：坐在王座上等了很久。右手一把大劍，左手一把霰彈；王冠碎掉以後兩隻手一起握劍
-import * as T from './three.js?v=f6917c40';
-import { gm, lam } from './world.js?v=f6917c40';
-import { G, clamp, angd } from './state.js?v=f6917c40'; import * as F from './vfx.js?v=f6917c40'; import { sfx } from './audio.js?v=f6917c40'; import * as Hero from './hero.js?v=f6917c40';
-import { Lair, LAIR } from './lair.js?v=f6917c40'; import { ss } from './wild.js?v=f6917c40'; import { lead, healing, swipe, Ribbon } from './bfx.js?v=f6917c40'; import { impact, rift } from './impact.js?v=f6917c40'; import { TH } from './dun/night_throne.js?v=f6917c40';
+import * as T from './three.js?v=bb599636';
+import { gm, lam } from './world.js?v=bb599636';
+import { G, clamp, angd } from './state.js?v=bb599636'; import * as F from './vfx.js?v=bb599636'; import { sfx } from './audio.js?v=bb599636'; import * as Hero from './hero.js?v=bb599636';
+import { Lair, LAIR } from './lair.js?v=bb599636'; import { ss } from './wild.js?v=bb599636'; import { lead, healing, swipe, Ribbon } from './bfx.js?v=bb599636'; import { impact, rift } from './impact.js?v=bb599636'; import { TH } from './dun/night_throne.js?v=bb599636';
 const { R } = F, V = T.Vector3, PI = Math.PI, { sin, cos, min, max, abs, hypot, atan2, floor, sqrt, random } = Math;
 const STO = [[0.40, 0.42, 0.50], [0.22, 0.24, 0.32], [0.55, 0.56, 0.62]], FLC = [0.30, 0.32, 0.40], DC = [0.42, 0.44, 0.52], GLD = [[0.85, 0.66, 0.28], [0.55, 0.40, 0.16], [0.95, 0.85, 0.55]];
 const X0 = 8.6, Z0 = -304.2, Z1 = -264.4, SEAT = -306.1, L1 = 36, L2 = 33, WY = 25, GL = 11, SC = 1.25;

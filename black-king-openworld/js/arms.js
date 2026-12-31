@@ -1,11 +1,11 @@
 // 武器系統：近戰招式表、刀光、新槍的彈道、戰技、毒
-import * as Grip from './grip.js?v=f6917c40';
-import * as T from './three.js?v=f6917c40';
-import { scene, W, gm, floorY, topY, ray } from './world.js?v=f6917c40';
-import { G, S, clamp, damp } from './state.js?v=f6917c40';
-import { RAW } from './shade.js?v=f6917c40';
-import { crescent } from './lune.js?v=f6917c40'; import * as F from './fx.js?v=f6917c40'; import { sfx } from './audio.js?v=f6917c40'; import { cast } from './foes.js?v=f6917c40';
-import * as H from './hero.js?v=f6917c40'; import { CLIP, FR } from './moves.js?v=f6917c40'; import { worn } from './stats.js?v=f6917c40'; import { poke } from './poise.js?v=f6917c40'; import { rift, impact } from './impact.js?v=f6917c40'; import { bricks } from './bricks.js?v=f6917c40';
+import * as Grip from './grip.js?v=bb599636';
+import * as T from './three.js?v=bb599636';
+import { scene, W, gm, floorY, topY, ray } from './world.js?v=bb599636';
+import { G, S, clamp, damp } from './state.js?v=bb599636';
+import { RAW } from './shade.js?v=bb599636';
+import { crescent } from './lune.js?v=bb599636'; import * as F from './fx.js?v=bb599636'; import { sfx } from './audio.js?v=bb599636'; import { cast } from './foes.js?v=bb599636';
+import * as H from './hero.js?v=bb599636'; import { CLIP, FR } from './moves.js?v=bb599636'; import { worn } from './stats.js?v=bb599636'; import { poke } from './poise.js?v=bb599636'; import { rift, impact } from './impact.js?v=bb599636'; import { bricks } from './bricks.js?v=bb599636';
 const { R } = F, V = T.Vector3, WS = 0.74, PS = 1.02, HS = 0.0095, PI2 = Math.PI * 2;
 // ---- 近戰 ----
 // 招式：a 動作（L/R 橫掃、O 劈、U 撩、T 刺、S 旋身、B 槍托）、t 時間、d 傷害、kb 擊退、h 打擊點、w 蓄勢比例、arc 半角
@@ -36,6 +36,9 @@ export const MW = {
   lampstaff: { n: '送葬燈杖', m: 'lampstaff', desc: '走在送葬隊伍最前面的人拿的燈杖。燈裡的鬼火認得路，也認得仇人', st: 14, r: 4.4, c: [0.55, 1, 0.92], rho: [96, 178], kick: 0.38, j: { nm: '引魂', air: 'drop', a: 'O', t: 0.88, d: 138, kb: 9, arc: 0.95, w: 0.3, h: [0.4], fin: 1, fx: x => burst(x, 3, 40, [0.5, 1, 0.92]) }, mv: [{ a: 'L', t: 0.55, d: 56, kb: 6, arc: 1.5, w: 0.3, h: [0.4] }, { a: 'R', t: 0.55, d: 60, kb: 6, arc: 1.5, w: 0.3, h: [0.4] }, { a: 'O', t: 0.76, d: 104, kb: 8, arc: 0.85, w: 0.36, h: [0.48], fin: 1 }] }
 };
 // 揮擊的節奏：[蓄勢, 甩到打擊點, 整招] 秒。越重蓄得越久、甩得越慢；傷害照放慢的比例加上去，每秒打出來的一樣多
+// 燈籠：不能打人，只用來照亮。動作資料借劍的，揮不出去
+MW.lantern = { ...MW.longsword, n: '燈籠', m: 'lantern', desc: '無法攻擊。拿在手上會照亮周圍', lamp: 1, r: 2, s: 0.86, g: [0, null], rho: [10, 56] };
+export const armed = k => MW[k]?.lamp ? 'longsword' : k; // 會模仿玩家武器的敵人：看到燈籠就改拿劍
 const TM = { knife: [0.14, 0.13, 0.48], dagger: [0.15, 0.14, 0.51], needle: [0.18, 0.15, 0.60], longsword: [0.23, 0.21, 0.78], sword: [0.24, 0.22, 0.80], oath: [0.24, 0.22, 0.79], checker: [0.24, 0.22, 0.79], khopesh: [0.25, 0.23, 0.83], katana: [0.25, 0.23, 0.83], spear: [0.20, 0.17, 0.62], scythe: [0.28, 0.31, 1.04], censer: [0.29, 0.33, 1.08], lampstaff: [0.29, 0.33, 1.08], glaive: [0.31, 0.34, 1.13], greatsword: [0.32, 0.30, 1.14], elder: [0.32, 0.30, 1.14], hammer: [0.37, 0.34, 1.32], pick: [0.38, 0.35, 1.34], coffin: [0.40, 0.37, 1.42], maul: [0.42, 0.38, 1.48], bastion: [0.42, 0.38, 1.48], ultra: [0.43, 0.39, 1.52] };
 for (const k in TM) for (const m of MW[k].mv) {
   let [a, b, t] = TM[k]; const t0 = m.t; if (m.a === 'S') t = t0 * 1.45; else { if (m.a === 'O') { a = a * 1.25 + 0.12; b *= 1.08; t = t * 1.2; } else if (m.a === 'T' && m.fin) { a *= 1.25; t *= 1.15; } else if (k === 'spear' && m.a === 'L') { a = 0.32; b = 0.33; t = 1.08; } else if (m.a === 'R' && MW[k].st >= 12 && !['sword', 'oath', 'checker', 'khopesh'].includes(k)) { t += a * 0.35; a *= 1.35; } m.h1 = (a + b) / t; m.w = a / t; }
@@ -458,13 +461,13 @@ export function poseSwing(wh, arm, mv, u, w, dt) {
 }
 // 近戰武器平常拿著的樣子：手臂自然垂在身側，武器斜斜往外、往下，尖端快要碰到地面；跑起來拖在身後，旁邊有牆就收起來直立
 // g 握柄位置、z 尖端位置、c 尖端離地、a 往外張開的角度、v 刃口方向
-const HOLD = { maul: { sh: 1, g: -35, z: 92, e: -0.10, a: 0.05, w: 0.10 }, bastion: { sh: 1, g: -35, z: 92, e: -0.10, a: 0.05, w: 0.10 }, needle: { g: -4, z: 130, e: 0.46, a: 0.02, w: 0.08 }, knife: { g: 1, z: 32, e: 0.62, a: -0.05, w: 0.10 }, dagger: { g: 0, z: 50, e: 0.58, a: -0.04, w: 0.10 }, longsword: { g: 3, z: 104, e: 0.52, a: 0.02, w: 0.08 }, sword: { g: -7, z: 110, e: 0.52, a: 0.02, w: 0.08 }, oath: { g: -1, z: 114, e: 0.52, a: 0.02, w: 0.08 }, checker: { g: -1, z: 114, e: 0.52, a: 0.02, w: 0.08 }, khopesh: { g: 5, z: 112, e: 0.52, a: 0.02, w: 0.08 }, katana: { g: 8, z: 120, e: 0.5, a: 0.02, w: 0.08 }, greatsword: { sh: 1, g: 5, z: 148, e: -0.20, a: 0.04, w: 0.10 }, elder: { sh: 1, g: 5, z: 148, e: -0.20, a: 0.04, w: 0.10 }, ultra: { sh: 1, g: 2, z: 186, e: -0.18, a: 0.05, w: 0.10 }, hammer: { sh: 1, g: -33, z: 90, e: -0.10, a: 0.05, w: 0.10 }, coffin: { sh: 1, g: -35, z: 80, e: -0.10, a: 0.05, w: 0.10 }, pick: { sh: 1, g: -33, z: 96, e: -0.10, a: 0.05, w: 0.10 }, censer: { sh: 1, g: -62, z: 150, e: -0.02, a: 0.05, w: 0.10 }, lampstaff: { sh: 1, g: -62, z: 150, e: -0.02, a: 0.05, w: 0.10 }, scythe: { sh: 1, g: -60, z: 122, e: 0.02, a: 0.06, w: 0.10 }, spear: { sh: 1, g: -58, z: 170, e: 0.04, a: 0.04, w: 0.10 }, glaive: { sh: 1, g: -64, z: 160, e: -0.02, a: 0.05, w: 0.10 } };
+const HOLD = { maul: { sh: 1, g: -35, z: 92, e: -0.10, a: 0.05, w: 0.10 }, bastion: { sh: 1, g: -35, z: 92, e: -0.10, a: 0.05, w: 0.10 }, needle: { g: -4, z: 130, e: 0.46, a: 0.02, w: 0.08 }, knife: { g: 1, z: 32, e: 0.62, a: -0.05, w: 0.10 }, lantern: { g: 0, z: 56, e: 0.50, a: -0.06, w: 0.08 }, dagger: { g: 0, z: 50, e: 0.58, a: -0.04, w: 0.10 }, longsword: { g: 3, z: 104, e: 0.52, a: 0.02, w: 0.08 }, sword: { g: -7, z: 110, e: 0.52, a: 0.02, w: 0.08 }, oath: { g: -1, z: 114, e: 0.52, a: 0.02, w: 0.08 }, checker: { g: -1, z: 114, e: 0.52, a: 0.02, w: 0.08 }, khopesh: { g: 5, z: 112, e: 0.52, a: 0.02, w: 0.08 }, katana: { g: 8, z: 120, e: 0.5, a: 0.02, w: 0.08 }, greatsword: { sh: 1, g: 5, z: 148, e: -0.20, a: 0.04, w: 0.10 }, elder: { sh: 1, g: 5, z: 148, e: -0.20, a: 0.04, w: 0.10 }, ultra: { sh: 1, g: 2, z: 186, e: -0.18, a: 0.05, w: 0.10 }, hammer: { sh: 1, g: -33, z: 90, e: -0.10, a: 0.05, w: 0.10 }, coffin: { sh: 1, g: -35, z: 80, e: -0.10, a: 0.05, w: 0.10 }, pick: { sh: 1, g: -33, z: 96, e: -0.10, a: 0.05, w: 0.10 }, censer: { sh: 1, g: -62, z: 150, e: -0.02, a: 0.05, w: 0.10 }, lampstaff: { sh: 1, g: -62, z: 150, e: -0.02, a: 0.05, w: 0.10 }, scythe: { sh: 1, g: -60, z: 122, e: 0.02, a: 0.06, w: 0.10 }, spear: { sh: 1, g: -58, z: 170, e: 0.04, a: 0.04, w: 0.10 }, glaive: { sh: 1, g: -64, z: 160, e: -0.02, a: 0.05, w: 0.10 } };
 for (const k in MW) if (MW[k].g && MW[k].g[1] === null) MW[k].g = [HOLD[k].g, null];
 const pl_ = { a: 0, e: 0 }, hs = new V(-46, 79, 6), hq = new T.Quaternion(), qa = new T.Quaternion(), dv = new V(), hw = new V(), wd = new V(); let still = 0, ret = 0, rt = 0, run_ = 0, upk = 0, wall = 0, wn = 0; const quat = (o, d, v) => { y_.copy(v).addScaledVector(d, -v.dot(d)).normalize().negate(); x_.crossVectors(y_, d); mt.makeBasis(x_, y_, d); return o.setFromRotationMatrix(mt); };
 // 大型武器斜扛在右肩上：手在胸前握柄，武器往後上方靠著肩甲；SV 是刃口的方向
 const SV_ = [0.33, 0.69, 0.65], SV = { greatsword: SV_, elder: SV_, ultra: SV_, hammer: SV_, pick: SV_, scythe: SV_, glaive: SV_, spear: SV_, coffin: SV_, censer: SV_, lampstaff: SV_, maul: SV_, bastion: SV_ };
 // 跑步：[武器往外的角度, 往上的角度, 上臂往後, 手肘彎多少]
-const RUN = { needle: [-0.12, 0.50, -0.36, 1.08], knife: [-0.25, 0.52, -0.34, 1.16], dagger: [-0.22, 0.52, -0.34, 1.16], longsword: [-0.12, 0.50, -0.36, 1.08], sword: [-0.12, 0.50, -0.36, 1.08], oath: [-0.12, 0.50, -0.36, 1.08], checker: [-0.12, 0.50, -0.36, 1.08], khopesh: [-0.12, 0.50, -0.36, 1.08], katana: [-0.14, 0.48, -0.36, 1.08], spear: [0.06, 0.10, -0.30, 0.78] };
+const RUN = { needle: [-0.12, 0.50, -0.36, 1.08], knife: [-0.25, 0.52, -0.34, 1.16], lantern: [-0.22, 0.46, -0.24, 1.16], dagger: [-0.22, 0.52, -0.34, 1.16], longsword: [-0.12, 0.50, -0.36, 1.08], sword: [-0.12, 0.50, -0.36, 1.08], oath: [-0.12, 0.50, -0.36, 1.08], checker: [-0.12, 0.50, -0.36, 1.08], khopesh: [-0.12, 0.50, -0.36, 1.08], katana: [-0.14, 0.48, -0.36, 1.08], spear: [0.06, 0.10, -0.30, 0.78] };
 const rh_ = new V(-1, -0.15, -0.75);
 // 大型武器：站定時朝前拿低，走動、騎馬才扛上肩
 let shT = 0, shO = 0, shP = 0, shK = 1; const shoulder = () => 1;

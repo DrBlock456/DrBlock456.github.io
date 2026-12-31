@@ -1,9 +1,9 @@
 // 城門前庭接到遊戲裡的部分：守衛廊的小門、王城大鐵門、內城門、雙生城堡、插在棋盤中央的武器
-import * as T from './three.js?v=f6917c40';
-import { gm, lam } from './world.js?v=f6917c40'; import { G, S } from './state.js?v=f6917c40'; import * as F from './vfx.js?v=f6917c40'; import { sfx } from './audio.js?v=f6917c40';
-import { P } from './hero.js?v=f6917c40'; import { olMesh } from './foes.js?v=f6917c40'; import { need } from './kit.js?v=f6917c40'; import { stones } from './trove.js?v=f6917c40';
-import { makeLair, LAIR } from './lair.js?v=f6917c40'; import './twincastle.js?v=f6917c40'; import { leaf } from './nightchurch.js?v=f6917c40';
-import { CT } from './dun/night_court.js?v=f6917c40'; import { solid } from './dun/night_kit.js?v=f6917c40';
+import * as T from './three.js?v=bb599636';
+import { gm, lam } from './world.js?v=bb599636'; import { G, S } from './state.js?v=bb599636'; import * as F from './vfx.js?v=bb599636'; import { sfx } from './audio.js?v=bb599636';
+import { P } from './hero.js?v=bb599636'; import { olMesh } from './foes.js?v=bb599636'; import { need } from './kit.js?v=bb599636'; import { stones } from './trove.js?v=bb599636';
+import { makeLair, LAIR } from './lair.js?v=bb599636'; import './twincastle.js?v=bb599636'; import { leaf } from './nightchurch.js?v=bb599636';
+import { CT } from './dun/night_court.js?v=bb599636'; import { solid } from './dun/night_kit.js?v=bb599636';
 const { min, max, PI } = Math, R = F.R;
 export function court(d, D) {
   const sc = d.scene, Y = CT.y, got = d.got, M = d.w.mats, doors = {};

@@ -1,7 +1,7 @@
 // 草木：樹的模型用枝葉圖拼出來，遠處換成現拍的看板；草一叢叢依視角挑著畫
-import * as T from './three.js?v=f6917c40';
-import { getImg } from './model.js?v=f6917c40';
-import { L, FILMIC, FOG_GLSL, LIGHT_GLSL, withL } from './shade.js?v=f6917c40';
+import * as T from './three.js?v=bb599636';
+import { getImg } from './model.js?v=bb599636';
+import { L, FILMIC, FOG_GLSL, LIGHT_GLSL, withL } from './shade.js?v=bb599636';
 export const LEAF = {}, A2C = [];
 // ---- 枝葉圖集：顏色＋輪廓合成一張，遠處的縮圖補回變薄的葉子 ----
 export async function loadLeaf() {
@@ -133,7 +133,7 @@ export function makeGrass(GLSL, U, uT) {
     const n = Math.round(l.p * l.p * l.d), vs = l.s === 2 ? 5 : 3, A = new Float32Array(n * vs * 4), B = new Float32Array(n * vs * 2), I = new Uint32Array(n * (l.s === 2 ? 9 : 3)); let q = 0, e = 0;
     for (let i = 0; i < n; i++) { const x = R(-0.5, 0.5) * l.p, z = R(-0.5, 0.5) * l.p, r = R(), b = q; const T_ = l.s === 2 ? [[-1, 0], [1, 0], [-0.72, 0.5], [0.72, 0.5], [0, 1]] : [[-1, 0], [1, 0], [0, 1]]; for (const [s, t] of T_) { A.set([x, z, r, (i + 0.5) / n], q * 4); B.set([s, t], q * 2); q++; } I.set(l.s === 2 ? [b, b + 1, b + 3, b, b + 3, b + 2, b + 2, b + 3, b + 4] : [b, b + 1, b + 2], e); e += l.s === 2 ? 9 : 3; }
     const G_ = new T.InstancedBufferGeometry(), N = 220; G_.setAttribute('position', new T.BufferAttribute(new Float32Array(q * 3), 3)); G_.setAttribute('b', new T.BufferAttribute(A, 4)); G_.setAttribute('t', new T.BufferAttribute(B, 2)); const o = new T.InstancedBufferAttribute(new Float32Array(N * 3), 3); o.setUsage(T.DynamicDrawUsage); G_.setAttribute('o', o); G_.setIndex(new T.BufferAttribute(I, 1)); G_.instanceCount = 0;
-    const m = new T.ShaderMaterial({ side: T.DoubleSide, fog: true, uniforms: { fogColor: { value: new T.Color() }, fogDensity: { value: 0 }, fogNear: { value: 1 }, fogFar: { value: 2 }, uK: { value: 1 }, uTR: { value: TT }, uSunC: L.uSunC, uSkyC: L.uSkyC, uGndC: L.uGndC, uT, uP: U.uP, gT: U.gT, hT: U.hT, dT: U.dT, uH: U.uH, uD: U.uD }, vertexShader: `attribute vec4 b;attribute vec2 t;attribute vec3 o;uniform vec3 uP,uSunC,uSkyC,uGndC;uniform float uT,uK;uniform sampler2D gT,uTR;varying vec3 vC; ${GLSL}
+    const m = new T.ShaderMaterial({ side: T.DoubleSide, fog: true, uniforms: { fogColor: { value: new T.Color() }, fogDensity: { value: 0 }, fogNear: { value: 1 }, fogFar: { value: 2 }, uK: { value: 1 }, uTR: { value: TT }, uSunC: L.uSunC, uSkyC: L.uSkyC, uGndC: L.uGndC, uLamp: L.uLamp, uT, uP: U.uP, gT: U.gT, hT: U.hT, dT: U.dT, uH: U.uH, uD: U.uD }, vertexShader: `attribute vec4 b;attribute vec2 t;attribute vec3 o;uniform vec3 uP,uSunC,uSkyC,uGndC;uniform vec4 uLamp;uniform float uT,uK;uniform sampler2D gT,uTR;varying vec3 vC; ${GLSL}
     #include <fog_pars_vertex>
     ${LIGHT_GLSL.replace(/#ifdef SH_LITE/, '#if 1')}
     void main(){float an=o.z*1.5708;vec2 c=o.xy+mat2(cos(an),sin(an),-sin(an),cos(an))*b.xy;vec4 D=dAt(c);float r=b.z,r2=fract(r*57.31),r3=fract(r*913.7);float ds=length(c-cameraPosition.xz);
@@ -152,7 +152,7 @@ export function makeGrass(GLSL, U, uT) {
      // 顏色：根部接地面、尖端帶黃；受光和周圍一致
      vec3 g=texture2D(gT,(c-uD.xy)/uD.zw).rgb;vec3 gn=g*1.18;vec3 tip=mix(gn*vec3(1.42,1.38,.92),gn*vec3(1.05,1.30,.80),no.g);tip=mix(tip,vec3(.40,.32,.13),step(.90-.22*tall,r3)*.62);vec3 al=mix(gn*vec3(.42,.46,.34),tip,mix(.55,smoothstep(-.05,1.,y),sb));al*=.82+.36*r2;
      vec3 N=normalize(vec3(bend.x*.35+f.x*.25,1.,bend.y*.35+f.y*.25));vec3 V=normalize(p-cameraPosition);float sv=sunVis(root+vec3(0.,h*.6,0.),vec3(0.,1.,0.),1.,1.);float nl=max(dot(N,uSunW),0.);float tr=pow(max(dot(V,uSunW),0.),3.);float ao=mix(.38+.42*(1.-sb),1.,y)*skyVis(c);
-     vC=al*(uSunC*sv*(nl*.72+.22+tr*y*vec3(1.25,1.15,.5)*.9)*(.55+.45*y)+mix(uGndC,uSkyC,.80)*ao)*.31831;vC*=1.+gu*.22*y;vC+=uSunC*sv*.012*y*y*gu;
+     vC=al*(uSunC*sv*(nl*.72+.22+tr*y*vec3(1.25,1.15,.5)*.9)*(.55+.45*y)+mix(uGndC,uSkyC,.80)*ao)*.31831;vC*=1.+gu*.22*y;vC+=uSunC*sv*.012*y*y*gu;if(uLamp.w>.01){vec3 lt=uLamp.xyz-p;float ld=length(lt),lk=max(1.-pow(ld/26.,4.),0.);vC+=al*vec3(1.,.66,.30)*uLamp.w*pow(max(ld,.6),-.7)*lk*lk*(.35+.65*max(dot(N,lt/ld),0.))*(.4+.6*y)*.31831;}
      vec4 mvPosition=viewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mvPosition;
     #include <fog_vertex>
     }`, fragmentShader: `varying vec3 vC;

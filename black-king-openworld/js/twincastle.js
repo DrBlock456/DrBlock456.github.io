@@ -1,8 +1,8 @@
 // 雙生城堡：站在內城門兩邊的兩座石塔。一座扛著比人高的城門盾，一座拖著攻城槌；只會走直線
-import * as T from './three.js?v=f6917c40';
-import { G, clamp, angd } from './state.js?v=f6917c40'; import * as F from './vfx.js?v=f6917c40'; import { sfx } from './audio.js?v=f6917c40';
-import { Lair, LAIR } from './lair.js?v=f6917c40'; import { Wild, mesh, ss, ease } from './wild.js?v=f6917c40'; import { lead, healing } from './bfx.js?v=f6917c40';
-import { impact, rift } from './impact.js?v=f6917c40'; import { bricks } from './bricks.js?v=f6917c40'; import { CT } from './dun/night_court.js?v=f6917c40';
+import * as T from './three.js?v=bb599636';
+import { G, clamp, angd } from './state.js?v=bb599636'; import * as F from './vfx.js?v=bb599636'; import { sfx } from './audio.js?v=bb599636';
+import { Lair, LAIR } from './lair.js?v=bb599636'; import { Wild, mesh, ss, ease } from './wild.js?v=bb599636'; import { lead, healing } from './bfx.js?v=bb599636';
+import { impact, rift } from './impact.js?v=bb599636'; import { bricks } from './bricks.js?v=bb599636'; import { CT } from './dun/night_court.js?v=bb599636';
 const { R } = F, V = T.Vector3, PI = Math.PI, { sin, cos, min, max, abs, hypot, atan2, floor, round } = Math, UP = new V(0, 1, 0);
 const ph = (c, s, k, o) => new T.MeshPhongMaterial({ color: c, specular: s, shininess: k, ...o }), L2 = a => a.map(q => new T.Vector2(...q));
 const CARD = [0, PI / 2, PI, -PI / 2], STO = [[0.40, 0.42, 0.50], [0.24, 0.26, 0.34], [0.52, 0.50, 0.48]], FLC = [0.30, 0.32, 0.40], DC = [0.40, 0.42, 0.50];

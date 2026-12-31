@@ -1,5 +1,5 @@
 // 體力條下方的狀態圖示：只顯示正在作用的效果。會倒數的，外框會慢慢退掉
-import { P } from './hero.js?v=f6917c40'; import { G } from './state.js?v=f6917c40'; import * as Q from './stats.js?v=f6917c40';
+import { P } from './hero.js?v=bb599636'; import { G } from './state.js?v=bb599636'; import * as Q from './stats.js?v=bb599636';
 const SW = 'M19 3 9.5 12.5M19 3l-1 4.5-7.5 7L8 12l7-7.5zM6 12l6 6M8.5 15.5 5 19', MO = 'M15.5 4.2A8.2 8.2 0 1 0 19.8 15 6.6 6.6 0 0 1 15.5 4.2z';
 // 名稱、顏色、圖案、右下角的字
 export const ICONS = {

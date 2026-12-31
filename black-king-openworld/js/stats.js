@@ -1,5 +1,5 @@
 // 五項數值、職業、戒指、武器強化
-import { S, G, clamp } from './state.js?v=f6917c40';
+import { S, G, clamp } from './state.js?v=bb599636';
 export const CAP = 99, KEYS = ['hp', 'mp', 'st', 'gun', 'mel'];
 export const STAT = {
   hp: { n: '生命', d: '體力上限（紅條）', c: '#b3261e' }, mp: { n: '法力', d: '戰技能量上限（藍條）', c: '#2f62b8' }, st: { n: '耐力', d: '耐力上限（綠條）', c: '#4f8a3a' },

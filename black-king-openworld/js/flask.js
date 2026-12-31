@@ -1,5 +1,5 @@
 // 星辰空瓶（多一瓶藥水）與宇宙精華（每瓶恢復更多）：撿到先收著，坐在營火旁才能用
-import * as T from './three.js?v=f6917c40';
+import * as T from './three.js?v=bb599636';
 export const VIALQ = { n: '星辰空瓶', c: 0x7fb4ff, d: '坐在營火旁使用，藥水瓶永遠多 1 瓶' }, ESSQ = { n: '宇宙精華', c: 0xa67bff, d: '坐在營火旁使用，紅藍藥水的恢復量永遠增加 10%' };
 export const MAXESS = 8, brew = n => 1 + 0.1 * (n || 0);
 const wrap = (b, d = '') => `<i class="ic stn"><svg viewBox="0 0 48 48" aria-hidden="true"><defs>${d}</defs><g stroke="#1b1822" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">${b}</g></svg></i>`;

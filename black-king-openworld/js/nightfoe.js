@@ -1,12 +1,12 @@
 // 永夜之城的七種新敵人：簷獸、銀淚卒、空盔騎士、織夜蛛，和三個精英：斷冠、無聲、星墜騎士
 // 長相交給 brood.js 套上，走路、招式、受擊的規矩都在這裡；night.js 每一格呼叫 run()
-import * as T from './three.js?v=f6917c40';
-import { G } from './state.js?v=f6917c40';
-import { M, gm, lam } from './world.js?v=f6917c40';
-import { MW } from './arms.js?v=f6917c40';
-import * as F from './fx.js?v=f6917c40';
-import * as Hero from './hero.js?v=f6917c40';
-import { sfx } from './audio.js?v=f6917c40';
+import * as T from './three.js?v=bb599636';
+import { G } from './state.js?v=bb599636';
+import { M, gm, lam } from './world.js?v=bb599636';
+import { MW, armed } from './arms.js?v=bb599636';
+import * as F from './fx.js?v=bb599636';
+import * as Hero from './hero.js?v=bb599636';
+import { sfx } from './audio.js?v=bb599636';
 const V = T.Vector3, PI = Math.PI, { sin, cos, abs, min, max, hypot, atan2, floor, exp, random } = Math, H0 = Hero.P;
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x, ss = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, lerp = (a, b, k) => a + (b - a) * k, ad = (a, b) => atan2(sin(b - a), cos(b - a)), R = (a, b) => a + random() * (b - a);
 const B0 = { hp: 2, sp: 3, see: 14, r: 2.6, wind: .6, dash: 5, dt: .24, push: 10, up: 4, dmg: 10, rest: 1.1 };
@@ -172,7 +172,7 @@ export function make(X) {
     },
     // 銀淚卒：一灘水，走近才立起來；學主角手上的武器；第一次倒下會再站起來
     tear(e, D) {
-      const want = H0.mh || H0.wi; if (e.g.visible && e.wn !== want && e.rise < .5) dressW(e, want); let up = e.rise; if (e.melt > 0) { e.melt -= dt; e.mt_ += dt; e.st = 'rest'; e.k = 1; up = max(0, 1 - e.mt_ * 3); if (e.melt <= 0) { e.rev = 2; e.x_ && (e.x_.hp = max(e.x_.hp, e.x_.mhp * .5)); e.off = 0; e.up = 1; } }
+      const want = armed(H0.mh || H0.wi); if (e.g.visible && e.wn !== want && e.rise < .5) dressW(e, want); let up = e.rise; if (e.melt > 0) { e.melt -= dt; e.mt_ += dt; e.st = 'rest'; e.k = 1; up = max(0, 1 - e.mt_ * 3); if (e.melt <= 0) { e.rev = 2; e.x_ && (e.x_.hp = max(e.x_.hp, e.x_.mhp * .5)); e.off = 0; e.up = 1; } }
       else if (e.off || e.up) { if (!e.up && (e.los || D.d < 4) && D.alive && !D.calm && D.d < 7.5 && abs(D.dy) < 2) { e.up = 1; sfx('splash', e.x, e.z); } if (e.up) { up = min(1, e.rise + dt * 1.25); e.st = 'rest'; e.k = .35; turn(e, D.a, 5); if (up >= 1) { e.up = 0; e.off = 0; e.st = 'idle'; } } }
       else if (e.mem <= 0 && D.d > 14) { up = max(0, e.rise - dt * 1.2); if (up <= 0) { e.off = 1; e.x = e.x0; e.y = e.y0; e.z = e.z0; } } e.rise = up;
       const w = 1 + .16 * sin(up * 11 + t * 7) * (1 - up) + .012 * sin(t * 3), q = ss(0, 1, up); e.pi.scale.set((1.9 - .9 * q) / sqrt(w), max(.02, q * w), (1.9 - .9 * q) / sqrt(w)); e.pi.visible = up > .02; const s = lerp(.95, .50, q) * (1 + .03 * sin(t * 2.2)); e.pud.scale.set(s, 1 - .55 * q, s); if (e.mc) { const h = e.hit > 0 ? 1.6 : 1; e.mc.color.setRGB(.11 * h, .13 * h, .185 * h); } e.arm.visible = up > .6;

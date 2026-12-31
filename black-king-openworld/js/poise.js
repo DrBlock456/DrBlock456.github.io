@@ -1,7 +1,7 @@
 // 削韌：連續打中 boss 會累積，滿了就破勢，跪倒兩秒
-import { G } from './state.js?v=f6917c40';
-import { floorY } from './world.js?v=f6917c40';
-import * as F from './vfx.js?v=f6917c40'; import { sfx } from './audio.js?v=f6917c40';
+import { G } from './state.js?v=bb599636';
+import { floorY } from './world.js?v=bb599636';
+import * as F from './vfx.js?v=bb599636'; import { sfx } from './audio.js?v=bb599636';
 // 上限、破勢幾秒、哪些招式中不會倒（先記著，招式一結束就倒）
 const BOSS = {
   wd: { m: 340, t: 2, no: ['roar', 'intro'] },

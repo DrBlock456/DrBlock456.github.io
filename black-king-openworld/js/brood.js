@@ -1,14 +1,14 @@
 // 五座地城的新棋子：每座三種，取代一部分原本的白兵、騎士和毒箭兵（總數不變）
 // 關卡引擎照樣管走路、跳落、擊退；這裡決定牠們的長相、招式和特別的規矩
-import * as T from './three.js?v=f6917c40';
-import { G, S, clamp } from './state.js?v=f6917c40';
-import { M, gm, lam } from './world.js?v=f6917c40';
-import { TY, olMesh, outline } from './foes.js?v=f6917c40';
-import { MW } from './arms.js?v=f6917c40';
-import * as F from './fx.js?v=f6917c40';
-import * as Hero from './hero.js?v=f6917c40';
-import { sfx } from './audio.js?v=f6917c40';
-import { loadModel } from './model.js?v=f6917c40'; import { DEF, LOOKS, MODELS } from './nightfoe.js?v=f6917c40';
+import * as T from './three.js?v=bb599636';
+import { G, S, clamp } from './state.js?v=bb599636';
+import { M, gm, lam } from './world.js?v=bb599636';
+import { TY, olMesh, outline } from './foes.js?v=bb599636';
+import { MW, armed } from './arms.js?v=bb599636';
+import * as F from './fx.js?v=bb599636';
+import * as Hero from './hero.js?v=bb599636';
+import { sfx } from './audio.js?v=bb599636';
+import { loadModel } from './model.js?v=bb599636'; import { DEF, LOOKS, MODELS } from './nightfoe.js?v=bb599636';
 const { R } = F, V = T.Vector3, PI = Math.PI, H0 = Hero.P;
 const P0 = { hp: 2, sp: 3, see: 9, r: 2.4, wind: 0.55, dash: 9, dt: 0.24, push: 12, up: 6, dmg: 9, rest: 1.1 }, K0 = { hp: 4, sp: 2.6, see: 13, r: 6, wind: 0.8, dash: 12.5, dt: 0.55, push: 17, up: 6.6, dmg: 16, rest: 1.6 };
 // m 用哪個模型、c 染色、ty 走路和受擊沿用哪一種、kw 被打退的程度、K 招式數值
@@ -266,7 +266,7 @@ export function brood(d, k, H) {
 
   // ---- 鏡中黑王的手和武器 ----
   const arm = (L, s, tgt) => { const sh = new V(s * 30, 139, 1), l1 = 30, l2 = 36, v = tgt.clone().sub(sh); let l = v.length(); if (l > 65) { v.multiplyScalar(65 / l); l = 65; } l = Math.max(12, l); v.normalize(); const ca = (l1 * l1 + l * l - l2 * l2) / (2 * l1 * l), h = Math.sqrt(Math.max(0, 1 - ca * ca)) * l1, hn = new V(s * 0.8, -0.8, -0.35), n = hn.addScaledVector(v, -hn.dot(v)).normalize(), el = sh.clone().addScaledVector(v, ca * l1).addScaledVector(n, h), D3 = new V(0, -1, 0); L[0].position.copy(sh); L[0].quaternion.setFromUnitVectors(D3, el.clone().sub(sh).normalize()); L[1].position.copy(el); L[1].quaternion.setFromUnitVectors(D3, sh.clone().addScaledVector(v, l).sub(el).normalize()); };
-  const wield = e => { const me = H0.mh, n = me ? MW[me].m : H0.wi; if (e.wn === n || !M[n]) return; e.wn = n; e.wm = me; e.wp.clear(); const m = new T.MeshLambertMaterial({ map: lam(n).map }); m.color.setRGB(...NK.dopp.c); e.wt = m; const b = new T.Mesh(gm(n), m); b.castShadow = true; e.wp.add(b, olMesh(n, 0.8)); e.wp.scale.setScalar(me ? MW[me].s || 1.02 : 0.74); if (e.g.visible) F.spark(e.x, e.y + 1.2, e.z, 14, [0.6, 0.8, 1.2], 4); };
+  const wield = e => { const me = armed(H0.mh), n = me ? MW[me].m : H0.wi; if (e.wn === n || !M[n]) return; e.wn = n; e.wm = me; e.wp.clear(); const m = new T.MeshLambertMaterial({ map: lam(n).map }); m.color.setRGB(...NK.dopp.c); e.wt = m; const b = new T.Mesh(gm(n), m); b.castShadow = true; e.wp.add(b, olMesh(n, 0.8)); e.wp.scale.setScalar(me ? MW[me].s || 1.02 : 0.74); if (e.g.visible) F.spark(e.x, e.y + 1.2, e.z, 14, [0.6, 0.8, 1.2], 4); };
   const hold = e => { const g = !e.wm, w = e.wp, dv = new V(), hp = new V(); if (g) { hp.set(-10, 122, 26 - (e.rec || 0) * 14); dv.set(0, e.pit || 0, 1).normalize(); } else if (e.q === 'sw') { const u = e.st === 'wind' ? -0.15 : clamp(1 - e.k / 0.28, 0, 1), f = e.sd * (1.9 - u * 3.6); dv.set(Math.sin(f), 0.12, Math.cos(f)); hp.set(-8 + dv.x * 16, 112, 20 + dv.z * 8); } else { dv.set(-0.22, 0.55, 0.8).normalize(); hp.set(-36, 92, 22); } const y_ = new V(0, 1, 0).addScaledVector(dv, -dv.y).normalize(), x_ = new V().crossVectors(y_, dv); m4.makeBasis(x_, y_, dv); w.quaternion.setFromRotationMatrix(m4); const gr = e.wm ? (MW[e.wm].g?.[0] ?? -4) * w.scale.x : 0; w.position.copy(hp).addScaledVector(dv, -gr); arm(e.arm[0], -1, g ? hp.clone().addScaledVector(dv, -17) : hp); arm(e.arm[1], 1, g ? hp.clone().addScaledVector(dv, 17) : new V(36, 88, 14)); };
 
   // ==== 不照一般規矩來的階段：躺著、吊著、潛在水裡、在屋頂上 ====

@@ -1,9 +1,9 @@
 // 光影：所有材質共用的太陽、天光、陰影、雲影、遠近霧色。改的是 three 的著色器片段，各處材質不用另外接線
-import * as T from './three.js?v=f6917c40';
+import * as T from './three.js?v=bb599636';
 export const L = {                              // 共用的著色器參數
   uW: { value: 1 },                             // 1＝大世界、0＝箱庭或虛界（用原本的打光）
   uSunW: { value: new T.Vector3(0, 1, 0) },     // 光源方向（夜裡是月亮）
-  uSunC: { value: new T.Color() }, uSkyC: { value: new T.Color() }, uGndC: { value: new T.Color() },
+  uSunC: { value: new T.Color() }, uSkyC: { value: new T.Color() }, uGndC: { value: new T.Color() }, uLamp: { value: new T.Vector4() },
   uFogA: { value: new T.Color() }, uFogB: { value: new T.Color() }, uFogG: { value: new T.Vector4(0.0016, 0.02, 0, 0) }, // 霧：遠方色、逆光色、[濃度, 隨高度變薄, 基準高, 谷霧]
   uAir: { value: new T.Vector3(0.72, 1, 1.42) },   // 大氣透視：紅、綠、藍各自被空氣吃掉多快。藍光散得最快，所以中距離偏藍、最遠才融進天色
   uSM: { value: null }, uSMx: { value: new T.Matrix4() }, uPl: { value: new T.Vector4(0, -99, 0, 0.7) }, uSMp: { value: new T.Vector4(1 / 2048, 0.05, 1, 0) },          // 近處陰影：深度圖、矩陣、[一格, 偏移, 開關, 省電]

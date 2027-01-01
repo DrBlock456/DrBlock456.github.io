@@ -1,6 +1,6 @@
 // 小型地牢的造景工具：定義「空的地方」，牆面自動長出來、開口自動切掉，再烤上角落的陰影和火光
-import * as T from '../three.js?v=a3b2e58e';
-import { TX } from '../world.js?v=a3b2e58e'; import { LT } from '../land.js?v=a3b2e58e';
+import * as T from '../three.js?v=5f56d1f4';
+import { TX } from '../world.js?v=5f56d1f4'; import { LT } from '../land.js?v=5f56d1f4';
 const V = T.Vector3, { sin, cos, abs, min, max, hypot, PI, floor, ceil, sqrt } = Math;
 export const clamp = (v, a, b) => max(a, min(b, v)), lerp = (a, b, k) => a + (b - a) * k, sm = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 // 材質種類：石塊、磚、光滑石、木頭、鐵、岩壁

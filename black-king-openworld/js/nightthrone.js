@@ -1,9 +1,9 @@
 // 王座廳接到遊戲裡的部分：推得開的大門、會碎的地板、第一位黑王、塌下來的屋頂、插在王座前的初王大劍
-import * as T from './three.js?v=a3b2e58e';
-import { gm, lam } from './world.js?v=a3b2e58e'; import { G, S } from './state.js?v=a3b2e58e'; import * as F from './vfx.js?v=a3b2e58e'; import { sfx } from './audio.js?v=a3b2e58e';
-import { P } from './hero.js?v=a3b2e58e'; import { olMesh } from './foes.js?v=a3b2e58e'; import { need } from './kit.js?v=a3b2e58e'; import { stones, ringRise, ringGain } from './trove.js?v=a3b2e58e';
-import { makeLair, LAIR } from './lair.js?v=a3b2e58e'; import { Floor } from './firstking.js?v=a3b2e58e'; import { leaf } from './nightchurch.js?v=a3b2e58e';
-import { TH } from './dun/night_throne.js?v=a3b2e58e'; import { solid } from './dun/night_kit.js?v=a3b2e58e';
+import * as T from './three.js?v=5f56d1f4';
+import { gm, lam } from './world.js?v=5f56d1f4'; import { G, S } from './state.js?v=5f56d1f4'; import * as F from './vfx.js?v=5f56d1f4'; import { sfx } from './audio.js?v=5f56d1f4';
+import { P } from './hero.js?v=5f56d1f4'; import { olMesh } from './foes.js?v=5f56d1f4'; import { need } from './kit.js?v=5f56d1f4'; import { stones, ringRise, ringGain } from './trove.js?v=5f56d1f4';
+import { makeLair, LAIR } from './lair.js?v=5f56d1f4'; import { Floor } from './firstking.js?v=5f56d1f4'; import { leaf } from './nightchurch.js?v=5f56d1f4';
+import { TH } from './dun/night_throne.js?v=5f56d1f4'; import { solid } from './dun/night_kit.js?v=5f56d1f4';
 const { min, max, abs, floor, hypot, PI } = Math, R = F.R, V = T.Vector3, DC = [0.42, 0.44, 0.52], STO = [[0.40, 0.42, 0.50], [0.22, 0.24, 0.32], [0.55, 0.56, 0.62]];
 // ---- 屋頂切成一大塊一大塊的石頭：塌的時候每一塊自己翻滾著掉下來 ----
 // 太長的三角形先切短，塌下來才是一塊一塊的石頭

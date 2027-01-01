@@ -1,7 +1,7 @@
 // 運河暗道：水邊的排水口 → 蓄水室 → 大教堂的地下墓室 → 西翼地上的鐵柵
-import { PI, at, quad, box, geo, prism, solid, carve } from './night_kit.js?v=a3b2e58e';
-import { LAMP, mat4, column, stairs, archway, statue, chunk, wallLamp, PC } from './night_city.js?v=a3b2e58e';
-import { wall } from './night_upper.js?v=a3b2e58e'; import { faces, cut, ramp } from './night_dig.js?v=a3b2e58e';
+import { PI, at, quad, box, geo, prism, solid, carve } from './night_kit.js?v=5f56d1f4';
+import { LAMP, mat4, column, stairs, archway, statue, chunk, wallLamp, PC } from './night_city.js?v=5f56d1f4';
+import { wall } from './night_upper.js?v=5f56d1f4'; import { faces, cut, ramp } from './night_dig.js?v=5f56d1f4';
 const X0 = -79.6, X1 = -77.2, W = -4.9, C = 3.6, D0 = -83.2, D1 = -80.8, DC = -82; export const HT = { x0: -82.5, x1: -80.3, z0: -169.3, z1: -163.9, y: 17.04 };
 // 所有挖空的地方：x0,x1,y0,y1,z0,z1,名字
 export const CRY = [

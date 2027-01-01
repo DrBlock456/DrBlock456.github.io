@@ -1,13 +1,13 @@
 // 支線「老黑兵的承諾」：他說會回村裡，卻沒有回來。沿著西岸的草蓆、空瓶和壓痕，找到北邊岔路上的他，一起守住三波白棋
 // S.old：t 聽說過了（記下當時的主線進度） c 看過的線索 s 0 還在外面 1 守住了、正要回去 2 住在村裡 -1 沒等到你 h 頭盔帶回去了
-import * as T from './three.js?v=a3b2e58e';
-import { scene, W, TX, blend, gm, lam, floorY, blocked, DYN } from './world.js?v=a3b2e58e';
-import { G, S, angd, clamp, damp } from './state.js?v=a3b2e58e';
-import { Foe, olMesh } from './foes.js?v=a3b2e58e';
-import { gemOn } from './stats.js?v=a3b2e58e';
-import * as F from './fx.js?v=a3b2e58e';
-import { P } from './hero.js?v=a3b2e58e';
-import { sfx } from './audio.js?v=a3b2e58e';
+import * as T from './three.js?v=5f56d1f4';
+import { scene, W, TX, blend, gm, lam, floorY, blocked, DYN } from './world.js?v=5f56d1f4';
+import { G, S, angd, clamp, damp } from './state.js?v=5f56d1f4';
+import { Foe, olMesh } from './foes.js?v=5f56d1f4';
+import { gemOn } from './stats.js?v=5f56d1f4';
+import * as F from './fx.js?v=5f56d1f4';
+import { P } from './hero.js?v=5f56d1f4';
+import { sfx } from './audio.js?v=5f56d1f4';
 const { R } = F, V = T.Vector3;
 let A, me, hut, helm, flag, SITE = [-491.5, -45], NW = Math.PI + 0.3, HOME, mats = {}, fight = null, talking = 0, lean = 0, ox = 0, oz = 0, lost = null, t = 0;
 const PATH = [[-512, 99], [-519, 84], [-531, 67], [-529, 48], [-522, 32], [-517, 16], [-514, 2], [-507, -12], [-501, -24], [-496, -36], [-492, -44]], CLUE = [];

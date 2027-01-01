@@ -1,13 +1,13 @@
 // 風車高崖的地窖口，和東北海崖上的渡船吊籃
-import * as T from './three.js?v=a3b2e58e';
-import { scene, W, groundY, DYN } from './world.js?v=a3b2e58e';
-import { S, G } from './state.js?v=a3b2e58e';
-import { masonry } from './north.js?v=a3b2e58e';
-import { torches, LAMPS, iron } from './deco.js?v=a3b2e58e';
-import { mouth, VAULT } from './pit.js?v=a3b2e58e';
-import * as F from './fx.js?v=a3b2e58e';
-import { sfx } from './audio.js?v=a3b2e58e';
-import { keyMesh, crescent } from './trove.js?v=a3b2e58e'; import { buildNooks, stepNooks } from './adit.js?v=a3b2e58e';
+import * as T from './three.js?v=5f56d1f4';
+import { scene, W, groundY, DYN } from './world.js?v=5f56d1f4';
+import { S, G } from './state.js?v=5f56d1f4';
+import { masonry } from './north.js?v=5f56d1f4';
+import { torches, LAMPS, iron } from './deco.js?v=5f56d1f4';
+import { mouth, VAULT } from './pit.js?v=5f56d1f4';
+import * as F from './fx.js?v=5f56d1f4';
+import { sfx } from './audio.js?v=5f56d1f4';
+import { keyMesh, crescent } from './trove.js?v=5f56d1f4'; import { buildNooks, stepNooks } from './adit.js?v=5f56d1f4';
 export const FERRY = [344.5, -605];
 let K, A, ferry; const D1 = 0x8d8676, D2 = 0x716a5c, TR = 0xa89f8a;
 export function buildCellar(k) {

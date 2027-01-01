@@ -1,11 +1,8 @@
 // 星辰空瓶（多一瓶藥水）與宇宙精華（每瓶恢復更多）：撿到先收著，坐在營火旁才能用
-import * as T from './three.js?v=a3b2e58e';
+import * as T from './three.js?v=5f56d1f4'; import { pic } from './icons.js?v=5f56d1f4';
 export const VIALQ = { n: '星辰空瓶', c: 0x7fb4ff, d: '坐在營火旁使用，藥水瓶永遠多 1 瓶' }, ESSQ = { n: '宇宙精華', c: 0xa67bff, d: '坐在營火旁使用，紅藍藥水的恢復量永遠增加 10%' };
 export const MAXESS = 8, brew = n => 1 + 0.1 * (n || 0);
-const wrap = (b, d = '') => `<i class="ic stn"><svg viewBox="0 0 48 48" aria-hidden="true"><defs>${d}</defs><g stroke="#1b1822" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">${b}</g></svg></i>`;
-const star = (x, y, r, f = '#fff6d8') => `<path d="M${x} ${y - r}L${x + r * 0.24} ${y - r * 0.24}L${x + r} ${y}L${x + r * 0.24} ${y + r * 0.24}L${x} ${y + r}L${x - r * 0.24} ${y + r * 0.24}L${x - r} ${y}L${x - r * 0.24} ${y - r * 0.24}z" fill="${f}" stroke="none"/>`;
-export const VIAL_IC = wrap(`<path d="M20 16v5C13 23.5 9.5 28 9.5 33 9.5 40 15.5 44 24 44s14.5-4 14.5-11c0-5-3.5-9.5-10.5-12v-5z" fill="#a9c6ea" fill-opacity=".62"/><path d="M14 31c.6-3 2.6-5.2 5.5-6.5" fill="none" stroke="#fff" stroke-width="2.4"/><path d="M18 12h12v4.500H18z" fill="#c9943a"/><path d="M12.5 38c6 3.5 17 3.5 23 0" fill="none" stroke="#5f86bd" stroke-width="1.6"/><path d="M24 2l2.2 4.300L31 8l-4.8 1.700L24 13l-2.2-3.300L17 8l4.8-1.700z" fill="#ffe08a" stroke-width="1.6"/>${star(27, 33, 4.5)}${star(19, 36, 2.4)}`);
-export const ESS_IC = wrap(`<circle cx="24" cy="24" r="14" fill="url(#esg)"/><path d="M14.5 27.500c4 3 9 2.5 11.5-1 2-3-.5-6.5-3.5-5.5-2.5.8-2.2 4 0 4.200M33.5 20.500c-4-3-9-2.8-11.7.5" fill="none" stroke="#e7d4ff" stroke-width="1.7"/><ellipse cx="24" cy="24" rx="21" ry="6" transform="rotate(-24 24 24)" fill="none" stroke="#1b1822" stroke-width="4"/><ellipse cx="24" cy="24" rx="21" ry="6" transform="rotate(-24 24 24)" fill="none" stroke="#e2b356" stroke-width="2"/>${star(30, 17, 3.6)}${star(17, 18, 2.2)}${star(30, 31, 2)}`, '<radialGradient id="esg" cx=".42" cy=".38" r=".7"><stop offset="0" stop-color="#c98bff"/><stop offset=".45" stop-color="#5a3fb8"/><stop offset="1" stop-color="#130d3a"/></radialGradient>');
+export const VIAL_IC = pic('vial'), ESS_IC = pic('ess');
 // ---- 從箱子裡升起來的模型 ----
 let vm = null; export function vialMesh() {
   if (!vm) { const L = a => new T.LatheGeometry(a.map(q => new T.Vector2(...q)), 28), gold = new T.MeshPhongMaterial({ color: 0xd9a030, specular: 0xfff0b0, shininess: 60, emissive: 0x3a2606 }), glass = new T.MeshPhongMaterial({ color: 0x86b2ee, specular: 0xffffff, shininess: 120, emissive: 0x1d4488, transparent: true, opacity: 0.68, side: T.DoubleSide, depthWrite: false });

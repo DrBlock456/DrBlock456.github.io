@@ -1,12 +1,12 @@
 // 北岸：齒輪古城的外觀（城樓、鐵門、崖頂出口）與門前的謎題「皇后不相見」
-import * as T from './three.js?v=a3b2e58e';
-import { scene, W, gm, lam, groundY, floorY, DYN } from './world.js?v=a3b2e58e';
-import { G, S, clamp } from './state.js?v=a3b2e58e';
-import * as F from './fx.js?v=a3b2e58e';
-import { P } from './hero.js?v=a3b2e58e';
-import { sfx } from './audio.js?v=a3b2e58e';
-import { mouth } from './pit.js?v=a3b2e58e';
-import { gear, gearR, meshRot, banner, windows, beamMat, iron as ironM } from './deco.js?v=a3b2e58e';
+import * as T from './three.js?v=5f56d1f4';
+import { scene, W, gm, lam, groundY, floorY, DYN } from './world.js?v=5f56d1f4';
+import { G, S, clamp } from './state.js?v=5f56d1f4';
+import * as F from './fx.js?v=5f56d1f4';
+import { P } from './hero.js?v=5f56d1f4';
+import { sfx } from './audio.js?v=5f56d1f4';
+import { mouth } from './pit.js?v=5f56d1f4';
+import { gear, gearR, meshRot, banner, windows, beamMat, iron as ironM } from './deco.js?v=5f56d1f4';
 const { R } = F, V = T.Vector3, N = 5, CW = 2.1, BX = -222, BZ = -216, FIX = 2;
 const cell = (i, j) => [BX + (i - 2) * CW, BZ + (j - 2) * CW];
 let K, A, door, dk = 0, gears = [], qs = [], lines = [], red, tiles, tc = new T.Color(), root;

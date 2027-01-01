@@ -1,8 +1,9 @@
 // 五項數值、職業、戒指、武器強化
-import { S, G, clamp } from './state.js?v=a3b2e58e'; import { stat } from './armor.js?v=a3b2e58e';
+import { S, G, clamp } from './state.js?v=5f56d1f4'; import { stat, kg } from './armor.js?v=5f56d1f4';
+import { pic } from './icons.js?v=5f56d1f4';
 export const CAP = 99, KEYS = ['hp', 'mp', 'st', 'gun', 'mel'];
 export const STAT = {
-  hp: { n: '生命', d: '體力上限（紅條）', c: '#b3261e' }, mp: { n: '法力', d: '戰技能量上限（藍條）', c: '#2f62b8' }, st: { n: '耐力', d: '耐力上限（綠條）', c: '#4f8a3a' },
+  hp: { n: '生命', d: '體力上限（紅條）', c: '#b3261e' }, mp: { n: '法力', d: '戰技能量上限（藍條）', c: '#2f62b8' }, st: { n: '耐力', d: '耐力上限（綠條）與負重', c: '#4f8a3a' },
   gun: { n: '集中力', d: '槍械與槍械戰技的傷害', c: '#8a5a17' }, mel: { n: '力氣', d: '近戰武器與近戰戰技的傷害', c: '#6a2f7a' }
 };
 export const CLS = {
@@ -41,7 +42,11 @@ export const RINGS = {
 export const gem = k => S.rw.includes('g-' + k);
 export const gemOn = k => { if (gem(k)) return '已經戴上了。'; if (!S.rw[2]) { S.rw[2] = 'g-' + k; return '已經戴上了。'; } return '寶物一次只能戴一件，到裝備頁可以更換。戴著才有效。'; };
 export const worn = k => S.rw.includes(k), val = k => S.at[k] + S.rw.reduce((a, r) => a + (RINGS[r]?.at?.[k] || 0), 0) + stat(k);
-export const ringIcon = (k, cl = '') => `<i class="ic rg ${cl}" style="--rc:${RINGS[k]?.c || '#555'}"><svg viewBox="0 0 48 48" aria-hidden="true"><ellipse cx="24" cy="30" rx="13" ry="13.5" fill="none" stroke="#3a1f0a" stroke-width="7.5"/><ellipse cx="24" cy="30" rx="13" ry="13.5" fill="none" stroke="#c8963a" stroke-width="5"/><path d="M13.5 23.5A13 13.5 0 0 1 24 16.6" fill="none" stroke="#ffe9a8" stroke-width="1.8" stroke-linecap="round"/><path d="M15.5 13 19 5.5h10l3.5 7.5L24 22z" fill="var(--rc)" stroke="#3a1f0a" stroke-width="1.8" stroke-linejoin="round"/><path d="M19 5.5 21.5 12 24 22 26.5 12 29 5.5M15.5 13h17" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1"/></svg></i>`;
+export const ringIcon = pic;
+// ---- 負重：帶在身上的兩把武器＋三件防具。到七成翻滾變慢、多耗體力；滿了就不能翻滾、不能跑 ----
+export const WKG = { gun1: 5, gun2: 8, gun3: 7, gun4: 12, gun5: 7, gun6: 8, gun7: 18, gun8: 9, gun9: 4, knife: 1, longsword: 4, dagger: 1.5, katana: 5.5, greatsword: 11, ultra: 19, hammer: 14, sword: 6, scythe: 8, spear: 7, glaive: 11, coffin: 15, lampstaff: 7, oath: 4.5, checker: 5.5, khopesh: 4, pick: 10, maul: 18, needle: 3.5, censer: 9, bastion: 17, elder: 16, lantern: 2 };
+export const capOf = v => soft(v, 1.6, 0.9, 0.3, 28), cap = () => capOf(val('st')), burden = () => S.eq.s.reduce((a, k) => a + (WKG[k] || 0), 0) + kg(), heavy = () => { const r = burden() / cap(); return r >= 1 ? 2 : r >= 0.7 ? 1 : 0; };
+export const HV = ['', '過重：翻滾速度剩 60%，多耗 60% 體力', '超重：不能翻滾，也不能跑步'];
 // ---- 強化 ----
 export const UPMAX = 5, NEED = [1, 1, 2, 3, 3], up = k => S.up[k] || 0, upk = k => 1 + 0.08 * up(k), plus = k => up(k) ? ` +${up(k)}` : '';
 // ---- 傷害與等級 ----

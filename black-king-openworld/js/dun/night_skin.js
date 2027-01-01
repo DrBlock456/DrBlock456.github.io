@@ -1,6 +1,6 @@
 // 永夜之都的材質：跟其他地城用同一套石塊、木頭、金屬、岩石貼圖，再加上髒污流痕、濕石板的倒影、瓦片和玻璃
-import * as T from '../three.js?v=a3b2e58e';
-import { PARS, patch, SKIN } from '../skin.js?v=a3b2e58e';
+import * as T from '../three.js?v=5f56d1f4';
+import { PARS, patch, SKIN } from '../skin.js?v=5f56d1f4';
 export const ENV = { uSky: { value: null }, uNt: { value: 0 } };
 const vis = { value: new T.Vector3(1, 0, 1.15) };
 const HEAD = `uniform sampler2D uSky;uniform float uNt;float nWet=0.,nRf=0.;vec3 nRc=vec3(1.);

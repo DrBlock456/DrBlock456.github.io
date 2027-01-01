@@ -1,7 +1,7 @@
 // 削韌：連續打中 boss 會累積，滿了就破勢，跪倒兩秒
-import { G } from './state.js?v=a3b2e58e';
-import { floorY } from './world.js?v=a3b2e58e';
-import * as F from './vfx.js?v=a3b2e58e'; import { sfx } from './audio.js?v=a3b2e58e';
+import { G } from './state.js?v=5f56d1f4';
+import { floorY } from './world.js?v=5f56d1f4';
+import * as F from './vfx.js?v=5f56d1f4'; import { sfx } from './audio.js?v=5f56d1f4';
 // 個別頭目另外寫在自己檔案的 po（第一位黑王 85、星夜主教 65、雙生城堡每座 45、掌燈人 42），沒寫的照下表
 // 上限、破勢幾秒、哪些招式中不會倒（先記著，招式一結束就倒）
 const BOSS = {

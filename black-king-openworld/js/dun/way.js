@@ -1,7 +1,7 @@
 // 地底的天然石隙：把腐木棋寨、沉沒的棋墓和永夜之都真的連在一起，一路走過去。
 // 兩張圖各放一條形狀完全一樣的通道，在兩頭都看不到的彎道裡換手，畫面不中斷
-import * as T from '../three.js?v=a3b2e58e';
-import { PARS, SKIN } from '../skin.js?v=a3b2e58e';
+import * as T from '../three.js?v=5f56d1f4';
+import { PARS, SKIN } from '../skin.js?v=5f56d1f4';
 const { sin, cos, min, max, abs, hypot, floor, PI } = Math, V = T.Vector3, cl = (x, a, b) => max(a, min(b, x)), sm = (a, b, x) => { const t = cl((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, lp = (a, b, t) => a + (b - a) * t;
 const HW = 1.25, U = { uP: { value: new V() }, uI: { value: 1 } };
 class Way {

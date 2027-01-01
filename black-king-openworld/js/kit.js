@@ -1,15 +1,15 @@
 // 武器的取得與裝備欄：鐵匠鋪、插在石堆上的名器、兩格快捷欄
-import * as T from './three.js?v=a3b2e58e';
-import { scene, W, M, DYN, gm, lam, floorY, blocked } from './world.js?v=a3b2e58e';
-import { loadModel } from './model.js?v=a3b2e58e'; import { RELIC } from './relic.js?v=a3b2e58e';
-import { G, S } from './state.js?v=a3b2e58e';
-import { olMesh } from './foes.js?v=a3b2e58e';
-import * as F from './fx.js?v=a3b2e58e'; import { sfx } from './audio.js?v=a3b2e58e'; import * as H from './hero.js?v=a3b2e58e'; import { MW, SK } from './arms.js?v=a3b2e58e'; import * as Q from './stats.js?v=a3b2e58e'; import { KEY_IC, KEYQ, STONE_IC } from './trove.js?v=a3b2e58e';
+import * as T from './three.js?v=5f56d1f4';
+import { scene, W, M, DYN, gm, lam, floorY, blocked } from './world.js?v=5f56d1f4';
+import { loadModel } from './model.js?v=5f56d1f4'; import { RELIC } from './relic.js?v=5f56d1f4'; import { wpn } from './icons.js?v=5f56d1f4';
+import { G, S } from './state.js?v=5f56d1f4';
+import { olMesh } from './foes.js?v=5f56d1f4';
+import * as F from './fx.js?v=5f56d1f4'; import { sfx } from './audio.js?v=5f56d1f4'; import * as H from './hero.js?v=5f56d1f4'; import { MW, SK } from './arms.js?v=5f56d1f4'; import * as Q from './stats.js?v=5f56d1f4'; import { KEY_IC, KEYQ, STONE_IC } from './trove.js?v=5f56d1f4';
 const { P } = H, V = T.Vector3, { R } = F;
 // 全部的武器，照這個順序列
 export const GUNS = ['gun1', 'gun2', 'gun3', 'gun4', 'gun5', 'gun6', 'gun7', 'gun8', 'gun9'], MELS = ['knife', 'longsword', 'dagger', 'katana', 'greatsword', 'ultra', 'hammer', 'sword', 'scythe', 'spear', 'glaive', 'coffin', 'lampstaff', 'oath', 'checker', 'khopesh', 'pick', 'maul', 'needle', 'censer', 'bastion', 'elder', 'lantern'];
 export const info = k => H.WP[k] || MW[k], isGun = k => !!H.WP[k], has = k => isGun(k) ? S.weapons.includes(k) : S.mel.includes(k);
-export const ic = (k, c = '') => `<i class="ic i-${k} ${c}"></i>`;
+export const ic = wpn;
 let A; // main.js 給的工具：panel, closeP, talk, store, area, freeSpot, ELITES, X, Z
 // ---- 得到武器 ----
 // 先入袋，之後才演出：中途離開也不會弄丟
@@ -34,7 +34,7 @@ async function smith() {
 }
 const KEYS = 2, KEYC = 3000; // 黑夜鑰匙：只賣兩把
 function shop(keep) {
-  const st = keep ? A.scroll() : 0, rows = Object.entries(SHOP).filter(([k]) => k !== 'gun1' || !has(k)).map(([k, c]) => `<button data-a="${k}" class="wr" ${has(k) || S.gold < c ? 'disabled' : ''}>${ic(k)}<span>${info(k).n}<br><small>${info(k).desc}</small>${SK[k] ? `<br><small class="sk">戰技　${SK[k].n}：${SK[k].d}</small>` : ''}</span><span>${has(k) ? '已有' : c + ' 金'}</span></button>`).join('');
+  const st = keep ? A.scroll() : 0, rows = Object.entries(SHOP).filter(([k]) => k !== 'gun1' || !has(k)).map(([k, c]) => `<button data-a="${k}" class="wr" ${has(k) || S.gold < c ? 'disabled' : ''}>${ic(k)}<span>${info(k).n}<br><small>${info(k).desc}　重量 ${Q.WKG[k]}</small>${SK[k] ? `<br><small class="sk">戰技　${SK[k].n}：${SK[k].d}</small>` : ''}</span><span>${has(k) ? '已有' : c + ' 金'}</span></button>`).join('');
   A.panel(`<h3>黑鐵匠</h3><p style="text-align:center">持有 ${S.gold} 金　強化石 ${S.stone} 顆</p><button data-a="up" class="go">強化武器</button><h4>架上的武器</h4>${rows}<h4>道具</h4><button data-a="key" class="wr" ${S.kb >= KEYS || S.gold < KEYC ? 'disabled' : ''}>${KEY_IC}<span>${KEYQ.n}<br><small>${KEYQ.d}</small><br><small class="sk">剩 ${KEYS - S.kb} 把　持有 ${S.key} 把</small></span><span>${S.kb >= KEYS ? '賣完了' : KEYC + ' 金'}</span></button><h4>傳說中的武器</h4>${Object.entries(LORE).map(([k, [n]]) => `<p class="lo">${ic(k, has(k) ? '' : 'dk')}<span><b>${n}</b>${has(k) ? '　已取得' : '<br>？？？'}</span></p>`).join('')}<button data-a="x" class="go">離開</button>`, async a => { if (a === 'up') return forge(); if (a === 'key') { if (S.kb >= KEYS || S.gold < KEYC) return; S.gold -= KEYC; S.kb++; S.key++; sfx('coin'); G.toast(`黑夜鑰匙 +1（共 ${S.key} 把）`); A.store(); return shop(1); } A.closeP(); if (!SHOP[a] || has(a) || S.gold < SHOP[a]) return; S.gold -= SHOP[a]; sfx('coin'); await gain(a); }); if (st) A.scroll(st);
 }
 // 用強化石強化武器：每級傷害 +8%，最高 +5

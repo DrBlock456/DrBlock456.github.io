@@ -1,21 +1,20 @@
 // 寶箱裡的東西：戒指、強化石；以及會咬人的寶箱
-import * as T from './three.js?v=a3b2e58e';
-import { G, S, HARD, clamp } from './state.js?v=a3b2e58e';
-import * as F from './fx.js?v=a3b2e58e';
-import * as H from './hero.js?v=a3b2e58e';
-import { sfx } from './audio.js?v=a3b2e58e'; import { scene } from './world.js?v=a3b2e58e';
-import { RINGS } from './stats.js?v=a3b2e58e'; import { ARM, roll } from './armor.js?v=a3b2e58e'; import { VIALQ, ESSQ, vialMesh, essMesh } from './flask.js?v=a3b2e58e';
+import * as T from './three.js?v=5f56d1f4';
+import { G, S, HARD, clamp } from './state.js?v=5f56d1f4';
+import * as F from './fx.js?v=5f56d1f4';
+import * as H from './hero.js?v=5f56d1f4';
+import { sfx } from './audio.js?v=5f56d1f4'; import { scene } from './world.js?v=5f56d1f4';
+import { RINGS } from './stats.js?v=5f56d1f4'; import { ARM, roll } from './armor.js?v=5f56d1f4'; import { VIALQ, ESSQ, vialMesh, essMesh } from './flask.js?v=5f56d1f4';
 const { P } = H, V = T.Vector3, { R } = F;
 let A = null; export const bindTrove = a => { A = a; };
 const rgb = h => { const c = new T.Color(h); return [c.r * 1.1 + 0.05, c.g * 1.1 + 0.05, c.b * 1.1 + 0.05]; };
 // ---- 強化石 ----
-export const STONE_IC = '<i class="ic stn"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 4 37 15 41 31 28 44 13 40 7 24z" fill="#5a6b80" stroke="#241c18" stroke-width="2.4" stroke-linejoin="round"/><path d="M24 4 21 20 37 15zM21 20 7 24 13 40zM21 20 41 31 37 15z" fill="#8fb2d6"/><path d="M21 20 28 44 13 40z" fill="#3c4a5c"/><path d="M24 4 21 20 7 24" fill="none" stroke="#e8f4ff" stroke-width="1.6"/></svg></i>';
+import { pic } from './icons.js?v=5f56d1f4'; export const STONE_IC = pic('stone');
 export function stones(n, x, y, z) { S.stone += n; sfx('win'); F.spark(x, y, z, 24, [0.5, 0.75, 1], 5); F.flash(x, y, z, 0.7, [0.4, 0.65, 1], 0.3); G.toast(`強化石 +${n}（共 ${S.stone} 顆）　拿給黑鐵匠可以強化武器`); }
 // ---- 黑夜鑰匙：用掉一把，開一處上鎖的地方 ----
-const MOON = 'M31 5A12 12 0 1 0 31 23 9.5 9.5 0 1 1 31 5z';
-export const KEY_IC = `<i class="ic stn"><svg viewBox="0 0 48 48" aria-hidden="true"><g stroke="#1b1822" stroke-width="2.2" stroke-linejoin="round"><path d="M21 25h5v19h-5z" fill="#4b4a63"/><path d="M26 33h7v4h-3v2h3v4h-7z" fill="#4b4a63"/><path d="M18.5 24h10v4h-10z" fill="#8f92bd"/><path d="${MOON}" fill="#aab4ea"/></g><circle cx="28" cy="14" r="3" fill="#eaf0ff" stroke="#1b1822" stroke-width="1.4"/></svg></i>`;
+export const KEY_IC = pic('key');
 export const KEYQ = { n: '黑夜鑰匙', c: 0x8f9cff, d: '能打開刻著彎月的鎖，用一次就會消失' };
-import { crescent } from './lune.js?v=a3b2e58e'; export { crescent };
+import { crescent } from './lune.js?v=5f56d1f4'; export { crescent };
 let gk_ = null; export function keyMesh() {
   if (!gk_) { const st = new T.MeshPhongMaterial({ color: 0x55587c, specular: 0xc8d0ff, shininess: 70, emissive: 0x0c0e20 }), mo = new T.MeshPhongMaterial({ color: 0xaab4ea, specular: 0xffffff, shininess: 90, emissive: 0x3a46a0, emissiveIntensity: 0.7 }), cy = (a, b, h, y) => new T.CylinderGeometry(a, b, h, 12).translate(0, y, 0), bx = (w, h, x, y) => new T.BoxGeometry(w, h, 0.028).translate(x, y, 0); gk_ = [[crescent(0.1, 0.02), mo, 0.15], [new T.OctahedronGeometry(0.034, 0), mo, 0.15], [cy(0.034, 0.026, 0.035, 0.036), mo, 0], [cy(0.017, 0.017, 0.33, -0.13), st, 0], [cy(0.027, 0.027, 0.018, -0.05), mo, 0], [cy(0.024, 0.014, 0.03, -0.30), st, 0], [bx(0.085, 0.026, 0.05, -0.20), st, 0], [bx(0.065, 0.026, 0.04, -0.245), st, 0], [bx(0.022, 0.05, 0.082, -0.212), st, 0]]; }
   const g = new T.Group(); gk_.forEach(([q, m, y], i) => { const e = new T.Mesh(q, m); e.position.y = y; if (i < 1) { e.rotation.z = Math.PI / 2; e.position.y = 0.155; } else if (i === 1) e.position.y = 0.19; g.add(e); }); return g;

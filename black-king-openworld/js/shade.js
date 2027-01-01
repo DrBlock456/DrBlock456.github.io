@@ -1,5 +1,5 @@
 // 光影：所有材質共用的太陽、天光、陰影、雲影、遠近霧色。改的是 three 的著色器片段，各處材質不用另外接線
-import * as T from './three.js?v=a3b2e58e';
+import * as T from './three.js?v=5f56d1f4';
 export const L = {                              // 共用的著色器參數
   uW: { value: 1 },                             // 1＝大世界、0＝箱庭或虛界（用原本的打光）
   uSunW: { value: new T.Vector3(0, 1, 0) },     // 光源方向（夜裡是月亮）
@@ -21,6 +21,9 @@ float nearSh(vec3 p,vec3 n,float ndl,out float k){vec3 s=(uSMx*vec4(p+n*uSMp.y*(
 #ifdef SH_LITE
   return (texture(uSM,vec3(s.xy+vec2(-.6,.35)*t,z))+texture(uSM,vec3(s.xy+vec2(.6,-.35)*t,z)))*.5;
 #else
+  if(uSMp.w<-.5){ // 超高：擋住光的東西越遠，影子邊緣越柔
+   float a=0.,b=0.;for(int i=0;i<5;i++){float g=float(i)*2.513,R=i==0?0.:5.5;vec2 o=s.xy+vec2(cos(g),sin(g))*R*t;a+=texture(uSM,vec3(o,z-.005));b+=texture(uSM,vec3(o,z-.030));}
+   float R=1.1+2.3*(1.-a*.2)+4.2*(1.-b*.2),q=0.;for(int i=0;i<14;i++){float g=float(i)*2.399963,r=sqrt((float(i)+.5)/14.)*R;q+=texture(uSM,vec3(s.xy+vec2(cos(g),sin(g))*r*t,z-.00004*R));}return q/14.;}
   if(uSMp.w>.5)return (texture(uSM,vec3(s.xy+vec2(-.6,.35)*t,z))+texture(uSM,vec3(s.xy+vec2(.6,-.35)*t,z)))*.5;
   return texture(uSM,vec3(s.xy,z))*.24+(texture(uSM,vec3(s.xy+vec2(1.5,.5)*t,z))+texture(uSM,vec3(s.xy+vec2(-.5,1.5)*t,z))+texture(uSM,vec3(s.xy+vec2(-1.5,-.5)*t,z))+texture(uSM,vec3(s.xy+vec2(.5,-1.5)*t,z)))*.19;
 #endif

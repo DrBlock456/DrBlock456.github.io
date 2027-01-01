@@ -1,10 +1,10 @@
 // 白棋：每種棋子用自己的走法攻擊（方向固定在東西南北與斜角，地上會先亮格子）
-import { kneel } from './poise.js?v=a3b2e58e'; import { CUT, power, best, gem } from './stats.js?v=a3b2e58e';
-import * as T from './three.js?v=a3b2e58e';
-import { scene, M, W, gm, floorY, blocked, move, ray, DYN } from './world.js?v=a3b2e58e';
-import { G, S, HARD, BHP, clamp, damp, angd } from './state.js?v=a3b2e58e';
-import * as F0 from './fx.js?v=a3b2e58e'; import * as VF from './vfx.js?v=a3b2e58e'; const F = F0, big = e => e.t.king || e.t.elite ? VF : F0;
-import { sfx } from './audio.js?v=a3b2e58e';
+import { kneel } from './poise.js?v=5f56d1f4'; import { CUT, power, best, gem } from './stats.js?v=5f56d1f4';
+import * as T from './three.js?v=5f56d1f4';
+import { scene, M, W, gm, floorY, blocked, move, ray, DYN } from './world.js?v=5f56d1f4';
+import { G, S, HARD, BHP, clamp, damp, angd } from './state.js?v=5f56d1f4';
+import * as F0 from './fx.js?v=5f56d1f4'; import * as VF from './vfx.js?v=5f56d1f4'; const F = F0, big = e => e.t.king || e.t.elite ? VF : F0;
+import { sfx } from './audio.js?v=5f56d1f4';
 const { R } = F, V = T.Vector3, H = Math.PI / 4;
 export const TY = {
   pawn: { n: '白兵', hp: 34, s: 0.0165, r: 0.6, v: 3.6, g: 12, see: 30, dirs: [1, 3, 5, 7] }, knight: { n: '白騎士', hp: 80, s: 0.0185, r: 0.7, v: 4.2, g: 30, see: 36, dirs: [] }, bishop: { n: '白主教', hp: 60, s: 0.0180, r: 0.62, v: 3.8, g: 28, see: 42, dirs: [1, 3, 5, 7] },

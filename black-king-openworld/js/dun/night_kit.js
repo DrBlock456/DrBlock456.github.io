@@ -1,5 +1,5 @@
 // 工具：貼圖、合併網格、碰撞
-import * as T from '../three.js?v=a3b2e58e';
+import * as T from '../three.js?v=5f56d1f4';
 export const { sin, cos, abs, min, max, hypot, PI, floor, round, sqrt, exp, pow } = Math;
 export const clamp = (v, a, b) => min(b, max(a, v)), lerp = (a, b, t) => a + (b - a) * t, sm = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 let sd = 7; export const seed = s => sd = s, seedNow = () => sd, rnd = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; }, R = (a, b) => a + rnd() * (b - a);

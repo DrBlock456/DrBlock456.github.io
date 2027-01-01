@@ -1,9 +1,9 @@
 // 大教堂接到遊戲裡的部分：大門、祭壇後的門、前庭的門、星夜主教、插在祭壇前的星爐
-import * as T from './three.js?v=5f56d1f4';
-import { gm, lam } from './world.js?v=5f56d1f4'; import { G, S } from './state.js?v=5f56d1f4'; import * as F from './vfx.js?v=5f56d1f4'; import { sfx } from './audio.js?v=5f56d1f4';
-import { P } from './hero.js?v=5f56d1f4'; import { olMesh } from './foes.js?v=5f56d1f4'; import { need } from './kit.js?v=5f56d1f4'; import { stones, armGain } from './trove.js?v=5f56d1f4';
-import { makeLair, LAIR } from './lair.js?v=5f56d1f4'; import { mesh } from './wild.js?v=5f56d1f4'; import './starbishop.js?v=5f56d1f4';
-import { CH } from './dun/night_church.js?v=5f56d1f4'; import { solid } from './dun/night_kit.js?v=5f56d1f4';
+import * as T from './three.js?v=e3ca9328';
+import { gm, lam } from './world.js?v=e3ca9328'; import { G, S } from './state.js?v=e3ca9328'; import * as F from './vfx.js?v=e3ca9328'; import { sfx } from './audio.js?v=e3ca9328';
+import { P } from './hero.js?v=e3ca9328'; import { olMesh } from './foes.js?v=e3ca9328'; import { need } from './kit.js?v=e3ca9328'; import { stones, armGain } from './trove.js?v=e3ca9328'; import { clothGain } from './word.js?v=e3ca9328';
+import { makeLair, LAIR } from './lair.js?v=e3ca9328'; import { mesh } from './wild.js?v=e3ca9328'; import './starbishop.js?v=e3ca9328';
+import { CH } from './dun/night_church.js?v=e3ca9328'; import { solid } from './dun/night_kit.js?v=e3ca9328';
 const { sin, cos, min, max, abs, sqrt, PI } = Math, R = F.R;
 // 一扇木門：half＝尖拱門的半邊，不然就是整扇
 export function leaf(mats, w, sp, half) {
@@ -24,7 +24,7 @@ export function church(d, D) {
   // 星爐：打倒主教以後，插在祭壇前的石板縫裡
   const W = [X, Y + 0.04, -173.4]; let sh = null; const show = () => { if (sh) sh.visible = !!S.wild.lstar && !got.censer; }; need('censer').then(() => { const a = new T.Group(), q = new T.Mesh(gm('censer'), lam('censer')); q.castShadow = true; a.add(q, olMesh('censer', 0.8)); a.scale.setScalar(0.0138); a.rotation.x = -PI / 2; const g = sh = new T.Group(); g.add(a); g.position.set(W[0], W[1] + 1.55, W[2]); g.rotation.set(0.07, 0.6, 0.05); sc.add(g); show(); });
   const take = () => { if (got.censer) return; got.censer = 1; show(); D.save(); D.api.weapon('censer'); };
-  const won = (_, x, y, z) => { S.wild.lstar = 1; S.kills++; G.drop(x, y + 1, z, LAIR.star.g); stones(6, x, y + 0.8, z); setTimeout(() => armGain('star-b', P.x, P.y + 0.6, P.z, sc), 2600); D.api.store(); D.api.area('星夜主教　倒下'); sfx('win'); show(); };
+  const won = (_, x, y, z) => { S.wild.lstar = 1; S.kills++; G.drop(x, y + 1, z, LAIR.star.g); stones(6, x, y + 0.8, z); setTimeout(() => armGain('star-b', P.x, P.y + 0.6, P.z, sc), 2600); setTimeout(() => clothGain(x, y + 0.7, z, sc), 5200); D.api.store(); D.api.area('星夜主教　倒下'); sfx('win'); show(); };
   const mk = () => { const e = makeLair('star', { x: X, y: Y + 0.04, z: -171.6, R: 14 }, sc, won, { a: PI }); e.g.visible = true; e.pose(0); return e; }; let e = S.wild.lstar ? null : mk();
   const open = (k, s) => { got[k] = 1; doors[k].on = 1; sfx(s); D.save(); };
   return {

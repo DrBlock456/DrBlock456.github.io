@@ -1,6 +1,6 @@
 // 「超高」畫質才有的光影：太陽與火光的細部影子、光的反彈、火光照亮空氣、水面即時倒影
-import * as T from './three.js?v=5f56d1f4';
-import { L, LIGHT_GLSL, withL } from './shade.js?v=5f56d1f4';
+import * as T from './three.js?v=e3ca9328';
+import { L, LIGHT_GLSL, withL } from './shade.js?v=e3ca9328';
 const V3 = T.Vector3, V4 = T.Vector4, V2 = T.Vector2, NL = 6, t1 = () => ({ value: null });
 export const U = { sun: 0, water: 0, wv: t1(), uT: { value: 0 }, lp: Array.from({ length: NL }, () => new V4()), lc: Array.from({ length: NL }, () => new V3()) };
 const DEP = `uniform sampler2D tD;uniform vec4 pr;uniform vec2 px;uniform mat4 vw;

@@ -1,13 +1,13 @@
 // 永夜之都接到遊戲裡的部分：掌燈人、寶箱和兩件擺著的武器、三個入口
-import { ARMD } from './armor.js?v=5f56d1f4'; import { armGain } from './trove.js?v=5f56d1f4';
-import * as T from './three.js?v=5f56d1f4';
-import { gm, lam, scene as WS_, floorY, DYN } from './world.js?v=5f56d1f4';
-import { G, S } from './state.js?v=5f56d1f4';
-import * as F from './vfx.js?v=5f56d1f4'; import { sfx } from './audio.js?v=5f56d1f4';
-import { P } from './hero.js?v=5f56d1f4'; import { olMesh } from './foes.js?v=5f56d1f4';
-import { need } from './kit.js?v=5f56d1f4'; import { stones, ringRise, ringGain, vialGain, essGain } from './trove.js?v=5f56d1f4'; import { RINGS } from './stats.js?v=5f56d1f4'; import { POT, ESS } from './loot.js?v=5f56d1f4';
-import { Lair, LAIR, makeLair, radOf } from './lair.js?v=5f56d1f4'; import { mesh, ss } from './wild.js?v=5f56d1f4'; import { lead, dart, healing } from './bfx.js?v=5f56d1f4';
-import { ride, lift, nightSide } from './nightlift.js?v=5f56d1f4'; import { WAY } from './dun/way.js?v=5f56d1f4'; import { GATED } from './dun/night_city.js?v=5f56d1f4'; import { church } from './nightchurch.js?v=5f56d1f4'; import { court } from './nightcourt.js?v=5f56d1f4'; import { inner } from './nightinner.js?v=5f56d1f4'; import { throne } from './nightthrone.js?v=5f56d1f4'; import { pawnOpts } from './pawn.js?v=5f56d1f4';
+import { ARMD } from './armor.js?v=e3ca9328'; import { armGain } from './trove.js?v=e3ca9328';
+import * as T from './three.js?v=e3ca9328';
+import { gm, lam, scene as WS_, floorY, DYN } from './world.js?v=e3ca9328';
+import { G, S } from './state.js?v=e3ca9328';
+import * as F from './vfx.js?v=e3ca9328'; import { sfx } from './audio.js?v=e3ca9328';
+import { P } from './hero.js?v=e3ca9328'; import { olMesh } from './foes.js?v=e3ca9328';
+import { need } from './kit.js?v=e3ca9328'; import { stones, ringRise, ringGain, vialGain, essGain } from './trove.js?v=e3ca9328'; import { RINGS } from './stats.js?v=e3ca9328'; import { boxed, boxGain } from './word.js?v=e3ca9328'; import { POT, ESS } from './loot.js?v=e3ca9328';
+import { Lair, LAIR, makeLair, radOf } from './lair.js?v=e3ca9328'; import { mesh, ss } from './wild.js?v=e3ca9328'; import { lead, dart, healing } from './bfx.js?v=e3ca9328';
+import { ride, lift, nightSide } from './nightlift.js?v=e3ca9328'; import { WAY } from './dun/way.js?v=e3ca9328'; import { GATED } from './dun/night_city.js?v=e3ca9328'; import { church } from './nightchurch.js?v=e3ca9328'; import { court } from './nightcourt.js?v=e3ca9328'; import { inner } from './nightinner.js?v=e3ca9328'; import { throne } from './nightthrone.js?v=e3ca9328'; import { pawnOpts } from './pawn.js?v=e3ca9328';
 const { sin, cos, min, max, hypot, atan2, PI } = Math, R = F.R, V = T.Vector3;
 const ph = (c, s, k, o) => new T.MeshPhongMaterial({ color: c, specular: s, shininess: k, ...o }), L2 = a => a.map(q => new T.Vector2(...q));
 // ---- 掌燈人：披著暗紅斗篷的老守燈人，手上一根長燈杖，燈裡是藍色的火 ----
@@ -57,7 +57,7 @@ let D_ = null; export const bindNight = o => { D_ = o; };
 export function night(d, D) {
   const sc = d.scene, A = { x: 45.8, y: 39, z: 43.7, R: 4.6 };
   // 寶箱：有編號的裝武器，戒指寫在 loot.js 的表裡，其他是金幣和強化石
-  const W = { 4: 'gun9' }, loot = (i, c) => { const p = [c.x, c.y + 0.6, c.z]; if (W[i]) D.api.weapon(W[i]); else if (RINGS[c.kind]) { ringRise(c.kind, ...p, sc); ringGain(c.kind); } else if (ARMD.night[i] && !S.gar.includes(ARMD.night[i])) armGain(ARMD.night[i], ...p, sc); else if (!i) stones(6, ...p); else if (c.kind === 'stone') stones(3, ...p); else { G.drop(c.x, c.y + 1, c.z, 820); if (POT.night.includes(i)) vialGain(...p, sc); if (ESS.night.includes(i)) essGain(...p, sc); } };
+  const W = { 4: 'gun9' }, loot = (i, c) => { const p = [c.x, c.y + 0.6, c.z]; if (W[i]) D.api.weapon(W[i]); else if (RINGS[c.kind]) { ringRise(c.kind, ...p, sc); ringGain(c.kind); } else if (ARMD.night[i] && !S.gar.includes(ARMD.night[i])) armGain(ARMD.night[i], ...p, sc); else if (!i) stones(6, ...p); else if (c.kind === 'stone') stones(3, ...p); else { G.drop(c.x, c.y + 1, c.z, 820); if (POT.night.includes(i)) vialGain(...p, sc); if (ESS.night.includes(i)) essGain(...p, sc); if (boxed('night', i)) boxGain(boxed('night', i), ...p, sc); } };
   // 鑄鐘廠石台上的巨槌、觀星館石座上的星針
   const M = { maul: [147.2, 6.7, 51.4], needle: [63.4, 1.75, -24.6] }, dk = stone(0x59637c), wd = new T.MeshPhongMaterial({ color: 0x4a3324, shininess: 6 }), sh = {};
   { const [x, y, z] = M.maul; mesh(new T.BoxGeometry(1.5, 0.30, 1.7), dk, sc, x, y + 0.15, z); mesh(new T.BoxGeometry(1.3, 0.16, 1.5), stone(0x6b7690), sc, x, y + 0.38, z); for (const e of [-1, 1]) mesh(new T.BoxGeometry(0.22, 0.16, 0.95), wd, sc, x + e * 0.24, y + 0.54, z); }

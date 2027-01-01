@@ -1,12 +1,12 @@
 // 武器系統：近戰招式表、刀光、新槍的彈道、戰技、毒
-import { bagMesh } from './sack.js?v=5f56d1f4'; import { skill as skillK, regen as regenK } from './armor.js?v=5f56d1f4';
-import * as Grip from './grip.js?v=5f56d1f4';
-import * as T from './three.js?v=5f56d1f4';
-import { scene, W, gm, floorY, topY, ray } from './world.js?v=5f56d1f4';
-import { G, S, clamp, damp, store } from './state.js?v=5f56d1f4';
-import { RAW } from './shade.js?v=5f56d1f4';
-import { crescent } from './lune.js?v=5f56d1f4'; import * as F from './fx.js?v=5f56d1f4'; import { sfx } from './audio.js?v=5f56d1f4'; import { cast } from './foes.js?v=5f56d1f4';
-import * as H from './hero.js?v=5f56d1f4'; import { CLIP, FR } from './moves.js?v=5f56d1f4'; import { worn } from './stats.js?v=5f56d1f4'; import { poke } from './poise.js?v=5f56d1f4'; import { rift, impact } from './impact.js?v=5f56d1f4'; import { bricks } from './bricks.js?v=5f56d1f4';
+import { bagMesh } from './sack.js?v=e3ca9328'; import { skill as skillK, regen as regenK } from './armor.js?v=e3ca9328';
+import * as Grip from './grip.js?v=e3ca9328';
+import * as T from './three.js?v=e3ca9328';
+import { scene, W, gm, floorY, topY, ray } from './world.js?v=e3ca9328';
+import { G, S, clamp, damp, store } from './state.js?v=e3ca9328';
+import { RAW } from './shade.js?v=e3ca9328';
+import { crescent } from './lune.js?v=e3ca9328'; import * as F from './fx.js?v=e3ca9328'; import { sfx } from './audio.js?v=e3ca9328'; import { cast } from './foes.js?v=e3ca9328';
+import * as H from './hero.js?v=e3ca9328'; import { CLIP, FR } from './moves.js?v=e3ca9328'; import { worn } from './stats.js?v=e3ca9328'; import { poke } from './poise.js?v=e3ca9328'; import { rift, impact } from './impact.js?v=e3ca9328'; import { bricks } from './bricks.js?v=e3ca9328';
 const { R } = F, V = T.Vector3, WS = 0.74, PS = 1.02, HS = 0.0095, PI2 = Math.PI * 2;
 // ---- 近戰 ----
 // 招式：a 動作（L/R 橫掃、O 劈、U 撩、T 刺、S 旋身、B 槍托）、t 時間、d 傷害、kb 擊退、h 打擊點、w 蓄勢比例、arc 半角
@@ -124,7 +124,7 @@ function joints(p, dt) {
 const TWO = { greatsword: -21, elder: -21, ultra: -30, hammer: -31, coffin: -31, pick: -31, maul: -31, bastion: -31, glaive: -34 }, GW = {}, gM = Grip.mk(), gT = { h: [0, 0, 0], q: [0, 0, 0, 1], lock: 0, m: [0, 1, 0, 0], fl: -0.16 }, gq_ = new T.Quaternion(), gJ = [0, 1].map(() => ({ s: new V(), w: new V(), h: new V(), p: new V(), r: new V() })), gt_ = new V(), g3 = (o, a) => o.set(a[0], a[1], a[2]); let gr = 0, gk = '', sg_ = 0;
 // 砸地型戰技也用雙手下劈（數字是砸到地的時刻）；戰吼、丟火藥桶維持單手
 const SKH = { greatsword: 0.6, elder: 0.6, glaive: 0.6, coffin: 0.56, maul: 0.58, bastion: 0.58, hammer: 0.68 }, skh = mv => H.P.sk && mv.a === 'O' && two() ? SKH[H.P.mh] || 0 : 0, hitAt = mv => { const q = skh(mv); return q ? [q] : hits(mv); };
-const two = () => { const p = H.P, sg = p.sl >= 0 ? p.sk && !SKH[p.mh] : sg_; return !!(TWO[p.mh] || ONE[p.mh]) && !sg && !p.mount && !p.fl && !p.ri && !(p.drink > 0) && !(p.tb > 0) && p.hp > 0; };
+const two = () => { const p = H.P, sg = p.sl >= 0 ? p.sk && !SKH[p.mh] : sg_; return !!(TWO[p.mh] || ONE[p.mh]) && !sg && !p.mount && !p.fl && !p.ri && !(p.drink > 0) && !(p.tb > 0) && !(p.ct > 0) && p.hp > 0; };
 // 大開大合：手在各階段要到的位置（以肩膀為準的身體座標）[蓄力到底, 打中, 揮過頭]
 const OP = {
   ultra: { L: [[-56, 157, 4], [-6, 121, 72], [34, 130, 42]], R: [[22, 157, 42], [-8, 119, 72], [-54, 134, 24]] },
@@ -476,7 +476,7 @@ const d0_ = new V(), d1_ = new V(), d2_ = new V(), d3_ = new V(), d4_ = new V(),
 // 刃口繞著武器自己的軸轉了多少（以前後平面為準）
 const roll = (q, d, e) => { d5_.copy(d); d3_.set(0, -Math.cos(e), Math.sin(e)); d3_.addScaledVector(d5_, -d3_.dot(d5_)).normalize(); d4_.set(0, -1, 0).applyQuaternion(q); return Math.atan2(x_.crossVectors(d3_, d4_).dot(d5_), d3_.dot(d4_)); };
 export function poseHold(wh, arm, dt) {
-  { const p = H.P; p.hold = 0; p.lift = p.lgt = p.snr = p.lnr = 0; if (ret === 1 && wpn === p.mh && !(p.dodge > 0) && !(p.drink > 0) && !(p.tb > 0) && !p.ri && (wt += dt) < 0.03) { p.hold = 1; return flow(wh, arm, key, lam, dt); } }
+  { const p = H.P; p.hold = 0; p.lift = p.lgt = p.snr = p.lnr = 0; if (ret === 1 && wpn === p.mh && !(p.dodge > 0) && !(p.drink > 0) && !(p.tb > 0) && !(p.ct > 0) && !p.ri && (wt += dt) < 0.03) { p.hold = 1; return flow(wh, arm, key, lam, dt); } }
   const p = H.P, w = MW[p.mh], h = HOLD[p.mh] || HOLD.longsword, SH = h.sh && shoulder(p, dt), s = w.s || PS, sp = p.sp || 0, K = r => 1 - Math.exp(-r * dt), mvn = Math.min(1, sp / 5) * (p.ground ? 1 : 0.3), sw = Math.sin(p.ph) * mvn, br = Math.sin(W.t * 1.7) * (1 - mvn), bob = Math.sin(p.ph * 2) * 1.2 * mvn + Math.sin(W.t * 1.7) * 0.7 * (1 - mvn), free = p.mount || p.fl;
   run_ += (clamp((sp - 3.5) / 3, 0, 1) * (free || p.lk && !p.running ? 0 : 1) - run_) * K(7); const L = (h.z - h.g) * s, R_ = RUN[p.mh] || RUN.longsword, az = SH ? 0 : h.a + run_ * (R_[0] - h.a), cy = Math.cos(p.yaw), sy = Math.sin(p.yaw);
   if (SH) v_.set(-34, 140 + bob + br * 0.8, 37 + sw * 1.2); else { const mo = p.mount ? 1 : 0, th = mo * 0.35 + (-0.16 + br * 0.02) * (1 - run_) + R_[2] * run_ - sw * (0.20 - 0.02 * run_), fx = (1.02 + 0.05 * br + 0.16 * Math.max(0, -sw)) * (1 - run_) + (R_[3] + 0.20 - sw * 0.02) * run_ + mo * 0.75; U_.set(-0.22 - mo * 0.5, -Math.cos(th), Math.sin(th)).normalize(); L_.set(-0.09, -Math.cos(th + fx), Math.sin(th + fx)).normalize(); fk(0, U_, L_, v_, rh_); v_.y += bob; } if (h.sh) { if (shP !== SH) { shP = SH; shK = 0; } shK = Math.min(1, shK + dt / 0.55); } const kk = h.sh && !ret ? 3 + 14 * shK * shK : 17; if (still) hs.lerp(v_, K(kk)); else hs.copy(v_);
@@ -519,9 +519,9 @@ export const setBarrel = q => { barrel = q; };
 // ---- 命中 ----
 let quiet = 0; export const charge = v => { if (!quiet) H.P.en = Math.min(H.P.men, H.P.en + v * regenK('en')); };
 const sk = f => { quiet++; try { return f(); } finally { quiet--; } }, qhit = (...a) => sk(() => H.hit(...a));
-const dy = e => W.dun ? Math.abs(e.y - H.P.y) < 3 : (e.air || 0) < 4, big = e => e.dragon || e.t?.king || e.t?.elite, live = e => !e.dead && e.st !== 'sleep' && e.st !== 'spawn';
+const dy = e => W.dun ? Math.abs(e.y - H.P.y) < 3 : (e.air || 0) < 4, big = e => e.dragon || e.t?.king || e.t?.elite; export const live = e => !e.dead && e.st !== 'sleep' && e.st !== 'spawn';
 export const stun = (e, t) => { if (e.dead || big(e) || !live(e)) return; e.cancel?.(0); e.st = 'stun'; e.k = t; };
-const around = (x, z, r, f, y = null) => { for (const e of [...G.en]) { if (!live(e) || (y === null ? !dy(e) : Math.abs(e.y - y) > 3.5 + (e.dragon ? 9 : 0))) continue; const dx = e.x - x, dz = e.z - z, l = Math.hypot(dx, dz); if (l < r + e.r) f(e, l, { x: dx / (l || 1), z: dz / (l || 1) }); } };
+export const around = (x, z, r, f, y = null) => { for (const e of [...G.en]) { if (!live(e) || (y === null ? !dy(e) : Math.abs(e.y - y) > 3.5 + (e.dragon ? 9 : 0))) continue; const dx = e.x - x, dz = e.z - z, l = Math.hypot(dx, dz); if (l < r + e.r) f(e, l, { x: dx / (l || 1), z: dz / (l || 1) }); } };
 const near = (r, no) => { const k = H.P.lk; if (k && !no && live(k) && Math.hypot(k.x - H.P.x, k.z - H.P.z) < r + k.r) return k; let b = null, bs = 1e9; around(H.P.x, H.P.z, r, (e, l) => { const s = l + (no?.get(e) || 0) * 9 - (big(e) ? 1 : 0); if (s < bs) { bs = s; b = e; } }); return b; };
 const poison = new Map(); export function venom(e, t, d) { const q = poison.get(e) || { t: 0, k: 0, d }; q.t = Math.max(q.t, t); q.d = Math.max(q.d, d); poison.set(e, q); }
 // 揮中：i 是這一招的第幾次打擊
@@ -561,7 +561,7 @@ export function wave(o) {
     for (const e of [...G.en]) if (live(e) && !hs.has(e) && Math.abs((e.dragon ? q.y : e.y) - q.y) < 3 && Math.hypot(e.x - q.x, e.z - q.z) < e.r + o.r) { hs.add(e); f(e, o.d * H.atk() * gk, { x: q.x, y: q.y + 1.2, z: q.z }, o.dir, false, o.kb); if (o.ice && !e.dragon) e.frost = o.ice; if (o.leech) { mend(o.leech); blood({ x: e.x, y: e.y + 1, z: e.z }); } } return q.t < o.l && !gone; } });
 }
 // ---- 新槍 ----
-function lob(p0, to, v, g, o) { // 拋物線彈：撞到就呼叫 o.hit
+export function lob(p0, to, v, g, o) { // 拋物線彈：撞到就呼叫 o.hit
   const hd = Math.hypot(to.x - p0.x, to.z - p0.z), t = Math.max(0.12, hd / v), q = { p: p0.clone(), v: new V((to.x - p0.x) / t, clamp((to.y - p0.y) / t, -30, 24) + g * t / 2, (to.z - p0.z) / t), t: 0 }; G.shots.push({ up(dt) { q.t += dt; const L = q.v.length() * dt, d = q.v.clone().normalize(), far = ray(q.p, d, L + 0.3, 0.3), h = cast(q.p, d, Math.min(far, L + 0.3), o.r || 0.25)[0]; if (h || far < L + 0.1 || q.t > 3.5) { o.hit(q.p.clone().addScaledVector(d, h ? h.t : Math.min(far, L)), h?.e); return false; } q.p.addScaledVector(d, L); q.v.y -= g * dt; o.draw(q.p, d); return true; } });
 }
 const VC = [0.45, 1, 0.12], VC2 = [0.10, 0.5, 0.04];
@@ -594,7 +594,7 @@ export const SHOT = {
 // ---- 戰技 ----
 const face = () => { const a = H.cam.yaw; return new V(Math.sin(a), 0, Math.cos(a)); };
 const seq = (n, gap, f, end) => { let i = 0, t = 0; G.shots.push({ up(dt) { t -= dt; while (t <= 0 && i < n) { t += gap; f(i++); } if (i >= n) { end?.(); return false; } return H.P.hp > 0; } }); };
-const sees = (a, b, e) => { const v = b.clone().sub(a), l = v.length(); return ray(a, v.divideScalar(l || 1), l) > l - (e?.r || 0.5) - 1; };
+export const sees = (a, b, e) => { const v = b.clone().sub(a), l = v.length(); return ray(a, v.divideScalar(l || 1), l) > l - (e?.r || 0.5) - 1; };
 const eye = () => new V(H.P.x, H.P.y + 1.8, H.P.z);
 function targets(max, cone, n) { const d = H.camDir(), o = eye(), L = []; for (const e of G.en) { if (!live(e)) continue; const v = e.aim.clone().sub(o), l = v.length(); if (l > max + e.r) continue; const a = Math.acos(clamp(v.dot(d) / l, -1, 1)); if (a > cone + e.r / l || !sees(o, e.aim, e)) continue; L.push([a * 12 + l * 0.05, e]); } return L.sort((a, b) => a[0] - b[0]).slice(0, n).map(q => q[1]); }
 // 守墓指環：戰技傷害加 8%
@@ -651,7 +651,7 @@ G.parry = src => { const p = H.P, A = p.parA; p.par = 0; p.parA = null; p.inv = 
 function act(mv) { return H.begin(mv, mel(), 1); }
 // ---- 獄中火藥包：左手丟出去，落地後炸開 ----
 export function bomb() {
-  const p = H.P; if (!(S.fb > 0) || p.hp <= 0 || p.tb > 0 || p.sl >= 0 || p.dodge > 0 || p.drink > 0 || p.mount || p.fl || p.skg || p.skv || W.dun?.lad) return;
+  const p = H.P; if (!(S.fb > 0) || p.hp <= 0 || p.tb > 0 || p.sl >= 0 || p.dodge > 0 || p.drink > 0 || p.ct > 0 || p.mount || p.fl || p.skg || p.skv || W.dun?.lad) return;
   const d = H.camDir().setY(0).normalize(); let e = p.lk && live(p.lk) && Math.hypot(p.lk.x - p.x, p.lk.z - p.z) < 16 + p.lk.r ? p.lk : null; if (!e) { let bs = 1e9; around(p.x, p.z, 14, (o, l, v) => { const c = v.x * d.x + v.z * d.z; if (c < 0.6) return; const s = l * (1.6 - c); if (s < bs) { bs = s; e = o; } }); }
   p.tb = H.TT; p.rl = 0; p.want = 0; S.fb--; store(); const g = bagMesh(), A = H.atk(1), h = new V(); let ya = e ? Math.atan2(e.x - p.x, e.z - p.z) : Math.atan2(d.x, d.z); p.tya = ya; let t = 0, a = null, T_ = 0, vy = 0, x1, y1, z1; G.scn.add(g); sfx('fuse');
   const spark = q => { F.glow.add({ x: q.x + R(-0.03, 0.03), y: q.y + 0.24, z: q.z + R(-0.03, 0.03), vy: R(0.5, 1.8), vx: R(-0.8, 0.8), vz: R(-0.8, 0.8), s: R(0.04, 0.1), l: 0.25, c: [1, 0.75, 0.3], g: 4 }); };
@@ -663,9 +663,9 @@ export function bomb() {
     const s = t - H.TR, u = Math.min(s, T_), k = u / T_; q.set(a.x + (x1 - a.x) * k, a.y + vy * u - 10 * u * u, a.z + (z1 - a.z) * k); if (s < T_) g.rotation.set(0.6 + s * 9, ya, s * 3); else { g.rotation.set(1.3, ya, 0); g.scale.setScalar(1 + 0.1 * Math.sin(s * 55)); } spark(q); if (s < T_ + 0.22) return true;
     g.removeFromParent(); const y = y1 - 0.15; F.boom(q.x, y, q.z, 3, true); F.shatter(q.x, y, q.z, 0.6, 16, [[0.36, 0.25, 0.15], [0.3, 0.28, 0.26]], 1.4); F.puff(q.x, y + 0.3, q.z, 12, { s: 1.5, v: 5, c: [0.32, 0.29, 0.27] }); sfx('boom', q.x, q.z); G.shake = Math.max(G.shake, 0.7); around(q.x, q.z, 3.4, (o, l, d) => { qhit(o, 72 * A * (1 - 0.35 * l / (3.4 + o.r)), o.aim, d, l < 1.6, 6); stun(o, 0.9); }, y); return false; } });
 }
-export const price = q => Math.round(q.c * (worn('mirage') ? 0.8 : 1) * skillK());
+export const price = q => H.P.mt.source > 0 ? 0 : Math.round(q.c * (worn('mirage') ? 0.8 : 1) * skillK());
 export function skill() {
-  const p = H.P, gun = !p.mh, id = p.mh || p.wi, q = SK[id]; if (!q || p.hp <= 0 || p.dodge > 0 || p.drink > 0 || p.mount || p.skg || p.sk && p.sl >= 0) return; const C = price(q); if (p.en < C) { sfx('no'); G.toast(p.men < C ? `法力上限不夠（要 ${C}）。到營火提升法力` : `能量不足（${Math.floor(p.en)}／${C}）`); return; } if (!gun && (!p.ground || W.dun?.lad)) return; if (gun && (W.dun?.lad || p.sl >= 0)) return;
+  const p = H.P, gun = !p.mh, id = p.mh || p.wi, q = SK[id]; if (!q || p.hp <= 0 || p.dodge > 0 || p.drink > 0 || p.ct > 0 || p.mount || p.skg || p.sk && p.sl >= 0) return; const C = price(q); if (p.en < C) { sfx('no'); G.toast(p.men < C ? `法力上限不夠（要 ${C}）。到營火提升法力` : `能量不足（${Math.floor(p.en)}／${C}）`); return; } if (!gun && (!p.ground || W.dun?.lad)) return; if (gun && (W.dun?.lad || p.sl >= 0)) return;
   if (gun) { p.rl = 0; p.skg = { q, t: 0, id }; p.face = 1.8; p.en -= C; } else { p.en -= C; aimNear(); cry(q); q.f(H.atk() * GR()); }
 }
 const cry = q => { F.num(H.P.x, H.P.y + 2.7, H.P.z, q.n, 'skill'); };

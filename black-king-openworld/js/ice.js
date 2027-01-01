@@ -1,12 +1,12 @@
 // 王城下水道最深處的結冰密室：冰柱、冰棱、寒氣、拔劍、守衛
-import * as T from './three.js?v=5f56d1f4';
-import { gm, lam } from './world.js?v=5f56d1f4';
-import { G, S, clamp } from './state.js?v=5f56d1f4';
-import * as F from './fx.js?v=5f56d1f4';
-import * as H from './hero.js?v=5f56d1f4';
-import { olMesh } from './foes.js?v=5f56d1f4';
-import { gain } from './kit.js?v=5f56d1f4';
-import { sfx } from './audio.js?v=5f56d1f4';
+import * as T from './three.js?v=e3ca9328';
+import { gm, lam } from './world.js?v=e3ca9328';
+import { G, S, clamp } from './state.js?v=e3ca9328';
+import * as F from './fx.js?v=e3ca9328';
+import * as H from './hero.js?v=e3ca9328';
+import { olMesh } from './foes.js?v=e3ca9328';
+import { gain } from './kit.js?v=e3ca9328';
+import { sfx } from './audio.js?v=e3ca9328';
 const { P } = H, V = T.Vector3, { R } = F, UP = new V(0, 1, 0);
 const NOISE = 'float ih(vec3 p){p=fract(p*.3183+vec3(.1,.2,.3));p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}vec2 i2(vec2 p){return fract(sin(vec2(dot(p,vec2(127.1,311.7)),dot(p,vec2(269.5,183.3))))*43758.5453);}float vo(vec2 x){vec2 n=floor(x),f=fract(x),mr=vec2(0.);float md=8.;for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 g=vec2(i,j),r=g+i2(n+g)-f;float d=dot(r,r);if(d<md){md=d;mr=r;}}md=8.;for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 g=vec2(i,j),r=g+i2(n+g)-f;if(dot(mr-r,mr-r)>1e-5)md=min(md,dot(.5*(mr+r),normalize(r-mr)));}return md;}float in3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(ih(i),ih(i+vec3(1,0,0)),f.x),mix(ih(i+vec3(0,1,0)),ih(i+vec3(1,1,0)),f.x),f.y),mix(mix(ih(i+vec3(0,0,1)),ih(i+vec3(1,0,1)),f.x),mix(ih(i+vec3(0,1,1)),ih(i+vec3(1,1,1)),f.x),f.y),f.z);}';
 const T0 = { value: 0 };

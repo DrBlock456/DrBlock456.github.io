@@ -1,8 +1,8 @@
 // 沉沒的棋墓：東北灰島的地底大墓（連同風車高崖的地窖，都在這一個場景裡）
-import * as T from '../three.js?v=5f56d1f4';
-import { wayClear, wayFloor, wayMesh } from './way.js?v=5f56d1f4';
-import { ROOM, SLOPE, NICHE, ND, HOLE, PLAT, STAIR, BOARD, CAR, FOE, BOSS, FIRE as FIRE0, CHEST, LIFT, START, DOCK, TORCH, COL as COL0, IDOL, TOMB, LUST, AXEAT, CELL, TRAP } from './tomb_level.js?v=5f56d1f4';
-import { soft as glowTex } from '../soft.js?v=5f56d1f4'; import { makeChest, OPEN } from '../chest.js?v=5f56d1f4'; import { RAW } from '../shade.js?v=5f56d1f4'; import { G, S as SAVE } from '../state.js?v=5f56d1f4'; import { sfx, rumble } from '../audio.js?v=5f56d1f4'; import * as F from '../fx.js?v=5f56d1f4';
+import * as T from '../three.js?v=e3ca9328';
+import { wayClear, wayFloor, wayMesh } from './way.js?v=e3ca9328';
+import { ROOM, SLOPE, NICHE, ND, HOLE, PLAT, STAIR, BOARD, CAR, FOE, BOSS, FIRE as FIRE0, CHEST, LIFT, START, DOCK, TORCH, COL as COL0, IDOL, TOMB, LUST, AXEAT, CELL, TRAP } from './tomb_level.js?v=e3ca9328';
+import { soft as glowTex } from '../soft.js?v=e3ca9328'; import { makeChest, OPEN } from '../chest.js?v=e3ca9328'; import { RAW } from '../shade.js?v=e3ca9328'; import { G, S as SAVE } from '../state.js?v=e3ca9328'; import { sfx, rumble } from '../audio.js?v=e3ca9328'; import * as F from '../fx.js?v=e3ca9328';
 const V = T.Vector3, { sin, cos, abs, min, max, hypot, PI, floor, atan2, exp, sign } = Math;
 const clamp = (v, a, b) => max(a, min(b, v)), lerp = (a, b, k) => a + (b - a) * k, sm = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 export default function (H) {
@@ -176,7 +176,7 @@ float a=rn(wp.xz*.06),b=rn(wp.xz*.6),c=rn(wp.xz*4.);vec3 gr=mix(vec3(.20,.21,.16
 float pz=wp.z,px=wp.x;float d1=abs(px+sin(pz*.05)*5.)+(pz<56.?99.:0.)+max(0.,pz-118.)*.5;float d2=length(vec2(max(0.,abs(px-62.)-62.),pz-86.-sin(px*.06)*5.));float d3=length(vec2(max(0.,max(8.-pz,pz-86.)),px-121.));float d4=abs(px*.73+(pz-86.)*.68)+((px>2.||px<-62.)?99.:0.);float d=min(min(d1,d2),min(d3,d4))+b*1.6-.8;k=mix(k,vec3(.40,.385,.34)*(.8+.3*c),1.-smoothstep(1.6,3.2,d));diffuseColor.rgb=k*(.85+.3*c);`); }; const q = land_ = new T.Mesh(g, M); q.receiveShadow = true; scene.add(q); }
 // 水：海與地底黑水
 const waterM = new T.ShaderMaterial({ uniforms: { ...U, c: { value: new T.Color(0x0b1416) }, h: { value: new T.Color(0x55666a) }, fc: { value: scene.fog.color }, fd: { value: .01 } }, vertexShader: 'varying vec3 w;void main(){w=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}', fragmentShader: `varying vec3 w;uniform float t,fd;uniform vec3 c,h,fc,eye;${NOISE}void main(){vec2 p=w.xz*.22;float a=rn(p+vec2(t*.12,t*.07)),b=rn(p*2.3-vec2(t*.1,-t*.14)),e=.12;vec3 n=normalize(vec3((rn(p+vec2(e+t*.12,t*.07))-a)*1.1+(b-.5)*.25,1.,(rn(p+vec2(t*.12,e+t*.07))-a)*1.1+(a-.5)*.2));vec3 v=normalize(eye-w);float f=pow(1.-max(0.,dot(n,v)),3.);vec3 k=mix(c,h,f*.8+.10*smoothstep(.62,.9,a*b*2.));float d=distance(eye,w);k=mix(fc,k,exp(-fd*fd*d*d));gl_FragColor=vec4(k,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}` });
-const sea = new T.Mesh(new T.CircleGeometry(900, 40).rotateX(-PI / 2), waterM.clone()); sea.material.uniforms.eye = U.eye; sea.material.uniforms.t = U.t; sea.material.uniforms.fc.value = scene.fog.color; sea.material.uniforms.c.value.set(0x24302f); sea.material.uniforms.h.value.set(0xa3afb0); sea.position.set(50, -1.1, 60); scene.add(sea);
+const sea = new T.Mesh(new T.CircleGeometry(900, 40).rotateX(-PI / 2), waterM.clone()); sea.material.uniforms.eye = U.eye; sea.material.uniforms.t = U.t; sea.material.fragmentShader = sea.material.fragmentShader.replace('void main(){', 'void main(){if(abs(w.x)<14.&&w.z<48.&&w.z>-8.)discard;'); /* 墓裡的斜坡比海面低，室內這一段不畫海 */ sea.material.uniforms.fc.value = scene.fog.color; sea.material.uniforms.c.value.set(0x24302f); sea.material.uniforms.h.value.set(0xa3afb0); sea.position.set(50, -1.1, 60); scene.add(sea);
 const pool = new T.Mesh(new T.PlaneGeometry(80, 80).rotateX(-PI / 2), waterM); waterM.uniforms.eye = U.eye; waterM.uniforms.t = U.t; pool.position.set(124, BOARD.water, -128); scene.add(pool);
 // ---- 火 ----
 const soft = glowTex([[0, 1], [.25, .55], [.6, .14], [1, 0]]);

@@ -1,13 +1,13 @@
 // 各關卡專屬的內容：出入口、謎題、結尾
-import * as T from './three.js?v=5f56d1f4';
-import { gm, lam } from './world.js?v=5f56d1f4';
-import { G, S, clamp } from './state.js?v=5f56d1f4';
-import * as F from './fx.js?v=5f56d1f4';
-import { P } from './hero.js?v=5f56d1f4';
-import { sfx } from './audio.js?v=5f56d1f4';
-import { iceRoom } from './ice.js?v=5f56d1f4';
-import { night, nightDuct } from './nightx.js?v=5f56d1f4';
-import * as Rite from './rite.js?v=5f56d1f4'; import { makeGuard, GUARD } from './elite.js?v=5f56d1f4'; import { makeLair, LAIR } from './lair.js?v=5f56d1f4'; import { RINGS } from './stats.js?v=5f56d1f4'; import { stones, ringRise, ringGain } from './trove.js?v=5f56d1f4';
+import * as T from './three.js?v=e3ca9328';
+import { gm, lam } from './world.js?v=e3ca9328';
+import { G, S, clamp } from './state.js?v=e3ca9328';
+import * as F from './fx.js?v=e3ca9328';
+import { P } from './hero.js?v=e3ca9328';
+import { sfx } from './audio.js?v=e3ca9328';
+import { iceRoom } from './ice.js?v=e3ca9328';
+import { night, nightDuct } from './nightx.js?v=e3ca9328';
+import * as Rite from './rite.js?v=e3ca9328'; import { makeGuard, GUARD } from './elite.js?v=e3ca9328'; import { makeLair, LAIR } from './lair.js?v=e3ca9328'; import { RINGS } from './stats.js?v=e3ca9328'; import { stones, ringRise, ringGain } from './trove.js?v=e3ca9328';
 export const EXTRA = {};
 // ---- 腐木棋寨：小卒升變 ----
 // 五個毒池排成一列，石卒從東邊往西走。三道水閘各自牽動幾個池；池號從石卒那頭數起
@@ -122,21 +122,21 @@ EXTRA.vault = (d, D) => {
     }
   };
 };
-// ---- 三座小型地牢：走進圓廳，霧門升起；頭目倒下以後有近路回洞口。盡頭的彎月石門要多花一把黑夜鑰匙 ----
+// ---- 三座小型地牢：走進圓廳，霧門升起；頭目倒下以後鐵柵升起，走近路就能回到前段。盡頭的彎月石門要多花一把黑夜鑰匙 ----
 const DEN = {
-  mine: { a: Math.PI / 2, lost: [31, -26, -82.6], out: '坐礦車回到洞口', back: '廢棄礦坑　入口', loot: { 3: 'pick' } },
-  sluice: { a: 0, lost: [30, -8, -104.6], out: '順著水流出去', back: '淹水的水道　入口' },
-  crypt: { a: -Math.PI / 2, lost: [60, -13, -106], out: '點亮石燈，走回地面', back: '白棋墓穴　入口' }
+  mine: { a: Math.PI / 2, lost: [31, -26, -82.6], loot: { 3: 'pick' } },
+  sluice: { a: 0, lost: [30, -8, -104.6] },
+  crypt: { a: -Math.PI / 2, lost: [60, -13, -106] }
 };
 for (const k in DEN) EXTRA[k] = (d, D) => {
-  const q = DEN[k], A = d.Lv.arena, id = 'l' + k, m = d.moon, X = d.K.exit; if (S.pz[id]) m.raise(1);
-  const won = (_, x, y, z) => { S.wild[id] = 1; S.kills++; G.drop(x, y + 1, z, LAIR[k].g); d.doors(false); D.api.store(); D.api.area(LAIR[k].n + '　倒下'); sfx('win'); };
+  const q = DEN[k], A = d.Lv.arena, id = 'l' + k, m = d.moon; if (S.pz[id]) m.raise(1); if (S.wild[id]) d.grate.raise(1);
+  const won = (_, x, y, z) => { S.wild[id] = 1; S.kills++; G.drop(x, y + 1, z, LAIR[k].g); d.doors(false); D.api.store(); D.api.area(LAIR[k].n + '　倒下'); sfx('win'); setTimeout(() => d.grate.raise(), 1400); };
   const [lx, ly, lz] = q.lost, h = d.under(lx, ly, lz)[0], e = S.wild[id] ? null : makeLair(k, A, d.scene, won, { a: q.a, toss: d.toss, lost: { x: lx, y: h > -900 ? h : ly, z: lz } }); if (e) { e.g.visible = true; e.pose(0); }
   const door = () => { if (!(S.key > 0)) { sfx('no'); return G.toast('門上刻著彎月，中間有一個鎖孔。需要「黑夜鑰匙」'); } S.key--; S.pz[id] = 1; D.api.store(); G.toast(`用掉一把黑夜鑰匙（剩 ${S.key} 把）`); m.raise(); };
   return {
     boss: e,
     ...(q.loot ? { loot(i, c) { const p = [c.x, c.y + 0.6, c.z]; if (q.loot[i]) D.api.weapon(q.loot[i]); else if (c.kind === 'stone') stones(2, ...p); else G.drop(c.x, c.y + 1, c.z, 340); } } : {}),
-    opts(add) { if (!m.open) add(m.x + m.f[0] * 1.1, m.y, m.z + m.f[1] * 1.1, 2.2, S.key > 0 ? '使用黑夜鑰匙' : '查看石門', door); if (S.wild[id] && X) add(X[0], X[1], X[2], 2.6, q.out, () => D.api.home([0, 0.1, -4, 0], q.back)); },
+    opts(add) { if (!m.open) add(m.x + m.f[0] * 1.1, m.y, m.z + m.f[1] * 1.1, 2.2, S.key > 0 ? '使用黑夜鑰匙' : '查看石門', door); },
     step() { const on = G.boss?.on && G.boss.lair; d.doors(!!on && P.hp > 0); if (e && !e.dead) { if (!G.en.includes(e)) G.en.push(e); if (!G.boss && P.hp > 0 && G.mode === 'play' && !P.fl && Math.abs(P.y - A.y) < 3 && e.far(P.x, P.z) < A.R - 1.4) e.start(); } }
   };
 };

@@ -26,7 +26,7 @@ export const CEL = [-337.5, 25.3, -43.5]; const cw = (x, y, z) => [CEL[0] + x + 
 // 灰島：關卡座標加上 (x, z) 就是世界座標；ring 小於 1 是島上，外面是海
 export const ISL = { x: 495, z: -715, cx: 545, cz: -655, top: 62, ring: (x, z) => Math.hypot((x - 545) / 150, (z + 655) / 125) };
 PIT.tomb = { door: 1, at: [540, -650, 0], OY: 0, TURN: 0, toW: (x, y, z) => x < -200 ? cw(x, y, z) : [Math.min(630, ISL.x + x), y, Math.max(-772, ISL.z + z)], toL: (x, y, z) => x < 200 ? cl(x, y, z) : [x - ISL.x, y, z - ISL.z],
-  MOUTH: [{ k: 'cellar', n: '風車地窖', x: CEL[0], z: CEL[2], y: CEL[1], ix: 0, iz: -1, far: 34, hw: 1.4, hh: 3.3, T: { TURN: 0, toW: cw, toL: cl } }] };
+  MOUTH: [{ k: 'cellar', n: '風車地窖', x: CEL[0], z: CEL[2], y: CEL[1], ix: 0, iz: -1, far: 34, hw: 1.4, hh: 3.3, up: 0.3, T: { TURN: 0, toW: cw, toL: cl } }] };
 // 彎月寶庫：五座土丘，各通往一間圓廳。五間都在同一個場景裡，沿著 x 每隔 200 公尺一間
 export const VAULT = [[212, -48, 13.3], [532, 60, 6.6], [504, -203, 9.9], [-446, -333, 9.6], [-138, -612, 81.5]], VX_ = 200;
 { const T_ = VAULT.map(([x, z, y], i) => ({ TURN: 0, toW: (a, b, c) => [x + a - i * VX_, y + b, z + c], toL: (a, b, c) => [a - x + i * VX_, b - y, c - z] })), at = x => T_[Math.min(4, Math.max(0, Math.round(x / VX_)))]; let bi = 0;
@@ -34,7 +34,7 @@ export const VAULT = [[212, -48, 13.3], [532, 60, 6.6], [504, -203, 9.9], [-446,
     MOUTH: VAULT.map(([x, z, y], i) => ({ k: 'vault' + i, n: '彎月寶庫', x, z, y, ix: 0, iz: -1, far: 40, hw: 1.4, hh: 3.3, T: T_[i] })) }; }
 // 三座小型地牢：廢棄礦坑（風車丘北面的岩壁，朝南進）、淹水的水道（河岸，朝北進）、白棋墓穴（高原南坡，朝北進）
 export const NOOK = { mine: [-364, -103, 13.6, 1, '廢棄礦坑'], sluice: [-434, -190, 3.4, -1, '淹水的水道'], crypt: [-226, -497, 80.6, -1, '白棋墓穴'] };
-for (const k in NOOK) { const [x, z, y, d, n] = NOOK[k], T = { TURN: d > 0 ? Math.PI : 0, toW: (a, b, c) => [x - d * a, y + b, z - d * c], toL: (a, b, c) => [-d * (a - x), b - y, -d * (c - z)] }; PIT[k] = { door: 1, at: [x, z, 0], OY: 0, ...T, MOUTH: [{ k, n, x, z, y, ix: 0, iz: d, far: 34, hw: 1.5, hh: 3.3, T }] }; }
+for (const k in NOOK) { const [x, z, y, d, n] = NOOK[k], T = { TURN: d > 0 ? Math.PI : 0, toW: (a, b, c) => [x - d * a, y + b, z - d * c], toL: (a, b, c) => [-d * (a - x), b - y, -d * (c - z)] }; PIT[k] = { door: 1, at: [x, z, 0], OY: 0, ...T, MOUTH: [{ k, n, x, z, y, ix: 0, iz: d, far: 34, hw: 1.5, hh: 3.3, por: k === 'mine' ? 2.8 : 0, T }] }; }
 // 永夜之都：在地底深處，沒有洞口相連，坐古老的升降機過去。at 是升降機在地面的位置
 export const LFT = { on: 0, y: 0, deep: 0, n: null }; // 古老的升降機：石盤現在的高度、有多深
 export const NIGHT = [60, -14]; PIT.night = { door: 1, at: [NIGHT[0], NIGHT[1], 0], OY: 0, TURN: 0, toW: (x, y, z) => [NIGHT[0] + x * 0.3, y, NIGHT[1] + z * 0.3], toL: (x, y, z) => [(x - NIGHT[0]) / 0.3, y, (z - NIGHT[1]) / 0.3], MOUTH: [] };

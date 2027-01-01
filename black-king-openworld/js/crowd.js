@@ -1,6 +1,6 @@
 // 讓怪變密集：地城照原本的配置，在每隻怪附近多站一兩隻（原本的怪位置不變，小頭目和精英不補；腐木棋寨本來就擠，不補）
-import * as T from './three.js?v=5f56d1f4';
-import { CRUSH as GC, DROP as GD } from './dun/gear_level.js?v=5f56d1f4'; import { DROP as CD, GATE as CG } from './dun/castle_level.js?v=5f56d1f4'; import { GATE as PG } from './dun/prison_level.js?v=5f56d1f4'; import { GATE as MG } from './dun/mirror_level.js?v=5f56d1f4';
+import * as T from './three.js?v=e3ca9328';
+import { CRUSH as GC, DROP as GD } from './dun/gear_level.js?v=e3ca9328'; import { DROP as CD, GATE as CG } from './dun/castle_level.js?v=e3ca9328'; import { GATE as PG } from './dun/prison_level.js?v=e3ca9328'; import { GATE as MG } from './dun/mirror_level.js?v=e3ca9328';
 const { hypot, abs, sin, cos, PI, floor } = Math, none = () => 0;
 // n：每隻怪平均多幾隻　to：補什麼（沒寫就補同一種，空的不補；p k a 是原本的白兵、騎士、毒箭兵）
 const HOW = {

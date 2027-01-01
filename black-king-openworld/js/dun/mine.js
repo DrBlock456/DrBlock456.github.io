@@ -1,16 +1,17 @@
 // 廢棄礦坑：木架坑道 → 裝礦大廳 → 軌道坑道 → 大豎井的盤旋木棧道 → 礦晶洞 → 工頭的礦場
-import { Cave, hall, level, rocks, BLK, BRK, SMO, WOD, IRN, RCK } from './kit.js?v=5f56d1f4';
-import { props, WD, WARM, IRC } from './props.js?v=5f56d1f4';
-import nook from './nook.js?v=5f56d1f4';
+import { Cave, hall, level, rocks, BLK, BRK, SMO, WOD, IRN, RCK } from './kit.js?v=e3ca9328';
+import { props, WD, WARM, IRC } from './props.js?v=e3ca9328';
+import nook from './nook.js?v=e3ca9328';
 const { sin, cos, abs, min, max, hypot, PI, atan2 } = Math;
 export const SH = { x: 50, z: -52, r: 12.6, rm: 10.1, w: 1.5, a: -1.107, y0: -5, y1: -25, L: 80 }, ARENA = { x: 12, z: -80, y: -27, R: 14.4 };
 // 棧道高度：平台和斜坡輪流；中間斷了一截，要跳過去
 const FLAT = [[0, 4], [20, 25], [42, 47], [62, 66]], GAP = [44.2, 46.1], run = s => { let f = 0; for (const [a, b] of FLAT) f += max(0, min(s, b) - a); return s - f; }, TOT = run(SH.L); export const hy = s => SH.y0 + (SH.y1 - SH.y0) * run(s) / TOT, sp = (s, r = SH.rm) => { const a = SH.a + s / SH.rm; return [SH.x + sin(a) * r, hy(s), SH.z + cos(a) * r, a]; };
+const UP = [[3.2, -27, -69.6], [-1.6, -26.9, -65.6], [-9, -24, -59], [-9.6, -19.4, -46.5], [6, -14.6, -44], [18, -10, -51], [9.5, -6, -42.5], [-4.6, -2, -33.5]], GT = (i, t) => { const a = UP[i], b = UP[i + 1], f = j => a[j] + (b[j] - a[j]) * t; return { x: f(0), y: f(1) - .25, z: f(2), ry: atan2(b[0] - a[0], b[2] - a[2]), w: 2.7, s: 4.7 }; };
 const L = level(31, function* (K) {
   const { R, rnd, pick } = K, Q = props(K), c = K.cave = new Cave(-16, -31, -100, 66, 10, 4, .6), mo = [];
   const adit = hall('z', -4.4, 3.4, 0, 1.5, 2.95, 0, { k: 0, vis: .02 }), door = hall('x', -9, -1.6, -80, 1.35, 3.3, -27, { k: 0 }), vault = hall('x', -17.5, -8, -80, 3.3, 2.6, -27, { k: .8 }); K.prims.push(adit, door, vault);
   c.tube([0, 0, -3], [0, -1.6, -18], 1.75, 3.1, .5); yield; c.room(0, -2, -27, 10, 9, 7.2); c.tube([8, -2, -27.5], [20, -3, -30], 2.3, 3.7, .8); c.tube([20, -3, -30], [30, -4, -38], 2.2, 3.7, .8); c.tube([30, -4, -38], [40.5, -5, -47.2], 2.2, 3.8, .8); yield;
-  c.tube([21, -3, -30], [22, -3, -21], 1.6, 3, .7); c.room(22.5, -3, -18.5, 4.4, 3.8, 4, .9); c.pit(SH.x, SH.z, SH.r, SH.y1, 1.5, 1.2); yield; c.tube([50, -25, -62], [46, -26, -76], 2, 3.6, .8); c.room(43, -26, -82, 7.4, 6.6, 6.2); c.tube([38, -26, -83], [25, -27, -82], 2.1, 3.9, .8); yield; c.room(12, -27, -80, 16.6, 16.6, 11.5, 1.4); yield;
+  c.tube([21, -3, -30], [22, -3, -21], 1.6, 3, .7); c.room(22.5, -3, -18.5, 4.4, 3.8, 4, .9); c.pit(SH.x, SH.z, SH.r, SH.y1, 1.5, 1.2); yield; c.tube([50, -25, -62], [46, -26, -76], 2, 3.6, .8); c.room(43, -26, -82, 7.4, 6.6, 6.2); c.tube([38, -26, -83], [25, -27, -82], 2.1, 3.9, .8); yield; c.room(12, -27, -80, 16.6, 16.6, 11.5, 1.4); yield; c.path(UP, 2.05, 4.2, .6); yield; /* 近路：從礦場繞上去，回到裝礦大廳 */
   c.eat = (x, y, z) => K.prims.some(p => p.sd(x, y, z) > .02); yield* c.mesh(.5, rocks(K), K.parts);
   const wa = K.part({}), pr = K.part({ cast: 1 }), p1 = K.part({ cast: 1 }), p2 = K.part({ cast: 1 }), p3 = K.part({ cast: 1 }), sh = K.part({ cast: 1 }), sb = K.part({ cast: 1 });
   K.shell(wa, adit, { k: RCK, c: 0xffffff, nofloor: 0 }); K.shell(wa, door, { k: BLK, c: 0x9095a8, fc: 0x7d8296 }); K.shell(wa, vault, { k: BLK, c: 0xa0a6bb, fc: 0x8389a0 }); yield;
@@ -44,8 +45,8 @@ const L = level(31, function* (K) {
   yield; // 工頭的礦場：一圈火盆、廢礦車、木架
   { const A = ARENA; for (const a of [.5, 1.05, 2.1, 2.75, 3.9, 4.35, 5.3, 5.85]) { const d = K.far(A.x, A.y + 1, A.z, sin(a), 0, cos(a), 22), r = min(d - .75, 15.6), x = A.x + sin(a) * r, z = A.z + cos(a) * r, y = K.fl(x, A.y + .4, z); p3.cyl(x, y - .1, z, .42, .30, .5, 0x6f675a, SMO, { n: 12 }); p3.cyl(x, y + .4, z, .10, .10, .55, IRC, IRN); p3.lathe([[0, .9], [.16, .9], [.40, 1.08], [.46, 1.28], [.40, 1.28], [.3, 1.14], [0, 1.12]], x, y, z, 0x55585d, IRN, 16); K.light(x, y + 1.32, z, 1.25, [1, .62, .25], { f: 1.1 }); K.post(x, z, .45, y - 1, y + 1.3, { nw: 1 }); }
     for (const [a, r, q] of [[1.6, 14.9, .3], [3.35, 14.8, 2], [4.85, 15, 1.2]]) { const x = A.x + sin(a) * r, z = A.z + cos(a) * r; Q.rubble(p3, x, A.y, z, 1.7, 22, undefined, RCK, 1.5); if (q > 1) Q.cart(p3, x - sin(a) * 1.3, K.fl(x - sin(a) * 1.3, A.y + .4, z - cos(a) * 1.3) + .04, z - cos(a) * 1.3, q, { off: 1 }); } for (const [a, r] of [[.2, 15], [.32, 14.6], [6.1, 14.9]]) { const x = A.x + sin(a) * r, z = A.z + cos(a) * r, y = K.fl(x, A.y + .4, z); Q.barrel(p3, x, y - .02, z, 1.05); K.post(x, z, .5, y - 1, y + 1.2); }
-    // 坐回洞口的礦車
-    const S = smooth([[4.2, 0, -69.2], [7, 0, -71.4], [9.6, 0, -72.2], [13, 0, -72.4]].map(([x, y, z]) => [x, K.fl(x, A.y + .4, z), z])); void S; K.exit = [2.8, K.fl(2.8, A.y + .4, -70.6), -70.6]; Q.rails(p3, smooth([[.6, 0, -69], [2.8, 0, -70.6], [5, 0, -72.2]].map(([x, y, z]) => [x, K.fl(x, A.y + .4, z), z]))); Q.cart(p3, 2.8, K.exit[1] + .04, -70.6, .95, { ore: 0 }); frame(p3, 26.6, -27, -81.8, PI / 2); }
+    // 運礦的坡道：鐵軌從礦場一路鋪上去
+    const ps = K.part({ cast: 1 }), sl = (i, t) => UP[i].map((v, j) => v + (UP[i + 1][j] - v) * t); Q.rails(p3, smooth([[6, A.y, -72.6], ...UP, [-6.6, -2, -32.9]])); for (let i = 0; i + 1 < UP.length; i++) { if (!i) continue; const a = atan2(UP[i + 1][0] - UP[i][0], UP[i + 1][2] - UP[i][2]), F = frame(ps, ...sl(i, .5), a); Q.lantern(ps, F.at(.3, 0)[0], F.f + F.H - .3, F.at(.3, 0)[2], { p: .9 }); } Q.rubble(ps, UP[2][0] - 1, UP[2][1], UP[2][2] - .6, .8, 12); frame(p3, 26.6, -27, -81.8, PI / 2); }
   // 彎月石門後面
   for (const s of [-1, 1]) { const z = -80 + s * 2.4; Q.torch(p3, -12.4, -24.9, -80 + s * 3.24, s > 0 ? PI : 0, { p: .8, c: [.55, .66, 1] }); void z; } p3.box(-15.4, -26.85, -80, 2.2, .34, 2.6, 0xaab0c4, SMO); p3.box(-15.6, -26.62, -80, 1.6, .3, 2.0, 0xbcc2d4, SMO); K.box(-15.4, -80, 2.2, 2.6, -28, -26.68); K.box(-15.6, -80, 1.6, 2.0, -28, -26.47); p3.ribs('x', -8.2, -80, -27, 1.35, 3.3, { k: 0, t: .34, d: .5, col: 0xb4bacd }); p3.ribs('x', -4.4, -80, -27, 1.35, 3.3, { k: 0, t: .4, d: .6, col: 0x9ba1b6 });
   void BRK; void mo; void abs; void hypot;
@@ -55,7 +56,7 @@ const at = (s, r = SH.rm) => { const [x, y, z, a] = sp(s, r); return [x, z, y, a
 const Lv = {
   arena: ARENA,
   fog: [0x0b0907, .021], sky: [0x9aa0b0, 0x4a3b2c, .62], sun: [0xffe2bd, .85, [6, 30, 9]], mat: { rock: 0xb7a48c, blk: [1.1, .62], flr: [1.1, 1.1], gr: .5, sp: .16 }, far: 58, low: -28,
-  chest: [[23.4, -16.6, -3, PI], [57.6, -58.2, -25, -.9], [44.6, -84.2, -26, .2], [-15.6, -80, -26.4, PI / 2]], behind: 3, moon: { x: -5.4, y: -27, z: -80, ry: PI / 2 }, gate: [{ x: 30.0, y: -27.1, z: -82.5, w: 5.6, h: 5.2, ry: PI / 2 }],
+  chest: [[23.4, -16.6, -3, PI], [57.6, -58.2, -25, -.9], [44.6, -84.2, -26, .2], [-15.6, -80, -26.4, PI / 2]], behind: 3, moon: { x: -5.4, y: -27, z: -80, ry: PI / 2 }, grate: [GT(1, .2), GT(6, .36)], gate: [{ x: 30.0, y: -27.1, z: -82.5, w: 5.6, h: 5.2, ry: PI / 2 }],
   foe: [['miner', 4.6, -30, -2, .3], ['miner', -3, -31.6, -2, .4], ['blast', 5.6, -26, -2, -.9], ['miner', 25.6, -34.2, -3.4, -2.3], ['miner', 22, -20.6, -3, 0], ['miner', ...at(21.6), 0], ['blast', ...at(38, 10.4), 0], ['miner', ...at(43), 0], ['miner', ...at(64), 0], ['miner', 46, -48, -25, 1], ['blast', 45, -80.6, -26, .6], ['miner', 41, -81.6, -26, .9]].map(q => (q.length === 6 && q.splice(4, 1, q[4] - PI / 2), q)),
   get fire() { return L.get().fires; }
 };

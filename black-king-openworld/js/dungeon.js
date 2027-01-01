@@ -1,23 +1,23 @@
 // 箱庭關卡：把關卡模組接上遊戲的主角、鏡頭、武器、敵人模型與存檔
-import { wayStep, wayLight } from './dun/way.js?v=5f56d1f4';
-import { kneel } from './poise.js?v=5f56d1f4'; import { crowd } from './crowd.js?v=5f56d1f4'; import { CUT, power, worn, gem, RINGS } from './stats.js?v=5f56d1f4'; import { what, POT, ESS } from './loot.js?v=5f56d1f4'; import { guard, ARMD } from './armor.js?v=5f56d1f4'; import { armGain, armDrop, Mimic, stones, ringRise, ringGain, seam, stepSeams, keyGain, vialGain, essGain } from './trove.js?v=5f56d1f4'; import { makeChest } from './chest.js?v=5f56d1f4'; import { NK, NAMES, need, convert, look, brood } from './brood.js?v=5f56d1f4';
-import * as Rite from './rite.js?v=5f56d1f4';
-import * as T from './three.js?v=5f56d1f4';
-import { WD_PARTS } from './warden.js?v=5f56d1f4';
-import { loadModel } from './model.js?v=5f56d1f4';
-import { scene, W, M, SHD, gm, lam, sun, hemi, groundY, floorY } from './world.js?v=5f56d1f4';
-import { G, S, HARD, clamp, damp } from './state.js?v=5f56d1f4';
-import * as F from './fx.js?v=5f56d1f4';
-import * as Hero from './hero.js?v=5f56d1f4';
-import { TY, olMesh } from './foes.js?v=5f56d1f4';
-import { sfx } from './audio.js?v=5f56d1f4';
-import { EXTRA } from './dunx.js?v=5f56d1f4';
-import { PIT, MOUTHS, tf, ISL } from './pit.js?v=5f56d1f4'; import { separate, parts } from './sep.js?v=5f56d1f4';
-import { SHAFT, wallR } from './dun/blight_level.js?v=5f56d1f4';
-import { L } from './shade.js?v=5f56d1f4';
-import { post } from './post.js?v=5f56d1f4';
-import { archGeo } from './moon.js?v=5f56d1f4';
-import { skin, loadSkin, near as lit, feet, flames } from './skin.js?v=5f56d1f4';
+import { wayStep, wayLight } from './dun/way.js?v=e3ca9328';
+import { kneel } from './poise.js?v=e3ca9328'; import { crowd } from './crowd.js?v=e3ca9328'; import { boxed, boxGain } from './word.js?v=e3ca9328'; import { CUT, power, worn, gem, RINGS } from './stats.js?v=e3ca9328'; import { what, POT, ESS } from './loot.js?v=e3ca9328'; import { guard, ARMD } from './armor.js?v=e3ca9328'; import { armGain, armDrop, Mimic, stones, ringRise, ringGain, seam, stepSeams, keyGain, vialGain, essGain } from './trove.js?v=e3ca9328'; import { makeChest } from './chest.js?v=e3ca9328'; import { NK, NAMES, need, convert, look, brood } from './brood.js?v=e3ca9328';
+import * as Rite from './rite.js?v=e3ca9328';
+import * as T from './three.js?v=e3ca9328';
+import { WD_PARTS } from './warden.js?v=e3ca9328';
+import { loadModel } from './model.js?v=e3ca9328';
+import { scene, W, M, SHD, gm, lam, sun, hemi, groundY, floorY } from './world.js?v=e3ca9328';
+import { G, S, HARD, clamp, damp } from './state.js?v=e3ca9328';
+import * as F from './fx.js?v=e3ca9328';
+import * as Hero from './hero.js?v=e3ca9328';
+import { TY, olMesh } from './foes.js?v=e3ca9328';
+import { sfx } from './audio.js?v=e3ca9328';
+import { EXTRA } from './dunx.js?v=e3ca9328';
+import { PIT, MOUTHS, tf, ISL } from './pit.js?v=e3ca9328'; import { separate, parts } from './sep.js?v=e3ca9328';
+import { SHAFT, wallR } from './dun/blight_level.js?v=e3ca9328';
+import { L } from './shade.js?v=e3ca9328';
+import { post } from './post.js?v=e3ca9328';
+import { archGeo } from './moon.js?v=e3ca9328';
+import { skin, loadSkin, near as lit, feet, flames } from './skin.js?v=e3ca9328';
 const { P, cam } = Hero, { R } = F, V = T.Vector3, WHITE = [[0.86, 0.80, 0.68], [0.72, 0.66, 0.55], [0.92, 0.88, 0.78], [0.82, 0.58, 0.20]];
 // n 名稱、at 入口在地面的位置、hp／dmg 敵人強度、gold 寶箱金幣
 export const DUN = { prison: { n: '南境大監牢', fn: ['最底層', '地下二層', '地下一層', '守衛大廳', '典獄長門前'], at: PIT.prison.at, hp: 0.42, dmg: 0.6, gold: [40, 90], fires: 5, yaw: Math.PI }, blight: { n: '腐木棋寨', at: PIT.blight.at, hp: 1.25, dmg: 1, gold: [110, 190], fires: 9 }, gear: { n: '齒輪古城', at: PIT.gear.at, hp: 1.7, dmg: 1.3, gold: [240, 400], fires: 5, yaw: Math.PI }, castle: { n: '王城', at: PIT.castle.at, hp: 2, dmg: 1.45, gold: [420, 700], fires: 10, yaw: Math.PI }, mirror: { n: '蒼月鏡廊', at: PIT.mirror.at, hp: 2.2, dmg: 1.55, gold: [600, 950], fires: 6, yaw: Math.PI }, tomb: { n: '沉沒的棋墓', fn: ['墓原營火', '大廳入口', '岔路前', '軌道暗道', '棋盤前', '升降亭'], at: PIT.tomb.at, hp: 2.7, dmg: 1.9, gold: [560, 900], fires: 6, yaw: Math.PI }, night: { n: '永夜之都', fn: ['星見台', '市集廣場', '星井樓頂', '高樓群', '鐘匠區', '王陵', '上城街區', '大教堂前庭', '內城升降台', '王座廳'], at: PIT.night.at, hp: 3, dmg: 2, gold: [640, 980], fires: 10, yaw: Math.PI }, vault: { n: '彎月寶庫', at: [0, 0, 0], hp: 1.6, dmg: 1.3, gold: [600, 900], fires: 0, yaw: Math.PI },
@@ -37,10 +37,10 @@ const save = () => { if (D.d) { S.dun[D.k] = { ...(S.dun[D.k] || {}), ...D.d.sav
 function host(k) {
   const q = DUN[k], H = { ren: D.ren, $: () => nil, window: {}, addEventListener() { }, requestAnimationFrame() { }, document: { createElement: t => document.createElement(t), body: nil, addEventListener() { } }, sp: 1, py: 0, off: 0.6, camD: 5.2, sun, hemi, sv: new V(), day: 0,
     say: s => G.toast(s), dodge: () => P.dodge > 0 && P.inv > 0 || G.mode === 'act', calm: () => !!P.sit, immortal: () => S.test && S.inv, iced: () => S.ice || S.sword && !S.test, frost(x, y, z, r) { F.arc({ x, y: y + 0.2, z, full: 1, s0: 0.8, s1: r, l: 0.5, c: [0.16, 0.42, 0.8] }); for (let i = 0; i < 26; i++) { const a = i / 26 * 6.283, q = r * (0.35 + 0.6 * Math.random()); F.shatter(x + Math.sin(a) * q, y, z + Math.cos(a) * q, 0.5, 1, [[0.6, 0.85, 1], [0.85, 0.95, 1]], 0.7); } F.puff(x, y + 0.2, z, 16, { c: [0.75, 0.88, 1], s: 0.8 }); sfx('shatter'); },
-    hurt(d, why) { if (P.hp > 0 && Rite.busy()) return P.hp / P.mhp * 100; if (P.hp <= 0 || S.test && S.inv) return 0; if (/摔/.test(why) && worn('wood')) d *= 0.5; if (/騎士|白兵|毒箭|城堡|白后/.test(why) || NAMES.test(why)) d = Hero.foeDmg(d * q.dmg) / q.dmg; if (d < 1.2) { P.hp -= d * q.dmg * (gem('armor') ? 0.9 : 1) * guard(elm(why)) * (worn('watch') && P.hp < P.mhp * 0.3 ? 0.75 : 1); G.ui.hurt(null, 0); if (P.hp <= 0) { P.hp = 0.01; P.inv = 0; Hero.hurtP(99); } } else { P.inv = 0; Hero.hurtP(d > 900 ? 9999 : d * q.dmg, null, 0, 0, elm(why)); } if (P.hp <= 0 && why) G.toast(why); return Math.max(0, P.hp / P.mhp * 100); },
+    hurt(d, why) { if (P.hp > 0 && Rite.busy()) return P.hp / P.mhp * 100; if (P.hp <= 0 || S.test && S.inv) return 0; if (/摔/.test(why) && worn('wood')) d *= 0.5; if (/騎士|白兵|毒箭|城堡|白后/.test(why) || NAMES.test(why)) d = Hero.foeDmg(d * q.dmg) / q.dmg; if (d < 1.2) { P.hp -= d * q.dmg * (gem('armor') ? 0.9 : 1) * guard(elm(why)) * (worn('watch') && P.hp < P.mhp * 0.3 ? 0.75 : 1) * (P.mt.stone > 0 ? 0.8 : 1) * (/毒/.test(why) && P.pur > 0 ? 0.5 : 1); G.ui.hurt(null, 0); if (P.hp <= 0) { P.hp = 0.01; P.inv = 0; Hero.hurtP(99); } } else { P.inv = 0; Hero.hurtP(d > 900 ? 9999 : d * q.dmg, null, 0, 0, elm(why)); } if (P.hp <= 0 && why) G.toast(why); return Math.max(0, P.hp / P.mhp * 100); },
     fireT: i => S.fires[k + ':' + i] ? '在營火休息' : '點燃營火', fire(i) { D.api.fire(k + ':' + i); save(); }, lit: i => !!S.fires[k + ':' + i],
     chest(i, c) { Rite.openChest({ x: c.x, y: c.y, z: c.z, a: c.a, c, ring: RINGS[c.kind]?.c, done: () => { if (c.mimic) return eaten(); c.open = 1; H.loot(i, c); } }); },
-    loot(i, c) { if (D.x?.loot) { D.x.loot(i, c); save(); D.api.store(); return; } const g = q.gold, n = Math.round((g[0] + (i * 37 % 100) / 100 * (g[1] - g[0])) / 10) * 10; if (c.kind !== 'key') G.drop(c.x, c.y + 1, c.z, n); const L = D.d.chests.filter(c => !c.del && !c.mimic); if (RINGS[c.kind]) { ringRise(c.kind, c.x, c.y + 0.6, c.z, D.d.scene); ringGain(c.kind); } else if (c.kind === 'key') keyGain(c.x, c.y + 0.6, c.z, D.d.scene); else if (c.kind === 'stone') stones(1, c.x, c.y + 0.8, c.z); else if (ARMD[k]?.[i] && !S.gar.includes(ARMD[k][i])) armGain(ARMD[k][i], c.x, c.y + 0.6, c.z, D.d.scene); else if (ESS[k]?.includes(i)) essGain(c.x, c.y + 0.6, c.z, D.d.scene); else if (POT[k]?.includes(i)) { vialGain(c.x, c.y + 0.6, c.z, D.d.scene); } else G.toast(`寶箱裡有 ${n} 金（${L.filter(c => c.open).length}／${L.length}）`); save(); D.api.store(); },
+    loot(i, c) { if (D.x?.loot) { D.x.loot(i, c); save(); D.api.store(); return; } const g = q.gold, n = Math.round((g[0] + (i * 37 % 100) / 100 * (g[1] - g[0])) / 10) * 10; if (c.kind !== 'key') G.drop(c.x, c.y + 1, c.z, n); const L = D.d.chests.filter(c => !c.del && !c.mimic); if (RINGS[c.kind]) { ringRise(c.kind, c.x, c.y + 0.6, c.z, D.d.scene); ringGain(c.kind); } else if (c.kind === 'key') keyGain(c.x, c.y + 0.6, c.z, D.d.scene); else if (c.kind === 'stone') stones(1, c.x, c.y + 0.8, c.z); else if (ARMD[k]?.[i] && !S.gar.includes(ARMD[k][i])) armGain(ARMD[k][i], c.x, c.y + 0.6, c.z, D.d.scene); else if (ESS[k]?.includes(i)) essGain(c.x, c.y + 0.6, c.z, D.d.scene); else if (boxed(k, i)) { save(); boxGain(boxed(k, i), c.x, c.y + 0.6, c.z, D.d.scene); } else if (POT[k]?.includes(i)) { vialGain(c.x, c.y + 0.6, c.z, D.d.scene); } else G.toast(`寶箱裡有 ${n} 金（${L.filter(c => c.open).length}／${L.length}）`); save(); D.api.store(); },
     warp() { if (D.d !== cache[k]?.d || !D.k) return; const b = Math.sin(P.yaw), a = Math.cos(P.yaw); F.flash(P.x + b, P.y + 1.8, P.z + a, 3.2, [0.6, 0.8, 1.2], 0.35, 2); F.spark(P.x, P.y + 1.4, P.z, 26, [0.7, 0.85, 1.2], 7); sfx('charge'); G.ui.warp?.(); },
     gate(g, n) { D.x?.gate?.(g, n); }, winch(i, n) { sfx('gate2'); save(); D.api.store(); D.x?.winch?.(i, n); },
     end() { D.x?.end?.(); }, opts(add, p) { D.x?.opts?.(add, p); } };
@@ -105,7 +105,7 @@ const sync = yaw => { const q = D.d.P; Object.assign(q, { vy: 0, kx: 0, kz: 0, p
 // 站到第 i 座營火旁，或指定的 [x, y, z, yaw]
 D.put = at => { Rite.clear(); const d = D.d; if (Array.isArray(at)) { d.put(0); Object.assign(d.P, { x: at[0], y: at[1], z: at[2] }); sync(at[3]); } else { d.put(at); const f = d.FIRE[at]; sync(at ? Math.atan2(f[0] - d.P.x, f[1] - d.P.z) : DUN[D.k].yaw ?? Math.PI / 2); } D.respawn(); };
 const FERRY0 = [341.5, -605]; // 在島外的海上停止飛行時，回到對面的海崖
-const mods = {}; D.ready = k => !!mods[k] && !D.lazy[k]; D.lazy = {}; D.prep = k => D.lazy[k] === 1 && (D.lazy[k] = 2, D.fetch(k)); const flight = {}; D.fetch = (k, lazy) => flight[k + !!lazy] ??= fetch1(k, lazy).finally(() => { delete flight[k + !!lazy]; }); const fetch1 = async (k, lazy) => { const [m] = await Promise.all([mods[k] ? 0 : import(`./dun/${k}.js?v=5f56d1f4`), loadSkin(), need(k), ...(k === 'prison' ? [...WD_PARTS, 'cage'].map(async n => { M[n] ??= await loadModel(n); }) : [])]); mods[k] ??= m.default; const f = preps[k] ??= m.prep; stepper[k] ??= m.steps; if (lazy) { D.lazy[k] = 1; return; } if (f) await f(); D.lazy[k] = 0; }; const preps = {}, stepper = {}, EZ = {};
+const mods = {}; D.ready = k => !!mods[k] && !D.lazy[k]; D.lazy = {}; D.prep = k => D.lazy[k] === 1 && (D.lazy[k] = 2, D.fetch(k)); const flight = {}; D.fetch = (k, lazy) => flight[k + !!lazy] ??= fetch1(k, lazy).finally(() => { delete flight[k + !!lazy]; }); const fetch1 = async (k, lazy) => { const [m] = await Promise.all([mods[k] ? 0 : import(`./dun/${k}.js?v=e3ca9328`), loadSkin(), need(k), ...(k === 'prison' ? [...WD_PARTS, 'cage'].map(async n => { M[n] ??= await loadModel(n); }) : [])]); mods[k] ??= m.default; const f = preps[k] ??= m.prep; stepper[k] ??= m.steps; if (lazy) { D.lazy[k] = 1; return; } if (f) await f(); D.lazy[k] = 0; }; const preps = {}, stepper = {}, EZ = {};
 // 每種模型、每種材質第一次出現的那個物件：只要先畫過它們，之後整張圖一起畫就不會卡
 const drawn = o => o.isMesh || o.isPoints || o.isLine || o.isSprite, firsts = s => { const h = new Set(), L = []; s.traverseVisible(o => { if (!drawn(o) || !o.material) return; let n = 0; for (const q of [o.geometry?.uuid, ...[o.material].flat().map(m => m.uuid + (o.isInstancedMesh ? 'i' : '') + (o.receiveShadow ? 's' : ''))]) if (!h.has(q)) { h.add(q); n = 1; } if (n) L.push(o); }); return L; };
 const some = (ren, s, L) => { const M = new Map(), cu = L.map(o => o.frustumCulled), au = ren.shadowMap.autoUpdate; s.traverse(o => { if (drawn(o)) { M.set(o, o.layers.mask); o.layers.mask = 0; } }); L.forEach(o => { o.layers.mask = M.get(o); o.frustumCulled = false; }); ren.shadowMap.autoUpdate = false; ren.render(s, G.cam); ren.shadowMap.autoUpdate = au; L.forEach((o, i) => { o.frustumCulled = cu[i]; }); for (const [o, m] of M) o.layers.mask = m; };
@@ -160,8 +160,8 @@ D.cross = () => {
   for (const m of D.k ? pit().MOUTH : MOUTHS) {
     if (!D.k && (!cache[m.d] || m.shut?.())) continue; const p = tf(m), hw = m.hw || 2.15, [x, y, z] = D.k ? p.toW(P.x, P.y, P.z) : [P.x, P.y, P.z];
     const dx = x - m.x, dz = z - m.z, s = dx * m.ix + dz * m.iz, l = Math.abs(dx * m.iz - dz * m.ix); if (l > hw + 1.25 || Math.abs(y - m.y) > 4 || Math.abs(s) > 4) continue;
-    if (!D.k && s > 0.1) { if (l > hw || y - m.y > 3.5) continue; if (P.mount) Hero.mount(false); const cd = cam.cd; attach(m.d); const q = D.d.P, [X, Y, Z] = p.toL(x, y, z); P.capeInit = 1; if (p.TURN) turn(-p.TURN); Object.assign(q, { x: X, y: Math.max(Y, p.toL(m.x, m.y, m.z)[1]), z: Z, vy: 0, kx: 0, kz: 0, psn: 0, fly: 0, lad: null, on: null, g: true, hp: 100, yaw: P.yaw, shove: undefined }); q.top = q.y; P.x = q.x; P.y = q.y; P.z = q.z; P.ground = true; D.d.cd = cd ?? 5; D.H.o2 = cam.off; D.H.py = q.y; D.safe = [q.x, q.y, q.z]; if (m.k === 'east') D.d.upTo = 130.7; D.d.mount?.(X, Y, Z); D.api.area(m.n || DUN[m.d].n); D.api.in?.(m.k); return; }
-    if (D.k && s < -0.1) { const cd = D.d.cd, a = p.TURN; D.leave(); P.capeInit = 1; if (a) turn(a); P.x = x; P.z = z; P.y = Math.max(y, (m.T ? floorY : groundY)(x, z)); D.was = m.T ? m : null; P.vy = 0; P.ground = true; P.dry = [x, z]; P.sunk = 0; cam.cd = cd; cam.py = P.y; D.api.out(m.k); return; }
+    if (!D.k && s > 0.1) { if (l > hw || y - m.y > 3.5) continue; if (P.mount) Hero.mount(false); const cd = cam.cd; attach(m.d); const q = D.d.P, [X, Y, Z] = p.toL(x, y, z), nc = P.capeInit; if (p.TURN) turn(-p.TURN); else if (!nc) Hero.capeMove(X - x, Y - y, Z - z); /* 披風跟著平移，不重新甩 */ Object.assign(q, { x: X, y: Math.max(Y, p.toL(m.x, m.y, m.z)[1]), z: Z, vy: 0, kx: 0, kz: 0, psn: 0, fly: 0, lad: null, on: null, g: true, hp: 100, yaw: P.yaw, shove: undefined }); q.top = q.y; P.x = q.x; P.y = q.y; P.z = q.z; P.ground = true; D.d.cd = D.cc = cd ?? 5; D.H.o2 = cam.off; D.H.py = q.y; D.safe = [q.x, q.y, q.z]; if (m.k === 'east') D.d.upTo = 130.7; D.d.mount?.(X, Y, Z); D.api.area(m.n || DUN[m.d].n); D.api.in?.(m.k); return; }
+    if (D.k && s < -0.1) { const cd = D.cc ?? D.d.cd, a = p.TURN; const ox = P.x, oy = P.y, oz = P.z; D.leave(); if (a) turn(a); else if (!P.capeInit) Hero.capeMove(x - ox, y - oy, z - oz); P.x = x; P.z = z; P.y = Math.max(y, (m.T ? floorY : groundY)(x, z)); D.was = m.T ? m : null; P.vy = 0; P.ground = true; P.dry = [x, z]; P.sunk = 0; cam.cd = cd; cam.py = P.y; D.api.out(m.k); return; }
   }
 };
 D.pos = () => D.k ? pit().toW(P.x, P.y, P.z) : [P.x, P.y, P.z]; D.turn = () => D.k ? pit().TURN : 0;
@@ -180,15 +180,23 @@ D.seesWorld = () => near()[1] < 34;
 const facing = c => { const p = pit(); f.set(0, 0, -1).applyQuaternion(c.quaternion); for (const m of p.MOUTH) { const [a, b, e] = tf(m).toL(m.x, m.y + 2, m.z), x = a - c.position.x, y = b - c.position.y, z = e - c.position.z, d = Math.hypot(x, y, z); if (d < 7 || d < 60 && (x * f.x + y * f.y + z * f.z) / d > 0.2) return true; } return false; };
 // 王城的洞口：先畫另一邊，清掉深度，再在門洞放一片看不見的遮片，最後畫鏡頭所在的這一邊
 const maskM = new T.MeshBasicMaterial({ colorWrite: false, side: T.DoubleSide, fog: false }), mask = new T.Mesh(new T.PlaneGeometry(1, 1), maskM); mask.renderOrder = -100; mask.frustumCulled = false; mask.visible = false;
-const flatG = mask.geometry, arcG = new Map(), hang = (s, m, inn) => { const [a, b, e] = inn ? tf(m).toL(m.x, m.y, m.z) : [m.x, m.y, m.z]; s.add(mask); if (m.arch) { const q = m.arch; if (!arcG.has(m)) arcG.set(m, archGeo(q.w, q.y0, q.y1)); mask.geometry = arcG.get(m); mask.position.set(a, b, e); mask.scale.set(1, 1, 1); } else { mask.geometry = flatG; mask.position.set(a, b + m.hh / 2 - 0.3, e); mask.scale.set(m.hw * 2 + 0.16, m.hh + 0.7, 1); } mask.visible = true; mask.updateMatrixWorld(); };
+const flatG = mask.geometry, arcG = new Map(), hang = (s, m, inn) => { const [a, b, e] = inn ? tf(m).toL(m.x, m.y, m.z) : [m.x, m.y, m.z]; s.add(mask); if (m.arch) { const q = m.arch; if (!arcG.has(m)) arcG.set(m, archGeo(q.w, q.y0, q.y1)); mask.geometry = arcG.get(m); mask.position.set(a, b, e); mask.scale.set(1, 1, 1); } else { mask.geometry = flatG; const u = m.up || 0; mask.position.set(a, b + (m.hh + u) / 2 - 0.3, e); mask.scale.set(m.hw * 2 + 0.16, m.hh + 0.7 + u, 1); } mask.visible = true; mask.updateMatrixWorld(); };
 // 另一邊的鏡頭把近處裁平面貼到門洞上，門洞和鏡頭之間的東西不畫
-const cp = new T.Plane(), cv = new T.Vector4(), cq = new T.Vector4(), clipAt = (c, m, off) => { cp.normal.set(-m.ix, 0, -m.iz); cp.constant = -(cp.normal.x * (m.x + m.ix * off) + cp.normal.z * (m.z + m.iz * off)); cp.applyMatrix4(c.matrixWorldInverse); if (cp.constant > -0.05) return; const q = c.projectionMatrix.elements; cv.set(cp.normal.x, cp.normal.y, cp.normal.z, cp.constant); cq.set((Math.sign(cv.x) + q[8]) / q[0], (Math.sign(cv.y) + q[9]) / q[5], -1, (1 + q[10]) / q[14]); cv.multiplyScalar(2 / cv.dot(cq)); q[2] = cv.x; q[6] = cv.y; q[10] = cv.z + 1; q[14] = cv.w; c.projectionMatrixInverse.copy(c.projectionMatrix).invert(); };
+const cp = new T.Plane(), cv = new T.Vector4(), cq = new T.Vector4(), clipAt = (c, m, off, g = -1) => { cp.normal.set(g * m.ix, 0, g * m.iz); cp.constant = -(cp.normal.x * (m.x + m.ix * off) + cp.normal.z * (m.z + m.iz * off)); cp.applyMatrix4(c.matrixWorldInverse); if (cp.constant > -0.05) return; const q = c.projectionMatrix.elements; cv.set(cp.normal.x, cp.normal.y, cp.normal.z, cp.constant); cq.set((Math.sign(cv.x) + q[8]) / q[0], (Math.sign(cv.y) + q[9]) / q[5], -1, (1 + q[10]) / q[14]); cv.multiplyScalar(2 / cv.dot(cq)); q[2] = cv.x; q[6] = cv.y; q[10] = cv.z + 1; q[14] = cv.w; c.projectionMatrixInverse.copy(c.projectionMatrix).invert(); };
+// 從外面看進去：洞口以外的天花板和牆（關卡為了接洞口多做的那一段）不能畫，不然會有一大片擋在門洞前
+const CLIP = { tomb: 1, vault: 1, prison: 1 }, clipIn = (c, m, t) => { const q = c.clone(); clipAt(q, m, 0, 1); const o = other(c, false, t); o.projectionMatrix.copy(q.projectionMatrix); o.projectionMatrixInverse.copy(q.projectionMatrixInverse); return o; };
 const side = (c, m) => (c.x - m.x) * m.ix + (c.z - m.z) * m.iz;
 const over = (ren, fn) => { ren.clearDepth(); ren.autoClear = false; fn(); ren.autoClear = true; mask.visible = false; };
+const G0 = new T.Group(); G0.matrixAutoUpdate = false; const e0 = new V(), e1 = new V(), e2 = new V();
+const both = (m, inn, fn) => { // inn：畫的是裡面那一邊
+  const t = tf(m), q = D.k ? t.toW(P.x, P.y, P.z) : [P.x, P.y, P.z], s = (q[0] - m.x) * m.ix + (q[2] - m.z) * m.iz; if (!m.T || !!D.k === inn || Math.abs(s) > 1.6 || Math.abs((q[0] - m.x) * m.iz - (q[2] - m.z) * m.ix) > (m.hw || 2.15) + 1) return fn();
+  const k = inn ? t.toL : t.toW, o = k(m.x, m.y, m.z), a = k(m.x + 1, m.y, m.z), b = k(m.x, m.y, m.z + 1), to = inn ? cache[m.d].d.scene : scene, from = inn ? scene : D.d.scene; G0.matrix.makeBasis(e0.set(a[0] - o[0], 0, a[2] - o[2]), up, e1.set(b[0] - o[0], 0, b[2] - o[2])); const [u, v, w] = [m.x, m.y, m.z]; e2.set(u, v, w).applyMatrix4(G0.matrix); G0.matrix.setPosition(o[0] - e2.x, o[1] - e2.y, o[2] - e2.z); G0.matrixWorldNeedsUpdate = true;
+  for (const q of D.objs) G0.add(q); to.add(G0); dummy(to).visible = false; fn(); for (const q of D.objs) from.add(q); to.remove(G0); dummy(to).visible = true; for (const q of D.objs) q.updateMatrixWorld(true);
+};
 function doorway(ren, c, m) {   // 主角在王城裡、靠近門洞
   const d = D.d, sm = ren.shadowMap, nu = sm.needsUpdate, t = tf(m), w = new V(...t.toW(c.position.x, c.position.y, c.position.z)), out = side(w, m) < 0; d.fill.intensity = 5; ren.setClearColor(0x060503);
-  if (out) { sm.autoUpdate = false; sm.needsUpdate = nu; feet(P, d.foes); inner(ren, d, other(c, false, INV(t))); hang(scene, m, false); over(ren, () => world(ren, other(c, true, t))); return; }
-  sm.autoUpdate = false; sm.needsUpdate = false; const o = other(c, true, t); clipAt(o, m, 0.8); world(ren, o); hang(d.scene, m, true); sm.autoUpdate = false; sm.needsUpdate = nu; feet(P, d.foes); over(ren, () => bare(ren, d, c));
+  if (out) { sm.autoUpdate = false; sm.needsUpdate = nu; feet(P, d.foes); { const q = other(c, true, t).clone(); if (CLIP[m.d]) clipAt(q, m, 0, 1); const o = other(c, false, INV(t)); o.projectionMatrix.copy(q.projectionMatrix); o.projectionMatrixInverse.copy(q.projectionMatrixInverse); inner(ren, d, o); } hang(scene, m, false); over(ren, () => both(m, false, () => world(ren, other(c, true, t)))); return; }
+  sm.autoUpdate = false; sm.needsUpdate = false; const o = other(c, true, t); clipAt(o, m, 0.8); both(m, false, () => world(ren, o)); hang(d.scene, m, true); sm.autoUpdate = false; sm.needsUpdate = nu; feet(P, d.foes); over(ren, () => bare(ren, d, c));
 }
 const same = { TURN: 0, toL: (x, y, z) => [x, y, z], toW: (x, y, z) => [x, y, z] }, INV = () => same;
 D.pre = null; const world = (ren, c) => { L.uW.value = W.void ? 0 : 1; ren.shadowMap.autoUpdate = SHD.on || W.void; ren.render(scene, c); }, inner = (ren, d, c) => { L.uW.value = 0; ren.render(d.scene, c); };
@@ -206,8 +214,8 @@ D.draw = (ren, c) => {
     if (!see) { world(ren, c); return; }
     const o = d.P, k = [o.x, o.y, o.z, o.yaw], t = tf(m), [a, b, e] = t.toL(m.x + m.ix * 3, m.y, m.z + m.iz * 3); o.x = a; o.y = b; o.z = e; const cd = d.cd; daylight(m.d, a, b, e); d.view(0); d.cd = cd; [o.x, o.y, o.z, o.yaw] = k; for (const q of d.chunks) q.m.visible = Math.abs((q.y0 + q.y1) / 2 - b) < 18 && Math.hypot(q.x - a, q.z - e) < 60; d.fill.intensity = 0; for (const e of d.foes) e.g.visible = false;
     sm.autoUpdate = false; sm.needsUpdate = false; for (const o of unseen(d, m, a, b, e)) if (o.visible) { o.visible = false; hid.push(o); } ren.setClearColor(0x060503); lit([a, b, e, m.far]); feet(); const on = () => { for (const o of hid) o.visible = true; hid.length = 0; lit([0, 0, 0, 1e9]); };
-    if (back) { const c1 = c.clone(); clipAt(c1, m, 0.8); world(ren, c1); sm.autoUpdate = false; hang(d.scene, m, true); over(ren, () => bare(ren, d, other(c, false, t))); on(); return; }
-    if (d.reflect) refl(ren, d, other(c, false, t)); inner(ren, d, other(c, false, t)); on(); if (m.T) { hang(scene, m, false); over(ren, () => world(ren, c)); return; } ren.autoClear = false; world(ren, c); ren.autoClear = true; return;
+    if (back) { const c1 = c.clone(); clipAt(c1, m, 0.8); world(ren, c1); sm.autoUpdate = false; hang(d.scene, m, true); over(ren, () => both(m, true, () => bare(ren, d, other(c, false, t)))); on(); return; }
+    if (d.reflect) refl(ren, d, other(c, false, t)); both(m, true, () => inner(ren, d, CLIP[m.d] ? clipIn(c, m, t) : other(c, false, t))); on(); if (m.T) { hang(scene, m, false); over(ren, () => world(ren, c)); return; } ren.autoClear = false; world(ren, c); ren.autoClear = true; return;
   }
   if (D.d.reflect) refl(ren, D.d, c);
   const d = D.d, nu = sm.needsUpdate, full = D.seesWorld() && facing(c); if (full && pit().door) return doorway(ren, c, near()[0]); d.fill.intensity = 5; ren.setClearColor(0x060503); sm.autoUpdate = false; sm.needsUpdate = false;
@@ -220,9 +228,27 @@ const dums = new Map(), dummy = s => { let g = dums.get(s); if (!g) { g = new T.
 D.warm = (ren, n, pre) => { let job; const d = cache[n].d, cull = [], sm = ren.shadowMap, m0 = PIT[n].MOUTH[0]; if (m0) { daylight(n, ...tf(m0).toL(m0.x, m0.y, m0.z)); d.view(0); } L.uW.value = 0; post.bind(ren); const go = s => { if (pre) { if (pre === true) job = ren.compileAsync(s, G.cam); else some(ren, s, pre); return; } ren.compile(s, G.cam); s.traverse(o => { if (o.frustumCulled) { o.frustumCulled = false; cull.push(o); } }); sm.autoUpdate = false; sm.needsUpdate = true; ren.render(s, G.cam); for (const o of cull) o.frustumCulled = true; cull.length = 0; };
   for (const c of d.chunks) c.m.visible = true; const mine = D.d === d && D.k === n; dummy(d.scene).visible = false; for (const o of D.objs) d.scene.add(o); go(d.scene); if (!mine) { for (const o of D.objs) (D.k ? D.d.scene : scene).add(o); dummy(d.scene).visible = true; } dummy(scene).visible = !!D.k; ren.setRenderTarget(null); return job; };
 const pv = new V(), f = new V();
+// 鏡頭跟著主角穿過門洞：往下看時會撞上門楣，先把鏡頭放低一點，從門楣底下過去，過了再慢慢抬回來
+cam.fl = 0; const flat = cam.flat = dt => {
+  const [m, b] = near(), p = cam.pit - cam.rx; let want = 0;
+  if (m?.T && m.hh && b < 9 && p > 0 && !P.aiming && !P.mount && !P.sit && (D.k || D.was === m || m.por)) {
+    const t = m.T, a = cam.yaw, o = cam.off ?? 0.62, X = P.x - Math.cos(a) * o, Z = P.z + Math.sin(a) * o, q = D.k ? t.toW(X, P.y + 1.95, Z) : [X, P.y + 1.95, Z], e = D.k ? t.toW(X - Math.sin(a), P.y + 1.95, Z - Math.cos(a)) : [X - Math.sin(a), 0, Z - Math.cos(a)], ux = e[0] - q[0], uz = e[2] - q[2], s = (q[0] - m.x) * m.ix + (q[2] - m.z) * m.iz, k = ux * m.ix + uz * m.iz, l = (q[0] - m.x) * m.iz - (q[2] - m.z) * m.ix, lk = ux * m.iz - uz * m.ix;
+    if (Math.abs(k) > 0.3) for (const f of m.por ? [-m.por, -0.75, 0] : [-0.75, 0]) { if (!D.k && D.was !== m && (f > s || k > 0)) continue; const h = (f - s) / k; if (h < 0.2 || h > cam.d + 0.3 || Math.abs(l + lk * h) > m.hw + 0.4) continue; want = Math.max(want, p - Math.atan(Math.max(0.05, m.y + m.hh - 0.45 - q[1]) / h)); }
+  }
+  cam.fl += (want - cam.fl) * Math.min(1, dt * (want > cam.fl ? 20 : 4.5)); if (cam.fl < 0.0005) cam.fl = 0;
+};
+// 剛走出洞口時鏡頭還在洞裡：大世界的鏡頭把那裡當成山壁，會突然拉近，這裡告訴它哪些地方是空的
+cam.free = (x, y, z) => { const m = D.was; if (D.k || !m?.T || !cache[m.d]) return false; const s = (x - m.x) * m.ix + (z - m.z) * m.iz, l = Math.abs((x - m.x) * m.iz - (z - m.z) * m.ix); if (s < -0.9 || l > 6 || s > 9) return false; if (s < 0.1) return l < m.hw - 0.1 && y > m.y + 0.2 && y < m.y + m.hh - 0.2; return cache[m.d].d.inside(...m.T.toL(x, y, z), 0.25); };
+// 站在洞口附近時，鏡頭可以伸到洞外：關卡自己的鏡頭只認得裡面，一進門就會被門框擠近，看起來像往前跳了一下
+const reach = (c, dt) => {
+  const [m, b] = near(), cv = D.d.cd; if (!m?.T || b > 9 || P.hp <= 0) { D.cc = undefined; return; }
+  const t = m.T, p = cam.pit - cam.rx - cam.fl, x = Math.sin(cam.yaw) * Math.cos(p), y = -Math.sin(p), z = Math.cos(cam.yaw) * Math.cos(p), X = c.position.x + x * cv, Y = c.position.y + y * cv, Z = c.position.z + z * cv, sd = q => (q[0] - m.x) * m.ix + (q[2] - m.z) * m.iz; let out = 0, s = 0.3;
+  for (; s <= cam.d; s += 0.2) { const a = X - x * s, h = Y - y * s, e = Z - z * s, q = t.toW(a, h, e); if (sd(q) > 0) { if (!D.d.inside(a, h, e, 0.28)) break; continue; } if (!out) { if (Math.abs((q[0] - m.x) * m.iz - (q[2] - m.z) * m.ix) > (m.hw || 2.15) - 0.15 || q[1] > m.y + (m.hh || 4) - 0.25) break; out = 1; } if (q[1] < floorY(q[0], q[2]) + 0.32) break; }
+  const want = out ? Math.max(cv, s > cam.d ? cam.d : s - 0.3) : cv; if (!out && (D.cc === undefined || D.cc <= cv + 0.02)) { D.cc = undefined; return; } D.cc ??= cv; D.cc += (want - D.cc) * Math.min(1, dt * (want < D.cc ? 9 : 5)); c.position.set(X - x * D.cc, Y - y * D.cc, Z - z * D.cc);
+};
 D.cam = (dt, c) => {
   wayStep(D, P, G, () => !G.boss?.on && P.hp > 0);
-  cam.rx = damp(cam.rx, 0, 8, dt); const z = P.aiming && Hero.WP[P.wi].zoom; cam.d = damp(cam.d, P.aiming ? (z ? 1.7 : 2.9) : P.sit ? 4.4 : 5.2, 9, dt); cam.off = damp(cam.off ?? 0.6, P.aiming ? 0.85 : P.sit ? 0.62 + (Hero.sitOff() - 0.62) * P.sit.k : 0.62, 9, dt); cam.fov = damp(cam.fov, z ? 26 : P.aiming ? 48 : P.running ? 66 : 60, 9, dt); const p = cam.pit - cam.rx; Object.assign(D.H, { camD: cam.d, off: cam.off }); D.d.yaw = cam.yaw; D.d.pit = p; daylight(D.k, P.x, P.y, P.z); D.d.view(dt); wayLight(D, P); c.position.copy(D.d.cam.position); D.d.fill.position.set(c.position.x, c.position.y + 0.5, c.position.z); f.set(Math.sin(cam.yaw) * Math.cos(p), -Math.sin(p), Math.cos(cam.yaw) * Math.cos(p));
+  cam.rx = damp(cam.rx, 0, 8, dt); const z = P.aiming && Hero.WP[P.wi].zoom; cam.d = damp(cam.d, P.aiming ? (z ? 1.7 : 2.9) : P.sit ? 4.4 : 5.2, 9, dt); cam.off = damp(cam.off ?? 0.6, P.aiming ? 0.85 : P.sit ? 0.62 + (Hero.sitOff() - 0.62) * P.sit.k : 0.62, 9, dt); cam.fov = damp(cam.fov, z ? 26 : P.aiming ? 48 : P.running ? 66 : 60, 9, dt); flat(dt); const p = cam.pit - cam.rx - cam.fl; Object.assign(D.H, { camD: cam.d, off: cam.off }); D.d.yaw = cam.yaw; D.d.pit = p; daylight(D.k, P.x, P.y, P.z); D.d.view(dt); wayLight(D, P); c.position.copy(D.d.cam.position); reach(c, dt); D.d.fill.position.set(c.position.x, c.position.y + 0.5, c.position.z); f.set(Math.sin(cam.yaw) * Math.cos(p), -Math.sin(p), Math.cos(cam.yaw) * Math.cos(p));
   G.shake = Math.min(G.shake, 2); const sh = D.api.shake() ? G.shake * G.shake * 0.3 : 0; G.shake = Math.max(0, G.shake - dt * 2.2); c.position.x += R(-sh, sh); c.position.y += R(-sh, sh); Hero.joltCam(c, dt); c.up.set(R(-sh, sh) * 0.15, 1, R(-sh, sh) * 0.15); c.lookAt(pv.copy(c.position).add(f)); if (Math.abs(c.fov - cam.fov) > 0.05) { c.fov = cam.fov; c.updateProjectionMatrix(); } c.updateMatrixWorld();
 };
 let sv = 0;

@@ -1,4 +1,4 @@
-import * as T from './three.js?v=5f56d1f4';
+import * as T from './three.js?v=e3ca9328';
 // ---- 火藥包的模型：綁著麻繩的皮袋，上面一小截引信 ----
 let bm = null; export function bagMesh() {
   if (!bm) { const M = (c, e = 0) => new T.MeshLambertMaterial({ color: c, emissive: e }), v = a => a.map(q => new T.Vector2(...q)), rope = M(0xb8955c);

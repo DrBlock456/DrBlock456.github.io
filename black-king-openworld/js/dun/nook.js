@@ -1,7 +1,7 @@
 // 小型地牢共用的引擎：碰撞、走路、掉進深水、敵人、火光、水面、霧門、彎月石門。三座地牢只負責自己的格局和擺設
-import * as T from '../three.js?v=5f56d1f4';
-import { makeChest, OPEN } from '../chest.js?v=5f56d1f4'; import { RAW } from '../shade.js?v=5f56d1f4'; import { G } from '../state.js?v=5f56d1f4'; import { sfx } from '../audio.js?v=5f56d1f4'; import * as F from '../fx.js?v=5f56d1f4';
-import { soft as glowTex } from '../soft.js?v=5f56d1f4'; import { NK } from '../brood.js?v=5f56d1f4'; import { crescent } from '../trove.js?v=5f56d1f4'; import { stuff, NOISE, clamp, lerp, sm } from './kit.js?v=5f56d1f4';
+import * as T from '../three.js?v=e3ca9328';
+import { makeChest, OPEN } from '../chest.js?v=e3ca9328'; import { RAW } from '../shade.js?v=e3ca9328'; import { G } from '../state.js?v=e3ca9328'; import { sfx } from '../audio.js?v=e3ca9328'; import * as F from '../fx.js?v=e3ca9328';
+import { soft as glowTex } from '../soft.js?v=e3ca9328'; import { NK } from '../brood.js?v=e3ca9328'; import { crescent } from '../trove.js?v=e3ca9328'; import { stuff, NOISE, clamp, lerp, sm } from './kit.js?v=e3ca9328';
 const V = T.Vector3, { sin, cos, abs, min, max, hypot, PI, floor, atan2, exp, sqrt } = Math, rnd = Math.random, R = (a, b) => b === undefined ? rnd() * a : a + (b - a) * rnd();
 // 有自己手臂動作的敵人：m 遠程、h 重擊、p 近戰、b 丟火藥桶
 const KD = {
@@ -108,6 +108,11 @@ function foeStep(dt) {
   }
 }
 // ---- 按鍵：箱子、營火，其餘交給外面 ----
+// 近路兩頭的鐵柵：頭目倒下才升起來。mesh 比通道寬一點，邊緣藏在石頭裡
+const grate = (() => { const L = (Lv.grate || []).map(q => { const g = new T.Group(), ir = new T.MeshPhongMaterial({ color: 0x4a4440, specular: 0x8a8078, shininess: 40 }), n = Math.round(q.w * 2 / .3), top = l => q.s + (q.k ? q.w * q.k * sqrt(max(0, 1 - l * l / q.w / q.w)) : 0), put = (G_, x, y) => { const e = new T.Mesh(G_, ir); e.position.set(x, y, 0); e.castShadow = e.receiveShadow = true; g.add(e); };
+  for (let i = 0; i <= n; i++) { const l = -q.w + .06 + (q.w * 2 - .12) * i / n, h = top(l) + .1; put(new T.CylinderGeometry(.042, .042, h, 8), l, h / 2); } for (const y of [.35, 1.15, q.s]) put(new T.BoxGeometry(q.w * 2 + .1, .1, .07), 0, y);
+  g.position.set(q.x, q.y, q.z); g.rotation.y = q.ry || 0; scene.add(g); return { g, q, s: addSol({ x: q.x, z: q.z, hx: q.w + .1, hz: .14, y0: q.y - 1, y1: q.y + 4.5, c: cos(q.ry || 0), s: sin(q.ry || 0), nw: 1, see: 1 }) }; }); let k = 0, on = 0;
+  const set = () => { for (const o of L) { o.g.position.y = o.q.y + 3.9 * sm(0, 1, k); o.g.visible = k < 1; o.s.off = k > .6; } }; return { L, get k() { return k; }, raise(now) { if (on) return; on = 1; if (now) { k = 1; set(); } else sfx('gate2'); }, step(dt) { if (!on || k >= 1) return; k = min(1, k + dt / 2.8); set(); if (k === 1) sfx('thud'); } }; })();
 const options = () => { const L = [], q = (x, y, z, r, s, f) => { const d = hypot(P.x - x, P.z - z); if (d < r && abs(P.y - y) < 1.6) L.push([d, s, f]); }; if (P.hp <= 0) return null; chests.forEach((c, i) => { if (!c.open && !c.busy && !(Lv.behind === i && moon && !moon.open)) q(c.x, c.y, c.z, 1.9, '打開寶箱', () => H.chest(i, c)); }); FIRE.forEach((f, i) => q(f[0], f[2], f[1], 2, H.fireT(i), () => { P.cp = i; H.fire(i); })); H.opts(q, P); return L.sort((a, b) => a[0] - b[0])[0] || null; };
 
 // ---- 每一步 ----
@@ -124,7 +129,7 @@ function step(dt) {
   if (P.hp > 0 && (w && P.y < w.y - .95 || P.y < Lv.low - 8)) { if (H.immortal?.()) back(); else { if (w) splash(P.x, w.y, P.z); hurt(1000, w ? '沉進黑水裡' : '掉進了深淵'); } }
   else if (P.g && (safe.t -= dt) < 0) { safe.t = .4; if (under(P.x + .8, P.y, P.z)[0] > P.y - .6 && under(P.x - .8, P.y, P.z)[0] > P.y - .6 && under(P.x, P.y, P.z + .8)[0] > P.y - .6 && under(P.x, P.y, P.z - .8)[0] > P.y - .6) Object.assign(safe, { x: P.x, y: P.y, z: P.z }); }
   if (w && P.g && P.y < w.y && I.y && (wd -= dt) < 0) { wd = .26; F.arc({ x: P.x, y: w.y + .03, z: P.z, full: 1, s0: .2, s1: 1.3, l: .6, c: [.05, .09, .09] }); F.puff(P.x, w.y, P.z, 1, { c: [.45, .55, .55], s: .3 }); if (rnd() < .5) sfx('splash', P.x, P.z); }
-  foeStep(dt); orbStep(dt); kegStep(dt); shutK += ((shut ? 1 : 0) - shutK) * min(1, dt * 3); fogM.uniforms.k.value = shutK * .92; for (const f of fogs) f.m.visible = shutK > .02; moon?.step(dt); fallStep(dt); live?.(dt, t); for (const c of chests) if (!c.busy) c.li.rotation.x = c.open ? OPEN : 0;
+  foeStep(dt); orbStep(dt); kegStep(dt); shutK += ((shut ? 1 : 0) - shutK) * min(1, dt * 3); fogM.uniforms.k.value = shutK * .92; for (const f of fogs) f.m.visible = shutK > .02; moon?.step(dt); grate.step(dt); fallStep(dt); live?.(dt, t); for (const c of chests) if (!c.busy) c.li.rotation.x = c.open ? OPEN : 0;
 }
 // ---- 出生、鏡頭 ----
 const spot = i => { const [x, z, y] = FIRE[i]; for (const r of [1.7, 2.1, 1.4]) for (let k = 0; k < 12; k++) { const a = k * PI / 6, X = x + sin(a) * r, Z = z + cos(a) * r, [h] = under(X, y + .4, Z); if (abs(h - y) < .5 && !blocked(X, h, Z, .5)) return [X, h, Z]; } return [x, y, z + 1.7]; };
@@ -141,7 +146,7 @@ function view(dt) {
 }
 const on = (l, f) => l.reduce((a, q, i) => (f(q) && a.push(i), a), []);
 const d = {
-  H, scene, cam, P, I, foes, floors: [], chests, FIRE, TORCH: [], put, spot, step, view, options, jump() { }, under, hAt, inside, hitWall, walls: [], sol: K.sol, reset, ray, kick: knock, frags: [], pend: [], rolls: [], sw: [], gates: [], openGate() { }, shutGate() { }, chunks, LF: null, mount() { }, power: 0, Lv, K, air, solidAt, doors, moon, toss, bang, kegMesh, splash, soft, U, glow, addSol, TL,
+  H, scene, cam, P, I, foes, floors: [], chests, FIRE, TORCH: [], put, spot, step, view, options, jump() { }, under, hAt, inside, hitWall, walls: [], sol: K.sol, reset, ray, kick: knock, frags: [], pend: [], rolls: [], sw: [], gates: [], openGate() { }, shutGate() { }, chunks, LF: null, mount() { }, power: 0, Lv, K, air, solidAt, doors, moon, grate, toss, bang, kegMesh, splash, soft, U, glow, addSol, TL,
   get cd() { return cd; }, set cd(v) { cd = v; }, set yaw(v) { yaw = v; }, set pit(v) { pit = v; }, get t() { return t; },
   blocked,
   load(st) { for (const i of st.c || []) if (chests[i]) chests[i].open = 1; }, save: () => ({ c: on(chests, c => c.open) })

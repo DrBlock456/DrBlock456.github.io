@@ -1,11 +1,11 @@
 // 由草圖轉成的關卡（自動產生）
-import { makeChest, OPEN } from '../chest.js?v=5f56d1f4';
-import * as T from '../three.js?v=5f56d1f4';
-import { ROOM, PLAT, RAMP, LAD, GEAR, MOV, AXE, CRUSH, ROLL, PLATE, FRAG, DROP, FIRE, SWITCH, CHEST, TORCH, WALL, COL, HOLE, GATE, SPIRE, SHELF, VENT, SURGE, MAPS, ELITE, BLOCK, ROOF } from './castle_level.js?v=5f56d1f4';
-import { makeSky } from '../sky.js?v=5f56d1f4';
-import { banner } from '../deco.js?v=5f56d1f4';
-import { uniforms } from '../world.js?v=5f56d1f4';
-import { L as LT } from '../shade.js?v=5f56d1f4';
+import { makeChest, OPEN } from '../chest.js?v=e3ca9328';
+import * as T from '../three.js?v=e3ca9328';
+import { ROOM, PLAT, RAMP, LAD, GEAR, MOV, AXE, CRUSH, ROLL, PLATE, FRAG, DROP, FIRE, SWITCH, CHEST, TORCH, WALL, COL, HOLE, GATE, SPIRE, SHELF, VENT, SURGE, MAPS, ELITE, BLOCK, ROOF } from './castle_level.js?v=e3ca9328';
+import { makeSky } from '../sky.js?v=e3ca9328';
+import { banner } from '../deco.js?v=e3ca9328';
+import { uniforms } from '../world.js?v=e3ca9328';
+import { L as LT } from '../shade.js?v=e3ca9328';
 export default function (H) {
 
 
@@ -65,7 +65,8 @@ for (const o of MAPS) { const F = { x: o.x0 + o.W * o.s / 2, z: o.z0 + o.N * o.s
   for (let j = 0; j < o.N; j++) for (let i = 0; i < o.W; i++) { const t = at(i, j), x0 = o.x0 + i * s, z0 = o.z0 + j * s, x1 = x0 + s, z1 = z0 + s, x = x0 + hs, z = z0 + hs; if (t.c === '%') { const y1 = -16 * (z1 - 56) / 23.4 - 0.9; brick(x0, x1, o.bot, y1, z0, z1); solidW(x0, x1, o.bot, y1, z0, z1); continue; } if (!open(t)) continue;
     const N4 = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => at(i + a, j + b)).filter(open);
     if (t.c !== 'o') { if (o.bot < t.lo - 0.2) { solidW(x0, x1, o.bot, t.lo - 0.43, z0, z1); brick(x0, x1, o.bot, t.lo - 0.45, z0, z1, 0.8); } if (t.c === '.') { if (o.y > -36 || t.lo > -36) tiles(x, z, s, s, t.lo, o.town ? 1.7 : 1.25); } else for (let k = 0; k < t.n; k++) { const u = (t.up > 0 ? k + 0.5 : t.n - k - 0.5) / t.n * s, h = t.lo + (t.hi - t.lo) * (k + 1) / t.n, l = s / t.n; for (const q of [-1, 1]) box(t.ew ? x0 + u : x + q * s / 4, (h + t.lo - 0.5) / 2, t.ew ? z + q * s / 4 : z0 + u, t.ew ? l * 0.985 : s * 0.4925, h - t.lo + 0.5, t.ew ? s * 0.4925 : l * 0.985, st()); } }
-    if (o.top !== undefined && !(o.n === '下水道' && i === 10 && j === 0)) { const c = Math.max(t.hi, ...N4.map(n => n.hi)) + (o.n === '下水道' ? 5 : 6); if (c < o.top - 0.1) { solidW(x0, x1, c, o.top, z0, z1); brick(x0, x1, c, o.top + (o.n === '下水道' ? -0.02 : 0), z0, z1, 0.8); } }
+    // 封頂；上面是梯子井、坑洞或爛木板的地方要留洞
+    if (o.top !== undefined && !(o.n === '下水道' && i === 10 && j === 0) && !(o.n === '汙水深層' && MAPS.find(m => m.n === '下水道').T[j]?.[i]?.c === 'o')) { const c = Math.max(t.hi, ...N4.map(n => n.hi)) + (o.n === '下水道' ? 5 : 6); if (c < o.top - 0.1) { solidW(x0, x1, c, o.top, z0, z1); brick(x0, x1, c, o.top + (o.n === '下水道' ? -0.02 : 0), z0, z1, 0.8); } }
   }
   // 實心的格子併成一塊塊：街區是房子，下水道是石壁
   const used = new Set(), free = (i, j) => at(i, j)?.c === '#' && !used.has(i + ',' + j), M = o.town ? 3 : 5; for (let j = 0; j < o.N; j++) for (let i = 0; i < o.W; i++) { if (!free(i, j)) continue; let w = 1, d = 1; const lim = o.town ? 2 + Math.floor(R(0, 2)) : M; while (w < lim && free(i + w, j)) w++; if (w === 1) while (d < lim && free(i, j + d)) d++; for (let a = 0; a < w; a++) for (let b = 0; b < d; b++) used.add((i + a) + ',' + (j + b)); const x0 = o.x0 + i * s, z0 = o.z0 + j * s, x1 = x0 + w * s, z1 = z0 + d * s;

@@ -1,5 +1,5 @@
 // 五項數值、職業、戒指、武器強化
-import { S, G, clamp } from './state.js?v=82787c85';
+import { S, G, clamp } from './state.js?v=4dbbba9e'; import { stat } from './armor.js?v=4dbbba9e';
 export const CAP = 99, KEYS = ['hp', 'mp', 'st', 'gun', 'mel'];
 export const STAT = {
   hp: { n: '生命', d: '體力上限（紅條）', c: '#b3261e' }, mp: { n: '法力', d: '戰技能量上限（藍條）', c: '#2f62b8' }, st: { n: '耐力', d: '耐力上限（綠條）', c: '#4f8a3a' },
@@ -39,7 +39,7 @@ export const RINGS = {
 // 身上兩格，戒指和寶物共用。寶物在格子裡記成 'g-名字'，跟戒指分開
 export const gem = k => S.rw.includes('g-' + k);
 export const gemOn = k => { const i = S.rw.indexOf(null); if (gem(k)) return '已經戴上了。'; if (i >= 0) { S.rw[i] = 'g-' + k; return '已經戴上了。'; } return '身上的兩格都滿了，到裝備頁可以更換。戴著才有效。'; };
-export const worn = k => S.rw.includes(k), val = k => S.at[k] + S.rw.reduce((a, r) => a + (RINGS[r]?.at?.[k] || 0), 0);
+export const worn = k => S.rw.includes(k), val = k => S.at[k] + S.rw.reduce((a, r) => a + (RINGS[r]?.at?.[k] || 0), 0) + stat(k);
 export const ringIcon = (k, cl = '') => `<i class="ic rg ${cl}" style="--rc:${RINGS[k]?.c || '#555'}"><svg viewBox="0 0 48 48" aria-hidden="true"><ellipse cx="24" cy="30" rx="13" ry="13.5" fill="none" stroke="#3a1f0a" stroke-width="7.5"/><ellipse cx="24" cy="30" rx="13" ry="13.5" fill="none" stroke="#c8963a" stroke-width="5"/><path d="M13.5 23.5A13 13.5 0 0 1 24 16.6" fill="none" stroke="#ffe9a8" stroke-width="1.8" stroke-linecap="round"/><path d="M15.5 13 19 5.5h10l3.5 7.5L24 22z" fill="var(--rc)" stroke="#3a1f0a" stroke-width="1.8" stroke-linejoin="round"/><path d="M19 5.5 21.5 12 24 22 26.5 12 29 5.5M15.5 13h17" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1"/></svg></i>`;
 // ---- 強化 ----
 export const UPMAX = 5, NEED = [1, 1, 2, 3, 3], up = k => S.up[k] || 0, upk = k => 1 + 0.08 * up(k), plus = k => up(k) ? ` +${up(k)}` : '';

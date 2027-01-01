@@ -1,8 +1,8 @@
 // 王的招式共用：身體或武器實際掃到才算命中、刀光、預判走位、震波、連招
-import * as T from './three.js?v=82787c85';
-import { floorY } from './world.js?v=82787c85';
-import { G, clamp, angd } from './state.js?v=82787c85'; import { RAW } from './shade.js?v=82787c85';
-import * as F from './vfx.js?v=82787c85'; import { sfx } from './audio.js?v=82787c85';
+import * as T from './three.js?v=4dbbba9e';
+import { floorY } from './world.js?v=4dbbba9e';
+import { G, clamp, angd } from './state.js?v=4dbbba9e'; import { RAW } from './shade.js?v=4dbbba9e';
+import * as F from './vfx.js?v=4dbbba9e'; import { sfx } from './audio.js?v=4dbbba9e';
 const { R } = F, V = T.Vector3, NR = 160;
 // 刀光：走過的地方連成一整片，外緣最亮，越舊越淡
 // 刀光：外緣一道白熱的刃線，裡面是流動的火焰，尾巴燒散掉
@@ -38,7 +38,7 @@ export function ring(me, x, y, z, o) {
 }
 // 留在地上一陣子的火／毒
 export function pool(me, x, y, z, o) {
-  const { r = 1.8, l = 3, dm = 4, c = [1, 0.7, 0.25], c2 = [0.9, 0.2, 0], n = 0.9 } = o; let t = 0, h = 0.12; const w = F.warn({ x, z, y, w: r * 2.3, t: l, shape: 2, c, a: 0.3, fix: 1 }); F.disc(4, { x, y, z, r: r * 0.4, r1: r * 1.18, l: l + 0.3, c }); F.wall({ x, y, z, r: r * 0.3, r1: r, h: 1.1, l: 0.45, c }); me.shot((dt, end) => { if (end || t > l) { F.unwarn([w]); return false; } t += dt; h -= dt; const f = Math.min(1, (l - t) * 2); if (Math.random() < n * f) { const a = R(6.28), q = Math.sqrt(R(1)) * r; F.glow.add({ x: x + Math.cos(a) * q, y: y + 0.1, z: z + Math.sin(a) * q, vy: R(1.2, 3.2), s: R(0.45, 0.95), gs: -0.1, l: R(0.4, 0.8), c, c2, k: 1, a: 0.85 }); if (Math.random() < 0.3) F.streak({ x: x + R(-r, r) * 0.7, y: y + 0.2, z: z + R(-r, r) * 0.7, vy: R(2, 6), vx: R(-1, 1), vz: R(-1, 1), c, g: 1, w: 0.035, l: R(0.5, 1) }); } const p = G.p; if (h <= 0 && t < l - 0.25 && Math.hypot(p.x - x, p.z - z) < r + 0.1 && p.y - y < 0.7) { h = 0.7; G.hurtP(dm, me); } return true; });
+  const { r = 1.8, l = 3, dm = 4, c = [1, 0.7, 0.25], c2 = [0.9, 0.2, 0], n = 0.9 } = o; let t = 0, h = 0.12; const w = F.warn({ x, z, y, w: r * 2.3, t: l, shape: 2, c, a: 0.3, fix: 1 }); F.disc(4, { x, y, z, r: r * 0.4, r1: r * 1.18, l: l + 0.3, c }); F.wall({ x, y, z, r: r * 0.3, r1: r, h: 1.1, l: 0.45, c }); me.shot((dt, end) => { if (end || t > l) { F.unwarn([w]); return false; } t += dt; h -= dt; const f = Math.min(1, (l - t) * 2); if (Math.random() < n * f) { const a = R(6.28), q = Math.sqrt(R(1)) * r; F.glow.add({ x: x + Math.cos(a) * q, y: y + 0.1, z: z + Math.sin(a) * q, vy: R(1.2, 3.2), s: R(0.45, 0.95), gs: -0.1, l: R(0.4, 0.8), c, c2, k: 1, a: 0.85 }); if (Math.random() < 0.3) F.streak({ x: x + R(-r, r) * 0.7, y: y + 0.2, z: z + R(-r, r) * 0.7, vy: R(2, 6), vx: R(-1, 1), vz: R(-1, 1), c, g: 1, w: 0.035, l: R(0.5, 1) }); } const p = G.p; if (h <= 0 && t < l - 0.25 && Math.hypot(p.x - x, p.z - z) < r + 0.1 && p.y - y < 0.7) { h = 0.7; G.hurtP(dm, me, 0, 0, o.el); } return true; });
 }
 // 挑招：依距離給權重，剛用過的不會馬上又來
 export function pick(me, L) { me.cdn ??= {}; let s = 0; const A = Object.entries(L).map(([k, w]) => { w *= me.cdn[k] > 0 ? 0 : k === me.last ? 0.15 : 1; s += w = Math.max(0, w); return [k, w]; }); for (const k in me.cdn) me.cdn[k]--; let r = R(s); for (const [k, w] of A) if (w > 0 && (r -= w) <= 0) { me.last = k; me.cdn[k] = 1; return k; } const k = A[0][0]; me.last = k; return k; }

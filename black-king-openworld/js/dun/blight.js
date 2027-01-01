@@ -1,9 +1,9 @@
 // 由草圖轉成的關卡（自動產生）
-import { makeChest, OPEN } from '../chest.js?v=82787c85';
-import { flat } from './flat.js?v=82787c85';
-import * as T from '../three.js?v=82787c85';
-import { TOP, SHAFT, PLAT, RAMP, LAD, FRAG, JUMP, DROP, TUN, POST, FIRE, TORCH, CHEST, PAWN, ARCH, PEND, LIFT, LEVER, GATE, PUZ, POLE, LINKS, UP, wallR } from './blight_level.js?v=82787c85';
-import { wayClear, wayFloor, wayMesh, wayRock } from './way.js?v=82787c85';
+import { makeChest, OPEN } from '../chest.js?v=4dbbba9e';
+import { flat } from './flat.js?v=4dbbba9e';
+import * as T from '../three.js?v=4dbbba9e';
+import { TOP, SHAFT, PLAT, RAMP, LAD, FRAG, JUMP, DROP, TUN, POST, FIRE, TORCH, CHEST, PAWN, ARCH, PEND, LIFT, LEVER, GATE, PUZ, POLE, LINKS, UP, wallR } from './blight_level.js?v=4dbbba9e';
+import { wayClear, wayFloor, wayMesh, wayRock } from './way.js?v=4dbbba9e';
 export default function (H) {
 
 

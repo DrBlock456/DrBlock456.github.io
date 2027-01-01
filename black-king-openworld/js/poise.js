@@ -1,23 +1,24 @@
 // 削韌：連續打中 boss 會累積，滿了就破勢，跪倒兩秒
-import { G } from './state.js?v=82787c85';
-import { floorY } from './world.js?v=82787c85';
-import * as F from './vfx.js?v=82787c85'; import { sfx } from './audio.js?v=82787c85';
+import { G } from './state.js?v=4dbbba9e';
+import { floorY } from './world.js?v=4dbbba9e';
+import * as F from './vfx.js?v=4dbbba9e'; import { sfx } from './audio.js?v=4dbbba9e';
+// 個別頭目另外寫在自己檔案的 po（第一位黑王 85、星夜主教 65、雙生城堡每座 45、掌燈人 42），沒寫的照下表
 // 上限、破勢幾秒、哪些招式中不會倒（先記著，招式一結束就倒）
 const BOSS = {
-  wd: { m: 340, t: 2, no: ['roar', 'intro'] },
-  dr: { m: 700, t: 2, no: ['dive', 'roar', 'pounce', 'strafe'] },
-  me: { m: 740, t: 2, no: ['slam', 'dash', 'roar', 'enter'] },
-  sv: { m: 740, t: 2, no: ['crown', 'intro', 'quake', 'knight', 'flash'] },
-  gd: { m: 480, t: 2, no: ['crown', 'intro', 'slam', 'blink', 'collapse'] },
-  wb: { m: 300, t: 2, no: ['roar', 'intro', 'leap', 'charge', 'ram', 'daze'] },
-  gb: { m: 520, t: 2, no: ['roar', 'intro', 'rise'] }
-}, KING = { m: 360, t: 2, no: ['act', 'spawn'] }, ELITE = { m: 460, t: 2, no: ['act', 'spawn'] }, SKY = ['fall', 'hover', 'jump', 'crouch', 'wait'];
+  wd: { m: 34, t: 3, no: ['roar', 'intro'] },
+  dr: { m: 70, t: 3, no: ['dive', 'roar', 'pounce', 'strafe'] },
+  me: { m: 74, t: 3, no: ['slam', 'dash', 'roar', 'enter'] },
+  sv: { m: 74, t: 3, no: ['crown', 'intro', 'quake', 'knight', 'flash'] },
+  gd: { m: 48, t: 3, no: ['crown', 'intro', 'slam', 'blink', 'collapse'] },
+  wb: { m: 30, t: 3, no: ['roar', 'intro', 'leap', 'charge', 'ram', 'daze'] },
+  gb: { m: 52, t: 3, no: ['roar', 'intro', 'rise'] }
+}, KING = { m: 36, t: 3, no: ['act', 'spawn'] }, ELITE = { m: 46, t: 3, no: ['act', 'spawn'] }, SKY = ['fall', 'hover', 'jump', 'crouch', 'wait'];
 const cf = e => e.dragon ? BOSS[e.cls || 'dr'] : e.t?.king ? KING : e.t?.elite ? ELITE : null;
 const REC = 6; // 破勢結束後，韌性要花幾秒恢復；恢復完之前打不掉
-export const maxP = e => { const c = cf(e); return c ? c.m * Math.min(1.6, 1 + 0.12 * (e.pzn || 0)) : 0; };
+export const maxP = e => { const c = cf(e); return c ? Math.round((e.o?.po ?? c.m) * Math.min(1.6, 1 + 0.12 * (e.pzn || 0))) : 0; };
 const off = e => e.dead || ['sleep', 'dying', 'intro', 'enter', 'crown', 'roar'].includes(e.st) || e.brk > 0 || e.pzR > 0;
-// 每次命中加一點；v 已經算過武器輕重。牠自己露出破綻時也算，只是打對折（棋神平常浮在空中，算全額）
-export function poke(e, v) { if (!cf(e) || off(e) || !(v > 0)) return; e.pz = Math.min(maxP(e), (e.pz || 0) + Math.min(v, 160) * (e.st === 'stun' && e.cls !== 'gd' ? 0.5 : 1)); e.pzT = e.cls === 'gd' ? 16 : 6; }
+// 每次命中加一點，一下最多 16；v 已經算過武器輕重。牠自己露出破綻時也算，只是打對折（棋神平常浮在空中，算全額）
+export function poke(e, v) { if (!cf(e) || off(e) || !(v > 0)) return; v = Math.min(v, 16) * (e.st === 'stun' && e.cls !== 'gd' ? 0.5 : 1); if (v >= 1) v = Math.round(v); else { e.pzF = (e.pzF || 0) + v; v = Math.floor(e.pzF + 1e-9); e.pzF -= v; } /* 都是整數；連射槍一發不到 1 點，先存著，湊滿 1 點才算 */ e.pz = Math.min(maxP(e), (e.pz || 0) + v); e.pzT = e.cls === 'gd' ? 16 : 6; }
 function fall(e, c) {
   const t = c.t; e.pz = 0; e.pzn = (e.pzn || 0) + 1; e.brk = t; e.brT = 0;
   if (e.e) { e.e.st = 'rest'; e.e.k = t; } // 關卡裡的精英

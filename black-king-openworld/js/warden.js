@@ -1,9 +1,9 @@
 // 典獄長：大監牢的頭目。手持巨鑰戟的鐵甲巨漢，打中與否由戟刃實際掃過的位置決定
-import * as T from './three.js?v=82787c85';
-import { M, W, gm, lam } from './world.js?v=82787c85';
-import { G, HARD, clamp, damp, angd } from './state.js?v=82787c85';
-import * as F from './vfx.js?v=82787c85'; import { sfx } from './audio.js?v=82787c85'; import { olMesh } from './foes.js?v=82787c85';
-import { Rig, PARTS, REST, mix } from './wrig.js?v=82787c85'; import { lead, track, healing, bladeMat } from './bfx.js?v=82787c85';
+import * as T from './three.js?v=4dbbba9e';
+import { M, W, gm, lam } from './world.js?v=4dbbba9e';
+import { G, HARD, clamp, damp, angd } from './state.js?v=4dbbba9e';
+import * as F from './vfx.js?v=4dbbba9e'; import { sfx } from './audio.js?v=4dbbba9e'; import { olMesh } from './foes.js?v=4dbbba9e';
+import { Rig, PARTS, REST, mix } from './wrig.js?v=4dbbba9e'; import { lead, track, healing, bladeMat } from './bfx.js?v=4dbbba9e';
 const { R } = F, V = T.Vector3, SC = 0.0192, FIRE = [1, 0.62, 0.2], EMB = [1, 0.28, 0.04], STL = [0.80, 0.86, 0.95], NR = 160, ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 export const WD_PARTS = PARTS;
 // 姿勢
@@ -83,9 +83,9 @@ export class Warden {
   f_flare() { sfx('charge'); }
   f_fire() {
     const L = this.L, n = this.ph > 1 ? 7 : 5, T0 = lead(0.6, 0.8), a0 = Math.atan2(T0.x - L.x, T0.z - L.z), D = Math.hypot(T0.x - L.x, T0.z - L.z); sfx('flame'); F.flash(L.x, L.y, L.z, 2.4, FIRE, 0.2, 2);
-    for (let i = 0; i < n; i++) { const a = a0 + (i - (n - 1) / 2) * 0.24, r = clamp(D + R(-1, 1), 4, 12), t0 = 0.55 + r * 0.045, x0 = L.x, y0 = L.y - 0.9, z0 = L.z, x1 = clamp(x0 + Math.sin(a) * r, this.hx - 20, this.hx + 20), z1 = clamp(z0 + Math.cos(a) * r, this.hz - 5, this.hz + 19); let t = 0; this.shot((dt, end) => { if (end) return false; t += dt; const u = Math.min(1, t / t0), x = x0 + (x1 - x0) * u, z = z0 + (z1 - z0) * u, y = y0 + (this.y - y0) * u + 9 * u * (1 - u); for (let k = 0; k < 2; k++) F.glow.add({ x: x + R(-0.15, 0.15), y: y + R(-0.15, 0.15), z: z + R(-0.15, 0.15), s: R(0.3, 0.6), gs: -0.4, l: 0.28, c: [1, 0.8, 0.4], c2: EMB, k: 1, a: 0.9 }); const p = G.p; if (Math.hypot(p.x - x, p.y + 1 - y, p.z - z) < 0.9) { G.hurtP(7, this); this.burn(x, z, 1.4); return false; } if (u >= 1) { F.boom(x, this.y, z, 1.6); sfx('boom', x, z); if (Math.hypot(p.x - x, p.z - z) < 1.5 && p.y - this.y < 1.4) G.hurtP(7, this); this.burn(x, z, this.ph > 1 ? 4 : 2.6); return false; } return true; }); }
+    for (let i = 0; i < n; i++) { const a = a0 + (i - (n - 1) / 2) * 0.24, r = clamp(D + R(-1, 1), 4, 12), t0 = 0.55 + r * 0.045, x0 = L.x, y0 = L.y - 0.9, z0 = L.z, x1 = clamp(x0 + Math.sin(a) * r, this.hx - 20, this.hx + 20), z1 = clamp(z0 + Math.cos(a) * r, this.hz - 5, this.hz + 19); let t = 0; this.shot((dt, end) => { if (end) return false; t += dt; const u = Math.min(1, t / t0), x = x0 + (x1 - x0) * u, z = z0 + (z1 - z0) * u, y = y0 + (this.y - y0) * u + 9 * u * (1 - u); for (let k = 0; k < 2; k++) F.glow.add({ x: x + R(-0.15, 0.15), y: y + R(-0.15, 0.15), z: z + R(-0.15, 0.15), s: R(0.3, 0.6), gs: -0.4, l: 0.28, c: [1, 0.8, 0.4], c2: EMB, k: 1, a: 0.9 }); const p = G.p; if (Math.hypot(p.x - x, p.y + 1 - y, p.z - z) < 0.9) { G.hurtP(7, this, 0, 0, 'fire'); this.burn(x, z, 1.4); return false; } if (u >= 1) { F.boom(x, this.y, z, 1.6); sfx('boom', x, z); if (Math.hypot(p.x - x, p.z - z) < 1.5 && p.y - this.y < 1.4) G.hurtP(7, this, 0, 0, 'fire'); this.burn(x, z, this.ph > 1 ? 4 : 2.6); return false; } return true; }); }
   }
-  burn(x, z, l) { let t = 0, h = 0; this.shot((dt, end) => { if (end) return false; t += dt; h -= dt; if (Math.random() < 0.8) F.glow.add({ x: x + R(-0.8, 0.8), y: this.y + 0.1, z: z + R(-0.8, 0.8), vy: R(1.2, 2.8), s: R(0.25, 0.55), gs: -0.3, l: R(0.3, 0.6), c: [1, 0.72, 0.28], c2: EMB, k: 1, a: 0.8 }); const p = G.p; if (h <= 0 && Math.hypot(p.x - x, p.z - z) < 1.05 && p.y - this.y < 0.6) { h = 0.8; G.hurtP(4, this); } return t < l; }); }
+  burn(x, z, l) { let t = 0, h = 0; this.shot((dt, end) => { if (end) return false; t += dt; h -= dt; if (Math.random() < 0.8) F.glow.add({ x: x + R(-0.8, 0.8), y: this.y + 0.1, z: z + R(-0.8, 0.8), vy: R(1.2, 2.8), s: R(0.25, 0.55), gs: -0.3, l: R(0.3, 0.6), c: [1, 0.72, 0.28], c2: EMB, k: 1, a: 0.8 }); const p = G.p; if (h <= 0 && Math.hypot(p.x - x, p.z - z) < 1.05 && p.y - this.y < 0.6) { h = 0.8; G.hurtP(4, this, 0, 0, 'fire'); } return t < l; }); }
   w(z) { return this.rig.w.localToWorld(new V(0, 0, z)); }
   // 刃光：把刀刃走過的地方連成一整片，外緣最亮，越舊越淡
   ribbon(dt) { const L = this.rbn; for (const q of L) q[2] += dt; while (L.length && L[0][2] > 0.36) L.shift(); const n = L.length, P = this.rg.attributes.position, A = this.rg.attributes.a; this.rm.visible = n > 1; if (n < 2) return; for (let i = 0; i < n; i++) { const [p, q, t, id] = L[i]; P.setXYZ(i * 2, p.x, p.y, p.z); P.setXYZ(i * 2 + 1, q.x, q.y, q.z); const k = Math.max(0, 1 - t / 0.36) * Math.min(1, i / 4, (n - 1 - i) / 2 + 0.4); A.setXYZ(i * 2, 0, k, id); A.setXYZ(i * 2 + 1, 1, k, id); } P.needsUpdate = A.needsUpdate = true; this.rg.setDrawRange(0, (n - 1) * 6); this.rm.material.uniforms.c.value.setRGB(...(this.ph > 1 ? [1, 0.42, 0.08] : [0.56, 0.78, 1])); }

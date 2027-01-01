@@ -1,9 +1,9 @@
 // 星夜主教：守著大教堂的瘦高主教。只走斜線，長柄上掛著一座香爐，爐子裡關著一顆星
-import * as T from './three.js?v=82787c85';
-import { G, clamp, angd } from './state.js?v=82787c85';
-import * as F from './vfx.js?v=82787c85'; import { sfx } from './audio.js?v=82787c85';
-import { Lair, LAIR } from './lair.js?v=82787c85'; import { Wild, mesh, ss, ease } from './wild.js?v=82787c85'; import { swipe, lead, healing } from './bfx.js?v=82787c85';
-import { impact, rift } from './impact.js?v=82787c85'; import { CH } from './dun/night_church.js?v=82787c85';
+import * as T from './three.js?v=4dbbba9e';
+import { G, clamp, angd } from './state.js?v=4dbbba9e';
+import * as F from './vfx.js?v=4dbbba9e'; import { sfx } from './audio.js?v=4dbbba9e';
+import { Lair, LAIR } from './lair.js?v=4dbbba9e'; import { Wild, mesh, ss, ease } from './wild.js?v=4dbbba9e'; import { swipe, lead, healing } from './bfx.js?v=4dbbba9e';
+import { impact, rift } from './impact.js?v=4dbbba9e'; import { CH } from './dun/night_church.js?v=4dbbba9e';
 const { R } = F, V = T.Vector3, PI = Math.PI, { sin, cos, min, max, abs, hypot, atan2, floor } = Math, UP = new V(0, 1, 0);
 const ph = (c, s, k, o) => new T.MeshPhongMaterial({ color: c, specular: s, shininess: k, ...o }), L2 = a => a.map(q => new T.Vector2(...q));
 const DIAG = [1, 3, 5, 7].map(i => i * PI / 4), STO = [[0.40, 0.42, 0.50], [0.24, 0.26, 0.34], [0.52, 0.50, 0.48]], GLS = [[0.30, 0.52, 1.0], [0.85, 0.62, 0.25], [0.55, 0.16, 0.30], [0.62, 0.78, 1.0]];
@@ -124,5 +124,5 @@ class Star extends Lair {
     }
   }
 }
-LAIR.star = { K: Star, n: '星夜主教', m: 'bishop', h: 7.0, r: 1.15, hp: 4600, v: 4.0, gap: 3.4, cam: 11, see: 0.1, c: [1, 1, 1], gl: [0.42, 0.68, 1.3], rc: [0.5, 0.75, 1.4], rp: -1.38, rz: -0.35, sp: [[0.9, 1.15], [2.6, 0.95], [4.3, 0.95], [6.1, 0.62]], g: 3600, dc: [0.34, 0.37, 0.46], sh: [[0.12, 0.17, 0.42], [0.72, 0.52, 0.2], [0.8, 0.76, 0.68], [0.3, 0.32, 0.42]] };
+LAIR.star = { K: Star, n: '星夜主教', m: 'bishop', po: 65, h: 7.0, r: 1.15, hp: 4600, v: 4.0, gap: 3.4, cam: 11, see: 0.1, c: [1, 1, 1], gl: [0.42, 0.68, 1.3], rc: [0.5, 0.75, 1.4], rp: -1.38, rz: -0.35, sp: [[0.9, 1.15], [2.6, 0.95], [4.3, 0.95], [6.1, 0.62]], g: 3600, dc: [0.34, 0.37, 0.46], sh: [[0.12, 0.17, 0.42], [0.72, 0.52, 0.2], [0.8, 0.76, 0.68], [0.3, 0.32, 0.42]] };
 void ease;

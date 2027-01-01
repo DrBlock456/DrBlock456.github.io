@@ -1,8 +1,8 @@
 // 雙生城堡：站在內城門兩邊的兩座石塔。一座扛著比人高的城門盾，一座拖著攻城槌；只會走直線
-import * as T from './three.js?v=82787c85';
-import { G, clamp, angd } from './state.js?v=82787c85'; import * as F from './vfx.js?v=82787c85'; import { sfx } from './audio.js?v=82787c85';
-import { Lair, LAIR } from './lair.js?v=82787c85'; import { Wild, mesh, ss, ease } from './wild.js?v=82787c85'; import { lead, healing } from './bfx.js?v=82787c85';
-import { impact, rift } from './impact.js?v=82787c85'; import { bricks } from './bricks.js?v=82787c85'; import { CT } from './dun/night_court.js?v=82787c85';
+import * as T from './three.js?v=4dbbba9e';
+import { G, clamp, angd } from './state.js?v=4dbbba9e'; import * as F from './vfx.js?v=4dbbba9e'; import { sfx } from './audio.js?v=4dbbba9e';
+import { Lair, LAIR } from './lair.js?v=4dbbba9e'; import { Wild, mesh, ss, ease } from './wild.js?v=4dbbba9e'; import { lead, healing } from './bfx.js?v=4dbbba9e';
+import { impact, rift } from './impact.js?v=4dbbba9e'; import { bricks } from './bricks.js?v=4dbbba9e'; import { CT } from './dun/night_court.js?v=4dbbba9e';
 const { R } = F, V = T.Vector3, PI = Math.PI, { sin, cos, min, max, abs, hypot, atan2, floor, round } = Math, UP = new V(0, 1, 0);
 const ph = (c, s, k, o) => new T.MeshPhongMaterial({ color: c, specular: s, shininess: k, ...o }), L2 = a => a.map(q => new T.Vector2(...q));
 const CARD = [0, PI / 2, PI, -PI / 2], STO = [[0.40, 0.42, 0.50], [0.24, 0.26, 0.34], [0.52, 0.50, 0.48]], FLC = [0.30, 0.32, 0.40], DC = [0.40, 0.42, 0.50];
@@ -113,4 +113,4 @@ class Castles {
   fell(e) { const q = this.lead; if (q) { this.clear(); const g = new T.Group(), w = e.hs ? e.shd : e.ml, c = w.clone(); g.add(c); c.position.set(0, 0, 0); c.rotation.set(0, 0, 0); const p = e.inn(e.x, e.z); if (e.hs) { g.position.set(p.x, this.o.fl + 0.45, p.z); g.rotation.set(-PI / 2 + 0.14, 0.4, 0, 'YXZ'); } else { g.position.set(p.x, this.o.fl + 0.9, p.z); g.rotation.set(0.12, 0.8, 0, 'YXZ'); } this.o.scn.add(g); this.left_ = { g, x: p.x, z: p.z }; q.wipe(); Object.assign(q, { mad: 1, ph: 2, pz: 0, air: 0, open: 0 }); q.hp = max(q.hp, q.mhp * 0.55); q.last = ''; q.go('take', 99); sfx('roar', q.x, q.z); return; } this.on = false; this.clear(); G.boss = null; this.o.won(this.key, e.x, e.y, e.z); }
   drop() { this.clear(); for (const e of this.L) e.drop(); }
 }
-LAIR.castle = { K: Castles, n: '雙生城堡', m: 'rook', h: 8.2, r: 2.0, hp: 2700, v: 3.0, gap: 3.4, cam: 13, see: 0.1, py: 0.44, c: [1, 1, 1], gl: [0.5, 0.75, 1.3], rc: [0.34, 0.38, 0.48], sp: [[1.2, 1.7], [3.4, 1.6], [5.4, 1.6], [7.2, 1.5]], g: 5200, dc: DC, sh: STO };
+LAIR.castle = { K: Castles, n: '雙生城堡', m: 'rook', po: 45, h: 8.2, r: 2.0, hp: 2700, v: 3.0, gap: 3.4, cam: 13, see: 0.1, py: 0.44, c: [1, 1, 1], gl: [0.5, 0.75, 1.3], rc: [0.34, 0.38, 0.48], sp: [[1.2, 1.7], [3.4, 1.6], [5.4, 1.6], [7.2, 1.5]], g: 5200, dc: DC, sh: STO };

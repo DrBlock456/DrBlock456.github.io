@@ -1,15 +1,15 @@
 // 支線「升變」：一枚想走到棋盤另一頭的小黑兵。南境、北岸、王城、永夜之城各遇到一次，陪他往前走完一段；走到底線，替他選要變成什麼
 // S.pwn：n 走完幾段（0～4） m 說過話的段 h 聽過第幾段的消息 f 變成了什麼 off 留在村裡、不跟著打頭目
-import * as T from './three.js?v=82787c85';
-import { scene, W, TX, gm, lam, floorY, blocked, DYN } from './world.js?v=82787c85';
-import { G, S, angd, damp } from './state.js?v=82787c85';
-import { olMesh } from './foes.js?v=82787c85';
-import { Raider, decal, cv, dm } from './old.js?v=82787c85';
-import { poke } from './poise.js?v=82787c85';
-import * as F from './fx.js?v=82787c85';
-import { P } from './hero.js?v=82787c85';
-import { sfx } from './audio.js?v=82787c85';
-import { D } from './dungeon.js?v=82787c85';
+import * as T from './three.js?v=4dbbba9e';
+import { scene, W, TX, gm, lam, floorY, blocked, DYN } from './world.js?v=4dbbba9e';
+import { G, S, angd, damp } from './state.js?v=4dbbba9e';
+import { olMesh } from './foes.js?v=4dbbba9e';
+import { Raider, decal, cv, dm } from './old.js?v=4dbbba9e';
+import { poke } from './poise.js?v=4dbbba9e';
+import * as F from './fx.js?v=4dbbba9e';
+import { P } from './hero.js?v=4dbbba9e';
+import { sfx } from './audio.js?v=4dbbba9e';
+import { D } from './dungeon.js?v=4dbbba9e';
 const { R } = F, { sin, cos, atan2, hypot, min, max, abs, PI } = Math, V = T.Vector3, SQ = 2.3, GOLD = [1, 0.78, 0.36];
 let A, me, t = 0, run = null, talking = 0, at = -1, key = '', root = [], HOME, used = 0, calm = 0, pal = null;
 const Z = () => (S.pwn && S.pwn.n !== undefined ? S.pwn : (S.pwn = { n: 0, m: 0, h: 0 }));
@@ -134,7 +134,7 @@ const puff = (x, y, z) => { F.puff(x, y + 0.6, z, 14, { s: 1.1, c: [0.8, 0.72, 0
 function call() { const f = S.pwn.f, q = FORM[f], g = body(4, f), [x, y, z] = spotBy(P.x, P.y, P.z, 2.6); used = 1; pal = { f, q, g, x, y, z, yaw: P.yaw, want: P.yaw, k: q.t, cd: 1.1, n: 0, heal: 3, sc: D.k ? D.d.scene : scene, b: G.boss, hop: 0, air: 0, side: 1, end: 2.4 }; pal.sc.add(g); puff(x, y, z); sfx('neigh'); G.toast(`${q.n}：「陛下，我走到了！」`); }
 function bye(say) { if (!pal) return; const a = pal; pal = null; a.g.removeFromParent(); G.palT = 0; G.palG = 0; if (say) { puff(a.x, a.y, a.z); G.toast(say); } }
 const strike = (e, k, v, kb = 0) => { if (!e || e.dead) return; const [x, y, z] = body3(e); e.hurt(max(6, (e.mhp || 1500) * k), { x, y, z, dx: 0, dz: 0, kb, bz: 1, old: 1 }); poke(e, v); };
-function bolt(a, e, k) { let x = a.x + sin(a.yaw) * 0.5, y = a.y + 1.5, z = a.z + cos(a.yaw) * 0.5, l = 1.6; sfx('charge', x, z); G.shots.push({ up: dt => { if (e.dead || (l -= dt) < 0) return false; const [X, Y, Z_] = body3(e), d = hypot(X - x, Y - y, Z_ - z) || 1, s = 27 * dt; if (d < s + (e.r || 1) * 0.6) { strike(e, k, 8); F.spark(x, y, z, 14, GOLD, 7); F.flash(x, y, z, 0.7, GOLD, 0.08); return false; } x += (X - x) / d * s; y += (Y - y) / d * s; z += (Z_ - z) / d * s; for (let i = 0; i < 2; i++) F.glow.add({ x: x + R(-0.06, 0.06), y: y + R(-0.06, 0.06), z: z + R(-0.06, 0.06), s: 0.34, gs: -0.6, l: 0.28, c: GOLD, k: 1 }); return true; } }); }
+function bolt(a, e, k) { let x = a.x + sin(a.yaw) * 0.5, y = a.y + 1.5, z = a.z + cos(a.yaw) * 0.5, l = 1.6; sfx('charge', x, z); G.shots.push({ up: dt => { if (e.dead || (l -= dt) < 0) return false; const [X, Y, Z_] = body3(e), d = hypot(X - x, Y - y, Z_ - z) || 1, s = 27 * dt; if (d < s + (e.r || 1) * 0.6) { strike(e, k, 0.8); F.spark(x, y, z, 14, GOLD, 7); F.flash(x, y, z, 0.7, GOLD, 0.08); return false; } x += (X - x) / d * s; y += (Y - y) / d * s; z += (Z_ - z) / d * s; for (let i = 0; i < 2; i++) F.glow.add({ x: x + R(-0.06, 0.06), y: y + R(-0.06, 0.06), z: z + R(-0.06, 0.06), s: 0.34, gs: -0.6, l: 0.28, c: GOLD, k: 1 }); return true; } }); }
 function walk(a, dx, dz) { const go = (x, z) => { const h = gy(x, a.y, z); if (!(abs(h - a.y) < 0.9) || wall(x, h, z, 0.45) || !D.k && !W.void && h < 0.4) return 0; a.x = x; a.y = h; a.z = z; return 1; }; return go(a.x + dx, a.z + dz) || go(a.x + dx, a.z) || go(a.x, a.z + dz); }
 function stepPal(dt) {
   if (!boss()) { calm += dt; if (calm > 1.5) used = 0; } else calm = 0; const a = pal; if (!a) return;
@@ -145,9 +145,9 @@ function stepPal(dt) {
     const dx = e.x - a.x, dz = e.z - a.z, d = hypot(dx, dz) || 1, er = e.r || 1; a.want = atan2(dx, dz); a.cd -= dt; const go = (x, z, v) => { const l = hypot(x - a.x, z - a.z); if (l > 0.5) { mx = (x - a.x) / l * v; mz = (z - a.z) / l * v; } };
     if (a.dash) { // 衝上去撞、或跳起來踏
       const q = a.dash; q.u += dt / q.T; const u = min(1, q.u); if (q.w > 0) { q.w -= dt; q.u = 0; lean = -0.24; } else { const s = (q.d - er - 0.7) * dt / q.T; if (u < 0.99 && d > er + 0.8) walk(a, dx / d * max(0, s), dz / d * max(0, s)); a.air = sin(u * PI) * q.h; lean = 0.42 * sin(u * PI); if (q.u >= 1) { a.air = 0; if (d < er + 4.5) { strike(e, q.k, q.v, 3); F.spark(a.x + dx / d, a.y + 1, a.z + dz / d, 20, [1, 0.86, 0.5], 9); if (f === 'knight') { F.puff(a.x, a.y, a.z, 12, { s: 1.2, v: 4 }); sfx('thud', a.x, a.z); G.shake = max(G.shake || 0, 0.2); } else sfx('bash', a.x, a.z); } a.dash = null; a.cd = q.cd; } }
-    } else if (f === 'queen') { if (d < 7.5) go(a.x - dx, a.z - dz, 5); else if (d > 13) go(e.x, e.z, 5.6); else go(a.x + dz / d * a.side * 3, a.z - dx / d * a.side * 3, 2.4); if (Math.random() < dt * 0.25) a.side *= -1; if (a.cd <= 0) { if (++a.n % 5 === 0 && d < 17) a.dash = { u: 0, T: 0.4, w: 0.45, d, h: 0.25, k: 0.010, v: 26, cd: 1.6 }; else { bolt(a, e, 0.0042); a.kick = 1; a.cd = 1.5; } } }
-    else if (f === 'knight') { if (d > er + 6.5) go(e.x, e.z, 7.5); else go(a.x + dz / d * a.side * 3, a.z - dx / d * a.side * 3, 4.5); if (Math.random() < dt * 0.3) a.side *= -1; if (a.cd <= 0 && d < 13) a.dash = { u: 0, T: 0.55, w: 0.3, d, h: 2.6, k: 0.008, v: 62, cd: 2.5 }; }
-    else if (f === 'rook') { const l = hypot(e.x - P.x, e.z - P.z) || 1, r = min(1.9, l * 0.4); go(P.x + (e.x - P.x) / l * r + (e.z - P.z) / l * 1.3, P.z + (e.z - P.z) / l * r - (e.x - P.x) / l * 1.3, min(9, 2 + D_ * 1.6)); if (a.cd <= 0 && d < er + 5) a.dash = { u: 0, T: 0.42, w: 0.4, d, h: 0.1, k: 0.0055, v: 34, cd: 2.6 }; }
+    } else if (f === 'queen') { if (d < 7.5) go(a.x - dx, a.z - dz, 5); else if (d > 13) go(e.x, e.z, 5.6); else go(a.x + dz / d * a.side * 3, a.z - dx / d * a.side * 3, 2.4); if (Math.random() < dt * 0.25) a.side *= -1; if (a.cd <= 0) { if (++a.n % 5 === 0 && d < 17) a.dash = { u: 0, T: 0.4, w: 0.45, d, h: 0.25, k: 0.010, v: 2.6, cd: 1.6 }; else { bolt(a, e, 0.0042); a.kick = 1; a.cd = 1.5; } } }
+    else if (f === 'knight') { if (d > er + 6.5) go(e.x, e.z, 7.5); else go(a.x + dz / d * a.side * 3, a.z - dx / d * a.side * 3, 4.5); if (Math.random() < dt * 0.3) a.side *= -1; if (a.cd <= 0 && d < 13) a.dash = { u: 0, T: 0.55, w: 0.3, d, h: 2.6, k: 0.008, v: 6.2, cd: 2.5 }; }
+    else if (f === 'rook') { const l = hypot(e.x - P.x, e.z - P.z) || 1, r = min(1.9, l * 0.4); go(P.x + (e.x - P.x) / l * r + (e.z - P.z) / l * 1.3, P.z + (e.z - P.z) / l * r - (e.x - P.x) / l * 1.3, min(9, 2 + D_ * 1.6)); if (a.cd <= 0 && d < er + 5) a.dash = { u: 0, T: 0.42, w: 0.4, d, h: 0.1, k: 0.0055, v: 3.4, cd: 2.6 }; }
     else { const l = hypot(e.x - P.x, e.z - P.z) || 1; go(P.x - (e.x - P.x) / l * 5, P.z - (e.z - P.z) / l * 5, min(8, 1.5 + D_)); if (a.cd <= 0) { bolt(a, e, 0.0038); a.kick = 1; a.cd = 2.3; } if ((a.heal -= dt) <= 0) { a.heal = 6; if (P.hp < P.mhp) { P.hp = min(P.mhp, P.hp + P.mhp * 0.05); sfx('drink'); for (let i = 0; i < 18; i++) { const b = R(6.28), r = R(0.3, 0.8); F.glow.add({ x: P.x + cos(b) * r, y: P.y + R(0, 1.2), z: P.z + sin(b) * r, vy: 1.4, s: 0.15, l: 0.8, c: [0.7, 1, 0.5], k: 1 }); } } } }
   } else a.want = atan2(P.x - a.x, P.z - a.z);
   // 走路：黏著走不動就換邊

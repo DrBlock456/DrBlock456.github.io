@@ -1,7 +1,7 @@
 // 小型地牢共用的引擎：碰撞、走路、掉進深水、敵人、火光、水面、霧門、彎月石門。三座地牢只負責自己的格局和擺設
-import * as T from '../three.js?v=82787c85';
-import { makeChest, OPEN } from '../chest.js?v=82787c85'; import { RAW } from '../shade.js?v=82787c85'; import { G } from '../state.js?v=82787c85'; import { sfx } from '../audio.js?v=82787c85'; import * as F from '../fx.js?v=82787c85';
-import { soft as glowTex } from '../soft.js?v=82787c85'; import { NK } from '../brood.js?v=82787c85'; import { crescent } from '../trove.js?v=82787c85'; import { stuff, NOISE, clamp, lerp, sm } from './kit.js?v=82787c85';
+import * as T from '../three.js?v=4dbbba9e';
+import { makeChest, OPEN } from '../chest.js?v=4dbbba9e'; import { RAW } from '../shade.js?v=4dbbba9e'; import { G } from '../state.js?v=4dbbba9e'; import { sfx } from '../audio.js?v=4dbbba9e'; import * as F from '../fx.js?v=4dbbba9e';
+import { soft as glowTex } from '../soft.js?v=4dbbba9e'; import { NK } from '../brood.js?v=4dbbba9e'; import { crescent } from '../trove.js?v=4dbbba9e'; import { stuff, NOISE, clamp, lerp, sm } from './kit.js?v=4dbbba9e';
 const V = T.Vector3, { sin, cos, abs, min, max, hypot, PI, floor, atan2, exp, sqrt } = Math, rnd = Math.random, R = (a, b) => b === undefined ? rnd() * a : a + (b - a) * rnd();
 // 有自己手臂動作的敵人：m 遠程、h 重擊、p 近戰、b 丟火藥桶
 const KD = {

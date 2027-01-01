@@ -1,5 +1,5 @@
 // 毒龍的身體：原本的模型沒有後腿、尾巴很短。這裡把身體抬高、尾巴拉長成六節，補上後腿、腳爪、尾刃，再重新分配骨頭
-import * as T from './three.js?v=82787c85';
+import * as T from './three.js?v=4dbbba9e';
 const V = T.Vector3, ss = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, cl = x => Math.max(0, Math.min(1, x)), D = Math.PI / 180;
 export const UP = 36, BK = 26, TL = 242;
 const tz = u => -100 - BK - TL * u, ty = u => 42 - 37 * u + UP * (1 - 0.92 * ss(0, 1, u)), tail = i => [0, ty(i / 6), tz(i / 6)];

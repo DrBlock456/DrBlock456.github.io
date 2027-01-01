@@ -1,8 +1,8 @@
 // 第一位黑王：坐在王座上等了很久。右手一把大劍，左手一把霰彈；王冠碎掉以後兩隻手一起握劍
-import * as T from './three.js?v=82787c85';
-import { gm, lam } from './world.js?v=82787c85';
-import { G, clamp, angd } from './state.js?v=82787c85'; import * as F from './vfx.js?v=82787c85'; import { sfx } from './audio.js?v=82787c85'; import * as Hero from './hero.js?v=82787c85';
-import { Lair, LAIR } from './lair.js?v=82787c85'; import { ss } from './wild.js?v=82787c85'; import { lead, healing, swipe, Ribbon } from './bfx.js?v=82787c85'; import { impact, rift } from './impact.js?v=82787c85'; import { TH } from './dun/night_throne.js?v=82787c85';
+import * as T from './three.js?v=4dbbba9e';
+import { gm, lam } from './world.js?v=4dbbba9e';
+import { G, clamp, angd } from './state.js?v=4dbbba9e'; import * as F from './vfx.js?v=4dbbba9e'; import { sfx } from './audio.js?v=4dbbba9e'; import * as Hero from './hero.js?v=4dbbba9e';
+import { Lair, LAIR } from './lair.js?v=4dbbba9e'; import { ss } from './wild.js?v=4dbbba9e'; import { lead, healing, swipe, Ribbon } from './bfx.js?v=4dbbba9e'; import { impact, rift } from './impact.js?v=4dbbba9e'; import { TH } from './dun/night_throne.js?v=4dbbba9e';
 const { R } = F, V = T.Vector3, PI = Math.PI, { sin, cos, min, max, abs, hypot, atan2, floor, sqrt, random } = Math;
 const STO = [[0.40, 0.42, 0.50], [0.22, 0.24, 0.32], [0.55, 0.56, 0.62]], FLC = [0.30, 0.32, 0.40], DC = [0.42, 0.44, 0.52], GLD = [[0.85, 0.66, 0.28], [0.55, 0.40, 0.16], [0.95, 0.85, 0.55]];
 const X0 = 8.6, Z0 = -304.2, Z1 = -264.4, SEAT = -306.1, L1 = 36, L2 = 33, WY = 25, GL = 11, SC = 1.25;
@@ -151,5 +151,5 @@ class King extends Lair {
   }
   end() { const { x, y, z } = this; F.shatter(x, y + 2, z, 2.4, 60, STO, 1.6); F.shatter(x, y + 3.6, z, 0.8, 26, GLD, 1.2); F.puff(x, y + 1, z, 26, { s: 2.2, v: 4, c: DC }); super.end(); }
 }
-LAIR.king = { K: King, n: '第一位黑王', m: 'hero', h: 4.6, r: 1.0, hp: 7400, v: 2.9, gap: 3, cam: 11.5, see: 0.1, c: [0.92, 0.92, 1.0], gl: [0.5, 0.75, 1.3], rc: [0.34, 0.38, 0.48], sp: [[0.8, 0.95], [1.9, 0.8], [2.9, 0.85], [3.8, 0.5, 1.3]], g: 9000, dc: DC, sh: STO };
+LAIR.king = { K: King, n: '第一位黑王', m: 'hero', po: 85, h: 4.6, r: 1.0, hp: 7400, v: 2.9, gap: 3, cam: 11.5, see: 0.1, c: [0.92, 0.92, 1.0], gl: [0.5, 0.75, 1.3], rc: [0.34, 0.38, 0.48], sp: [[0.8, 0.95], [1.9, 0.8], [2.9, 0.85], [3.8, 0.5, 1.3]], g: 9000, dc: DC, sh: STO };
 void PI;

@@ -1,10 +1,10 @@
 // 武器的取得與裝備欄：鐵匠鋪、插在石堆上的名器、兩格快捷欄
-import * as T from './three.js?v=4dbbba9e';
-import { scene, W, M, DYN, gm, lam, floorY, blocked } from './world.js?v=4dbbba9e';
-import { loadModel } from './model.js?v=4dbbba9e'; import { RELIC } from './relic.js?v=4dbbba9e';
-import { G, S } from './state.js?v=4dbbba9e';
-import { olMesh } from './foes.js?v=4dbbba9e';
-import * as F from './fx.js?v=4dbbba9e'; import { sfx } from './audio.js?v=4dbbba9e'; import * as H from './hero.js?v=4dbbba9e'; import { MW, SK } from './arms.js?v=4dbbba9e'; import * as Q from './stats.js?v=4dbbba9e'; import { KEY_IC, KEYQ, STONE_IC } from './trove.js?v=4dbbba9e';
+import * as T from './three.js?v=a3b2e58e';
+import { scene, W, M, DYN, gm, lam, floorY, blocked } from './world.js?v=a3b2e58e';
+import { loadModel } from './model.js?v=a3b2e58e'; import { RELIC } from './relic.js?v=a3b2e58e';
+import { G, S } from './state.js?v=a3b2e58e';
+import { olMesh } from './foes.js?v=a3b2e58e';
+import * as F from './fx.js?v=a3b2e58e'; import { sfx } from './audio.js?v=a3b2e58e'; import * as H from './hero.js?v=a3b2e58e'; import { MW, SK } from './arms.js?v=a3b2e58e'; import * as Q from './stats.js?v=a3b2e58e'; import { KEY_IC, KEYQ, STONE_IC } from './trove.js?v=a3b2e58e';
 const { P } = H, V = T.Vector3, { R } = F;
 // 全部的武器，照這個順序列
 export const GUNS = ['gun1', 'gun2', 'gun3', 'gun4', 'gun5', 'gun6', 'gun7', 'gun8', 'gun9'], MELS = ['knife', 'longsword', 'dagger', 'katana', 'greatsword', 'ultra', 'hammer', 'sword', 'scythe', 'spear', 'glaive', 'coffin', 'lampstaff', 'oath', 'checker', 'khopesh', 'pick', 'maul', 'needle', 'censer', 'bastion', 'elder', 'lantern'];

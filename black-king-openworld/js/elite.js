@@ -1,12 +1,12 @@
 // 彎月寶庫的五個守衛：守庫巨兵、月輪主教、馭月騎士、旋城、蝕月皇后。沿用野外小頭目的骨架，場地是圓廳
-import * as T from './three.js?v=4dbbba9e';
-import { gm } from './world.js?v=4dbbba9e';
-import { G, clamp, damp, angd } from './state.js?v=4dbbba9e';
-import * as F from './vfx.js?v=4dbbba9e'; import { sfx } from './audio.js?v=4dbbba9e';
-import { Ribbon, swipe, lead, ring, wave, healing } from './bfx.js?v=4dbbba9e';
-import { Wild, mesh, mat, ss, ease } from './wild.js?v=4dbbba9e';
-import { crescent, keyMesh } from './trove.js?v=4dbbba9e';
-import { VX_ as VX } from './pit.js?v=4dbbba9e';
+import * as T from './three.js?v=a3b2e58e';
+import { gm } from './world.js?v=a3b2e58e';
+import { G, clamp, damp, angd } from './state.js?v=a3b2e58e';
+import * as F from './vfx.js?v=a3b2e58e'; import { sfx } from './audio.js?v=a3b2e58e';
+import { Ribbon, swipe, lead, ring, wave, healing } from './bfx.js?v=a3b2e58e';
+import { Wild, mesh, mat, ss, ease } from './wild.js?v=a3b2e58e';
+import { crescent, keyMesh } from './trove.js?v=a3b2e58e';
+import { VX_ as VX } from './pit.js?v=a3b2e58e';
 const { R } = F, V = T.Vector3, PI = Math.PI, { sin, cos, min, max, hypot, atan2, abs } = Math, F0 = -5, CZ = -36, UP = new V(0, 1, 0);
 const SIL = () => new T.MeshPhongMaterial({ color: 0xc2ccec, specular: 0xffffff, shininess: 90, emissive: 0x5a70ff, emissiveIntensity: 0.2, side: T.DoubleSide });
 // 月刃：亮銀的刃口，內嵌暗底、金線、寶石和刻痕

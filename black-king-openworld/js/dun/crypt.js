@@ -1,7 +1,7 @@
 // 白棋墓穴：長階梯往下 → 停靈的前室 → 窄墓道（骨灰龕、裝死兵）→ 殘棋堆成的墓坑 → 深谷上的石橋 → 廢王的王座廳
-import { hall, rotunda, level, BLK, BRK, SMO, WOD, IRN } from './kit.js?v=4dbbba9e';
-import { props, WD, WARM, IRC } from './props.js?v=4dbbba9e';
-import nook from './nook.js?v=4dbbba9e';
+import { hall, rotunda, level, BLK, BRK, SMO, WOD, IRN } from './kit.js?v=a3b2e58e';
+import { props, WD, WARM, IRC } from './props.js?v=a3b2e58e';
+import nook from './nook.js?v=a3b2e58e';
 const { sin, cos, abs, min, max, hypot, PI } = Math;
 export const ARENA = { x: 78, z: -106, y: -14, R: 14.4 };
 const C1 = 0xc6beae, C2 = 0xb3ab9b, C3 = 0xd8d1c2, C4 = 0x9a9386, CS = [C1, C2, C3], BON = [0xe4dcc8, 0xd6cdb6, 0xc9bfa6], COLD = [.62, .74, 1], CAN = [1, .70, .34];

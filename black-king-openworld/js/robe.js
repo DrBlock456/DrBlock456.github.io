@@ -1,16 +1,16 @@
 // 支線「穿白袍的人」：政變那夜，是誰從裡面打開城門？四個從王城逃出來的人，三件證物，自己判斷
 // S.robe：m 問過誰 c 找到的證物 s 0 還在查 1 指對了 2 指錯了，真正的人躲起來 3 跪下了 4 結束 w 指錯的人 e 1 殺 2 放 p 他跪在哪裡 q 躲了多久 h 聽過消息
-import * as T from './three.js?v=4dbbba9e';
-import { scene, W, TX, lam, gm, floorY, blocked, DYN } from './world.js?v=4dbbba9e';
-import { G, S, angd, damp } from './state.js?v=4dbbba9e';
-import { olMesh, Foe } from './foes.js?v=4dbbba9e';
-import { decal, cv, dm } from './old.js?v=4dbbba9e';
-import { Wild, Twin, ss } from './wild.js?v=4dbbba9e';
-import { ringRise, ringGain } from './trove.js?v=4dbbba9e';
-import * as F from './vfx.js?v=4dbbba9e';
-import { P } from './hero.js?v=4dbbba9e';
-import { sfx } from './audio.js?v=4dbbba9e';
-import { D } from './dungeon.js?v=4dbbba9e';
+import * as T from './three.js?v=a3b2e58e';
+import { scene, W, TX, lam, gm, floorY, blocked, DYN } from './world.js?v=a3b2e58e';
+import { G, S, angd, damp } from './state.js?v=a3b2e58e';
+import { olMesh, Foe } from './foes.js?v=a3b2e58e';
+import { decal, cv, dm } from './old.js?v=a3b2e58e';
+import { Wild, Twin, ss } from './wild.js?v=a3b2e58e';
+import { ringRise, ringGain } from './trove.js?v=a3b2e58e';
+import * as F from './vfx.js?v=a3b2e58e';
+import { P } from './hero.js?v=a3b2e58e';
+import { sfx } from './audio.js?v=a3b2e58e';
+import { D } from './dungeon.js?v=a3b2e58e';
 const { R } = F, { sin, cos, atan2, hypot, min, max, abs, PI } = Math, V = T.Vector3, SQ = 1.9, N = 6, GR = [0.62, 0.92, 0.36];
 const CAMP = [-96, -291], CLUE = [[-180, -449], [-75, -446], [138, -483]];
 let A, root, men = [], spots = [], boss = null, knee = null, talking = 0, t = 0, key = '', wait = 0;

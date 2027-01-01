@@ -1,5 +1,5 @@
 // 防具：王冠、鎧甲（含肩甲）、披風三個部位。每件固定減傷，三件加起來的重量決定閃避和抗打斷
-import { S } from './state.js?v=4dbbba9e';
+import { S } from './state.js?v=a3b2e58e';
 export const SLOT = { h: '王冠', b: '鎧甲', c: '披風' }, SK3 = ['h', 'b', 'c'];
 export const WT = { l: ['輕裝', 2], m: ['中裝', 4], w: ['重裝', 6] };
 export const SETS = { old: { n: '黑王舊裝', w: 'l' }, dr: { n: '毒龍鱗甲', w: 'm' }, hunt: { n: '棋寨獵裝', w: 'l' }, star: { n: '星夜禮裝', w: 'l' }, gaol: { n: '典獄長鐵甲', w: 'w' }, white: { n: '白騎士鎧', w: 'w' } };

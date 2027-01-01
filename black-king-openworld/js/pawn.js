@@ -1,15 +1,15 @@
 // 支線「升變」：一枚想走到棋盤另一頭的小黑兵。南境、北岸、王城、永夜之城各遇到一次，陪他往前走完一段；走到底線，替他選要變成什麼
 // S.pwn：n 走完幾段（0～4） m 說過話的段 h 聽過第幾段的消息 f 變成了什麼 off 留在村裡、不跟著打頭目
-import * as T from './three.js?v=4dbbba9e';
-import { scene, W, TX, gm, lam, floorY, blocked, DYN } from './world.js?v=4dbbba9e';
-import { G, S, angd, damp } from './state.js?v=4dbbba9e';
-import { olMesh } from './foes.js?v=4dbbba9e';
-import { Raider, decal, cv, dm } from './old.js?v=4dbbba9e';
-import { poke } from './poise.js?v=4dbbba9e';
-import * as F from './fx.js?v=4dbbba9e';
-import { P } from './hero.js?v=4dbbba9e';
-import { sfx } from './audio.js?v=4dbbba9e';
-import { D } from './dungeon.js?v=4dbbba9e';
+import * as T from './three.js?v=a3b2e58e';
+import { scene, W, TX, gm, lam, floorY, blocked, DYN } from './world.js?v=a3b2e58e';
+import { G, S, angd, damp } from './state.js?v=a3b2e58e';
+import { olMesh } from './foes.js?v=a3b2e58e';
+import { Raider, decal, cv, dm } from './old.js?v=a3b2e58e';
+import { poke } from './poise.js?v=a3b2e58e';
+import * as F from './fx.js?v=a3b2e58e';
+import { P } from './hero.js?v=a3b2e58e';
+import { sfx } from './audio.js?v=a3b2e58e';
+import { D } from './dungeon.js?v=a3b2e58e';
 const { R } = F, { sin, cos, atan2, hypot, min, max, abs, PI } = Math, V = T.Vector3, SQ = 2.3, GOLD = [1, 0.78, 0.36];
 let A, me, t = 0, run = null, talking = 0, at = -1, key = '', root = [], HOME, used = 0, calm = 0, pal = null;
 const Z = () => (S.pwn && S.pwn.n !== undefined ? S.pwn : (S.pwn = { n: 0, m: 0, h: 0 }));

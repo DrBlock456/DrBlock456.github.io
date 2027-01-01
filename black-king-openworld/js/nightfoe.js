@@ -1,12 +1,12 @@
 // 永夜之城的七種新敵人：簷獸、銀淚卒、空盔騎士、織夜蛛，和三個精英：斷冠、無聲、星墜騎士
 // 長相交給 brood.js 套上，走路、招式、受擊的規矩都在這裡；night.js 每一格呼叫 run()
-import * as T from './three.js?v=4dbbba9e';
-import { G } from './state.js?v=4dbbba9e';
-import { M, gm, lam } from './world.js?v=4dbbba9e';
-import { MW, armed } from './arms.js?v=4dbbba9e';
-import * as F from './fx.js?v=4dbbba9e';
-import * as Hero from './hero.js?v=4dbbba9e';
-import { sfx } from './audio.js?v=4dbbba9e';
+import * as T from './three.js?v=a3b2e58e';
+import { G } from './state.js?v=a3b2e58e';
+import { M, gm, lam } from './world.js?v=a3b2e58e';
+import { MW, armed } from './arms.js?v=a3b2e58e';
+import * as F from './fx.js?v=a3b2e58e';
+import * as Hero from './hero.js?v=a3b2e58e';
+import { sfx } from './audio.js?v=a3b2e58e';
 const V = T.Vector3, PI = Math.PI, { sin, cos, abs, min, max, hypot, atan2, floor, exp, random } = Math, H0 = Hero.P;
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x, ss = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, lerp = (a, b, k) => a + (b - a) * k, ad = (a, b) => atan2(sin(b - a), cos(b - a)), R = (a, b) => a + random() * (b - a);
 const B0 = { hp: 2, sp: 3, see: 14, r: 2.6, wind: .6, dash: 5, dt: .24, push: 10, up: 4, dmg: 10, rest: 1.1 };
@@ -123,6 +123,9 @@ export const MV = {
   }
 };
 const pose = (K, k0, t, o) => { let a = [0, ...k0], b = K[0]; for (let i = 0; i < K.length; i++) { b = K[i]; if (t <= b[0]) break; a = b; } const u = b === a ? 1 : ss(a[0], b[0], t); for (let i = 0; i < 5; i++) o[i] = lerp(a[i + 1], b[i + 1], u); return o; };
+// 刃口要朝揮過去的方向：每一段打擊算一次武器該繞著自己轉多少，揮之前就先轉好
+const ROLL = { tear: 1, hollow: 1, exec: 1 }, rE = new T.Euler(0, 0, 0, 'YXZ'), rQ = new T.Quaternion();
+const rollOf = (m, t) => { if (!m.h) return 0; m.rl ??= m.h.map(h => { const o = [0, 0, 0, 0, 0], q = (h[0] + h[1]) / 2, at = u => { pose(m.k, m.k[0].slice(1), u, o); return new V(0, 1, 0).applyEuler(rE.set(o[0], o[1], o[2])).applyAxisAngle(new V(0, 1, 0), o[3]); }, v = at(q + .02).sub(at(q - .02)); at(q); if (abs(o[0]) < 1 || v.length() < .04) return 0; v.applyAxisAngle(new V(0, 1, 0), -o[3]).applyQuaternion(rQ.setFromEuler(rE.set(o[0], o[1], o[2])).invert()); return atan2(v.x, v.z); }); const i = m.h.findIndex(h => t < h[1] + .03); return m.rl[i < 0 ? m.h.length - 1 : i]; };
 const P5 = [0, 0, 0, 0, 0], kindOf = k => { const w = MW[k]; return !w ? 'gun' : w.mv[0].a === 'T' ? 'stab' : w.heavy || k === 'greatsword' || k === 'ultra' ? 'smash' : 'cut'; };
 
 // ==== 行為 ====
@@ -144,7 +147,7 @@ export function make(X) {
     if (m.wave && !e.wv && u > m.wave) { e.wv = .01; sfx('toll', e.x, e.z); G.shakeAt(e.x, e.z, .8); e.ring = 1; }
     if (u > m.T) { e.st = 'rest'; e.k = m.r * (m.stuck && e.con ? .55 : 1); e.stk = m.stuck && !e.con ? 1 : 0; e.dz = m.daze ? 1 : 0; e.con = 0; stop(e); }
   };
-  const arms = (e, rate = 12) => { const o = P5, id = idleK[e.nk] || P5; if (e.mv) { pose(e.mv.k, e.a0, e.mt, o); for (let i = 0; i < 5; i++) e.ps[i] = o[i]; } else if (!(e.st === 'rest' && e.stk && e.k > .55)) { const k = 1 - exp(-(e.st === 'rest' ? 3.4 : 6) * dt); for (let i = 0; i < 5; i++) e.ps[i] += (id[i] - e.ps[i]) * k; } if (e.arm) e.arm.rotation.set(e.ps[0], e.ps[1], e.ps[2]); };
+  const arms = (e, rate = 12) => { const o = P5, id = idleK[e.nk] || P5; if (e.mv) { pose(e.mv.k, e.a0, e.mt, o); for (let i = 0; i < 5; i++) e.ps[i] = o[i]; } else if (!(e.st === 'rest' && e.stk && e.k > .55)) { const k = 1 - exp(-(e.st === 'rest' ? 3.4 : 6) * dt); for (let i = 0; i < 5; i++) e.ps[i] += (id[i] - e.ps[i]) * k; } if (e.arm) { e.arm.rotation.set(e.ps[0], e.ps[1], e.ps[2]); if (ROLL[e.nk]) { const r = e.mv ? rollOf(e.mv, e.mt) : 0; e.rl = (e.rl || 0) + (r - (e.rl || 0)) * (1 - exp(-16 * dt)); e.arm.rotateY(e.rl); } } };
   const put = (e, y = 0, rx = 0, rz = 0) => { e.g.position.set(e.x, e.y + y, e.z); e.g.rotation.set(0, e.yaw, 0); e.pi.rotation.set(e.ps[4] + rx, e.ps[3], rz); };
   const home = (e, v) => { const q = e.p2 && e.leg ? e.p2 : [e.x0, e.z0], bx = q[0] - e.x, bz = q[1] - e.z, b = hypot(bx, bz); if (b > .7) { turn(e, atan2(bx, bz), 3); fwd(e, v, e.rad); if ((e.sk = (e.sk || 0) + dt) > 26) { e.leg ^= 1; e.sk = 0; } return 1; } if (e.p2) { if ((e.ps_ = (e.ps_ ?? 1.5) - dt) < 0) { e.leg ^= 1; e.ps_ = 1.5; e.sk = 0; } } else turn(e, e.yaw0, 2); return 0; };
   const chase = (e, D, v) => { const w = atan2(P.x - e.x, P.z - e.z); turn(e, w, 4.5); if (D.d > e.near) return fwd(e, v, e.rad); return 0; };
@@ -238,7 +241,7 @@ export function make(X) {
   // 附近最近的一面牆：往八方探
   const wallNear = (e, y = e.y + 1.4, R_ = 7) => { let b = null, bd = 99; for (let i = 0; i < 12; i++) { const a = i * PI / 6; for (let s = .5; s < R_; s += .2) { const x = e.x + sin(a) * s, z = e.z + cos(a) * s; if (!solidAt(x, y, z)) continue; if (s >= bd) break; let q0 = 0; while (q0 < .3 && solidAt(x - sin(a) * q0, y, z - cos(a) * q0)) q0 += .02; const X_ = x - sin(a) * q0, Z_ = z - cos(a) * q0; let h = 0; for (; h < 4.5; h += .5) if (!solidAt(x + sin(a) * .15, y + h, z + cos(a) * .15) || solidAt(X_ - sin(a) * .35, y + h, Z_ - cos(a) * .35)) break; if (h > 2.4) { let nx = 0, nz = 0; for (let k = 0; k < 12; k++) { const q = k * PI / 6; if (solidAt(X_ + sin(q) * .45, y + 1, Z_ + cos(q) * .45)) { nx -= sin(q); nz -= cos(q); } } const l = hypot(nx, nz); nx /= l || 1; nz /= l || 1; let fl = 1; for (const k of [-.75, .75]) for (const j of [1, h - .4]) { const q = X_ + nz * k, w = Z_ - nx * k; if (!solidAt(q - nx * .22, y + j, w - nz * .22) || solidAt(q + nx * .3, y + j, w + nz * .3)) fl = 0; } if (l > .5 && fl) { b = { x: X_, z: Z_, nx, nz, h: h + .8 }; bd = s; } } break; } } return b; };
   // 銀淚卒手上那把：外形跟主角的一樣，整把都是銀的
-  const dressW = (e, k) => { const n = MW[k]?.m || (k === 'butt' ? null : k); if (!n || !M[n]) return; e.wn = k; e.arm.clear(); const g = gm(n), b = g.boundingBox || (g.computeBoundingBox(), g.boundingBox), me = MW[k], s = me ? .0095 * (me.s || 1) : .0070, m = new T.Mesh(g, e.mc); m.castShadow = true; const q = new T.Group(), l = b.max.z - b.min.z, gz = me ? (GRIP[k] ?? b.min.z + l * .12) : b.min.z + l * .3; m.position.z = -gz; q.add(m); q.scale.setScalar(s); q.rotation.x = -PI / 2; e.arm.add(q); e.rch = clamp((b.max.z - gz) * s + 1.0, 2.1, 4.2); };
+  const dressW = (e, k) => { const n = MW[k]?.m || (k === 'butt' ? null : k); if (!n || !M[n]) return; e.wn = k; e.arm.clear(); const g = gm(n), b = g.boundingBox || (g.computeBoundingBox(), g.boundingBox), me = MW[k], s = me ? .0095 * (me.s || 1) : .0070, m = new T.Mesh(g, e.mc); m.castShadow = true; if (n === 'sword') m.rotation.z = PI / 2; const q = new T.Group(), l = b.max.z - b.min.z, gz = me ? (GRIP[k] ?? b.min.z + l * .12) : b.min.z + l * .3; m.position.z = -gz; q.add(m); q.scale.setScalar(s); q.rotation.x = -PI / 2; e.arm.add(q); e.rch = clamp((b.max.z - gz) * s + 1.0, 2.1, 4.2); };
 
   const reset = e => {
     const el = e.elite; Object.assign(e, { mv: null, mt: 0, ps: [...(idleK[e.nk] || P5)], air: 0, jp: 0, land: 0, stk: 0, dz: 0, ang: 0, ring: 0, lp: null, chg: 0, trn: 0, foot: 0, kn: 0, ld: 0, rd: null, v: 0, rear: 0, cou: 0, bank: 0, lpj: 0, tl: 6, op: 0, wk: 0, fold: 0, til: 0, cl: null, wl: null, n: 0, sk: 0, y1: e.y0, con: 0 });

@@ -1,10 +1,10 @@
 // 寶箱裡的東西：戒指、強化石；以及會咬人的寶箱
-import * as T from './three.js?v=4dbbba9e';
-import { G, S, HARD, clamp } from './state.js?v=4dbbba9e';
-import * as F from './fx.js?v=4dbbba9e';
-import * as H from './hero.js?v=4dbbba9e';
-import { sfx } from './audio.js?v=4dbbba9e'; import { scene } from './world.js?v=4dbbba9e';
-import { RINGS } from './stats.js?v=4dbbba9e'; import { ARM, roll } from './armor.js?v=4dbbba9e'; import { VIALQ, ESSQ, vialMesh, essMesh } from './flask.js?v=4dbbba9e';
+import * as T from './three.js?v=a3b2e58e';
+import { G, S, HARD, clamp } from './state.js?v=a3b2e58e';
+import * as F from './fx.js?v=a3b2e58e';
+import * as H from './hero.js?v=a3b2e58e';
+import { sfx } from './audio.js?v=a3b2e58e'; import { scene } from './world.js?v=a3b2e58e';
+import { RINGS } from './stats.js?v=a3b2e58e'; import { ARM, roll } from './armor.js?v=a3b2e58e'; import { VIALQ, ESSQ, vialMesh, essMesh } from './flask.js?v=a3b2e58e';
 const { P } = H, V = T.Vector3, { R } = F;
 let A = null; export const bindTrove = a => { A = a; };
 const rgb = h => { const c = new T.Color(h); return [c.r * 1.1 + 0.05, c.g * 1.1 + 0.05, c.b * 1.1 + 0.05]; };
@@ -15,7 +15,7 @@ export function stones(n, x, y, z) { S.stone += n; sfx('win'); F.spark(x, y, z, 
 const MOON = 'M31 5A12 12 0 1 0 31 23 9.5 9.5 0 1 1 31 5z';
 export const KEY_IC = `<i class="ic stn"><svg viewBox="0 0 48 48" aria-hidden="true"><g stroke="#1b1822" stroke-width="2.2" stroke-linejoin="round"><path d="M21 25h5v19h-5z" fill="#4b4a63"/><path d="M26 33h7v4h-3v2h3v4h-7z" fill="#4b4a63"/><path d="M18.5 24h10v4h-10z" fill="#8f92bd"/><path d="${MOON}" fill="#aab4ea"/></g><circle cx="28" cy="14" r="3" fill="#eaf0ff" stroke="#1b1822" stroke-width="1.4"/></svg></i>`;
 export const KEYQ = { n: '黑夜鑰匙', c: 0x8f9cff, d: '能打開刻著彎月的鎖，用一次就會消失' };
-import { crescent } from './lune.js?v=4dbbba9e'; export { crescent };
+import { crescent } from './lune.js?v=a3b2e58e'; export { crescent };
 let gk_ = null; export function keyMesh() {
   if (!gk_) { const st = new T.MeshPhongMaterial({ color: 0x55587c, specular: 0xc8d0ff, shininess: 70, emissive: 0x0c0e20 }), mo = new T.MeshPhongMaterial({ color: 0xaab4ea, specular: 0xffffff, shininess: 90, emissive: 0x3a46a0, emissiveIntensity: 0.7 }), cy = (a, b, h, y) => new T.CylinderGeometry(a, b, h, 12).translate(0, y, 0), bx = (w, h, x, y) => new T.BoxGeometry(w, h, 0.028).translate(x, y, 0); gk_ = [[crescent(0.1, 0.02), mo, 0.15], [new T.OctahedronGeometry(0.034, 0), mo, 0.15], [cy(0.034, 0.026, 0.035, 0.036), mo, 0], [cy(0.017, 0.017, 0.33, -0.13), st, 0], [cy(0.027, 0.027, 0.018, -0.05), mo, 0], [cy(0.024, 0.014, 0.03, -0.30), st, 0], [bx(0.085, 0.026, 0.05, -0.20), st, 0], [bx(0.065, 0.026, 0.04, -0.245), st, 0], [bx(0.022, 0.05, 0.082, -0.212), st, 0]]; }
   const g = new T.Group(); gk_.forEach(([q, m, y], i) => { const e = new T.Mesh(q, m); e.position.y = y; if (i < 1) { e.rotation.z = Math.PI / 2; e.position.y = 0.155; } else if (i === 1) e.position.y = 0.19; g.add(e); }); return g;
@@ -34,7 +34,7 @@ export function armDrop(area, elite, x, y, z, scn) { const k = roll(area, elite)
 G.armDrop = armDrop;
 const RISE = { arm: [{ c: '#e2c46a' }, armMesh], key: [KEYQ, keyMesh], vial: [VIALQ, vialMesh], ess: [ESSQ, essMesh] };
 export function ringRise(k, x, y, z, scn) { const q = RISE[k]?.[0] || RINGS[k], g = RISE[k] ? RISE[k][1]() : ringMesh(q.c), c = rgb(q.c); let t = 0; scn.add(g); G.shots.push({ up(dt) { t += dt; const u = clamp(t / 0.9, 0, 1), e = 1 - (1 - u) ** 3, f = clamp((t - 1.35) / 0.4, 0, 1); g.position.set(x, y + e * 0.85, z).lerp(new V(P.x, P.y + 1.15, P.z), f * f); g.rotation.y = t * 5; g.scale.setScalar((0.6 + 0.8 * e) * (1 - f * 0.8)); if (Math.random() < dt * 40) F.glow.add({ x: g.position.x + R(-0.18, 0.18), y: g.position.y + R(-0.15, 0.25), z: g.position.z + R(-0.18, 0.18), vy: R(-0.6, 0.1), s: R(0.04, 0.09), l: 0.7, c }); F.glow.add({ x: g.position.x, y: g.position.y + 0.05, z: g.position.z, s: 0.75, l: 0.06, c, a: 0.35 }); if (f >= 1) { scn.remove(g); return false; } return true; } }); F.flash(x, y + 0.3, z, 1.6, c, 0.5, 2); F.arc({ x, y: y - 0.3, z, full: 1, s0: 0.4, s1: 3.4, l: 0.8, c }); F.spark(x, y, z, 50, c, 6.5, { s: 1.4 }); G.shake = Math.max(G.shake, 0.25); }
-export async function ringGain(k) { if (S.rings.includes(k)) return; S.rings.push(k); const i = S.rw.indexOf(null), q = RINGS[k]; if (i >= 0) S.rw[i] = k; H.calcStats(); A.store(); sfx('win'); await new Promise(r => setTimeout(r, 1500)); if (G.mode !== 'play') return; await A.talk(q.n, [q.t, `${q.d}。${i >= 0 ? '已經戴上了。' : '身上的兩格都滿了，到裝備頁可以更換。'}`]); }
+export async function ringGain(k) { if (S.rings.includes(k)) return; S.rings.push(k); const i = S.rw.slice(0, 2).indexOf(null), q = RINGS[k]; if (i >= 0) S.rw[i] = k; H.calcStats(); A.store(); sfx('win'); await new Promise(r => setTimeout(r, 1500)); if (G.mode !== 'play') return; await A.talk(q.n, [q.t, `${q.d}。${i >= 0 ? '已經戴上了。' : '戒指的兩格都滿了，到裝備頁可以更換。'}`]); }
 // ---- 裝戒指的寶箱：箱縫透出微光 ----
 export function seam(c, k) { const m = new T.MeshBasicMaterial({ color: RINGS[k].c, transparent: true, opacity: 0.5, blending: T.AdditiveBlending, depthWrite: false }), g = new T.Group(), b = (w, h, d, x, z) => { const q = new T.Mesh(new T.BoxGeometry(w, h, d), m); q.position.set(x, 0.655, z); g.add(q); }; for (const h of [0.014, 0.04]) { b(1.24, h, 0.012, 0, 0.452); for (const s of [-1, 1]) b(0.012, h, 0.84, s * 0.668, 0); } c.g.add(g); c.seam = { g, m, c: rgb(RINGS[k].c) }; }
 export function stepSeams(L, dt) { for (const c of L) { const s = c.seam; if (!s) continue; s.g.visible = !c.open && !(c.busy && c.li.rotation.x < -0.1); if (!s.g.visible || Math.hypot(c.x - P.x, c.z - P.z) > 26 || Math.abs(c.y - P.y) > 8) continue; s.m.opacity = 0.42 + 0.26 * Math.sin(G.time * 2.1); if (Math.random() < dt * 5) { const u = R(-0.6, 0.6), a = c.a; F.glow.add({ x: c.x + Math.cos(a) * u + Math.sin(a) * 0.46, y: c.y + 0.66, z: c.z - Math.sin(a) * u + Math.cos(a) * 0.46, vy: R(0.15, 0.5), s: R(0.03, 0.06), l: 1.1, c: s.c, fi: 1 }); } } }

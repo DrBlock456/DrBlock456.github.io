@@ -1,10 +1,10 @@
 // 野外小頭目：平常站在自己的地盤上，靠近或打牠才會動手。打贏以後不會再出現
-import * as T from './three.js?v=4dbbba9e';
-import { scene, W, M, gm, lam, floorY, move, blocked } from './world.js?v=4dbbba9e';
-import { G, S, BHP, clamp, damp, angd } from './state.js?v=4dbbba9e';
-import * as F from './vfx.js?v=4dbbba9e'; import { sfx } from './audio.js?v=4dbbba9e'; import { olMesh } from './foes.js?v=4dbbba9e';
-import { Ribbon, swipe, lead, track, ring, dart, wave, healing } from './bfx.js?v=4dbbba9e';
-import { kneel } from './poise.js?v=4dbbba9e'; import { RELIC } from './relic.js?v=4dbbba9e';
+import * as T from './three.js?v=a3b2e58e';
+import { scene, W, M, gm, lam, floorY, move, blocked } from './world.js?v=a3b2e58e';
+import { G, S, BHP, clamp, damp, angd } from './state.js?v=a3b2e58e';
+import * as F from './vfx.js?v=a3b2e58e'; import { sfx } from './audio.js?v=a3b2e58e'; import { olMesh } from './foes.js?v=a3b2e58e';
+import { Ribbon, swipe, lead, track, ring, dart, wave, healing } from './bfx.js?v=a3b2e58e';
+import { kneel } from './poise.js?v=a3b2e58e'; import { RELIC } from './relic.js?v=a3b2e58e';
 const { R } = F, V = T.Vector3, PI = Math.PI; export const ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, ease = (a, b, x) => ss(a, b, x); const UP = new V(0, 1, 0);
 const STN = [[0.84, 0.79, 0.68], [0.68, 0.63, 0.53], [0.78, 0.6, 0.25]]; export const mat = (c, o) => new T.MeshLambertMaterial({ color: c, ...o });
 export const mesh = (g, m, p, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => { const e = new T.Mesh(g, m); e.position.set(x, y, z); e.rotation.set(rx, ry, rz); e.castShadow = true; p.add(e); return e; };
@@ -168,7 +168,7 @@ class Captain extends Wild {
   }
   wipe() { this.rb?.clear(); }
   // 軍刀姿勢 [前傾, 左右, 側倒]：舉在身側、刀尖朝上
-  limb(dt) { const k = 1 - Math.exp(-(this.fast ? 34 : 11) * dt); for (let i = 0; i < 3; i++) this.cq[i] += (this.q[i] - this.cq[i]) * k; this.w.rotation.set(this.cq[0], this.cq[1], this.cq[2]); }
+  limb(dt) { const k = 1 - Math.exp(-(this.fast ? 34 : 11) * dt); for (let i = 0; i < 3; i++) this.cq[i] += (this.q[i] - this.cq[i]) * k; this.w.rotation.set(this.cq[0], this.cq[1], this.cq[2]); this.cr = (this.cr || 0) + ((this.rq || 0) - (this.cr || 0)) * k; this.bl.rotation.z = this.cr; this.rq = 0; }
   tip() { return [this.w.localToWorld(new V(0, 0.6, 0)), this.w.localToWorld(new V(0, 114 * this.ks, 0))]; }
   fx(dt) { if (this.cut > 0) { const [a, b] = this.tip(); if (this.tp) this.rb.add(this.tp, a, b, new V(this.x, a.y, this.z)); this.tp = [a, b]; swipe(this, this.sws, a, b, 0.75, this.cut, 11); } else { this.tp = null; } this.rb.step(dt); }
   ward(d, o) { // 正面打在盾上：幾乎不痛，而且馬上反擊
@@ -177,7 +177,7 @@ class Captain extends Wild {
   near(dt, u) { this.q = [0.35, 0.25, 0]; this.cut = 0; this.tr = 5; if (this.d > 7) this.mv = 6; else if (this.d > 4.4) this.mv = 3; else { this.ma = this.toP + PI / 2 * this.side; this.mv = 1.8; } if (Math.random() < dt * 0.6) this.side *= -1; void u; }
   next() { const p2 = this.ph > 1, L = healing() ? ['lunge'] : this.d < 6 ? ['combo', 'combo', 'guard', 'over'] : this.d < 11 ? ['lunge', 'combo', 'guard', 'air'] : ['lunge', 'air', 'air']; let a = L[Math.floor(R(L.length))]; if (a === this.last && a !== 'combo') a = L.find(q => q !== a) || a; this.last = a; this.n = 0; this.m = a === 'combo' ? p2 ? 4 : 3 : a === 'air' ? p2 ? 3 : 2 : 0; this.go(a, 9); }
   // 左右橫斬：刀放平，靠轉身帶動
-  swing(u, a, b, s, dm) { this.sw = 1; const e = ease(a, b, u); this.q = [1.42, s > 0 ? -0.5 + 1.0 * (1 - e) : 0.5 - 1.0 * (1 - e), 0]; this.tw = u < a ? s * -0.95 * ss(0, a, u) : s * (-0.95 + 2.1 * e); this.cut = u > a && u < b ? dm : 0; if (u > a && !this.c) { this.c = 1; this.sws.did = 0; this.sws.tp = null; sfx('slash', this.x, this.z); } }
+  swing(u, a, b, s, dm) { this.sw = 1; this.rq = s * PI / 2; /* 刃口朝揮過去的方向 */ const e = ease(a, b, u); this.q = [1.42, s > 0 ? -0.5 + 1.0 * (1 - e) : 0.5 - 1.0 * (1 - e), 0]; this.tw = u < a ? s * -0.95 * ss(0, a, u) : s * (-0.95 + 2.1 * e); this.cut = u > a && u < b ? dm : 0; if (u > a && !this.c) { this.c = 1; this.sws.did = 0; this.sws.tp = null; sfx('slash', this.x, this.z); } }
   act(u, dt) {
     const f = this.ph > 1 ? 0.85 : 1; switch (this.st) {
       case 'combo': { const a = (this.n ? 0.34 : 0.55) * f, b = a + 0.2, s = this.n & 1 ? -1 : 1; if (this.n === this.m - 1) { this.go('over', 9); return; } this.tr = u < a ? 6 : 0; if (u > a - 0.1 && u < b) this.mv = this.d > 3.4 ? 10 : 2; this.swing(u, a, b, s, 12); if (u > b + 0.08) { this.n++; this.go('combo', 9); this.sw = 1; } return { lean: u < a ? -0.05 : 0.16, fast: 1 }; }

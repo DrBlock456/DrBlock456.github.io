@@ -1,9 +1,9 @@
 // 星夜主教：守著大教堂的瘦高主教。只走斜線，長柄上掛著一座香爐，爐子裡關著一顆星
-import * as T from './three.js?v=4dbbba9e';
-import { G, clamp, angd } from './state.js?v=4dbbba9e';
-import * as F from './vfx.js?v=4dbbba9e'; import { sfx } from './audio.js?v=4dbbba9e';
-import { Lair, LAIR } from './lair.js?v=4dbbba9e'; import { Wild, mesh, ss, ease } from './wild.js?v=4dbbba9e'; import { swipe, lead, healing } from './bfx.js?v=4dbbba9e';
-import { impact, rift } from './impact.js?v=4dbbba9e'; import { CH } from './dun/night_church.js?v=4dbbba9e';
+import * as T from './three.js?v=a3b2e58e';
+import { G, clamp, angd } from './state.js?v=a3b2e58e';
+import * as F from './vfx.js?v=a3b2e58e'; import { sfx } from './audio.js?v=a3b2e58e';
+import { Lair, LAIR } from './lair.js?v=a3b2e58e'; import { Wild, mesh, ss, ease } from './wild.js?v=a3b2e58e'; import { swipe, lead, healing } from './bfx.js?v=a3b2e58e';
+import { impact, rift } from './impact.js?v=a3b2e58e'; import { CH } from './dun/night_church.js?v=a3b2e58e';
 const { R } = F, V = T.Vector3, PI = Math.PI, { sin, cos, min, max, abs, hypot, atan2, floor } = Math, UP = new V(0, 1, 0);
 const ph = (c, s, k, o) => new T.MeshPhongMaterial({ color: c, specular: s, shininess: k, ...o }), L2 = a => a.map(q => new T.Vector2(...q));
 const DIAG = [1, 3, 5, 7].map(i => i * PI / 4), STO = [[0.40, 0.42, 0.50], [0.24, 0.26, 0.34], [0.52, 0.50, 0.48]], GLS = [[0.30, 0.52, 1.0], [0.85, 0.62, 0.25], [0.55, 0.16, 0.30], [0.62, 0.78, 1.0]];

@@ -1,8 +1,8 @@
 // 沉沒的棋墓：東北灰島的地底大墓（連同風車高崖的地窖，都在這一個場景裡）
-import * as T from '../three.js?v=4dbbba9e';
-import { wayClear, wayFloor, wayMesh } from './way.js?v=4dbbba9e';
-import { ROOM, SLOPE, NICHE, ND, HOLE, PLAT, STAIR, BOARD, CAR, FOE, BOSS, FIRE as FIRE0, CHEST, LIFT, START, DOCK, TORCH, COL as COL0, IDOL, TOMB, LUST, AXEAT, CELL, TRAP } from './tomb_level.js?v=4dbbba9e';
-import { soft as glowTex } from '../soft.js?v=4dbbba9e'; import { makeChest, OPEN } from '../chest.js?v=4dbbba9e'; import { RAW } from '../shade.js?v=4dbbba9e'; import { G, S as SAVE } from '../state.js?v=4dbbba9e'; import { sfx, rumble } from '../audio.js?v=4dbbba9e'; import * as F from '../fx.js?v=4dbbba9e';
+import * as T from '../three.js?v=a3b2e58e';
+import { wayClear, wayFloor, wayMesh } from './way.js?v=a3b2e58e';
+import { ROOM, SLOPE, NICHE, ND, HOLE, PLAT, STAIR, BOARD, CAR, FOE, BOSS, FIRE as FIRE0, CHEST, LIFT, START, DOCK, TORCH, COL as COL0, IDOL, TOMB, LUST, AXEAT, CELL, TRAP } from './tomb_level.js?v=a3b2e58e';
+import { soft as glowTex } from '../soft.js?v=a3b2e58e'; import { makeChest, OPEN } from '../chest.js?v=a3b2e58e'; import { RAW } from '../shade.js?v=a3b2e58e'; import { G, S as SAVE } from '../state.js?v=a3b2e58e'; import { sfx, rumble } from '../audio.js?v=a3b2e58e'; import * as F from '../fx.js?v=a3b2e58e';
 const V = T.Vector3, { sin, cos, abs, min, max, hypot, PI, floor, atan2, exp, sign } = Math;
 const clamp = (v, a, b) => max(a, min(b, v)), lerp = (a, b, k) => a + (b - a) * k, sm = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 export default function (H) {

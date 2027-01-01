@@ -1,11 +1,11 @@
 // 南境大監牢的外觀：斷崖上的兩層石堡，四座角塔、後方的瞭望塔、門樓、吊籠和囚犯的墓地
-import * as T from './three.js?v=4dbbba9e';
-import { scene, W, gm, lam, groundY, DYN } from './world.js?v=4dbbba9e';
-import { S } from './state.js?v=4dbbba9e';
-import { front, masonry } from './north.js?v=4dbbba9e';
-import { torches, LAMPS, iron, stele, ivy } from './deco.js?v=4dbbba9e';
-import { mouth } from './pit.js?v=4dbbba9e';
-import * as F from './fx.js?v=4dbbba9e';
+import * as T from './three.js?v=a3b2e58e';
+import { scene, W, gm, lam, groundY, DYN } from './world.js?v=a3b2e58e';
+import { S } from './state.js?v=a3b2e58e';
+import { front, masonry } from './north.js?v=a3b2e58e';
+import { torches, LAMPS, iron, stele, ivy } from './deco.js?v=a3b2e58e';
+import { mouth } from './pit.js?v=a3b2e58e';
+import * as F from './fx.js?v=a3b2e58e';
 let root, bea; const TAU = Math.PI * 2, BW = 2.05, H = 1.12;
 export const GRAVES = Array.from({ length: 15 }, (_, i) => [366 + (i % 5) * 7.2, 1866 + Math.floor(i / 5) * 11, i]), GIB = [[327, 1757, 0.9], [309, 1772, -0.7]];
 export function buildJail(K) {

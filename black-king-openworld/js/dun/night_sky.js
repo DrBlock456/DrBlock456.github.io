@@ -1,5 +1,5 @@
 // 永夜之都的星空：照北半球低緯度夏夜的真實天空排。南（往主城）是人馬座的銀河中心，頭頂是夏季大三角，西北是北斗七星
-import * as T from '../three.js?v=4dbbba9e';
+import * as T from '../three.js?v=a3b2e58e';
 const { sin, cos, PI, max, min, pow, sqrt } = Math, RD = PI / 180, LAT = 22 * RD, LST = 18.3;
 // 赤經（時）、赤緯（度）→ 遊戲裡的方向（-z 是南、+x 是西、+y 是天頂）
 export const dirOf = (ra, de) => { const H = (LST - ra) * 15 * RD, d = de * RD, e = -cos(d) * sin(H), n = sin(d) * cos(LAT) - cos(d) * cos(H) * sin(LAT), u = sin(d) * sin(LAT) + cos(d) * cos(H) * cos(LAT); return new T.Vector3(-e, u, n); };

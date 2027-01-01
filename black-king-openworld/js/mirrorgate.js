@@ -1,14 +1,14 @@
 // 蒼月鏡廊門前：謎題「鏡中棋盤」、正中央會說真話的大鏡子，以及通往鏡面的石階
-import * as T from './three.js?v=4dbbba9e';
-import { scene, W, gm, lam, DYN, stamp } from './world.js?v=4dbbba9e';
-import { G, S, clamp } from './state.js?v=4dbbba9e';
-import * as F from './fx.js?v=4dbbba9e';
-import { P } from './hero.js?v=4dbbba9e';
-import { sfx } from './audio.js?v=4dbbba9e';
-import { mouth, GAL, ARCH } from './pit.js?v=4dbbba9e';
-import { archGeo, archFrame, reflMat, MU } from './moon.js?v=4dbbba9e';
-import { D } from './dungeon.js?v=4dbbba9e';
-import { masonry } from './north.js?v=4dbbba9e';
+import * as T from './three.js?v=a3b2e58e';
+import { scene, W, gm, lam, DYN, stamp } from './world.js?v=a3b2e58e';
+import { G, S, clamp } from './state.js?v=a3b2e58e';
+import * as F from './fx.js?v=a3b2e58e';
+import { P } from './hero.js?v=a3b2e58e';
+import { sfx } from './audio.js?v=a3b2e58e';
+import { mouth, GAL, ARCH } from './pit.js?v=a3b2e58e';
+import { archGeo, archFrame, reflMat, MU } from './moon.js?v=a3b2e58e';
+import { D } from './dungeon.js?v=a3b2e58e';
+import { masonry } from './north.js?v=a3b2e58e';
 const { R } = F, V = T.Vector3, CW = 2.1, NX = 5, NZ = 4, BX = GAL[0], BZ = -567, Y = 79.0, MZ = GAL[2], ease = u => u * u * (3 - 2 * u);
 const cell = (i, j) => [BX + (i - (NX - 1) / 2) * CW, BZ + (j - (NZ - 1) / 2) * CW];   // 第 0 排最靠近鏡子
 // 模型、名字、圖示、開始的格子、鏡中的格子、從哪一邊看得到（-1 西邊、1 東邊）

@@ -1,5 +1,5 @@
 // 五項數值、職業、戒指、武器強化
-import { S, G, clamp } from './state.js?v=4dbbba9e'; import { stat } from './armor.js?v=4dbbba9e';
+import { S, G, clamp } from './state.js?v=a3b2e58e'; import { stat } from './armor.js?v=a3b2e58e';
 export const CAP = 99, KEYS = ['hp', 'mp', 'st', 'gun', 'mel'];
 export const STAT = {
   hp: { n: '生命', d: '體力上限（紅條）', c: '#b3261e' }, mp: { n: '法力', d: '戰技能量上限（藍條）', c: '#2f62b8' }, st: { n: '耐力', d: '耐力上限（綠條）', c: '#4f8a3a' },
@@ -23,6 +23,7 @@ export const F_ = {
 };
 // ---- 戒指 ----
 export const RINGS = {
+  signet: { n: '褪色的王室徽戒', d: '生命 +3', at: { hp: 3 }, c: '#9c5f5a', w: '從一開始就在你身上', t: '戒面上的王室徽章已經磨平了。只有你還認得出來，那是一匹低著頭的馬。' },
   prisoner: { n: '囚徒指環', d: '生命 +5', at: { hp: 5 }, c: '#c0392b', w: '南境大監牢', t: '用斷掉的鐐銬磨成。戴過它的人都活得比獄卒久。' }, chain: { n: '鐵鍊指環', d: '耐力 +5', at: { st: 5 }, c: '#7f8c8d', w: '南境大監牢', t: '一節鐵鍊首尾相咬，怎麼拉也拉不斷。' },
   wood: { n: '腐木指環', d: '從高處摔下的傷害減少 50%', c: '#8a6a3a', w: '腐木棋寨', t: '朽木又軟又輕，掉到井底也不會碎。' }, hunter: { n: '獵人指環', d: '集中力 +5', at: { gun: 5 }, c: '#d98e2b', w: '腐木棋寨', t: '獵人把它套在扣扳機的手指上。' }, fang: { n: '毒牙指環', d: '不會中毒', c: '#7dbb2c', w: '腐木棋寨', t: '毒蛇從來不會被自己的牙毒死。' },
   cog: { n: '齒輪指環', d: '耐力恢復加快 50%', c: '#b08a3c', w: '齒輪古城', t: '古城停了三百年，只有這枚小齒輪還在轉。' }, forge: { n: '鍛爐指環', d: '力氣 +5', at: { mel: 5 }, c: '#e2571e', w: '齒輪古城', t: '貼著皮膚的那一面，永遠是熱的。' },
@@ -36,9 +37,9 @@ export const RINGS = {
   oldking: { n: '初王指環', d: '生命低於 50% 時，攻擊力提高 20%', c: '#8d86d8', w: '永夜之都', t: '第一位黑王一直戴著它。後來的每一位國王都以為，王冠才是最重要的那一件。' },
   robe: { n: '白袍指環', get d() { return S.robe?.e === 2 ? '喝藥水的恢復量多 20%' : '擊倒敵人後的 8 秒內，攻擊力提高 15%'; }, c: '#e9e4d6', w: '溪谷小路', get t() { return S.robe?.e === 2 ? '藥師配藥時戴了三十年的戒指，內側磨得發亮，還留著淡淡的苦味。' : '從白袍底下撿起來的戒指。怎麼擦，縫裡都還有一點爐灰。'; } }
 };
-// 身上兩格，戒指和寶物共用。寶物在格子裡記成 'g-名字'，跟戒指分開
+// 身上三格：前兩格是戒指，第三格是寶物。寶物在格子裡記成 'g-名字'
 export const gem = k => S.rw.includes('g-' + k);
-export const gemOn = k => { const i = S.rw.indexOf(null); if (gem(k)) return '已經戴上了。'; if (i >= 0) { S.rw[i] = 'g-' + k; return '已經戴上了。'; } return '身上的兩格都滿了，到裝備頁可以更換。戴著才有效。'; };
+export const gemOn = k => { if (gem(k)) return '已經戴上了。'; if (!S.rw[2]) { S.rw[2] = 'g-' + k; return '已經戴上了。'; } return '寶物一次只能戴一件，到裝備頁可以更換。戴著才有效。'; };
 export const worn = k => S.rw.includes(k), val = k => S.at[k] + S.rw.reduce((a, r) => a + (RINGS[r]?.at?.[k] || 0), 0) + stat(k);
 export const ringIcon = (k, cl = '') => `<i class="ic rg ${cl}" style="--rc:${RINGS[k]?.c || '#555'}"><svg viewBox="0 0 48 48" aria-hidden="true"><ellipse cx="24" cy="30" rx="13" ry="13.5" fill="none" stroke="#3a1f0a" stroke-width="7.5"/><ellipse cx="24" cy="30" rx="13" ry="13.5" fill="none" stroke="#c8963a" stroke-width="5"/><path d="M13.5 23.5A13 13.5 0 0 1 24 16.6" fill="none" stroke="#ffe9a8" stroke-width="1.8" stroke-linecap="round"/><path d="M15.5 13 19 5.5h10l3.5 7.5L24 22z" fill="var(--rc)" stroke="#3a1f0a" stroke-width="1.8" stroke-linejoin="round"/><path d="M19 5.5 21.5 12 24 22 26.5 12 29 5.5M15.5 13h17" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1"/></svg></i>`;
 // ---- 強化 ----

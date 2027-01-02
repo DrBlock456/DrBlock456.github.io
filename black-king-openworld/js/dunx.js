@@ -1,13 +1,13 @@
 // 各關卡專屬的內容：出入口、謎題、結尾
-import * as T from './three.js?v=ea5849b7';
-import { gm, lam } from './world.js?v=ea5849b7';
-import { G, S, clamp } from './state.js?v=ea5849b7';
-import * as F from './fx.js?v=ea5849b7';
-import { P } from './hero.js?v=ea5849b7';
-import { sfx } from './audio.js?v=ea5849b7';
-import { iceRoom } from './ice.js?v=ea5849b7';
-import { night, nightDuct } from './nightx.js?v=ea5849b7';
-import * as Rite from './rite.js?v=ea5849b7'; import { makeGuard, GUARD } from './elite.js?v=ea5849b7'; import { makeLair, LAIR } from './lair.js?v=ea5849b7'; import { RINGS } from './stats.js?v=ea5849b7'; import { stones, ringRise, ringGain } from './trove.js?v=ea5849b7';
+import * as T from './three.js?v=cea3a534';
+import { gm, lam } from './world.js?v=cea3a534';
+import { G, S, clamp } from './state.js?v=cea3a534';
+import * as F from './fx.js?v=cea3a534';
+import { P } from './hero.js?v=cea3a534';
+import { sfx } from './audio.js?v=cea3a534';
+import { iceRoom } from './ice.js?v=cea3a534';
+import { night, nightDuct } from './nightx.js?v=cea3a534';
+import * as Rite from './rite.js?v=cea3a534'; import { makeGuard, GUARD } from './elite.js?v=cea3a534'; import { makeLair, LAIR } from './lair.js?v=cea3a534'; import { RINGS } from './stats.js?v=cea3a534'; import { stones, ringRise, ringGain } from './trove.js?v=cea3a534';
 export const EXTRA = {};
 // ---- 腐木棋寨：小卒升變 ----
 // 五個毒池排成一列，石卒從東邊往西走。三道水閘各自牽動幾個池；池號從石卒那頭數起

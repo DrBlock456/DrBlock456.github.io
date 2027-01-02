@@ -1,10 +1,10 @@
 // 野外小頭目：平常站在自己的地盤上，靠近或打牠才會動手。打贏以後不會再出現
-import * as T from './three.js?v=ea5849b7';
-import { scene, W, M, gm, lam, floorY, move, blocked } from './world.js?v=ea5849b7';
-import { G, S, BHP, clamp, damp, angd } from './state.js?v=ea5849b7';
-import * as F from './vfx.js?v=ea5849b7'; import { sfx } from './audio.js?v=ea5849b7'; import { olMesh } from './foes.js?v=ea5849b7';
-import { Ribbon, swipe, lead, track, ring, dart, wave, healing } from './bfx.js?v=ea5849b7';
-import { kneel } from './poise.js?v=ea5849b7'; import { RELIC } from './relic.js?v=ea5849b7';
+import * as T from './three.js?v=cea3a534';
+import { scene, W, M, gm, lam, floorY, move, blocked } from './world.js?v=cea3a534';
+import { G, S, BHP, clamp, damp, angd } from './state.js?v=cea3a534';
+import * as F from './vfx.js?v=cea3a534'; import { sfx } from './audio.js?v=cea3a534'; import { olMesh } from './foes.js?v=cea3a534';
+import { Ribbon, swipe, lead, track, ring, dart, wave, healing } from './bfx.js?v=cea3a534';
+import { kneel } from './poise.js?v=cea3a534'; import { RELIC } from './relic.js?v=cea3a534';
 const { R } = F, V = T.Vector3, PI = Math.PI; export const ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, ease = (a, b, x) => ss(a, b, x); const UP = new V(0, 1, 0);
 const STN = [[0.84, 0.79, 0.68], [0.68, 0.63, 0.53], [0.78, 0.6, 0.25]]; export const mat = (c, o) => new T.MeshLambertMaterial({ color: c, ...o });
 export const mesh = (g, m, p, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => { const e = new T.Mesh(g, m); e.position.set(x, y, z); e.rotation.set(rx, ry, rz); e.castShadow = true; p.add(e); return e; };

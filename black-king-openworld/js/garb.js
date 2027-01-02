@@ -1,6 +1,6 @@
 // 防具的外觀：鎧甲直接把鱗片畫進身體的貼圖（跟著彎腰、坐下一起變形），頭盔和肩刺是另外的模型，披風重畫一張
-import * as T from './three.js?v=ea5849b7';
-import { outline } from './foes.js?v=ea5849b7'; import { crescent } from './lune.js?v=ea5849b7';
+import * as T from './three.js?v=cea3a534';
+import { outline } from './foes.js?v=cea3a534'; import { crescent } from './lune.js?v=cea3a534';
 const V = T.Vector3, cl = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, sm = (a, b, v) => { v = cl((v - a) / (b - a)); return v * v * (3 - 2 * v); };
 let root, dk, au, lo, hd, base; const helm = {}, spk = {}; let nowB = '';
 export function initGarb(b, d, a, l, h) { root = b; dk = d; au = a; lo = l; hd = h; base = [d.color.clone(), a.color.clone(), l.map(q => q.material), h.map(q => q.material)]; }

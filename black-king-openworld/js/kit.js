@@ -1,10 +1,10 @@
 // 武器的取得與裝備欄：鐵匠鋪、插在石堆上的名器、兩格快捷欄
-import * as T from './three.js?v=ea5849b7';
-import { scene, W, M, DYN, gm, lam, floorY, blocked } from './world.js?v=ea5849b7';
-import { loadModel } from './model.js?v=ea5849b7'; import { RELIC } from './relic.js?v=ea5849b7'; import { wpn } from './icons.js?v=ea5849b7';
-import { G, S } from './state.js?v=ea5849b7';
-import { olMesh } from './foes.js?v=ea5849b7';
-import * as F from './fx.js?v=ea5849b7'; import { sfx } from './audio.js?v=ea5849b7'; import * as H from './hero.js?v=ea5849b7'; import { MW, SK } from './arms.js?v=ea5849b7'; import * as Q from './stats.js?v=ea5849b7'; import { KEY_IC, KEYQ, STONE_IC } from './trove.js?v=ea5849b7';
+import * as T from './three.js?v=cea3a534';
+import { scene, W, M, DYN, gm, lam, floorY, blocked } from './world.js?v=cea3a534';
+import { loadModel } from './model.js?v=cea3a534'; import { RELIC } from './relic.js?v=cea3a534'; import { wpn } from './icons.js?v=cea3a534';
+import { G, S } from './state.js?v=cea3a534';
+import { olMesh } from './foes.js?v=cea3a534';
+import * as F from './fx.js?v=cea3a534'; import { sfx } from './audio.js?v=cea3a534'; import * as H from './hero.js?v=cea3a534'; import { MW, SK } from './arms.js?v=cea3a534'; import * as Q from './stats.js?v=cea3a534'; import { KEY_IC, KEYQ, STONE_IC } from './trove.js?v=cea3a534';
 const { P } = H, V = T.Vector3, { R } = F;
 // 全部的武器，照這個順序列
 export const GUNS = ['gun1', 'gun2', 'gun3', 'gun4', 'gun5', 'gun6', 'gun7', 'gun8', 'gun9'], MELS = ['knife', 'longsword', 'dagger', 'katana', 'greatsword', 'ultra', 'hammer', 'sword', 'scythe', 'spear', 'glaive', 'coffin', 'lampstaff', 'oath', 'checker', 'khopesh', 'pick', 'maul', 'needle', 'censer', 'bastion', 'elder', 'lantern'];

@@ -1,6 +1,6 @@
 // 信物：新的旅程開始時帶在身上的一樣東西；以及獄中火藥包
-import { ringIcon } from './stats.js?v=ea5849b7'; import { STONE_IC, KEY_IC } from './trove.js?v=ea5849b7'; import { ESS_IC } from './flask.js?v=ea5849b7';
-import { pic } from './icons.js?v=ea5849b7';
+import { ringIcon } from './stats.js?v=cea3a534'; import { STONE_IC, KEY_IC } from './trove.js?v=cea3a534'; import { ESS_IC } from './flask.js?v=cea3a534';
+import { pic } from './icons.js?v=cea3a534';
 export const BOMB_IC = pic('bomb');
 export const KEEP = {
   signet: { n: '褪色的王室徽戒', ic: ringIcon('signet'), d: '戒指，戴著時生命 +3', t: '戒面上的王室徽章已經磨平了。只有你還認得出來，那是一匹低著頭的馬。', f(s) { s.rings.push('signet'); s.rw[0] = 'signet'; } },

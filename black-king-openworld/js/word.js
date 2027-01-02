@@ -1,6 +1,6 @@
 // 真言：在石環得到「真言起語」後，坐營火時把碎語塞進去，戰鬥中唸一次，塞著的碎語一起生效。坐營火才能再唸
-import * as T from './three.js?v=ea5849b7';
-import { G, S, store } from './state.js?v=ea5849b7'; import { scene, W, floorY } from './world.js?v=ea5849b7'; import * as H from './hero.js?v=ea5849b7'; import * as F from './vfx.js?v=ea5849b7'; import { sfx } from './audio.js?v=ea5849b7'; import { pic } from './icons.js?v=ea5849b7'; import * as Q from './stats.js?v=ea5849b7'; import { around, stun } from './arms.js?v=ea5849b7'; import { poke } from './poise.js?v=ea5849b7'; import { ringRise } from './trove.js?v=ea5849b7';
+import * as T from './three.js?v=cea3a534';
+import { G, S, store } from './state.js?v=cea3a534'; import { scene, W, floorY } from './world.js?v=cea3a534'; import * as H from './hero.js?v=cea3a534'; import * as F from './vfx.js?v=cea3a534'; import { sfx } from './audio.js?v=cea3a534'; import { pic } from './icons.js?v=cea3a534'; import * as Q from './stats.js?v=cea3a534'; import { around, stun } from './arms.js?v=cea3a534'; import { poke } from './poise.js?v=cea3a534'; import { ringRise } from './trove.js?v=cea3a534';
 const { P } = H, { R } = F;
 const had = (k, i) => s => !!s.dun?.[k]?.c?.includes(i);
 // 碎語：has 是「什麼時候算拿到」，直接看存檔裡打倒過誰、開過哪個箱子，所以舊存檔不會漏。s 是持續幾秒

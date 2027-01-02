@@ -1,14 +1,14 @@
 // 世界：地形、水、天空、草、樹、石頭、建築、晝夜、碰撞
-import { ISL, HOLE, holeAt, HH, MOUTHS, CEL, cellarCut, NIGHT, LFT } from './pit.js?v=ea5849b7';
-import { longBridge, moldRiver, dryGrass, warpImg, wallEnds, TALL } from './river.js?v=ea5849b7'; import { moldIsle, moldVaults, moldNooks, tintIsle, buildIsle } from './isle.js?v=ea5849b7';
-import * as T from './three.js?v=ea5849b7';
-import { getJSON, getImg, tex, loadModel, geo } from './model.js?v=ea5849b7';
-import { DECOR, PLANTED, cragGeo, terraceGeo, slabGeo, slabTex } from './nature.js?v=ea5849b7';
-import { LITTER, litterMat } from './litter.js?v=ea5849b7';
-import { L } from './shade.js?v=ea5849b7';
-import { loadLand, landMat, landNormals, initFar, farShadow, landU, LANDU, GROUND_GLSL, ROCK_GLSL, WALL_GLSL, THATCH_GLSL } from './land.js?v=ea5849b7';
-import { S as SK, makeSky, makeWater, timeOfDay } from './sky.js?v=ea5849b7';
-import { loadLeaf, leafMat, TREE, SZ, PLANT, shootTrees, farMat, makeGrass, updateGrass, trample, growBack, GR } from './flora.js?v=ea5849b7';
+import { ISL, HOLE, holeAt, HH, MOUTHS, CEL, cellarCut, NIGHT, LFT } from './pit.js?v=cea3a534';
+import { longBridge, moldRiver, dryGrass, warpImg, wallEnds, TALL } from './river.js?v=cea3a534'; import { moldIsle, moldVaults, moldNooks, tintIsle, buildIsle } from './isle.js?v=cea3a534';
+import * as T from './three.js?v=cea3a534';
+import { getJSON, getImg, tex, loadModel, geo } from './model.js?v=cea3a534';
+import { DECOR, PLANTED, cragGeo, terraceGeo, slabGeo, slabTex } from './nature.js?v=cea3a534';
+import { LITTER, litterMat } from './litter.js?v=cea3a534';
+import { L } from './shade.js?v=cea3a534';
+import { loadLand, landMat, landNormals, initFar, farShadow, landU, LANDU, GROUND_GLSL, ROCK_GLSL, WALL_GLSL, THATCH_GLSL } from './land.js?v=cea3a534';
+import { S as SK, makeSky, makeWater, timeOfDay } from './sky.js?v=cea3a534';
+import { loadLeaf, leafMat, TREE, SZ, PLANT, shootTrees, farMat, makeGrass, updateGrass, trample, growBack, GR } from './flora.js?v=cea3a534';
 
 // 野外五盤石棋的位置：[x, z, 轉的角度]，棋盤上不長樹
 export const SITES = [[-455, 120, 0.22], [120, 190, -0.35], [135, -300, 0.5], [-415, -415, -0.15], [285, -470, 0.3]];

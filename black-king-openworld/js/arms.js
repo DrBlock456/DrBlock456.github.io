@@ -1,12 +1,12 @@
 // 武器系統：近戰招式表、刀光、新槍的彈道、戰技、毒
-import { bagMesh } from './sack.js?v=ea5849b7'; import { skill as skillK, regen as regenK } from './armor.js?v=ea5849b7';
-import * as Grip from './grip.js?v=ea5849b7';
-import * as T from './three.js?v=ea5849b7';
-import { scene, W, gm, floorY, topY, ray } from './world.js?v=ea5849b7';
-import { G, S, clamp, damp, store } from './state.js?v=ea5849b7';
-import { RAW } from './shade.js?v=ea5849b7';
-import { crescent } from './lune.js?v=ea5849b7'; import * as F from './fx.js?v=ea5849b7'; import { sfx } from './audio.js?v=ea5849b7'; import { cast } from './foes.js?v=ea5849b7';
-import * as H from './hero.js?v=ea5849b7'; import { CLIP, FR } from './moves.js?v=ea5849b7'; import { worn } from './stats.js?v=ea5849b7'; import { poke } from './poise.js?v=ea5849b7'; import { rift, impact } from './impact.js?v=ea5849b7'; import { bricks } from './bricks.js?v=ea5849b7';
+import { bagMesh } from './sack.js?v=cea3a534'; import { skill as skillK, regen as regenK } from './armor.js?v=cea3a534';
+import * as Grip from './grip.js?v=cea3a534';
+import * as T from './three.js?v=cea3a534';
+import { scene, W, gm, floorY, topY, ray } from './world.js?v=cea3a534';
+import { G, S, clamp, damp, store } from './state.js?v=cea3a534';
+import { RAW } from './shade.js?v=cea3a534';
+import { crescent } from './lune.js?v=cea3a534'; import * as F from './fx.js?v=cea3a534'; import { sfx } from './audio.js?v=cea3a534'; import { cast } from './foes.js?v=cea3a534';
+import * as H from './hero.js?v=cea3a534'; import { CLIP, FR } from './moves.js?v=cea3a534'; import { worn } from './stats.js?v=cea3a534'; import { poke } from './poise.js?v=cea3a534'; import { rift, impact } from './impact.js?v=cea3a534'; import { bricks } from './bricks.js?v=cea3a534';
 const { R } = F, V = T.Vector3, WS = 0.74, PS = 1.02, HS = 0.0095, PI2 = Math.PI * 2;
 // ---- 近戰 ----
 // 招式：a 動作（L/R 橫掃、O 劈、U 撩、T 刺、S 旋身、B 槍托）、t 時間、d 傷害、kb 擊退、h 打擊點、w 蓄勢比例、arc 半角
@@ -663,18 +663,31 @@ export function bomb() {
     const s = t - H.TR, u = Math.min(s, T_), k = u / T_; q.set(a.x + (x1 - a.x) * k, a.y + vy * u - 10 * u * u, a.z + (z1 - a.z) * k); if (s < T_) g.rotation.set(0.6 + s * 9, ya, s * 3); else { g.rotation.set(1.3, ya, 0); g.scale.setScalar(1 + 0.1 * Math.sin(s * 55)); } spark(q); if (s < T_ + 0.22) return true;
     g.removeFromParent(); const y = y1 - 0.15; F.boom(q.x, y, q.z, 3, true); F.shatter(q.x, y, q.z, 0.6, 16, [[0.36, 0.25, 0.15], [0.3, 0.28, 0.26]], 1.4); F.puff(q.x, y + 0.3, q.z, 12, { s: 1.5, v: 5, c: [0.32, 0.29, 0.27] }); sfx('boom', q.x, q.z); G.shake = Math.max(G.shake, 0.7); around(q.x, q.z, 3.4, (o, l, d) => { qhit(o, 72 * A * (1 - 0.35 * l / (3.4 + o.r)), o.aim, d, l < 1.6, 6); stun(o, 0.9); }, y); return false; } });
 }
+// 槍的戰技：w 前搖幾秒、a 連發幾秒、r 後搖幾秒、m 姿勢、s 起手聲、c 槍口聚起來的光
+const GSK = {
+  gun1: { w: 0.42, a: 0.24, r: 0.55, m: 'push', s: 'pump', c: [1, 0.55, 0.15] }, gun2: { w: 0.5, a: 0.62, r: 0.42, m: 'aim', s: 'latch', c: [0.5, 0.85, 1] }, gun3: { w: 0.5, a: 0.25, r: 0.55, m: 'low', s: 'charge', c: [1, 0.45, 0.1] },
+  gun4: { w: 0.55, a: 0.15, r: 0.6, m: 'sky', s: 'pump', c: [1, 0.7, 0.3] }, gun5: { w: 0.55, a: 0.15, r: 0.5, m: 'raise', s: 'latch', c: [0.35, 0.72, 1] }, gun6: { w: 0.42, a: 0.1, r: 0.5, m: 'push', s: 'pump', c: [1, 0.8, 0.45] },
+  gun7: { w: 0.55, a: 0.78, r: 0.5, m: 'low', s: 'pump', c: [1, 0.62, 0.2] }, gun8: { w: 0.45, a: 0.1, r: 0.55, m: 'low', s: 'pump', c: [0.45, 1, 0.2] }, gun9: { w: 0.7, a: 0.1, r: 0.5, m: 'bow', s: 'latch', c: SC_ }
+};
+// 前搖 → 發動 → 後搖。法力在發動那一刻才扣，前搖中斷就不扣
+function gunSkill(dt) {
+  const p = H.P, s = p.skg, g = s.g; if (p.wi !== s.id || p.mh || p.hp <= 0 || p.mount || W.dun?.lad) { p.skg = null; return; }
+  s.t += dt; p.face = Math.max(p.face, 0.5);
+  if (!s.on) { s.u = Math.min(1, s.t / g.w); if (s.u > 0.25 && Math.random() < dt * 60 * s.u) { const m = H.muzzle(), a = R(6.28), b = R(-1, 1), r = R(0.35, 0.8); F.glow.add({ x: m.x + Math.cos(a) * r, y: m.y + b * r, z: m.z + Math.sin(a) * r, vx: -Math.cos(a) * r * 5, vy: -b * r * 5, vz: -Math.sin(a) * r * 5, s: 0.05 + 0.05 * s.u, l: 0.2, c: g.c, k: 1 }); } if (s.u < 1 || p.aimK < 0.75 && s.t < g.w + 0.3) return; if (p.en < s.C) { p.skg = null; return; } s.on = 1; s.t = 0; p.en -= s.C; cry(s.q); s.q.f(H.atk() * GR()); if (g.m === 'bow') p.drw = 0; return; }
+  s.v = clamp((s.t - g.a) / g.r, 0, 1); if (s.v >= 1) { p.skg = null; p.cd = Math.max(p.cd, 0.04); }
+}
 export const price = q => H.P.mt.source > 0 ? 0 : Math.round(q.c * (worn('mirage') ? 0.8 : 1) * skillK());
 export function skill() {
   const p = H.P, gun = !p.mh, id = p.mh || p.wi, q = SK[id]; if (!q || p.hp <= 0 || p.dodge > 0 || p.drink > 0 || p.ct > 0 || p.mount || p.skg || p.sk && p.sl >= 0) return; const C = price(q); if (p.en < C) { sfx('no'); G.toast(p.men < C ? `法力上限不夠（要 ${C}）。到營火提升法力` : `能量不足（${Math.floor(p.en)}／${C}）`); return; } if (!gun && (!p.ground || W.dun?.lad)) return; if (gun && (W.dun?.lad || p.sl >= 0)) return;
-  if (gun) { p.rl = 0; p.skg = { q, t: 0, id }; p.face = 1.8; p.en -= C; } else { p.en -= C; aimNear(); cry(q); q.f(H.atk() * GR()); }
+  if (gun) { p.rl = 0; p.skg = { q, t: 0, id, C, g: GSK[id], u: 0, v: 0, on: 0 }; p.face = 1.8; sfx(GSK[id].s); } else { p.en -= C; aimNear(); cry(q); q.f(H.atk() * GR()); }
 }
 const cry = q => { F.num(H.P.x, H.P.y + 2.7, H.P.z, q.n, 'skill'); };
 function aimNear() { const p = H.P, d = H.camDir().setY(0).normalize(); let b = null, bs = 1e9; around(p.x, p.z, 14, (e, l, v) => { const k = 1 - (v.x * d.x + v.z * d.z), s = l * (0.6 + k * 1.4); if (s < bs) { bs = s; b = e; } }); if (p.lk && live(p.lk)) b = p.lk; const a = b ? Math.atan2(b.x - p.x, b.z - p.z) : H.cam.yaw; p.yaw = p.mYaw = a; }
 let ang7 = 0;
 export function update(dt, firing) {
-  const p = H.P; if (p.skg) { const s = p.skg; s.t += dt; p.face = Math.max(p.face, 0.9); if (p.wi !== s.id || p.mh || p.hp <= 0) { p.skg = null; } else if (p.aimK > 0.75 || s.t > 0.35) { p.skg = null; cry(s.q); s.q.f(H.atk() * GR()); p.cd = Math.max(p.cd, 0.45); } }
+  const p = H.P; if (p.skg) gunSkill(dt); if (p.skg?.id === 'gun7' && !(p.skg.v > 0)) firing = true;
   if (p.sl < 0 && p.sk) p.sk = 0; if (p.skv && (p.sl < 0 || p.hp <= 0)) p.skv = null; ribbon();
-  p.spin = damp(p.spin || 0, p.wi === 'gun7' && !p.mh && firing && p.rl <= 0 && p.ammo.gun7 > 0 && p.sl < 0 ? 1 : 0, firing ? 7 : 2.5, dt); if (barrel && p.spin > 0.01) { ang7 += p.spin * 26 * dt; barrel.rotation.z = ang7; }
+  p.spin = damp(p.spin || 0, p.wi === 'gun7' && !p.mh && firing && p.rl <= 0 && (p.ammo.gun7 > 0 || p.skg) && p.sl < 0 ? 1 : 0, firing ? 7 : 2.5, dt); if (barrel && p.spin > 0.01) { ang7 += p.spin * 26 * dt; barrel.rotation.z = ang7; }
   for (let i = 0; i < props.length; i++) { const o = props[i]; o.t += dt; if (o.t > o.l) { grp.remove(o.m); props.splice(i--, 1); continue; } const k = o.t < 0.1 ? 0.2 + o.t * 8 : 1, d = clamp((o.t - o.l + 0.35) / 0.35, 0, 1); o.m.scale.setScalar(o.s * k); o.m.position.y = o.y - d * o.s * 0.9; }
   for (const [e, q] of poison) { if (e.dead || !G.en.includes(e)) { poison.delete(e); continue; } q.t -= dt; q.k -= dt; if (Math.random() < dt * 12) F.glow.add({ x: e.aim.x + R(-0.5, 0.5), y: e.aim.y + R(-0.6, 0.5), z: e.aim.z + R(-0.5, 0.5), vy: 1.1, s: 0.11, l: 0.6, c: VC, c2: VC2, k: 3 }); if (q.k <= 0) { q.k = 0.4; const a = e.aim; qhit(e, q.d, { x: a.x, y: a.y, z: a.z }, { x: 0, z: 0 }, false, 0, 'pois'); } if (q.t <= 0) poison.delete(e); }
   for (let i = 0; i < stuck.length; i++) { const o = stuck[i]; o.t += dt; if (o.t > 5 || o.e && (o.e.dead || !G.en.includes(o.e))) { grp.remove(o.m); stuck.splice(i--, 1); continue; } if (o.e) o.m.position.set(o.e.x + o.o[0], o.e.y + o.o[1], o.e.z + o.o[2]).addScaledVector(o.d, -0.2); }

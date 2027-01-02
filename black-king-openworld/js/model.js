@@ -1,12 +1,12 @@
 // 模型載入：m/NAME.json（base64 分段）＋ m/NAME.webp
-import * as T from './three.js?v=ea5849b7';
+import * as T from './three.js?v=cea3a534';
 export async function getJSON(u, on) {
-  const r = await fetch(u + '?v=ea5849b7'); if (!r.ok) throw new Error(u + ' ' + r.status);
+  const r = await fetch(u + '?v=cea3a534'); if (!r.ok) throw new Error(u + ' ' + r.status);
   if (!r.body || !on) return r.json();
   const rd = r.body.getReader(), out = []; for (;;) { const { done, value } = await rd.read(); if (done) break; out.push(value); on(value.length); }
   return JSON.parse(await new Blob(out).text());
 }
-export function getImg(u) { return new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error(u)); i.src = u + '?v=ea5849b7'; }); }
+export function getImg(u) { return new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error(u)); i.src = u + '?v=cea3a534'; }); }
 export function tex(img, o = {}) { const t = new T.Texture(img); t.colorSpace = o.linear ? T.NoColorSpace : T.SRGBColorSpace; t.flipY = false; t.anisotropy = o.an ?? 4; if (o.rep) t.wrapS = t.wrapT = T.RepeatWrapping; t.needsUpdate = true; return t; }
 export async function loadModel(n, on) {
   const [a, im] = await Promise.all([getJSON('m/' + n + '.json', on), getImg('m/' + n + '.webp')]);

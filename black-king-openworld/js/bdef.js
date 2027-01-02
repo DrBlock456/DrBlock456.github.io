@@ -1,5 +1,5 @@
 // 四個王的骨頭位置、各部位的形狀、姿勢表
-import { BONES, build, stand } from './wyrm.js?v=ea5849b7'; import { Q } from './wyrmq.js?v=ea5849b7';
+import { BONES, build, stand } from './wyrm.js?v=cea3a534'; import { Q } from './wyrmq.js?v=cea3a534';
 const ss = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
 // ---- 毒龍 ----
 export const DR = {

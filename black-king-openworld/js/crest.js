@@ -1,8 +1,8 @@
 // 職業的頭：把黑棋的頭裝到主角身上。城堡是箭塔、騎士是馬頭、主教是法冠；君王用原本的王冠
-import * as T from './three.js?v=ea5849b7';
-import { gm, lam } from './world.js?v=ea5849b7';
-import { outline } from './foes.js?v=ea5849b7';
-import { CLS } from './stats.js?v=ea5849b7'; import { bake } from './garb.js?v=ea5849b7';
+import * as T from './three.js?v=cea3a534';
+import { gm, lam } from './world.js?v=cea3a534';
+import { outline } from './foes.js?v=cea3a534';
+import { CLS } from './stats.js?v=cea3a534'; import { bake } from './garb.js?v=cea3a534';
 const cut = (g, keep) => { const p = g.attributes.position, ix = g.index, o = []; for (let i = 0; i < ix.count; i += 3) { const a = ix.getX(i), b = ix.getX(i + 1), c = ix.getX(i + 2), x = (p.getX(a) + p.getX(b) + p.getX(c)) / 3, y = (p.getY(a) + p.getY(b) + p.getY(c)) / 3, z = (p.getZ(a) + p.getZ(b) + p.getZ(c)) / 3; if (keep(x, y, z, Math.hypot(x, z))) o.push(a, b, c); } return o; };
 // m 模型、keep 留下哪一段、s 大小、y 往上移多少、z 前後、tone 染色
 const HEAD = {

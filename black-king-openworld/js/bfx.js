@@ -1,8 +1,8 @@
 // 王的招式共用：身體或武器實際掃到才算命中、刀光、預判走位、震波、連招
-import * as T from './three.js?v=ea5849b7';
-import { floorY } from './world.js?v=ea5849b7';
-import { G, clamp, angd } from './state.js?v=ea5849b7'; import { RAW } from './shade.js?v=ea5849b7';
-import * as F from './vfx.js?v=ea5849b7'; import { sfx } from './audio.js?v=ea5849b7';
+import * as T from './three.js?v=cea3a534';
+import { floorY } from './world.js?v=cea3a534';
+import { G, clamp, angd } from './state.js?v=cea3a534'; import { RAW } from './shade.js?v=cea3a534';
+import * as F from './vfx.js?v=cea3a534'; import { sfx } from './audio.js?v=cea3a534';
 const { R } = F, V = T.Vector3, NR = 160;
 // 刀光：走過的地方連成一整片，外緣最亮，越舊越淡
 // 刀光：外緣一道白熱的刃線，裡面是流動的火焰，尾巴燒散掉

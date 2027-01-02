@@ -1,11 +1,11 @@
 // 永夜之都的場景：星空、城、水、燈火、星光瀑布。整座城只蓋一次，重新開始或讀檔都用同一份
-import * as T from '../three.js?v=e3ca9328'; import { gm, M as MD } from '../world.js?v=e3ca9328';
-import { L as SH_ } from '../shade.js?v=e3ca9328';
-import { sin, cos, abs, min, max, hypot, PI, floor, sqrt, exp, clamp, lerp, sm, glow, glassT, roseT, build, buildS, under, solid, seed, R, rnd } from './night_kit.js?v=e3ca9328';
-import { SKY, skyUni, starList } from './night_sky.js?v=e3ca9328'; import { KINGS, STAR, ROOF, city, shaft, LAMP, WELL, LIFT, WATER, PC, CHEST } from './night_city.js?v=e3ca9328'; import { UPC } from './night_upper.js?v=e3ca9328'; import { INC } from './night_inner.js?v=e3ca9328'; import { CHC, heavenT, saintT } from './night_church.js?v=e3ca9328';
-import { skin, pane, ENV } from './night_skin.js?v=e3ca9328'; import { SKIN } from '../skin.js?v=e3ca9328';
+import * as T from '../three.js?v=ea5849b7'; import { gm, M as MD } from '../world.js?v=ea5849b7';
+import { L as SH_ } from '../shade.js?v=ea5849b7';
+import { sin, cos, abs, min, max, hypot, PI, floor, sqrt, exp, clamp, lerp, sm, glow, glassT, roseT, build, buildS, under, solid, seed, R, rnd } from './night_kit.js?v=ea5849b7';
+import { SKY, skyUni, starList } from './night_sky.js?v=ea5849b7'; import { KINGS, STAR, ROOF, city, shaft, LAMP, WELL, LIFT, WATER, PC, CHEST } from './night_city.js?v=ea5849b7'; import { UPC } from './night_upper.js?v=ea5849b7'; import { INC } from './night_inner.js?v=ea5849b7'; import { CHC, heavenT, saintT } from './night_church.js?v=ea5849b7';
+import { skin, pane, ENV } from './night_skin.js?v=ea5849b7'; import { SKIN } from '../skin.js?v=ea5849b7';
 let PRE = null, WD = null;
-export const prep = async () => { if (!PRE) { const r = await fetch('w/king.bin?v=e3ca9328'); if (!r.ok) throw Error('king'); PRE = await r.arrayBuffer(); } };
+export const prep = async () => { if (!PRE) { const r = await fetch('w/king.bin?v=ea5849b7'); if (!r.ok) throw Error('king'); PRE = await r.arrayBuffer(); } };
 // 分段蓋：step 每次做一小段，做完回傳 true；world 直接一口氣做完
 let GEN = null; export const step = (ren, FIRE) => !!WD || (GEN ??= make(ren, FIRE)).next().done;
 export function world(ren, FIRE) { while (!step(ren, FIRE)); return WD; }

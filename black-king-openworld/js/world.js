@@ -1,14 +1,14 @@
 // 世界：地形、水、天空、草、樹、石頭、建築、晝夜、碰撞
-import { ISL, HOLE, holeAt, HH, MOUTHS, CEL, cellarCut, NIGHT, LFT } from './pit.js?v=e3ca9328';
-import { longBridge, moldRiver, dryGrass, warpImg, wallEnds, TALL } from './river.js?v=e3ca9328'; import { moldIsle, moldVaults, moldNooks, tintIsle, buildIsle } from './isle.js?v=e3ca9328';
-import * as T from './three.js?v=e3ca9328';
-import { getJSON, getImg, tex, loadModel, geo } from './model.js?v=e3ca9328';
-import { DECOR, PLANTED, cragGeo, terraceGeo, slabGeo, slabTex } from './nature.js?v=e3ca9328';
-import { LITTER, litterMat } from './litter.js?v=e3ca9328';
-import { L } from './shade.js?v=e3ca9328';
-import { loadLand, landMat, landNormals, initFar, farShadow, landU, LANDU, GROUND_GLSL, ROCK_GLSL, WALL_GLSL, THATCH_GLSL } from './land.js?v=e3ca9328';
-import { S as SK, makeSky, makeWater, timeOfDay } from './sky.js?v=e3ca9328';
-import { loadLeaf, leafMat, TREE, SZ, PLANT, shootTrees, farMat, makeGrass, updateGrass, trample, growBack, GR } from './flora.js?v=e3ca9328';
+import { ISL, HOLE, holeAt, HH, MOUTHS, CEL, cellarCut, NIGHT, LFT } from './pit.js?v=ea5849b7';
+import { longBridge, moldRiver, dryGrass, warpImg, wallEnds, TALL } from './river.js?v=ea5849b7'; import { moldIsle, moldVaults, moldNooks, tintIsle, buildIsle } from './isle.js?v=ea5849b7';
+import * as T from './three.js?v=ea5849b7';
+import { getJSON, getImg, tex, loadModel, geo } from './model.js?v=ea5849b7';
+import { DECOR, PLANTED, cragGeo, terraceGeo, slabGeo, slabTex } from './nature.js?v=ea5849b7';
+import { LITTER, litterMat } from './litter.js?v=ea5849b7';
+import { L } from './shade.js?v=ea5849b7';
+import { loadLand, landMat, landNormals, initFar, farShadow, landU, LANDU, GROUND_GLSL, ROCK_GLSL, WALL_GLSL, THATCH_GLSL } from './land.js?v=ea5849b7';
+import { S as SK, makeSky, makeWater, timeOfDay } from './sky.js?v=ea5849b7';
+import { loadLeaf, leafMat, TREE, SZ, PLANT, shootTrees, farMat, makeGrass, updateGrass, trample, growBack, GR } from './flora.js?v=ea5849b7';
 
 // 野外五盤石棋的位置：[x, z, 轉的角度]，棋盤上不長樹
 export const SITES = [[-455, 120, 0.22], [120, 190, -0.35], [135, -300, 0.5], [-415, -415, -0.15], [285, -470, 0.3]];
@@ -67,7 +67,7 @@ export function blocked(x, z, r, y = -1e9, stp = 0) {
 export function move(p, dx, dz, r, o = {}) {
   const st_ = Math.ceil(Math.hypot(dx, dz) / 0.3) || 1; let hit = false; dx /= st_; dz /= st_;
   // 主角：用腳的真實高度判斷，物體頂端可以踩，坡和水不擋人（太陡會滑下來、掉進深水會淹死）
-  const ok = o.hero && !W.void ? (x, z) => { if (blocked(x, z, r, p.y, STEP)) return false; const q = holeAt(x, z); if (q !== null && p.y < q + 3.5) return true; const y = Math.max(floorY(x, z), -1), c = Math.max(floorY(p.x, p.z), -1); return y < p.y + (o.air ? 0.55 : 0.35) || !o.air && y < c + 0.05 + 1.3 * Math.hypot(x - p.x, z - p.z); } : (x, z) => { if (blocked(x, z, r, o.air ? p.y : -1e9)) return false; const y = floorY(x, z); if (y < -1.0) return W.void && !!o.air && !o.foe; const c = floorY(p.x, p.z), d = Math.hypot(x - p.x, z - p.z); return o.air ? y < p.y + 0.5 : (y - c) / (d + 1e-4) < (o.steep || 1.25) || y - c < 0.05; };
+  const ok = o.hero && !W.void ? (x, z) => { if (blocked(x, z, r, p.y, STEP)) return false; const q = holeAt(x, z); if (q !== null && p.y < q + 3.5) return true; const y = Math.max(floorY(x, z), -1), c = Math.max(floorY(p.x, p.z), -1); return y < p.y + (o.air ? 0.55 : 0.35) || !o.air && y < c + 0.05 + 1.3 * Math.hypot(x - p.x, z - p.z); } : (x, z) => { if (blocked(x, z, r, o.air ? p.y : -1e9)) return false; const y = floorY(x, z); if (y < -1.0) return W.void && !!o.air && !o.foe; const c = floorY(p.x, p.z); if (o.rim && (y < o.rim - 2 || W.hole?.(x, z) && !W.hole(p.x, p.z))) return false; /* 虛界的敵人自己不會走出島外 */ const d = Math.hypot(x - p.x, z - p.z); return o.air ? y < p.y + 0.5 : (y - c) / (d + 1e-4) < (o.steep || 1.25) || y - c < 0.05; };
   for (let k = 0; k < st_; k++) {
     if (ok(p.x + dx, p.z + dz)) { p.x += dx; p.z += dz; continue; }
     hit = true; let m = false;

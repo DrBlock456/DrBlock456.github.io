@@ -1,12 +1,12 @@
 // 永夜之城的七種新敵人：簷獸、銀淚卒、空盔騎士、織夜蛛，和三個精英：斷冠、無聲、星墜騎士
 // 長相交給 brood.js 套上，走路、招式、受擊的規矩都在這裡；night.js 每一格呼叫 run()
-import * as T from './three.js?v=e3ca9328';
-import { G } from './state.js?v=e3ca9328';
-import { M, gm, lam } from './world.js?v=e3ca9328';
-import { MW, armed } from './arms.js?v=e3ca9328';
-import * as F from './fx.js?v=e3ca9328';
-import * as Hero from './hero.js?v=e3ca9328';
-import { sfx } from './audio.js?v=e3ca9328';
+import * as T from './three.js?v=ea5849b7';
+import { G } from './state.js?v=ea5849b7';
+import { M, gm, lam } from './world.js?v=ea5849b7';
+import { MW, armed } from './arms.js?v=ea5849b7';
+import * as F from './fx.js?v=ea5849b7';
+import * as Hero from './hero.js?v=ea5849b7';
+import { sfx } from './audio.js?v=ea5849b7';
 const V = T.Vector3, PI = Math.PI, { sin, cos, abs, min, max, hypot, atan2, floor, exp, random } = Math, H0 = Hero.P;
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x, ss = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, lerp = (a, b, k) => a + (b - a) * k, ad = (a, b) => atan2(sin(b - a), cos(b - a)), R = (a, b) => a + random() * (b - a);
 const B0 = { hp: 2, sp: 3, see: 14, r: 2.6, wind: .6, dash: 5, dt: .24, push: 10, up: 4, dmg: 10, rest: 1.1 };

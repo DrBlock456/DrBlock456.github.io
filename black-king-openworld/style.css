@@ -186,7 +186,7 @@ svg{width:55%;fill:none;stroke:#f2e2b6;stroke-width:1.8;stroke-linecap:round;str
 
 /* 物品圖：沒有底，直接放在羊皮紙上。--x --y 是小圖在 w/items.webp 的位置，--u 是放大看的圖 */
 .card .ic.stn,.pc .ic.stn{position:relative;display:inline-block;width:60px;height:60px;aspect-ratio:auto;max-width:none;box-sizing:border-box;border:0;background:none;vertical-align:middle;overflow:hidden}
-.ic.stn s{position:absolute;inset:3%;text-decoration:none;background:url(w/items.webp?v=e3ca9328) var(--x) var(--y)/800% 1100% no-repeat}.ic.stn.big s,.pg .ic.stn s{background:var(--u) center/contain no-repeat}
+.ic.stn s{position:absolute;inset:3%;text-decoration:none;background:url(w/items.webp?v=ea5849b7) var(--x) var(--y)/800% 1100% no-repeat}.ic.stn.big s,.pg .ic.stn s{background:var(--u) center/contain no-repeat}
 .ic.stn.dk{filter:none}.ic.stn.dk s{filter:brightness(0) opacity(.4)}
 .card.eq .gr .ic.stn{width:66px;height:66px;margin:2px auto 3px}.card.eq .tl:not(.un):hover .ic.stn s{transform:scale(1.07)}.tl .ic.stn s{transition:transform .15s}
 .card.eq .eqi .ic.stn.big{display:block;width:196px;height:196px;margin:2px auto 8px}
@@ -195,7 +195,7 @@ svg{width:55%;fill:none;stroke:#f2e2b6;stroke-width:1.8;stroke-linecap:round;str
 @media(max-width:820px){.card.eq .gr .ic.stn,.card.eq .bg .gr .ic.stn{width:58px;height:58px}.card.eq .eqi .ic.stn.big{float:left;width:104px;height:104px;margin:0 12px 4px 0}.card.eq .rs .ic.stn{width:40px;height:40px}.card .ps2 .ic.stn{width:32px;height:32px}}
 @media(max-height:480px){.card.eq .gr .ic.stn{width:52px;height:52px}.card.eq .eqi .ic.stn.big{width:112px;height:112px}.card.eq .rs .ic.stn{width:36px;height:36px}}
 /* 武器圖：2:1，和物品一樣沒有底 */
-.ic.wpn{position:relative;display:inline-block;box-sizing:border-box}.ic.wpn s{position:absolute;inset:3%;text-decoration:none;background:url(w/arms.webp?v=e3ca9328) var(--x) var(--y)/400% 800% no-repeat;transition:transform .15s}.ic.wpn.big s{background:var(--u) center/contain no-repeat}
+.ic.wpn{position:relative;display:inline-block;box-sizing:border-box}.ic.wpn s{position:absolute;inset:3%;text-decoration:none;background:url(w/arms.webp?v=ea5849b7) var(--x) var(--y)/400% 800% no-repeat;transition:transform .15s}.ic.wpn.big s{background:var(--u) center/contain no-repeat}
 .card .ic.wpn{border:0;background:none}
 .card .ic.wpn:not(.big) s{filter:brightness(1.22)}.ic.wpn.dk{filter:none}.ic.wpn.dk s{filter:brightness(0) opacity(.4)}.card.eq .tl:not(.un):hover .ic.wpn s{transform:scale(1.05)}
 .card.eq .eqi .ic.wpn.big{display:block;width:100%;max-width:230px;height:auto;aspect-ratio:2;margin:2px auto 8px}

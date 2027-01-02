@@ -1,5 +1,5 @@
 // 防具：王冠、鎧甲（含肩甲）、披風三個部位。每件固定減傷，三件加起來決定抗打斷；重量另外算進負重（stats.js）
-import { S } from './state.js?v=e3ca9328';
+import { S } from './state.js?v=ea5849b7';
 export const SLOT = { h: '王冠', b: '鎧甲', c: '披風' }, SK3 = ['h', 'b', 'c'];
 export const WT = { l: ['輕裝', 2], m: ['中裝', 4], w: ['重裝', 6] };
 // 一件多重：王冠、鎧甲、披風
@@ -13,7 +13,7 @@ export const ARMCH = { 12: 'dr-c' };
 export const ARMD = { prison: { 7: 'gaol-c' }, blight: { 3: 'hunt-h', 14: 'hunt-b' }, castle: { 7: 'white-h', 17: 'white-b' }, night: { 8: 'star-h' } };
 // 該拿到卻沒有的（那個寶箱、頭目在防具做好以前就處理掉了）：讀檔時補給他
 export const owed = s => { const L = []; if (s.stage >= 4) L.push('dr-b'); if (s.chests?.[12]) L.push('dr-c'); if (s.camps?.warden && s.dun?.prison) L.push('gaol-b'); if (s.wild?.lstar) L.push('star-b'); for (const k in ARMD) for (const i in ARMD[k]) if (s.dun?.[k]?.c?.includes(+i)) L.push(ARMD[k][i]); return L.filter(k => !s.gar.includes(k)); };
-import { pic } from './icons.js?v=e3ca9328';
+import { pic } from './icons.js?v=ea5849b7';
 // res：抗性，pois 毒、fire 火
 export const ARM = {
   'old-h': { n: '舊王冠', d: '', t: '被關進大監牢時，獄卒沒有人敢把它摘下來。', ic: pic('old-h') },

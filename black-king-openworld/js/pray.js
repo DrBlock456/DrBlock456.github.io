@@ -1,6 +1,6 @@
 // 禱言：跟黑主教買，一次帶兩句，耗法力施放。靈性提高傷害與恢復量、減少法力消耗
-import * as T from './three.js?v=e3ca9328';
-import { G, S, clamp } from './state.js?v=e3ca9328'; import { W, floorY, ray } from './world.js?v=e3ca9328'; import * as H from './hero.js?v=e3ca9328'; import * as F from './vfx.js?v=e3ca9328'; import { sfx } from './audio.js?v=e3ca9328'; import { cast } from './foes.js?v=e3ca9328'; import { pic } from './icons.js?v=e3ca9328'; import * as Q from './stats.js?v=e3ca9328'; import { around, lob, live, sees, stun } from './arms.js?v=e3ca9328'; import { poke } from './poise.js?v=e3ca9328';
+import * as T from './three.js?v=ea5849b7';
+import { G, S, clamp } from './state.js?v=ea5849b7'; import { W, floorY, ray } from './world.js?v=ea5849b7'; import * as H from './hero.js?v=ea5849b7'; import * as F from './vfx.js?v=ea5849b7'; import { sfx } from './audio.js?v=ea5849b7'; import { cast } from './foes.js?v=ea5849b7'; import { pic } from './icons.js?v=ea5849b7'; import * as Q from './stats.js?v=ea5849b7'; import { around, lob, live, sees, stun } from './arms.js?v=ea5849b7'; import { poke } from './poise.js?v=ea5849b7';
 const { P } = H, { R } = F, V = T.Vector3;
 export const pow = () => Q.F_.fai(Q.val('fai')), less = () => Math.min(0.3, 0.006 * Q.val('fai'));
 export const price = q => P.mt.source > 0 ? 0 : Math.round(q.c * (1 - less()));

@@ -1,7 +1,7 @@
 // 淹水的水道：石階往下 → 沉沙池（踩石墩過去）→ 長渠兩側的窄道 → 列柱蓄水池 → 圓形的總閘室
-import { hall, rotunda, level, BLK, BRK, SMO, WOD, IRN } from './kit.js?v=e3ca9328';
-import { props, WD, WARM, IRC } from './props.js?v=e3ca9328';
-import nook from './nook.js?v=e3ca9328';
+import { hall, rotunda, level, BLK, BRK, SMO, WOD, IRN } from './kit.js?v=ea5849b7';
+import { props, WD, WARM, IRC } from './props.js?v=ea5849b7';
+import nook from './nook.js?v=ea5849b7';
 const { sin, cos, abs, min, max, hypot, PI, atan2 } = Math;
 export const WY = -6.5, ARENA = { x: 30, z: -123.5, y: -9.5, R: 14.6 };
 const S1 = 0xa9aea0, S2 = 0x979d90, S3 = 0xbcc0b2, S4 = 0x868c80, CS = [S1, S2, S3], TEAL = [.42, .92, .86], CX = 30, VW = 13 / 3, falls = [];

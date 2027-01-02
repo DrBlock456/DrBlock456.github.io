@@ -1,5 +1,5 @@
 // 從實心的石頭裡挖房間：同一份「洞」的清單同時產生碰撞和看得到的牆面，兩邊永遠對得上
-import { at, quad, solid, carve } from './night_kit.js?v=e3ca9328';
+import { at, quad, solid, carve } from './night_kit.js?v=ea5849b7';
 const cuts = (a, b, H, i) => [...new Set([a, b, ...H.flatMap(h => [h[i], h[i + 1]])])].filter(v => v >= a - 1e-6 && v <= b + 1e-6).sort((p, q) => p - q);
 const inH = (H, x, y, z) => { for (const h of H) if (x > h[0] && x < h[1] && y > h[2] && y < h[3] && z > h[4] && z < h[5]) return h; return null; };
 // 一塊實心的石頭扣掉所有的洞，剩下的切成幾塊碰撞

@@ -1,12 +1,12 @@
 // 武器系統：近戰招式表、刀光、新槍的彈道、戰技、毒
-import { bagMesh } from './sack.js?v=e3ca9328'; import { skill as skillK, regen as regenK } from './armor.js?v=e3ca9328';
-import * as Grip from './grip.js?v=e3ca9328';
-import * as T from './three.js?v=e3ca9328';
-import { scene, W, gm, floorY, topY, ray } from './world.js?v=e3ca9328';
-import { G, S, clamp, damp, store } from './state.js?v=e3ca9328';
-import { RAW } from './shade.js?v=e3ca9328';
-import { crescent } from './lune.js?v=e3ca9328'; import * as F from './fx.js?v=e3ca9328'; import { sfx } from './audio.js?v=e3ca9328'; import { cast } from './foes.js?v=e3ca9328';
-import * as H from './hero.js?v=e3ca9328'; import { CLIP, FR } from './moves.js?v=e3ca9328'; import { worn } from './stats.js?v=e3ca9328'; import { poke } from './poise.js?v=e3ca9328'; import { rift, impact } from './impact.js?v=e3ca9328'; import { bricks } from './bricks.js?v=e3ca9328';
+import { bagMesh } from './sack.js?v=ea5849b7'; import { skill as skillK, regen as regenK } from './armor.js?v=ea5849b7';
+import * as Grip from './grip.js?v=ea5849b7';
+import * as T from './three.js?v=ea5849b7';
+import { scene, W, gm, floorY, topY, ray } from './world.js?v=ea5849b7';
+import { G, S, clamp, damp, store } from './state.js?v=ea5849b7';
+import { RAW } from './shade.js?v=ea5849b7';
+import { crescent } from './lune.js?v=ea5849b7'; import * as F from './fx.js?v=ea5849b7'; import { sfx } from './audio.js?v=ea5849b7'; import { cast } from './foes.js?v=ea5849b7';
+import * as H from './hero.js?v=ea5849b7'; import { CLIP, FR } from './moves.js?v=ea5849b7'; import { worn } from './stats.js?v=ea5849b7'; import { poke } from './poise.js?v=ea5849b7'; import { rift, impact } from './impact.js?v=ea5849b7'; import { bricks } from './bricks.js?v=ea5849b7';
 const { R } = F, V = T.Vector3, WS = 0.74, PS = 1.02, HS = 0.0095, PI2 = Math.PI * 2;
 // ---- 近戰 ----
 // 招式：a 動作（L/R 橫掃、O 劈、U 撩、T 刺、S 旋身、B 槍托）、t 時間、d 傷害、kb 擊退、h 打擊點、w 蓄勢比例、arc 半角

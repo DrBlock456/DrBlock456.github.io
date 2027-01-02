@@ -1,7 +1,7 @@
 // 東岸「鐘匠區」與西岸「王陵」：兩塊可以走的新城區
-import * as T from '../three.js?v=e3ca9328';
-import { alias, wp, sin, cos, abs, min, max, hypot, PI, floor, round, clamp, lerp, R, rnd, at, tri, quad, box, geo, prism, solid } from './night_kit.js?v=e3ca9328';
-import { setLO, setLK, style, memo, mat4, pane, slab, column, arcade, ruin, stump, drum, chunk, bowl, gable, house, tower, statue, stairs, post, win, archway, wallLamp, finial, lantern, pin, lamp, lodTemple, domeG, orb, KINGS, LAMP, CHEST, PC, WATER } from './night_city.js?v=e3ca9328';
+import * as T from '../three.js?v=ea5849b7';
+import { alias, wp, sin, cos, abs, min, max, hypot, PI, floor, round, clamp, lerp, R, rnd, at, tri, quad, box, geo, prism, solid } from './night_kit.js?v=ea5849b7';
+import { setLO, setLK, style, memo, mat4, pane, slab, column, arcade, ruin, stump, drum, chunk, bowl, gable, house, tower, statue, stairs, post, win, archway, wallLamp, finial, lantern, pin, lamp, lodTemple, domeG, orb, KINGS, LAMP, CHEST, PC, WATER } from './night_city.js?v=ea5849b7';
 // 挖過洞的石體：holes 是 [x0,x1,z0,z1]，只畫看得到的面
 function mass(x0, x1, z0, z1, y0, y1, hs = [], o = {}) { const cut = (a, b, i) => [...new Set([a, b, ...hs.flatMap(h => [h[i], h[i + 1]])])].filter(v => v >= a && v <= b).sort((p, q) => p - q), X = cut(x0, x1, 0), Z = cut(z0, z1, 2), m = o.m || 'wall', top = o.top === undefined ? 'pave' : o.top, on = (i, j) => { if (i < 0 || j < 0 || i >= X.length - 1 || j >= Z.length - 1) return -1; const a = (X[i] + X[i + 1]) / 2, b = (Z[j] + Z[j + 1]) / 2; return hs.some(h => a > h[0] && a < h[1] && b > h[2] && b < h[3]) ? 0 : 1; }; at(0, 0, 0); const S = o.s || 3.8, b = o.b ?? .75, W = [b, b, 1, 1];
   for (let i = 0; i < X.length - 1; i++) { let j = 0; while (j < Z.length - 1) { if (on(i, j) !== 1) { j++; continue; } let e = j; while (on(i, e + 1) === 1) e++; const a = X[i], c = X[i + 1], p = Z[j], q = Z[e + 1]; solid(a, c, y0, y1, p, q); if (top) quad(top, [a, y1, q], [c, y1, q], [c, y1, p], [a, y1, p], S); if (o.under) quad(m, [a, y0, p], [c, y0, p], [c, y0, q], [a, y0, q], S, [.7, .7, .7, .7]); j = e + 1; }

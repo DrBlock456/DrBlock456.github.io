@@ -1,17 +1,17 @@
 // 支線「一步將死」：野外五盤下到一半的石棋。只能走一步；走對，國王腳下的石板會打開；走錯，白棋活過來
 // S.mates：解開的棋局（照順序） S.mateH：聽過黑主教提起 S.mateS：劍拿走了
-import * as T from './three.js?v=e3ca9328';
-import { scene, W, TX, lam, gm, floorY, DYN, SITES } from './world.js?v=e3ca9328';
-import { G, S } from './state.js?v=e3ca9328';
-import { Foe, olMesh } from './foes.js?v=e3ca9328';
-import { decal, cv, dm } from './old.js?v=e3ca9328';
-import { board } from './robe.js?v=e3ca9328';
-import { stones } from './trove.js?v=e3ca9328';
-import { need, gain, grant } from './kit.js?v=e3ca9328';
-import * as F from './vfx.js?v=e3ca9328';
-import { P } from './hero.js?v=e3ca9328';
-import { sfx } from './audio.js?v=e3ca9328';
-import { D } from './dungeon.js?v=e3ca9328';
+import * as T from './three.js?v=ea5849b7';
+import { scene, W, TX, lam, gm, floorY, DYN, SITES } from './world.js?v=ea5849b7';
+import { G, S } from './state.js?v=ea5849b7';
+import { Foe, olMesh } from './foes.js?v=ea5849b7';
+import { decal, cv, dm } from './old.js?v=ea5849b7';
+import { board } from './robe.js?v=ea5849b7';
+import { stones } from './trove.js?v=ea5849b7';
+import { need, gain, grant } from './kit.js?v=ea5849b7';
+import * as F from './vfx.js?v=ea5849b7';
+import { P } from './hero.js?v=ea5849b7';
+import { sfx } from './audio.js?v=ea5849b7';
+import { D } from './dungeon.js?v=ea5849b7';
 const { R } = F, { sin, cos, hypot, min, max, PI, round } = Math, CW = 1.75, ease = u => u * u * (3 - 2 * u), wait = s => new Promise(r => setTimeout(r, s * 1000));
 const MD = { w: { k: 'wking', q: 'queen', r: 'rook', p: 'pawn', n: 'knight', b: 'bishop' }, b: { q: 'queen', r: 'rook', b: 'bishopB', n: 'knightB' } }, SC = { k: 0.0205, q: 0.0185, r: 0.0180, b: 0.0185, n: 0.0190, p: 0.0160 }, NM = { q: '皇后', r: '城堡', b: '主教', n: '騎士', k: '國王', p: '小兵' }, TYP = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen' };
 // 每一局都只有一步將死（用程式把所有走法試過）

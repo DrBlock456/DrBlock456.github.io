@@ -1,20 +1,20 @@
 // 寶箱裡的東西：戒指、強化石；以及會咬人的寶箱
-import * as T from './three.js?v=e3ca9328';
-import { G, S, HARD, clamp } from './state.js?v=e3ca9328';
-import * as F from './fx.js?v=e3ca9328';
-import * as H from './hero.js?v=e3ca9328';
-import { sfx } from './audio.js?v=e3ca9328'; import { scene } from './world.js?v=e3ca9328';
-import { RINGS } from './stats.js?v=e3ca9328'; import { WORDS, shardMesh, clothMesh } from './word.js?v=e3ca9328'; import { ARM, roll } from './armor.js?v=e3ca9328'; import { VIALQ, ESSQ, vialMesh, essMesh } from './flask.js?v=e3ca9328';
+import * as T from './three.js?v=ea5849b7';
+import { G, S, HARD, clamp } from './state.js?v=ea5849b7';
+import * as F from './fx.js?v=ea5849b7';
+import * as H from './hero.js?v=ea5849b7';
+import { sfx } from './audio.js?v=ea5849b7'; import { scene } from './world.js?v=ea5849b7';
+import { RINGS } from './stats.js?v=ea5849b7'; import { WORDS, shardMesh, clothMesh } from './word.js?v=ea5849b7'; import { ARM, roll } from './armor.js?v=ea5849b7'; import { VIALQ, ESSQ, vialMesh, essMesh } from './flask.js?v=ea5849b7';
 const { P } = H, V = T.Vector3, { R } = F;
 let A = null; export const bindTrove = a => { A = a; };
 const rgb = h => { const c = new T.Color(h); return [c.r * 1.1 + 0.05, c.g * 1.1 + 0.05, c.b * 1.1 + 0.05]; };
 // ---- 強化石 ----
-import { pic } from './icons.js?v=e3ca9328'; export const STONE_IC = pic('stone');
+import { pic } from './icons.js?v=ea5849b7'; export const STONE_IC = pic('stone');
 export function stones(n, x, y, z) { S.stone += n; sfx('win'); F.spark(x, y, z, 24, [0.5, 0.75, 1], 5); F.flash(x, y, z, 0.7, [0.4, 0.65, 1], 0.3); G.toast(`強化石 +${n}（共 ${S.stone} 顆）　拿給黑鐵匠可以強化武器`); }
 // ---- 黑夜鑰匙：用掉一把，開一處上鎖的地方 ----
 export const KEY_IC = pic('key');
 export const KEYQ = { n: '黑夜鑰匙', c: 0x8f9cff, d: '能打開刻著彎月的鎖，用一次就會消失' };
-import { crescent } from './lune.js?v=e3ca9328'; export { crescent };
+import { crescent } from './lune.js?v=ea5849b7'; export { crescent };
 let gk_ = null; export function keyMesh() {
   if (!gk_) { const st = new T.MeshPhongMaterial({ color: 0x55587c, specular: 0xc8d0ff, shininess: 70, emissive: 0x0c0e20 }), mo = new T.MeshPhongMaterial({ color: 0xaab4ea, specular: 0xffffff, shininess: 90, emissive: 0x3a46a0, emissiveIntensity: 0.7 }), cy = (a, b, h, y) => new T.CylinderGeometry(a, b, h, 12).translate(0, y, 0), bx = (w, h, x, y) => new T.BoxGeometry(w, h, 0.028).translate(x, y, 0); gk_ = [[crescent(0.1, 0.02), mo, 0.15], [new T.OctahedronGeometry(0.034, 0), mo, 0.15], [cy(0.034, 0.026, 0.035, 0.036), mo, 0], [cy(0.017, 0.017, 0.33, -0.13), st, 0], [cy(0.027, 0.027, 0.018, -0.05), mo, 0], [cy(0.024, 0.014, 0.03, -0.30), st, 0], [bx(0.085, 0.026, 0.05, -0.20), st, 0], [bx(0.065, 0.026, 0.04, -0.245), st, 0], [bx(0.022, 0.05, 0.082, -0.212), st, 0]]; }
   const g = new T.Group(); gk_.forEach(([q, m, y], i) => { const e = new T.Mesh(q, m); e.position.y = y; if (i < 1) { e.rotation.z = Math.PI / 2; e.position.y = 0.155; } else if (i === 1) e.position.y = 0.19; g.add(e); }); return g;

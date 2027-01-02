@@ -1,4 +1,4 @@
-import * as T from './three.js?v=e3ca9328';
+import * as T from './three.js?v=ea5849b7';
 // 石牆：一塊一塊的砌石，縫裡有青苔和水痕
 const { round } = Math;
 export const bricks = (a, b, sd = 9) => { const N = 512, c = document.createElement('canvas'), g = c.getContext('2d'); c.width = c.height = N; const r = () => (sd = sd * 16807 % 2147483647) / 2147483647; g.fillStyle = '#15171f'; g.fillRect(0, 0, N, N); const H = 64; for (let j = 0; j < N / H; j++) for (let i = -1; i < 5; i++) { const w = 128, x = i * w + (j & 1) * 64, y = j * H, t = r(), m = a.map((q, k) => round(q + (b[k] - q) * t)); g.fillStyle = `rgb(${m})`; g.beginPath(); g.roundRect(x + 3, y + 3, w - 6, H - 6, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,.10)'; g.fillRect(x + 7, y + 5, w - 14, 4); g.fillStyle = 'rgba(0,0,10,.28)'; g.fillRect(x + 6, y + H - 11, w - 12, 6); for (let k = 0; k < 26; k++) { g.fillStyle = r() < 0.5 ? 'rgba(0,0,12,.13)' : 'rgba(255,255,255,.07)'; g.fillRect(x + 4 + r() * (w - 14), y + 4 + r() * (H - 12), 2 + r() * 8, 1 + r() * 4); } }

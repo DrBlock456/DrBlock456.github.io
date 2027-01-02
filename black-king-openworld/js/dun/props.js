@@ -1,7 +1,7 @@
 // 三座小地牢共用的擺設：燈、營火、木箱、酒桶、礦車、鐵軌、碎石、石柱
-import * as T from '../three.js?v=e3ca9328';
-import { gm } from '../world.js?v=e3ca9328';
-import { mx, BLK, BRK, SMO, WOD, IRN, RCK } from './kit.js?v=e3ca9328';
+import * as T from '../three.js?v=ea5849b7';
+import { gm } from '../world.js?v=ea5849b7';
+import { mx, BLK, BRK, SMO, WOD, IRN, RCK } from './kit.js?v=ea5849b7';
 const { sin, cos, abs, min, max, hypot, PI, atan2, floor } = Math, V = T.Vector3;
 export const WD = [0x7d5a38, 0x6d4d30, 0x896643, 0x5f442b], IRC = 0x5b5e63, WARM = [1, .64, .27];
 export function props(K) { const { R, rnd, pick } = K, Q = {};

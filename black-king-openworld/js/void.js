@@ -1,9 +1,9 @@
 // 終焉虛界：漂在虛空裡的碎棋盤。島嶼配置、高度圖、天空、場景物件、跌落
-import * as T from './three.js?v=e3ca9328';
-import { scene, M, W, gm, lam, uniforms as UN, setRealm, defineVoid, floorY, DYN } from './world.js?v=e3ca9328';
-import { G, S, clamp } from './state.js?v=e3ca9328';
-import * as F from './fx.js?v=e3ca9328';
-import { RAW } from './shade.js?v=e3ca9328'; import { gem } from './stats.js?v=e3ca9328'; import { guard } from './armor.js?v=e3ca9328';
+import * as T from './three.js?v=ea5849b7';
+import { scene, M, W, gm, lam, uniforms as UN, setRealm, defineVoid, floorY, DYN } from './world.js?v=ea5849b7';
+import { G, S, clamp } from './state.js?v=ea5849b7';
+import * as F from './fx.js?v=ea5849b7';
+import { RAW } from './shade.js?v=ea5849b7'; import { gem } from './stats.js?v=ea5849b7'; import { guard } from './armor.js?v=ea5849b7';
 const { R } = F;
 export const VX = 4000, VZ = 0, VH = 20, isV = id => /^void/.test(id || '');
 const rnd = s => { let k = s; return () => (k = (k * 16807) % 2147483647) / 2147483647; };
@@ -91,8 +91,9 @@ const _m = new T.Matrix4(), _q = new T.Quaternion(), _e = new T.Euler(), _p = ne
 function tileAt(t, y, a = 0) { if (!t.im) return; t.im.setMatrixAt(t.i, _m.compose(_p.set(t.x, y, t.z), _q.setFromEuler(_e.set(a, 0, a * 0.6)), _s.set(0.1445, K, 0.1445))); t.im.instanceMatrix.needsUpdate = true; }
 // 棋盤外圈崩落（棋神最終階段）
 export const arenaRing = n => TILES.filter(t => { const i = Math.round((t.x - VX) / 5 + 5.5), j = Math.round((t.z - ARENA.z) / 5 + 5.5); return i >= 0 && j >= 0 && i < 12 && j < 12 && Math.min(i, j, 11 - i, 11 - j) === n; });
-export function crumble(n) { for (const t of arenaRing(n)) crumb.push({ t, k: R(0, 1.3), v: 0, y: t.y, a: 0, w: R(-1.2, 1.2) }); }
-export function mend() { crumb = []; for (const n of [0, 1]) for (const t of arenaRing(n)) tileAt(t, t.y); }
+let rim = 0; W.hole = (x, z) => rim > 0 && z < VZ - 85 && Math.max(Math.abs(x - VX), Math.abs(z - ARENA.z)) > 30 - 5 * rim; // 已經崩落的那幾圈
+export function crumble(n) { rim = n + 1; for (const t of arenaRing(n)) crumb.push({ t, k: R(0, 1.3), v: 0, y: t.y, a: 0, w: R(-1.2, 1.2) }); }
+export function mend() { rim = 0; crumb = []; for (const n of [0, 1]) for (const t of arenaRing(n)) tileAt(t, t.y); }
 // 虛界地圖
 export const vmp = (x, z) => [((x - VX + 160) / 320) * 100, ((z - VZ + 155) / 310) * 100];
 export function drawMap(c, w, h) {

@@ -1,23 +1,23 @@
 // 箱庭關卡：把關卡模組接上遊戲的主角、鏡頭、武器、敵人模型與存檔
-import { wayStep, wayLight } from './dun/way.js?v=e3ca9328';
-import { kneel } from './poise.js?v=e3ca9328'; import { crowd } from './crowd.js?v=e3ca9328'; import { boxed, boxGain } from './word.js?v=e3ca9328'; import { CUT, power, worn, gem, RINGS } from './stats.js?v=e3ca9328'; import { what, POT, ESS } from './loot.js?v=e3ca9328'; import { guard, ARMD } from './armor.js?v=e3ca9328'; import { armGain, armDrop, Mimic, stones, ringRise, ringGain, seam, stepSeams, keyGain, vialGain, essGain } from './trove.js?v=e3ca9328'; import { makeChest } from './chest.js?v=e3ca9328'; import { NK, NAMES, need, convert, look, brood } from './brood.js?v=e3ca9328';
-import * as Rite from './rite.js?v=e3ca9328';
-import * as T from './three.js?v=e3ca9328';
-import { WD_PARTS } from './warden.js?v=e3ca9328';
-import { loadModel } from './model.js?v=e3ca9328';
-import { scene, W, M, SHD, gm, lam, sun, hemi, groundY, floorY } from './world.js?v=e3ca9328';
-import { G, S, HARD, clamp, damp } from './state.js?v=e3ca9328';
-import * as F from './fx.js?v=e3ca9328';
-import * as Hero from './hero.js?v=e3ca9328';
-import { TY, olMesh } from './foes.js?v=e3ca9328';
-import { sfx } from './audio.js?v=e3ca9328';
-import { EXTRA } from './dunx.js?v=e3ca9328';
-import { PIT, MOUTHS, tf, ISL } from './pit.js?v=e3ca9328'; import { separate, parts } from './sep.js?v=e3ca9328';
-import { SHAFT, wallR } from './dun/blight_level.js?v=e3ca9328';
-import { L } from './shade.js?v=e3ca9328';
-import { post } from './post.js?v=e3ca9328';
-import { archGeo } from './moon.js?v=e3ca9328';
-import { skin, loadSkin, near as lit, feet, flames } from './skin.js?v=e3ca9328';
+import { wayStep, wayLight } from './dun/way.js?v=ea5849b7';
+import { kneel } from './poise.js?v=ea5849b7'; import { crowd } from './crowd.js?v=ea5849b7'; import { boxed, boxGain } from './word.js?v=ea5849b7'; import { CUT, power, worn, gem, RINGS } from './stats.js?v=ea5849b7'; import { what, POT, ESS } from './loot.js?v=ea5849b7'; import { guard, ARMD } from './armor.js?v=ea5849b7'; import { armGain, armDrop, Mimic, stones, ringRise, ringGain, seam, stepSeams, keyGain, vialGain, essGain } from './trove.js?v=ea5849b7'; import { makeChest } from './chest.js?v=ea5849b7'; import { NK, NAMES, need, convert, look, brood } from './brood.js?v=ea5849b7';
+import * as Rite from './rite.js?v=ea5849b7';
+import * as T from './three.js?v=ea5849b7';
+import { WD_PARTS } from './warden.js?v=ea5849b7';
+import { loadModel } from './model.js?v=ea5849b7';
+import { scene, W, M, SHD, gm, lam, sun, hemi, groundY, floorY } from './world.js?v=ea5849b7';
+import { G, S, HARD, clamp, damp } from './state.js?v=ea5849b7';
+import * as F from './fx.js?v=ea5849b7';
+import * as Hero from './hero.js?v=ea5849b7';
+import { TY, olMesh } from './foes.js?v=ea5849b7';
+import { sfx } from './audio.js?v=ea5849b7';
+import { EXTRA } from './dunx.js?v=ea5849b7';
+import { PIT, MOUTHS, tf, ISL } from './pit.js?v=ea5849b7'; import { separate, parts } from './sep.js?v=ea5849b7';
+import { SHAFT, wallR } from './dun/blight_level.js?v=ea5849b7';
+import { L } from './shade.js?v=ea5849b7';
+import { post } from './post.js?v=ea5849b7';
+import { archGeo } from './moon.js?v=ea5849b7';
+import { skin, loadSkin, near as lit, feet, flames } from './skin.js?v=ea5849b7';
 const { P, cam } = Hero, { R } = F, V = T.Vector3, WHITE = [[0.86, 0.80, 0.68], [0.72, 0.66, 0.55], [0.92, 0.88, 0.78], [0.82, 0.58, 0.20]];
 // n 名稱、at 入口在地面的位置、hp／dmg 敵人強度、gold 寶箱金幣
 export const DUN = { prison: { n: '南境大監牢', fn: ['最底層', '地下二層', '地下一層', '守衛大廳', '典獄長門前'], at: PIT.prison.at, hp: 0.42, dmg: 0.6, gold: [40, 90], fires: 5, yaw: Math.PI }, blight: { n: '腐木棋寨', at: PIT.blight.at, hp: 1.25, dmg: 1, gold: [110, 190], fires: 9 }, gear: { n: '齒輪古城', at: PIT.gear.at, hp: 1.7, dmg: 1.3, gold: [240, 400], fires: 5, yaw: Math.PI }, castle: { n: '王城', at: PIT.castle.at, hp: 2, dmg: 1.45, gold: [420, 700], fires: 10, yaw: Math.PI }, mirror: { n: '蒼月鏡廊', at: PIT.mirror.at, hp: 2.2, dmg: 1.55, gold: [600, 950], fires: 6, yaw: Math.PI }, tomb: { n: '沉沒的棋墓', fn: ['墓原營火', '大廳入口', '岔路前', '軌道暗道', '棋盤前', '升降亭'], at: PIT.tomb.at, hp: 2.7, dmg: 1.9, gold: [560, 900], fires: 6, yaw: Math.PI }, night: { n: '永夜之都', fn: ['星見台', '市集廣場', '星井樓頂', '高樓群', '鐘匠區', '王陵', '上城街區', '大教堂前庭', '內城升降台', '王座廳'], at: PIT.night.at, hp: 3, dmg: 2, gold: [640, 980], fires: 10, yaw: Math.PI }, vault: { n: '彎月寶庫', at: [0, 0, 0], hp: 1.6, dmg: 1.3, gold: [600, 900], fires: 0, yaw: Math.PI },
@@ -105,7 +105,7 @@ const sync = yaw => { const q = D.d.P; Object.assign(q, { vy: 0, kx: 0, kz: 0, p
 // 站到第 i 座營火旁，或指定的 [x, y, z, yaw]
 D.put = at => { Rite.clear(); const d = D.d; if (Array.isArray(at)) { d.put(0); Object.assign(d.P, { x: at[0], y: at[1], z: at[2] }); sync(at[3]); } else { d.put(at); const f = d.FIRE[at]; sync(at ? Math.atan2(f[0] - d.P.x, f[1] - d.P.z) : DUN[D.k].yaw ?? Math.PI / 2); } D.respawn(); };
 const FERRY0 = [341.5, -605]; // 在島外的海上停止飛行時，回到對面的海崖
-const mods = {}; D.ready = k => !!mods[k] && !D.lazy[k]; D.lazy = {}; D.prep = k => D.lazy[k] === 1 && (D.lazy[k] = 2, D.fetch(k)); const flight = {}; D.fetch = (k, lazy) => flight[k + !!lazy] ??= fetch1(k, lazy).finally(() => { delete flight[k + !!lazy]; }); const fetch1 = async (k, lazy) => { const [m] = await Promise.all([mods[k] ? 0 : import(`./dun/${k}.js?v=e3ca9328`), loadSkin(), need(k), ...(k === 'prison' ? [...WD_PARTS, 'cage'].map(async n => { M[n] ??= await loadModel(n); }) : [])]); mods[k] ??= m.default; const f = preps[k] ??= m.prep; stepper[k] ??= m.steps; if (lazy) { D.lazy[k] = 1; return; } if (f) await f(); D.lazy[k] = 0; }; const preps = {}, stepper = {}, EZ = {};
+const mods = {}; D.ready = k => !!mods[k] && !D.lazy[k]; D.lazy = {}; D.prep = k => D.lazy[k] === 1 && (D.lazy[k] = 2, D.fetch(k)); const flight = {}; D.fetch = (k, lazy) => flight[k + !!lazy] ??= fetch1(k, lazy).finally(() => { delete flight[k + !!lazy]; }); const fetch1 = async (k, lazy) => { const [m] = await Promise.all([mods[k] ? 0 : import(`./dun/${k}.js?v=ea5849b7`), loadSkin(), need(k), ...(k === 'prison' ? [...WD_PARTS, 'cage'].map(async n => { M[n] ??= await loadModel(n); }) : [])]); mods[k] ??= m.default; const f = preps[k] ??= m.prep; stepper[k] ??= m.steps; if (lazy) { D.lazy[k] = 1; return; } if (f) await f(); D.lazy[k] = 0; }; const preps = {}, stepper = {}, EZ = {};
 // 每種模型、每種材質第一次出現的那個物件：只要先畫過它們，之後整張圖一起畫就不會卡
 const drawn = o => o.isMesh || o.isPoints || o.isLine || o.isSprite, firsts = s => { const h = new Set(), L = []; s.traverseVisible(o => { if (!drawn(o) || !o.material) return; let n = 0; for (const q of [o.geometry?.uuid, ...[o.material].flat().map(m => m.uuid + (o.isInstancedMesh ? 'i' : '') + (o.receiveShadow ? 's' : ''))]) if (!h.has(q)) { h.add(q); n = 1; } if (n) L.push(o); }); return L; };
 const some = (ren, s, L) => { const M = new Map(), cu = L.map(o => o.frustumCulled), au = ren.shadowMap.autoUpdate; s.traverse(o => { if (drawn(o)) { M.set(o, o.layers.mask); o.layers.mask = 0; } }); L.forEach(o => { o.layers.mask = M.get(o); o.frustumCulled = false; }); ren.shadowMap.autoUpdate = false; ren.render(s, G.cam); ren.shadowMap.autoUpdate = au; L.forEach((o, i) => { o.frustumCulled = cu[i]; }); for (const [o, m] of M) o.layers.mask = m; };

@@ -1,5 +1,5 @@
 // 寶物與藥水的圖示和說明：寶物戴在身上才有效
-import { pic } from './icons.js?v=e3ca9328';
+import { pic } from './icons.js?v=ea5849b7';
 export const RED_IC = pic('red'), BLUE_IC = pic('blue');
 export const GEMS = {
   'g-armor': { n: '黑鐵胸甲', d: '受到的傷害減少 10%', t: '城下町鐵匠替黑王打的胸甲，藏在鐘塔的夾層裡。', ic: pic('g-armor') },

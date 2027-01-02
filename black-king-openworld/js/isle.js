@@ -1,6 +1,6 @@
 // 東北海上的灰島：棋墓的地面。大世界這邊的島和墓裡的地面是同一座，飛進灰霧就接過去，飛出來就回到海上
-import * as T from './three.js?v=e3ca9328';
-import { tex } from './soft.js?v=e3ca9328'; import { ISL, VAULT, NOOK } from './pit.js?v=e3ca9328';
+import * as T from './three.js?v=ea5849b7';
+import { tex } from './soft.js?v=ea5849b7'; import { ISL, VAULT, NOOK } from './pit.js?v=ea5849b7';
 const { sin, cos, hypot, max, min, abs, PI } = Math, sm = (a, b, x) => { const t = min(1, max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, lerp = (a, b, k) => a + (b - a) * k;
 // 跟 dun/tomb.js 的地面同一條公式（關卡座標）
 const isle = (x, z) => hypot((x - 50) / 150, (z - 60) / 125) + .035 * sin(x * .07 + z * .03) + .03 * sin(z * .09 - x * .04), FLAT = [[0, 84, 30], [124, 12, 24], [-41, 130, 14], [118, 26, 14]];
